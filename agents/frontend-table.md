@@ -93,9 +93,10 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   title badges (the assets' `TitleIcon/`), the Mutineer's badge with his insignia (`MutineerIcon/`, `MUTINEER_ICON`),
   the nukes beside the Admiral, the sheet's skill set (a revealed Cylon draws 2
   of any colors). Another player's hand is only a count (`SkillCardBack`), like the face down cards of a skill check.
-  When the viewer looked at one of a player's Loyalty Cards, that player's Loyalty pile is marked as known (`--known`;
-  `knowingPlayer`: the viewer, the asked player in a sandbox), and hovering it lists "Loyalty Cards looked at": every
-  look, whether he still holds the card or not, never which of his face down cards it was. A sandbox keeps each
+  When the viewer saw one of a player's Loyalty Cards (he looked at it, or its holder showed everyone a Final Five
+  card), that player's Loyalty pile is marked as known (`--known`;
+  `knowingPlayer`: the viewer, the asked player in a sandbox), and hovering it lists "Loyalty Cards seen": every
+  look (a Final Five card once), whether he still holds the card or not, never which of his face down cards it was. A sandbox keeps each
   player's looks out of sight until hovered (`Learned`; a civilian ship by its number and area, with its cargo).
   Under the Ionian Nebula a mat holds its player's trauma tokens (`TraumaPile`): their back with the count, face up to
   him as his cards are. A seat the Trial eliminated stays, dimmed, with an "Eliminated" badge.

@@ -740,15 +740,40 @@ class FactApplierTest {
         assertEquals(List.of(LoyaltyCard.NOT_CYLON), game.player(2).loyaltyCards().cards());
     }
 
-    // Everyone learns the card, which stays with its holder.
+    // Everyone else learns the card, which stays with its holder.
     @Test
-    void finalFiveCardShownChangesNothing() {
+    void finalFiveCardShownIsSeenByEveryOtherPlayer() {
         apply(new CardsGained(2, PlayerPile.LOYALTY, List.of(LoyaltyCard.FINAL_FIVE_DAMAGE_GALACTICA_TWICE)));
 
         apply(new PlayerFact.FinalFiveCardShown(2, LoyaltyCard.FINAL_FIVE_DAMAGE_GALACTICA_TWICE));
 
+        val seen = List.of(new SeenLoyaltyCard(2, LoyaltyCard.FINAL_FIVE_DAMAGE_GALACTICA_TWICE));
+        assertEquals(seen, game.player(1).seenLoyaltyCards());
+        assertEquals(List.of(), game.player(2).seenLoyaltyCards());
+        assertEquals(seen, game.player(3).seenLoyaltyCards());
         assertEquals(List.of(LoyaltyCard.FINAL_FIVE_DAMAGE_GALACTICA_TWICE), game.player(2).loyaltyCards().cards());
         assertEquals(List.of(), game.player(2).loyaltyCards().revealedCards());
+    }
+
+    // The look that made its holder show it, and a later look of another player, are the same card.
+    @Test
+    void aFinalFiveCardIsSeenOnce() {
+        apply(new LoyaltyCardSeen(1, 2, LoyaltyCard.FINAL_FIVE_THEY_ARE_EXECUTED));
+        apply(new PlayerFact.FinalFiveCardShown(2, LoyaltyCard.FINAL_FIVE_THEY_ARE_EXECUTED));
+        apply(new LoyaltyCardSeen(3, 2, LoyaltyCard.FINAL_FIVE_THEY_ARE_EXECUTED));
+
+        val seen = List.of(new SeenLoyaltyCard(2, LoyaltyCard.FINAL_FIVE_THEY_ARE_EXECUTED));
+        assertEquals(seen, game.player(1).seenLoyaltyCards());
+        assertEquals(seen, game.player(3).seenLoyaltyCards());
+    }
+
+    // He may hold several "You Are Not a Cylon" cards, so each look counts.
+    @Test
+    void anotherLoyaltyCardIsSeenAtEachLook() {
+        apply(new LoyaltyCardSeen(1, 2, LoyaltyCard.NOT_CYLON));
+        apply(new LoyaltyCardSeen(1, 2, LoyaltyCard.NOT_CYLON));
+
+        assertEquals(2, game.player(1).seenLoyaltyCards().size());
     }
 
     @Test

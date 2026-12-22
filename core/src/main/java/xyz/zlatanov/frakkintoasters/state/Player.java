@@ -108,9 +108,12 @@ public class Player implements PlayerView {
         return List.copyOf(seenLoyaltyCards);
     }
 
+    // There is one of each Final Five card, so a second look at it, or its holder showing it, is no second card.
     @Mutates
     public void seeLoyaltyCard(SeenLoyaltyCard card) {
-        seenLoyaltyCards.add(card);
+        if (!card.card().isFinalFive() || !seenLoyaltyCards.contains(card)) {
+            seenLoyaltyCards.add(card);
+        }
     }
 
     @Override

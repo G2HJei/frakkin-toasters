@@ -104,7 +104,8 @@ public interface PlayerView {
     Set<Integer> revealedCivilianShipIds();
 
     /**
-     * The Loyalty Cards of other players that this player looked at, which only he knows.
+     * The Loyalty Cards of other players that this player saw: the ones he looked at, which only he knows, and the
+     * Final Five cards their holders showed to everyone (rule 5.4.1.1).
      */
     List<SeenLoyaltyCard> seenLoyaltyCards();
 

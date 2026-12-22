@@ -88,7 +88,7 @@ public sealed interface PlayerFact extends Fact {
     }
 
     // Another player looked at a Final Five card, so its holder reveals it to everyone (rule 5.4.1.1). He keeps it, and
-    // shuffles it back among his Loyalty Cards: it changes nothing, it tells everyone what he holds.
+    // shuffles it back among his Loyalty Cards: every other player has seen it from then on.
     record FinalFiveCardShown(int playerNumber, LoyaltyCard card) implements PlayerFact {
     }
 

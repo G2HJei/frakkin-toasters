@@ -31,7 +31,7 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
 - `FinalFiveCards.seen(looker, holder, cards)` turns the Final Five cards seen by another player (rule 5.4.1.1) into
   `ResolveFinalFiveCardEvent(holder, card, looker)`, several in the order the current player picks
   (`ResolveFinalFiveCardsEvent`: plain events, so he chooses). The holder shows the card to everyone
-  (`PlayerFact.FinalFiveCardShown`, which applies nothing) and keeps it. The effects skip revealed Cylons: the Cylon
+  (`PlayerFact.FinalFiveCardShown`, which puts it once in every other player's `seenLoyaltyCards`) and keeps it. The effects skip revealed Cylons: the Cylon
   ships activate by the card's icons (raiders, basestars, heavy raiders), Galactica is damaged twice, the looker is
   executed or sent to the "Brig", or the holder is executed (the card leaves the game with him, unresolved by that
   execution) and every other human discards 2 random Skill Cards. An execution resolves the Final Five cards it

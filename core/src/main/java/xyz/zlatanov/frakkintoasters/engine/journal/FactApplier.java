@@ -377,9 +377,10 @@ public final class FactApplier {
             }
             case PlayerFact.LoyaltyCardSeen f -> game.player(f.playerNumber())
                     .seeLoyaltyCard(new SeenLoyaltyCard(f.targetPlayerNumber(), f.card()));
-            case PlayerFact.FinalFiveCardShown ignored -> {
-                // the holder keeps the card, everyone learns it
-            }
+            // the holder keeps the card, everyone else learns it, an eliminated player too, who still watches
+            case PlayerFact.FinalFiveCardShown f -> game.allPlayers().stream()
+                    .filter(player -> player.number() != f.playerNumber())
+                    .forEach(player -> player.seeLoyaltyCard(new SeenLoyaltyCard(f.playerNumber(), f.card())));
         }
     }
 

@@ -105,6 +105,7 @@ the frontend owns the wording.
 - What a player learns is a fact (backend decision 8): a player who looks at cards he doesn't take records
   `PlayerFact.CardsSeen` (`PlayerOps.see`), which applies nothing, like `LoyaltyCardSeen` and `CivilianShipRevealed`.
   `LoyaltyCardSeen` shows to the looker and to the owner, who may know which of his cards is looked at (FAQ).
+  `FinalFiveCardShown` shows to everyone, and puts the card in every other player's `seenLoyaltyCards`.
 - `Disclosure.CARD_COMPONENTS` marks every event component that holds a card public or private, and a test fails until
   a new one is marked. An event shows its fields only when all its cards are public.
 - A civilian ship's id says nothing about its cargo: every shuffle of the civilian ship deck deals the ids anew

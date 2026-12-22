@@ -72,7 +72,7 @@ function PlayerMat({ player, notes = false }: { player: PlayerProjection; notes?
   const user = table.userName(player.number);
   const acting = turn?.actingPlayer === player.number;
   const where = player.eliminated ? 'out of the game' : player.location ? constantLabel('Location', player.location) : player.character ? 'off the board' : 'no character yet';
-  // the Loyalty Cards of his that the viewer looked at, whether he still holds them or not
+  // the Loyalty Cards of his that the viewer saw, whether he still holds them or not
   const knowing = knowingPlayer(table);
   const seen =
     knowing && knowing.number !== player.number
@@ -315,7 +315,7 @@ function Pile<T extends string>({ label, cards, enumName, deck, pile, owner, see
   const title = `${table.playerName(owner)}: ${label}`;
   const sections: RevealSection[] = [
     { title: label, cards: asTiles(down ?? []), hidden: true },
-    { title: `${label} Cards looked at`, cards: asTiles(looked) },
+    { title: `${label} Cards seen`, cards: asTiles(looked) },
   ];
   // what the viewer sees face up shows together, as a face-up hand does; the backs keep their own popover
   const shown: RevealSection[] = [
@@ -389,7 +389,7 @@ function Learned({ player }: { player: PlayerProjection }) {
     return null;
   }
   const sections: RevealSection[] = [
-    { title: 'Loyalty Cards looked at', cards: seen.map((look) => ({ art: cardArt('LoyaltyCard', look.card), label: `${table.playerName(look.ownerPlayerNumber)}: ${constantLabel('LoyaltyCard', look.card)}` })), hidden: true },
+    { title: 'Loyalty Cards seen', cards: seen.map((look) => ({ art: cardArt('LoyaltyCard', look.card), label: `${table.playerName(look.ownerPlayerNumber)}: ${constantLabel('LoyaltyCard', look.card)}` })), hidden: true },
     {
       title: 'Civilian ships looked at',
       // its number and area tell which one, as the id means nothing on the table
