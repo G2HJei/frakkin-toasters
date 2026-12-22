@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
@@ -15,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
+import xyz.zlatanov.frakkintoasters.backend.game.RoomChanged;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants;
 import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
@@ -66,6 +68,8 @@ class SandboxLiveTest {
     Participants participants;
     @Autowired
     ProblemReports problems;
+    @Autowired
+    ApplicationEventPublisher events;
 
     private final List<TestClient> clients = new ArrayList<>();
 
@@ -256,6 +260,7 @@ class SandboxLiveTest {
         watcher.connect(sandbox);
         watcher.next("game");
         watcher.next("log");
+        watcher.awaitRoom(room -> true); // the last of its opening, which would close it otherwise if it found no game
 
         val refused = assertThrows(AssertionError.class, () -> watcher.delete("/api/sandbox/" + sandbox));
         assertTrue(refused.getMessage().startsWith("403"), refused.getMessage());
@@ -265,6 +270,20 @@ class SandboxLiveTest {
         assertEquals(ConnectionPool.DELETED.getCode(), watcher.awaitClose());
         assertTrue(bundles.find(sandbox).isEmpty());
         assertTrue(participants.find(sandbox, ownerId).isEmpty());
+    }
+
+    // Someone who comes or goes as the game is deleted pushes its room, which may find it gone before the deletion closes
+    // the tables.
+    @Test
+    void aRoomPushedOnceTheGameIsGoneClosesTheTableAsDeleted() {
+        val owner = client();
+        val sandbox = startSandbox(owner, 13);
+        owner.awaitRoom(room -> true); // the last of what its own connection pushes
+
+        bundles.delete(sandbox);
+        events.publishEvent(new RoomChanged(sandbox));
+
+        assertEquals(ConnectionPool.DELETED.getCode(), owner.awaitClose());
     }
 
     // the report needs its journal, as the cleanup knows: it stays, out of the lists and the limit of games

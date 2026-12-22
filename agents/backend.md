@@ -290,7 +290,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   after each change it commits, `GameSessions` when a command ends the game, and the handler when a user's first
   connection opens or his last closes (`ConnectionPool.add`/`remove` say so: who is online). It builds and queues a
   game's rooms one at a time (striped locks), so two changes at once never leave a table with the older one; a room
-  that can't be built closes the connections it was for (1011), and none is pushed once the server stops. A closing
+  that can't be built closes the connections it was for (1011, or `4007` when the game was deleted since), and none is
+  pushed once the server stops. A closing
   connection's writer runs the handler's close in its own thread, so `LiveConnection.close` doesn't interrupt it there:
   the room's database calls would fail. After any other close (a lost network, a server that stopped) `GameSocket`
   tries again 3 times, then stays closed until its user reconnects. A game that can't be opened
