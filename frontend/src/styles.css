@@ -2939,17 +2939,68 @@ details[open] > summary::before {
     color: var(--steel-300);
 }
 
-/* at the bottom right of the viewer's own mat: his notes, cut like the log's button; amber once he wrote some, and while
-   some aren't saved */
-.table-page .mat-body:has(> .notes-open) {
+/* at the bottom right of a mat: what is left of the player's time in a live game, and on the viewer's own his notes */
+.table-page .mat-body:has(> .mat-foot:not(:empty)) {
     display: flex;
     flex-direction: column;
 }
 
-.table-page .mat-body > :has(+ .notes-open) {
-    margin-bottom: 8px;
+.table-page .mat-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 8px;
 }
 
+.table-page .mat-foot:empty {
+    display: none;
+}
+
+.table-page .seat-timer {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font: 600 13px/1 var(--display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    color: var(--steel-300);
+}
+
+.table-page .seat-timer.running {
+    color: var(--steel-100);
+}
+
+.table-page .seat-timer:is(.low, .out) {
+    color: var(--danger);
+}
+
+.table-page .seat-timer .glyph {
+    width: 14px;
+    height: 14px;
+}
+
+.table-page .mat .seat-timer button {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 1px solid var(--steel-500);
+    border-radius: 50%;
+    background: none;
+    font: 700 10px/1 var(--display);
+    color: var(--steel-300);
+}
+
+.table-page .mat .seat-timer button:is(:hover, :focus-visible) {
+    border-color: var(--dradis-glow);
+    color: var(--dradis-glow);
+    outline: none;
+}
+
+/* cut like the log's button; amber once he wrote some, and while some aren't saved */
 .table-page .mat .notes-open {
     --c: 6px;
     --edge: var(--steel-500);
@@ -2957,8 +3008,6 @@ details[open] > summary::before {
     display: flex;
     align-items: center;
     gap: 5px;
-    align-self: flex-end;
-    margin-top: auto;
     padding: 5px 10px;
     border: 0;
     border-radius: 0;
@@ -8560,7 +8609,7 @@ select:not([multiple]),
     margin-left: auto;
 }
 
-/* in the top layer, placed under its button by useInfoTip; the popover's own box (centered, bordered) undone */
+/* in the top layer, placed by its button by useInfoTip; the popover's own box (centered, bordered) undone */
 :is(.site, .table-page) .info-tip-pop {
     --c: 10px;
     --edge: var(--steel-500);

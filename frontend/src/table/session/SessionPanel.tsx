@@ -25,6 +25,7 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
   const observing = room.observers.some((observer) => observer.userId === myId);
   const seats = Array.from({ length: room.playerCount ?? 0 }, (_, index) => index + 1);
   const abandon = voteOf(room.votes, 'ABANDON', 0);
+  const extraTime = voteOf(room.votes, 'EXTRA_TIME', 0);
   const votes = room.votes.length;
   const running = room.status === 'RUNNING';
 
@@ -92,11 +93,19 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
                 </span>
               </span>
               <span className="seat-actions toolbar">
-                {running && vacant && mySeat === null && (
-                  <button type="button" className="primary" onClick={() => act({ type: 'takeSeat', playerNumber: seat })}>
-                    Take this seat
-                  </button>
-                )}
+                {running &&
+                  vacant &&
+                  (room.outOfTime.includes(seat) ? (
+                    <span className="presence-chip" title="Only a bot can take it, until everyone gets more time">
+                      out of time
+                    </span>
+                  ) : (
+                    mySeat === null && (
+                      <button type="button" className="primary" onClick={() => act({ type: 'takeSeat', playerNumber: seat })}>
+                        Take this seat
+                      </button>
+                    )
+                  ))}
                 {running && vacant && isHost && (
                   <BotMenu
                     label={`Give seat ${seat} to a bot`}
@@ -182,6 +191,10 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
       )}
       {running && (
         <div className="toolbar settings-foot">
+          {room.pace === 'LIVE' &&
+            (mySeat !== null || isHost) &&
+            voteButton('EXTRA_TIME', 0, 'Vote for 30 more minutes', 'Add 30 minutes', "Add 30 minutes to everyone's time? The log tells everyone.")}
+          {mySeat === null && !isHost && extraTime && <span className="muted">30 more minutes: {tally(extraTime)} votes</span>}
           {(mySeat !== null || isHost) &&
             voteButton('ABANDON', 0, 'Vote to abandon', 'Abandon the game', 'Abandon the game? It ends without a winner.', true)}
           {mySeat === null && !isHost && abandon && <span className="muted">Abandon: {tally(abandon)} votes</span>}

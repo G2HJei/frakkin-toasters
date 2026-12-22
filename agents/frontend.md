@@ -86,7 +86,10 @@ needs it), any other record is a civilian ship.
   room, until the next: its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective`
   (the host's pick in `RoomPage`, a tile per Objective Card with its card, every constant of
   `ObjectiveCard`, as `NewSandboxPage` lists them; everyone else sees the pick alone), `closeSeats`, `takeSeat`, `vote`, `withdrawVote`,
-  `rematch`) over the socket, whose answer is the room everyone gets.
+  `rematch`) over the socket, whose answer is the room everyone gets; `clockStore` a live game's clock: what the last
+  `clock` message said each seat has left, which the page runs down until the next. `paying` says whose time runs, by the
+  live game's input as the viewer sees it: the asked player's in public, in a secret wait all the others' and the
+  viewer's own only when he is asked (`isSecretEvent`), as the server takes it (`SeatClock`, [backend.md](backend.md)).
 - `src/labels/`: all wording, see [Labels](#labels).
 - `src/input/`: the input panel, see [Answers](#answers). Under it the `AnytimePanel`: the game's `anytime` answers as
   moves (`anytimeMoves`) in the answers' `Groups` (e.g. the Motive Cards whose requirement is met), shown only while a

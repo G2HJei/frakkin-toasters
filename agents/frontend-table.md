@@ -83,7 +83,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   (`table/session/SessionPanel`: each seat's character with his token, and user, "Take this seat" for whoever holds none, votes to
   hand a seat over or to abandon with their tally, the host's "Hand over", "Ban" and "Abandon the game", which pass at
   once, "Leave my seat" and "Leave to a bot…" (a preset, `BotMenu`), "Leave the table", the host's "Give to a bot…" on a
-  vacant seat and "Remove bot" on a bot's, which no vote, ban or "Take this seat" reaches, all only while the game runs;
+  vacant seat and "Remove bot" on a bot's, which no vote, ban or "Take this seat" reaches, in a live game "Vote for 30
+  more minutes" and the host's "Add 30 minutes", and "out of time" in place of "Take this seat" on a vacant seat with
+  none left (`Room.outOfTime`), all only while the game runs;
   the confirmation of the last person's leave, and of the host's hand-over or ban of him, says the game is abandoned
   for everyone, the bots not playing on alone (`lastPerson`); sent over the game's socket as room
   commands, `roomStore`'s `act`, whose refusal shows under the seats), "Display" with the table's "Layout" (`LayoutSwitch`:
@@ -343,6 +345,14 @@ The log then has one red line for both (see [Catching up](#catching-up)).
   focus. If he still looked at the table then, it plays as the table shows him what he is asked (see
   [Playback](#playback)), should he look elsewhere by then. Not when the page opens while the game waits, never in a sandbox; in a practice game too. A browser plays nothing before the page's
   first click.
+
+## The live game's timers
+
+At the end of each mat, left of "Notes" on the viewer's own (`.mat-foot`), `SeatTimer` shows what its player has left in
+a live game (`clockStore`, [frontend.md](frontend.md)), bright while it runs and red below 5 minutes. None for a bot or an
+eliminated player; a vacant seat's stands still, "out of time" once it has none. An info button beside another player's
+explains that his time is only about right, as a secret wait runs everyone's (`useInfoTip`, by hover, focus and tap).
+A standee's preview shows the timer without its button.
 
 ## Notes
 

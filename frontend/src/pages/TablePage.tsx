@@ -12,6 +12,7 @@ import { DOWN_NOTICE, deletedNotice } from '../labels/connection';
 import { GameSocket, isDown, type ConnectionState } from '../live/GameSocket';
 import { isChatMessage, useChatStore } from '../live/chatStore';
 import { cardsAheadMessage, chooseMessage, injectMessage, revealWaitedForMessage, submitMessage, undoMessage, useGameStore } from '../live/gameStore';
+import { paying, useClock } from '../live/clockStore';
 import { isRoomMessage, useRoomStore } from '../live/roomStore';
 import { BoardButtons } from '../table/board/BoardButtons';
 import { BoardSvg } from '../table/board/BoardSvg';
@@ -123,12 +124,15 @@ function useGameSocket(gameId: string): Socket {
     useAutoPass.getState().reset();
     useBotAnswer.getState().reset();
     useNotes.getState().reset();
+    useClock.getState().reset();
     const live = new GameSocket(
       gameId,
       (message) => {
         if (message.type === 'autoPass') {
           // the viewer's auto-pass toggles in this game, as the server keeps them
           useAutoPass.getState().received(message.modes ?? {});
+        } else if (message.type === 'clock') {
+          useClock.getState().receive(message);
         } else if (isRoomMessage(message)) {
           useRoomStore.getState().receive(message);
           // the chat's lines name their writers by id
@@ -303,6 +307,8 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   );
   const liveContext = useMemo(() => tableContext(game, sandbox, asked), [game, sandbox, asked]);
   useEffect(() => useShipView.getState().load(gameId), [gameId]);
+  // by the live game, not the one the table still plays: the time runs meanwhile
+  useEffect(() => useClock.getState().tick(paying(game, seatStates)), [game, seatStates]);
   const all = useMemo(() => moves(shownGame?.input), [shownGame]);
   const picked = useSelection((state) => state.picked);
   const picking = useSelection((state) => state.picking);

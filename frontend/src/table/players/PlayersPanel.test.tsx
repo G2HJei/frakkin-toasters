@@ -1,9 +1,12 @@
-import { fireEvent, render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Room } from '../../api/queries';
 import { AnsweringContext } from '../../input/boardAnswers';
 import type { Move } from '../../input/answers';
-import { PlayersPanel } from './PlayersPanel';
-import { Table, tableContext } from '../tableContext';
+import { useClock } from '../../live/clockStore';
+import { useRoomStore } from '../../live/roomStore';
+import { PlayerMatOf, PlayersPanel } from './PlayersPanel';
+import { Table, tableContext, type SeatState } from '../tableContext';
 import type { GameProjection } from '../../wire/types';
 
 // Player 1's view: his own cards face up, player 2's only counted, his Skill Cards in all and the others by deck.
@@ -96,6 +99,103 @@ describe('the players', () => {
     expect(container.querySelector('[data-player="1"] .presence-chip.host')).toBeNull();
     const who = container.querySelector('[data-player="2"] .who')!;
     expect([...who.querySelectorAll('.presence-chip')].map((chip) => chip.textContent)).toEqual(['away', 'host']);
+  });
+
+  describe('in a live game', () => {
+    const clock = (first: number, second: number) =>
+      act(() =>
+        useClock.getState().receive({
+          type: 'clock',
+          seats: [
+            { playerNumber: 1, left: first },
+            { playerNumber: 2, left: second },
+          ],
+        }),
+      );
+    const panel = (seats: Partial<Record<number, SeatState>>, shown = game) =>
+      render(
+        <Table.Provider value={tableContext(shown, false, 1, {}, seats)}>
+          <PlayersPanel />
+          <div className="preview">
+            <PlayerMatOf playerNumber={2} />
+          </div>
+        </Table.Provider>,
+      );
+    const timer = (seat: number) => document.querySelector(`.players [data-player="${seat}"] .seat-timer`);
+
+    beforeEach(() => vi.useFakeTimers());
+
+    afterEach(() => {
+      vi.useRealTimers();
+      act(() => {
+        useClock.getState().reset();
+        useRoomStore.getState().reset();
+      });
+    });
+
+    it('ends each mat with the time its player has left, which runs while the game waits for him', () => {
+      panel({ 1: 'online', 2: 'away' });
+      expect(timer(1)).toBeNull();
+      expect(document.querySelector('.mat-foot')).toBeEmptyDOMElement();
+
+      clock(1_799_400, 300_000);
+      act(() => useClock.getState().tick([2]));
+      act(() => {
+        vi.advanceTimersByTime(61_000);
+      });
+
+      expect(timer(1)).toHaveTextContent(/^0:30:00$/);
+      expect(timer(1)).not.toHaveClass('running');
+      expect(timer(2)).toHaveTextContent('0:03:59');
+      expect(timer(2)).toHaveClass('running', 'low');
+      expect(document.querySelector('.players [data-player="2"] .mat-foot')?.firstElementChild).toBe(timer(2));
+      act(() => {
+        vi.advanceTimersByTime(600_000);
+      });
+      expect(timer(2)).toHaveTextContent('0:00:00');
+    });
+
+    it('needs none for a bot and for an eliminated player, and says once a vacant seat has no time left', () => {
+      const eliminated = { ...game, players: [{ ...game.players![0], eliminated: true }, game.players![1]] } as unknown as GameProjection;
+      const { unmount } = panel({ 1: 'online', 2: 'bot' }, eliminated);
+      clock(60_000, 60_000);
+      expect(document.querySelector('.seat-timer')).toBeNull();
+      unmount();
+
+      act(() => useRoomStore.setState({ room: { outOfTime: [2] } as unknown as Room }));
+      panel({ 1: 'online', 2: 'vacant' });
+
+      expect(timer(2)).toHaveTextContent(/^out of time$/);
+      expect(screen.queryByRole('button', { name: /approximate/ })).toBeNull();
+    });
+
+    it("explains the others' times beside them, without picking the mat under it", () => {
+      const onTarget = vi.fn();
+      const offer = { targets: new Map([['player:2', [{} as Move]]]), acts: new Map(), picked: new Set<string>() };
+      render(
+        <Table.Provider value={tableContext(game, false, 1, {}, { 1: 'online', 2: 'online' })}>
+          <AnsweringContext.Provider value={{ offer, onTarget }}>
+            <PlayersPanel />
+          </AnsweringContext.Provider>
+        </Table.Provider>,
+      );
+      clock(1_800_000, 1_800_000);
+
+      const why = screen.getByRole('button', { name: 'Why this time is approximate' });
+      expect(timer(2)).toContainElement(why);
+      expect(why).toHaveAccessibleDescription(/nobody can tell who is asked/);
+      fireEvent.click(why);
+
+      expect(onTarget).not.toHaveBeenCalled();
+    });
+
+    it("has no buttons on a standee's preview", () => {
+      panel({ 1: 'online', 2: 'online' });
+      clock(1_800_000, 1_800_000);
+
+      expect(document.querySelector('.preview .seat-timer')).toHaveTextContent('0:30:00');
+      expect(document.querySelector('.preview button')).toBeNull();
+    });
   });
 
   it("shows the Mutineer's badge with his insignia", () => {

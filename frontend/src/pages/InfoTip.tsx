@@ -6,7 +6,7 @@ const GAP = 6;
 const MARGIN = 8;
 
 /**
- * A short explanation under a button or a link while it is hovered or focused: spread `anchor` on it and put `tip`
+ * A short explanation by a button or a link while it is hovered or focused: spread `anchor` on it and put `tip`
  * beside it. A native popover, in the top layer: a panel's chamfer (a clip-path) would cut off anything inside it.
  * Mouse events, not pointer events: a tap sends its pointerleave at once but its mouseleave only on a tap elsewhere, so
  * on a touch screen the tip stays until then.
@@ -46,7 +46,11 @@ export function useInfoTip<T extends HTMLElement>(children: ReactNode) {
     const style = event.currentTarget.style;
     style.width = `${width}px`;
     style.left = `${left + window.scrollX}px`;
-    style.top = `${box.bottom + GAP + window.scrollY}px`;
+    // over an anchor at the window's bottom, e.g. a mat's, as the window would cut it off under it
+    const height = document.documentElement.clientHeight;
+    const over = box.bottom > height * 0.75;
+    style.top = over ? 'auto' : `${box.bottom + GAP + window.scrollY}px`;
+    style.bottom = over ? `${height - box.top - window.scrollY + GAP}px` : 'auto';
   };
   return {
     anchor: {

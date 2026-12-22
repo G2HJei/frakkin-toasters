@@ -54,6 +54,7 @@ class WireSchemaTest {
         assertTrue(contains(schema.get("lists").get("anytimeEvents"), "RevealMotiveCardEvent"));
         assertTrue(contains(schema.get("types").get("AnytimeEvent").get("members"), "RevealMotiveCardEvent"));
         assertTrue(contains(schema.get("types").get("Event").get("members"), "MoveEvent"));
+        assertTrue(contains(schema.get("types").get("PlayInterruptCardEvent").get("interfaces"), "SecretEvent"));
         assertEquals("GameMessage", schema.get("messages").get("game").stringValue());
         assertEquals("type", schema.get("types").get("ServerMessage").get("discriminator").stringValue());
     }

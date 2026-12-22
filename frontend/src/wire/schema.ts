@@ -128,6 +128,11 @@ export function concreteEvents(action: string): string[] {
   return [];
 }
 
+/** Whether a decision on it is asked in secret: the others see that the game waits, not for whom. */
+export function isSecretEvent(action: string | null | undefined): boolean {
+  return !!action && (recordNamed(action)?.interfaces.includes('SecretEvent') ?? false);
+}
+
 export function abilityCharacter(ability: string | null | undefined): string | null {
   const characterAbility = schema.types.CharacterAbility;
   return ability && characterAbility?.kind === 'enum' ? (characterAbility.characters?.[ability] ?? null) : null;

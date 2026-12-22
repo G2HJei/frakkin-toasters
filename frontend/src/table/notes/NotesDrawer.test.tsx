@@ -35,7 +35,7 @@ describe('the notes', () => {
     receive('');
 
     const button = screen.getByRole('button', { name: 'Notes' });
-    expect(container.querySelector('.players [data-player="2"] .mat-body')?.lastElementChild).toBe(button);
+    expect(container.querySelector('.players [data-player="2"] .mat-body')?.lastElementChild?.lastElementChild).toBe(button);
     fireEvent.click(button);
     expect(useNotes.getState().open).toBe(true);
   });

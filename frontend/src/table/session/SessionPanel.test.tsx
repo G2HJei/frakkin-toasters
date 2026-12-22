@@ -187,6 +187,54 @@ describe('a bot at the table', () => {
   });
 });
 
+describe('extra time', () => {
+  const live: Room = { ...room, pace: 'LIVE', votes: [] };
+
+  it('is only for a live game', () => {
+    renderPanel('roslin');
+
+    expect(screen.queryByRole('button', { name: /30 more minutes/ })).toBeNull();
+  });
+
+  it('is voted for by a player, who may take it back, and counted for whoever watches', () => {
+    const { unmount } = renderPanel('roslin', live);
+    fireEvent.click(screen.getByRole('button', { name: 'Vote for 30 more minutes' }));
+    expect(sent).toHaveBeenLastCalledWith({ type: 'vote', kind: 'EXTRA_TIME', playerNumber: 0 });
+    unmount();
+
+    const voted: Room = { ...live, votes: [{ kind: 'EXTRA_TIME', playerNumber: 0, voters: ['roslin'], needed: 2 }] };
+    const watching = renderPanel('dualla', voted);
+    expect(screen.getByText('30 more minutes: 1 of 2 votes')).toBeVisible();
+    watching.unmount();
+
+    renderPanel('roslin', voted);
+    fireEvent.click(screen.getByRole('button', { name: 'Withdraw my vote (1 of 2)' }));
+    expect(sent).toHaveBeenLastCalledWith({ type: 'withdrawVote', kind: 'EXTRA_TIME', playerNumber: 0 });
+  });
+
+  it('is added by the host at once, after he confirmed it', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderPanel('adama', live);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add 30 minutes' }));
+    expect(sent).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Add 30 minutes' }));
+
+    expect(sent).toHaveBeenLastCalledWith({ type: 'vote', kind: 'EXTRA_TIME', playerNumber: 0 });
+  });
+
+  it('opens a seat without time again, which nobody but a bot takes before', () => {
+    const { unmount } = renderPanel('dualla', { ...live, outOfTime: [3] });
+    expect(seat(3).getByText('out of time')).toBeVisible();
+    expect(seat(3).queryByRole('button')).toBeNull();
+    unmount();
+
+    renderPanel('adama', { ...live, outOfTime: [3] });
+    expect(seat(3).getByLabelText('Give seat 3 to a bot')).toBeVisible();
+  });
+});
+
 describe('a refused command', () => {
   it('says why under the seats until the next one goes out', () => {
     renderPanel('roslin');

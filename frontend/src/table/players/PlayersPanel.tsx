@@ -15,6 +15,7 @@ import { characterSkillSet, characterType } from '../../wire/schema';
 import { NotesButton } from '../notes/NotesDrawer';
 import { BotVisor } from '../session/BotMenu';
 import { Badge, TitleBadge } from './Badge';
+import { SeatTimer } from './SeatTimer';
 
 /**
  * A sandbox shows the backs too, like a live game, and what they hide on hover.
@@ -29,7 +30,7 @@ export function PlayersPanel() {
     <section className="players" aria-label="players">
       <div className="mats">
         {ordered.map((player) => (
-          <PlayerMat key={player.number} player={player} notes={viewerIs(table.game, player.number)} />
+          <PlayerMat key={player.number} player={player} />
         ))}
       </div>
     </section>
@@ -57,12 +58,13 @@ export function SeatPresence({ state }: { state: SeatState | null }) {
 
 export function PlayerMatOf({ playerNumber }: { playerNumber: number }) {
   const player = useTable().game?.players?.find((candidate) => candidate.number === playerNumber);
-  return player ? <PlayerMat player={player} /> : null;
+  return player ? <PlayerMat player={player} preview /> : null;
 }
 
-// notes: the button to the viewer's notes, on his own mat, but not where a standee's preview shows it
-function PlayerMat({ player, notes = false }: { player: PlayerProjection; notes?: boolean }) {
+// preview: where a standee shows it, without the foot's buttons
+function PlayerMat({ player, preview = false }: { player: PlayerProjection; preview?: boolean }) {
   const table = useTable();
+  const mine = viewerIs(table.game, player.number);
   const game = table.game;
   const titles = game?.titles;
   const turn = game?.turn;
@@ -121,7 +123,7 @@ function PlayerMat({ player, notes = false }: { player: PlayerProjection; notes?
           {user && <span className="user">{user}</span>}
           <SeatPresence state={table.seatState(player.number)} />
           {table.hostSeat === player.number && <span className="presence-chip host">host</span>}
-          {viewerIs(table.game, player.number) && <em className="you">you</em>}
+          {mine && <em className="you">you</em>}
         </header>
         <p className="where" data-motion={`where:${where}`}>
           <Glyph name="LOCATION" />
@@ -142,7 +144,10 @@ function PlayerMat({ player, notes = false }: { player: PlayerProjection; notes?
         </div>
         <InPlay cards={quorumCardsInPlay(game?.quorumCardsInPlay ?? [], player.number, president)} owner={player.number} />
         <Learned player={player} />
-        {notes && <NotesButton />}
+        <div className="mat-foot">
+          {!player.eliminated && <SeatTimer seat={player.number} approximate={!mine && !preview} />}
+          {mine && !preview && <NotesButton />}
+        </div>
       </div>
     </article>
   );
