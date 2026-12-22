@@ -1,64 +1,60 @@
 # Fuzzer report
 
-Random games played by `./gradlew :core:fuzz`. The block between the markers is rewritten by every run;
-"Fixes" and "Questions" are written by hand.
+Games played by `./gradlew :core:fuzz`: at every pause every answer is tried on a copy of the game, then a
+bot answers. The block between the markers is rewritten by every run; "Fixes" and "Questions" are written by
+hand. The runs up to 2026-12-21 answered at random.
 
 <!-- fuzz:begin -->
 
 ## Last run
 
-2026-12-21 07:27, `19d97abe` (31 changed files), seeds 1-10000, 3-7 players, New Caprica, 24m 40s.
+2026-12-22 13:22, `ad76bea4` (27 changed files), seeds 1-40, 3-7 players, the four objectives by turns, 2m 52s.
 
 | Players | Games | Finished | Failed | Humans won | Cylons won | Rounds (median / max) |
 |---|---|---|---|---|---|---|
-| 3 | 10000 | 9672 | 328 | 0 | 9672 | 9 / 50 |
-| 4 | 10000 | 9975 | 25 | 0 | 9975 | 7 / 50 |
-| 5 | 10000 | 9998 | 2 | 0 | 9998 | 5 / 49 |
-| 6 | 10000 | 10000 | 0 | 0 | 10000 | 4 / 35 |
-| 7 | 10000 | 10000 | 0 | 0 | 10000 | 3 / 43 |
-| All | 50000 | 49645 | 355 | 0 | 49645 | 5 / 50 |
+| 3 | 40 | 40 | 0 | 4 | 36 | 13 / 28 |
+| 4 | 40 | 40 | 0 | 6 | 34 | 8 / 14 |
+| 5 | 40 | 40 | 0 | 0 | 40 | 6 / 10 |
+| 6 | 40 | 40 | 0 | 4 | 36 | 5 / 7 |
+| 7 | 40 | 40 | 0 | 1 | 39 | 4 / 7 |
+| All | 200 | 200 | 0 | 15 | 185 | 6 / 28 |
+
+1231944 answers tried on copies at 107113 pauses (a finding there stops no game); at 7176 of them a pick had more than 32 ways, and a sample of those was tried.
 
 ### Endings
 
 | Ending | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|
-| Fuel at 0 | 1027 | 981 | 1117 | 1127 | 1185 |
-| Food at 0 | 489 | 515 | 446 | 416 | 402 |
-| Morale at 0 | 4434 | 4299 | 4183 | 4287 | 4264 |
-| Population at 0 | 2195 | 2413 | 2511 | 2548 | 2555 |
-| 6 damaged Galactica locations | 699 | 835 | 808 | 698 | 672 |
-| Centurions at the end of the Boarding Party track | 822 | 930 | 927 | 922 | 920 |
+| Fuel at 0 | 3 | 3 | 3 | 3 | 2 |
+| Food at 0 | 2 | 0 | 1 | 0 | 0 |
+| Morale at 0 | 9 | 4 | 11 | 7 | 9 |
+| Population at 0 | 9 | 14 | 16 | 16 | 11 |
+| 6 damaged Galactica locations | 4 | 4 | 2 | 2 | 5 |
+| Centurions at the end of the Boarding Party track | 1 | 2 | 3 | 2 | 2 |
 | No character left to choose | 0 | 0 | 0 | 0 | 0 |
-| Kobol, the humans win | 0 | 0 | 0 | 0 | 0 |
-| Kobol, a resource at 0 after the Personal Goals | 0 | 0 | 0 | 0 | 0 |
-| Earth, the humans win | 0 | 0 | 0 | 0 | 0 |
-| Earth, a resource at 0 after the Personal Goals | 0 | 0 | 0 | 0 | 0 |
-| Ionian Nebula, the humans win | 0 | 0 | 0 | 0 | 0 |
-| Ionian Nebula, a resource at 0 after the Personal Goals | 0 | 0 | 0 | 0 | 0 |
-| New Caprica, the humans win | 0 | 0 | 0 | 0 | 0 |
-| New Caprica, a resource at 0 after the Personal Goals | 6 | 2 | 6 | 2 | 2 |
+| Kobol, the humans win | 0 | 2 | 0 | 3 | 1 |
+| Kobol, a resource at 0 after the Personal Goals | 4 | 3 | 1 | 2 | 7 |
+| Earth, the humans win | 1 | 2 | 0 | 0 | 0 |
+| Earth, a resource at 0 after the Personal Goals | 1 | 1 | 2 | 2 | 2 |
+| Ionian Nebula, the humans win | 1 | 1 | 0 | 1 | 0 |
+| Ionian Nebula, a resource at 0 after the Personal Goals | 3 | 3 | 1 | 2 | 0 |
+| New Caprica, the humans win | 2 | 1 | 0 | 0 | 0 |
+| New Caprica, a resource at 0 after the Personal Goals | 0 | 0 | 0 | 0 | 1 |
 | No human left after the Trial | 0 | 0 | 0 | 0 | 0 |
 
 ### Findings
 
-| ID | Kind | What | Games | Example | Status |
-|---|---|---|---|---|---|
-| F-e700fd | NO_END | No ending after 50 rounds | 355 | 3p seed 32 | question |
-
-- **F-e700fd**: `./gradlew :core:fuzz -Pplayers=3 -Pseed=32 -Pobjective=NEW_CAPRICA`, trace `core/build/fuzz/F-e700fd-3p-32-new_caprica.txt`. Turn 153, `RECEIVE_SKILLS`, player 2 asked for `DrawSkillCardsEvent [DRAW_EXACTLY_5]`.
+None.
 
 ### Watch
 
-- 3 players: the humans never won in 10000 games.
-- 4 players: the humans never won in 10000 games.
-- 5 players: the humans never won in 10000 games.
-- 6 players: the humans never won in 10000 games.
-- 7 players: the humans never won in 10000 games.
-- No "No character left to choose" ending in 50000 games.
+- 5 players: the humans never won in 40 games.
+- No "No character left to choose" ending in 200 games.
+- No "No human left after the Trial" ending in 200 games.
 
-<details><summary>Event types that never ran (74)</summary>
+<details><summary>Event types that never ran (34)</summary>
 
-`AllyTargetEvent`, `ArrangeCivilianShipsEvent`, `AttackOnTheColonyPassEvent`, `BridgeEvent`, `CaptainsCabinEvent`, `ChooseAllyDrawerEvent`, `ChooseCrossroadsResultEvent`, `ChooseTrialEliminationEvent`, `CollateralDamageEvent`, `ConsiderQuorumCardsEvent`, `CrossroadsPhaseEvent`, `CrossroadsTargetEvent`, `DamageChosenBasestarEvent`, `DatastreamEvent`, `DatastreamPickEvent`, `DealCrossroadsCardsEvent`, `DealStartingAlliesEvent`, `DestroyBasestarEvent`, `DestroyShipsInAreaEvent`, `DiscardQuorumCardsEvent`, `DiscardRandomTraumaEvent`, `DiscardTraumaEvent`, `DrawAllyEvent`, `DrawStartingTraumaEvent`, `DrawTraumaEvent`, `EliminatePlayerEvent`, `EncounterAllyEvent`, `EndCrossroadsPhaseEvent`, `FinishTrialEvent`, `FirstRerollEvent`, `FlipCylonOverlayEvent`, `HubDestroyedDrawEvent`, `HubDestroyedEvent`, `HybridTankEvent`, `MissionResolvedEvent`, `MoveAnywhereEvent`, `MoveToGalacticaEvent`, `NeedsOfThePeoplePassEvent`, `OfferAllyEncounterEvent`, `OfferMoveAnywhereEvent`, `OfferTraumaDiscardEvent`, `PlaceMissionCardsEvent`, `PlaceRebelBasestarEvent`, `PlaceTraumaOnAllyEvent`, `PlayCrossroadsTokenEvent`, `PushCenturionsBackEvent`, `RaiderBayEvent`, `ReceiveSkillCardsEvent`, `RemoveAlliesEvent`, `RemoveChosenAllyEvent`, `RemoveMissionCardEvent`, `ReorderTopCrisisCardsEvent`, `RepairDamagedVipersEvent`, `RepairLocationsEvent`, `ReplaceAllyEvent`, `RescueHeraPassEvent`, `ResolveAllyRollEvent`, `ReturnCivilianShipEvent`, `ReturnDestroyedViperEvent`, `RevealCrossroadsCardEvent`, `ScanRaidersEvent`, `SetUpIonianBattleEvent`, `SetUpTraumaAndAlliesEvent`, `ShuffleNotACylonInEvent`, `TacticalPlotEvent`, `TakeDestinyCardsEvent`, `TakeLocationTraumaEvent`, `TakeQuorumCardEvent`, `TheRedStripesFailEvent`, `TheRedStripesPassEvent`, `TraumaDisasterEvent`, `TrialEvent`, `TurnMissionFaceDownEvent`, `UnmannedVipersStrikeEvent`
+`BasestarBridgeAbilityEvent`, `BasestarBridgeAbilityResultEvent`, `BasestarBridgeEvent`, `BasestarBridgeShipsEvent`, `BroadcastEvent`, `CagAbilityEvent`, `ChooseGalacticaDamageEvent`, `DatastreamEvent`, `DatastreamPickEvent`, `DefendPresidencyEvent`, `EndOfActionStepEvent`, `FirstRerollEvent`, `FootageTransmittedFailEvent`, `HumanPrisonerFailEvent`, `HumanPrisonerTakeHandEvent`, `HybridTankEvent`, `KleptomaniaBrigEvent`, `MaintenanceEngineerEvent`, `MeticulousEvent`, `MoveAnywhereEvent`, `MoveToGalacticaEvent`, `NoOneGetsLeftBehindEvent`, `PlaceLockedShipEvent`, `RaiderBayEvent`, `RaptorPilotEvent`, `ReorderTopCrisisCardsEvent`, `RepairLocationsEvent`, `ResolveFinalFiveCardsEvent`, `SacrificeEvent`, `TakeQuorumCardEvent`, `UnmannedViperRoundEvent`, `UnmannedVipersStrikeEvent`, `UseArbitratorEvent`, `UseProbationEvent`
 
 </details>
 
@@ -66,6 +62,8 @@ Random games played by `./gradlew :core:fuzz`. The block between the markers is 
 
 | Run | Commit | Games | Failed | Open findings |
 |---|---|---|---|---|
+| 2026-12-22 13:22 | `ad76bea4` | 200 | 0 | 0 |
+| 2026-12-22 13:17 | `ad76bea4` | 200 | 0 | 1 |
 | 2026-12-21 07:27 | `19d97abe` | 50000 | 355 | 0 |
 | 2026-12-21 07:00 | `19d97abe` | 50000 | 355 | 1 |
 | 2026-12-21 06:55 | `19d97abe` | 5000 | 1 | 1 |
@@ -138,6 +136,12 @@ New Caprica (`-Pobjective=NEW_CAPRICA`), 10,000 seeds per player count:
   while Galactica was away and the other characters stood on New Caprica's other open locations, yet the Movement step
   offered him the move. It is offered only with a destination now (`MoveEventProcessor.hasDestination`,
   `NewCapricaAbilitiesTest`).
+
+Every answer tried on a copy, bots playing (all four objectives, seeds 1-40 per player count):
+
+- **F-e29216** (HINT_MISSING): no bug of the game. `RevealPersonalGoalEvent` takes a missing list of discards, or one
+  with a null in it, as an empty one, and `covers` didn't. It reads a list the same way now
+  (`LegalAnswersTest.aMissingListIsAnEmptyOne`).
 
 ## Questions
 

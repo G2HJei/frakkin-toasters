@@ -264,8 +264,7 @@ final class AnswerSearch {
             if (event instanceof PlayerEvent playerEvent && playerEvent.playerNumber() != asked.playerNumber()) {
                 return null;
             }
-            ProcessorRegistry.create(event).prepare(asked.game(), event);
-            return event;
+            return ProcessorRegistry.create(event).accepts(asked.game(), event) ? event : null;
         } catch (InvalidActionException rejected) {
             return null;
         } catch (RuntimeException thrown) {

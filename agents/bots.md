@@ -505,7 +505,8 @@ anytime answer at a table (the test fixtures' own anytime event isn't one). The 
 other to the "Brig" play long games. `-PhumanTuning` and `-PcylonTuning` move a side's weights for a run
 (`ArenaTuning`: `helpRate=0.5,value.jump=0.5,suspicion.sabotage=0.3`, a dotted name reaching into the position and
 evidence weights), the coordinate search by hand; the report's run line names them, and `-Preport` writes the report
-elsewhere.
+elsewhere. The fuzzer's games have the same seats, all "Steady" (`ArenaSeat.bots`), without the toggles, so every window
+is asked ([testing.md](testing.md#random-playouts)).
 
 `ArenaReport` writes `bot-report.md` between its markers: win rates and game lengths per player count and per
 objective (`all` plays the four by turns, as the fuzzer's), the endings

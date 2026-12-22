@@ -39,7 +39,8 @@ final class Traces {
         val out = new StringBuilder();
         out.append(game.players()).append(" players, seed ").append(game.seed()).append(" (")
                 .append(FuzzReport.command(game, roundCap)).append("): ").append(outcome(game)).append(", ")
-                .append(game.rounds()).append(" rounds, ").append(game.inputCount()).append(" inputs\n");
+                .append(game.rounds()).append(" rounds, ").append(game.inputCount()).append(" inputs, ")
+                .append(game.tried()).append(" answers tried\n");
         out.append("\nFindings:\n");
         if (game.findings().isEmpty()) {
             out.append("none\n");

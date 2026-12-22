@@ -7,12 +7,14 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import java.lang.reflect.RecordComponent;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
 /**
  * Whether an event is one of the answers: equal component by component, with a list compared as a multiset, because
- * the search tries one order of each.
+ * the search tries one order of each. A list a client left out counts as an empty one and a null in a list as nothing,
+ * as the processors take them.
  */
 final class AnswerMatch {
 
@@ -94,8 +96,8 @@ final class AnswerMatch {
     }
 
     private static boolean equalValues(Object a, Object b) {
-        if (a instanceof Collection<?> left && b instanceof Collection<?> right) {
-            return left.size() == right.size() && counts(left).equals(counts(right));
+        if (a instanceof Collection<?> || b instanceof Collection<?>) {
+            return counts(present((Collection<?>) a)).equals(counts(present((Collection<?>) b)));
         }
         if (a instanceof Map<?, ?> left && b instanceof Map<?, ?> right) {
             return withoutZeros(left).equals(withoutZeros(right));
@@ -108,6 +110,10 @@ final class AnswerMatch {
         val result = new HashMap<Object, Object>(counts);
         result.values().removeIf(value -> Integer.valueOf(0).equals(value));
         return result;
+    }
+
+    private static List<?> present(Collection<?> elements) {
+        return elements == null ? List.of() : elements.stream().filter(Objects::nonNull).toList();
     }
 
     private static Map<Object, Long> counts(Collection<?> elements) {

@@ -315,9 +315,10 @@ A player's page (`PlayerPage`) made his own. It comes after the achievements (M)
 - **Public API for other clients**: the wire schema is already published at `GET /api/schema`.
 - **Horizontal scale**: Postgres advisory locks per game instead of the in-process lock, and the sockets' fan-out
   through Postgres `LISTEN/NOTIFY` or Redis, so more than one node serves a game.
-- **Analytics and balance**: from E's data, which characters, cards, options and objectives decide games. Random play
-  says nothing about balance: the fuzzer's Cylons win nearly every game, and so do the arena's while its bots only
-  look one move ahead (J). Bots that search would give the first useful numbers before enough humans have played.
+- **Analytics and balance**: from E's data, which characters, cards, options and objectives decide games. The bots'
+  games say nothing about balance yet: the Cylons win nearly all of them, in the arena and in the fuzzer, while the
+  bots only look one move ahead (J). Bots that search would give the first useful numbers before enough humans have
+  played.
 
 ### Order and dependencies
 

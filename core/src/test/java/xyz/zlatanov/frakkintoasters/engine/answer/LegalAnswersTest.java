@@ -45,6 +45,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -334,6 +335,17 @@ class LegalAnswersTest extends TestHarness {
                 List.of(new SkillCard(6, REPAIR), new SkillCard(6, EVASIVE_MANOEUVRES), new SkillCard(5, REPAIR), new SkillCard(4, REPAIR)))));
         assertFalse(answers.covers(new RevealPersonalGoalEvent(1, LoyaltyCard.NOT_CYLON_SELFISH,
                 List.of(new SkillCard(3, REPAIR), new SkillCard(6, REPAIR), new SkillCard(4, REPAIR), new SkillCard(5, REPAIR)))), "18");
+    }
+
+    // A client may leave out a list or send a null in it, which the processors read as an empty one.
+    @Test
+    void aMissingListIsAnEmptyOne() {
+        val card = LoyaltyCard.NOT_CYLON_DEVASTATION;
+        val answers = new LegalAnswers(List.of(new RevealPersonalGoalEvent(1, card, List.of())), List.of());
+
+        assertTrue(answers.covers(new RevealPersonalGoalEvent(1, card, null)));
+        assertTrue(answers.covers(new RevealPersonalGoalEvent(1, card, Collections.singletonList(null))));
+        assertFalse(answers.covers(new RevealPersonalGoalEvent(1, card, List.of(new SkillCard(3, REPAIR)))));
     }
 
     // 3 raiders from any area, or a heavy raider.

@@ -42,6 +42,16 @@ public abstract class EventProcessor<T extends Event> {
         return prepare(game, event, true);
     }
 
+    /**
+     * Whether {@link #prepare} takes the event. The search for the legal answers judges thousands of candidates, and an
+     * exception for each one rejected takes longer than the check.
+     */
+    public final boolean accepts(GameView game, T event) {
+        setContext(game, event);
+        init();
+        return isAllowed();
+    }
+
     private EventProcessor<T> prepare(GameView game, T event, boolean queued) {
         setContext(game, event);
         init();
@@ -99,10 +109,14 @@ public abstract class EventProcessor<T extends Event> {
     }
 
     private void validate() {
-        // an eliminated player acts no more (rule 15.4.1.1)
-        if (player != null && player.eliminated() || !isValid()) {
+        if (!isAllowed()) {
             throw new InvalidActionException("Invalid action!");
         }
+    }
+
+    // an eliminated player acts no more (rule 15.4.1.1)
+    private boolean isAllowed() {
+        return (player == null || !player.eliminated()) && isValid();
     }
 
 }

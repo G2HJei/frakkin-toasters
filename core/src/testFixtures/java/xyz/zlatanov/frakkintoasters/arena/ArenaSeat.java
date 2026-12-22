@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.bot.BotAnswer;
 import xyz.zlatanov.frakkintoasters.bot.BotInput;
 import xyz.zlatanov.frakkintoasters.bot.BotMemory;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
+import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.bot.BotTuning;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
@@ -26,12 +27,14 @@ import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import java.util.Optional;
 import java.util.Random;
 import java.util.TreeSet;
+import java.util.function.IntFunction;
+import java.util.stream.IntStream;
 
 /**
  * A seat of an arena game, played as the backend plays a bot's seat: from its projection and its log, built at each
  * pause it is asked at. Its side's player answers: the humans' while the seat is human, the Cylons' once it is one.
  */
-final class ArenaSeat implements Answerer {
+public final class ArenaSeat implements Answerer {
 
     // 1 in how many pauses a random Cylon Leader reveals a Motive Card he can
     private static final int RANDOM_ANYTIME_CHANCE = 20;
@@ -59,6 +62,18 @@ final class ArenaSeat implements Answerer {
         this.cylonTuning = cylons.tuning().jittered(jitter);
         this.random = new Random(seed * 0x2545F4914F6CDD1DL + seat);
         this.memory = new BotMemory(seat);
+    }
+
+    /**
+     * A bot of the default preset for every seat, in a game nobody reads the arena's statistics of: the fuzzer's.
+     */
+    public static IntFunction<Answerer> bots(int players, long seed) {
+        val game = new ArenaGame(players, seed);
+        val player = ArenaPlayer.parse(BotPreset.DEFAULT.name(), null);
+        val seats = IntStream.rangeClosed(1, players)
+                .mapToObj(seat -> new ArenaSeat(seat, seed, game, player, player))
+                .toList();
+        return seat -> seats.get(seat - 1);
     }
 
     @Override

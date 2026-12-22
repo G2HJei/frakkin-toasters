@@ -65,7 +65,7 @@ another seed.
 
 | What                                                                                         | Command                                                                        |
 | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| **Fuzzer**: random legal games played to an ending, written to `fuzzer-report.md`            | `./gradlew :core:fuzz -Pgames=100 -Pplayers=3-7`                               |
+| **Fuzzer**: bot games with every answer of every pause tried, written to `fuzzer-report.md`  | `./gradlew :core:fuzz -Pgames=100 -Pplayers=3-7`                               |
 | one fuzzed game, traced in`core/build/fuzz`                                                  | `./gradlew :core:fuzz -Pplayers=4 -Pseed=117`                                  |
 | **Bot arena**: bots against bots, written to `bot-report.md`                                 | `./gradlew :core:arena -Pgames=200 -Phumans=steady -Pcylons=default`           |
 | one bot game, its answers and turns traced in`core/build/arena`                              | `./gradlew :core:arena -Pplayers=4 -Pseed=3`                                   |
@@ -76,7 +76,8 @@ another seed.
 
 `-Pgames` is the number of seeds per player count (100 by default, players `3-7`). Both runs also take
 `-Pobjective=EARTH` (or `IONIAN_NEBULA`, or `all`: the three by turns, by seed), `-PfirstSeed`, `-Pthreads` and `-Prounds`.
-The fuzzer takes `-Pdigests` (each game's digest in `core/build/fuzz/digests.txt`, to show a change leaves the games
+The fuzzer takes `-Pfillings` (how many ways to pick cards or ships it tries at a pause, 32 by default, `all` for each),
+`-Pdigests` (random answers, and each game's digest in `core/build/fuzz/digests.txt`, to show a change leaves the games
 alone) and `-PautoPass` (random auto-pass toggles). The arena's sides take a preset (`steady`, `bold`, `wary`,
 `rookie`), `default` or `random` (the fuzzer's answers), `-PhumanTuning`/`-PcylonTuning` move a side's weights for a
 run (`helpRate=0.5,value.jump=0.5`), and `-Preport` writes the report elsewhere.

@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.fuzz;
 
 import lombok.SneakyThrows;
+import lombok.With;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
@@ -27,19 +28,21 @@ import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
+import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
-import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
 import java.util.TreeSet;
@@ -47,10 +50,13 @@ import java.util.function.Consumer;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
- * Plays one seeded game with random legal answers until it ends, a finding stops it or it runs past a cap. A few times
- * a game it restores the journal and gives the next input to both engines, which have to stay equal.
+ * Plays one seeded game until it ends, a finding stops it or it runs past a cap: with random legal answers, or those of
+ * an {@link Answerer} per seat. With {@link Options#fillings} an {@link Explorer} first tries every answer of a pause on
+ * copies of the game. A few times a game it restores the journal and gives the next input to both engines, which have to
+ * stay equal.
  */
 public final class Playout {
 
@@ -75,65 +81,26 @@ public final class Playout {
      * @param autoPass      every seat gets random auto-pass toggles, which change now and then, so the engine passes
      * @param passModes     every seat's auto-pass toggles for the whole game, {@code null} for none: the arena's bots
      *                      play with the recommended ones, as a bot's seat does at the table
+     * @param fillings      every answer of every pause is first tried on a copy of the game, and of the ways to fill a
+     *                      pick at most this many (a hand of 12 cards has 4,096); 0 to try nothing
      */
+    @With
     public record Options(int roundCap, int turnInputCap, int twins, int anytimeChance, int probeChance,
                           int mutationChance, boolean fullTrace, boolean repro, Event firstEvent,
-                          ObjectiveCard objective, boolean autoPass, PassModes passModes) {
+                          ObjectiveCard objective, boolean autoPass, PassModes passModes, int fillings) {
 
         public static final int ROUND_CAP = 50;
+        public static final int FILLINGS  = 32;
 
         public static Options defaults() {
-            return new Options(ROUND_CAP, 5_000, 3, 20, 20, 10, false, false, null, ObjectiveCard.KOBOL, false, null);
+            return new Options(ROUND_CAP, 5_000, 3, 20, 20, 10, false, false, null, ObjectiveCard.KOBOL, false, null, 0);
         }
 
-        public Options withPassModes(PassModes modes) {
-            return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    firstEvent, objective, autoPass, modes);
-        }
-
-        public Options withRoundCap(int rounds) {
-            return new Options(rounds, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    firstEvent, objective, autoPass, passModes);
-        }
-
-        public Options withProbeChance(int chance) {
-            return new Options(roundCap, turnInputCap, twins, anytimeChance, chance, mutationChance, fullTrace, repro,
-                    firstEvent, objective, autoPass, passModes);
-        }
-
-        public Options withMutationChance(int chance) {
-            return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, chance, fullTrace, repro,
-                    firstEvent, objective, autoPass, passModes);
-        }
-
-        public Options withFullTrace() {
-            return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, true, repro,
-                    firstEvent, objective, autoPass, passModes);
-        }
-
-        public Options withRepro() {
-            return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, true,
-                    firstEvent, objective, autoPass, passModes);
-        }
-
-        public Options withFirstEvent(Event event) {
-            return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    event, objective, autoPass, passModes);
-        }
-
-        public Options withObjective(ObjectiveCard card) {
-            return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    firstEvent, card, autoPass, passModes);
-        }
-
-        public Options withAutoPass(boolean on) {
-            return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    firstEvent, objective, on, passModes);
-        }
-
-        public Options withAnytimeChance(int chance) {
-            return new Options(roundCap, turnInputCap, twins, chance, probeChance, mutationChance, fullTrace, repro,
-                    firstEvent, objective, autoPass, passModes);
+        /**
+         * The fuzzer's: every answer of every pause is tried on a copy. Its bots reveal their Motive Cards themselves.
+         */
+        public static Options smart() {
+            return defaults().withAnytimeChance(0).withFillings(FILLINGS);
         }
     }
 
@@ -151,6 +118,9 @@ public final class Playout {
     private final Map<String, Finding> findings = new LinkedHashMap<>();
     private final Deque<String>        inputs   = new ArrayDeque<>();
     private final TreeSet<Integer>     twinsAt  = new TreeSet<>();
+
+    // null when no answers are tried
+    private final Explorer             explorer;
 
     private GameEngine engine;
     private Finding    stoppedBy;
@@ -170,6 +140,7 @@ public final class Playout {
         this.answerers = answerers;
         this.random = new Random(seed * 0x9E3779B97F4A7C15L + 0x5DEECE66DL);
         this.passes = new Random(seed * 0x2545F4914F6CDD1DL + 0xB5L);
+        this.explorer = options.fillings() > 0 ? new Explorer(seed, options, this::restore, this::note) : null;
         // Spread over a game's length: early, mid and late, so a long game gets each.
         var from = 1;
         for (int i = 0; i < options.twins(); i++) {
@@ -228,6 +199,9 @@ public final class Playout {
             if (overACap()) {
                 break;
             }
+            if (explorer != null && !explore(pending.get())) {
+                break;
+            }
             if (answerers != null && anytimeOfSeats()) {
                 continue;
             }
@@ -247,22 +221,51 @@ public final class Playout {
         return result();
     }
 
+    private void rollsSayWhy() {
+        unnamedRolls(engine.journal(), 0).forEach(this::note);
+    }
+
     // Every die roll says what it is for, which the table shows and the bots weigh: what rolls it, or the attack it is.
     // The finding names the event whose scope queued the roll.
-    private void rollsSayWhy() {
-        val opened = new HashMap<Integer, JournalEntry.ScopeOpened>();
-        for (val entry : engine.journal().entries()) {
-            if (entry instanceof JournalEntry.ScopeOpened scope) {
-                opened.put(scope.scopeId(), scope);
-            } else if (entry instanceof JournalEntry.FactRecorded(int scopeId, GameFact.DieRollStarted(RollFor rollFor))
+    static List<Finding> unnamedRolls(Journal journal, int from) {
+        val entries = journal.entries();
+        val result = new ArrayList<Finding>();
+        for (val entry : entries.subList(from, entries.size())) {
+            if (entry instanceof JournalEntry.FactRecorded(int scopeId, GameFact.DieRollStarted(RollFor rollFor))
                     && rollFor.kind() == RollKind.OTHER && rollFor.source() == null) {
-                val window = opened.get(scopeId);
-                val queuedBy = window == null ? null : opened.get(window.parentId());
-                val by = queuedBy == null || queuedBy.event() == null ? "?" : queuedBy.event().getClass().getSimpleName();
-                note(Finding.of(Kind.UNNAMED_ROLL, "unnamed roll of " + by,
+                val by = journal.scope(scopeId)
+                        .flatMap(window -> journal.scope(window.parentId()))
+                        .map(JournalEntry.ScopeOpened::event)
+                        .map(event -> event.getClass().getSimpleName())
+                        .orElse("?");
+                result.add(Finding.of(Kind.UNNAMED_ROLL, "unnamed roll of " + by,
                         "A die roll of `" + by + "` names neither what rolls it nor the attack it is"));
             }
         }
+        return result;
+    }
+
+    static Finding noAnswer(PlayerDecisionEvent<?> decision) {
+        return Finding.of(Kind.NO_ANSWER, "decision " + describe(decision),
+                "No legal answer to `" + describe(decision) + "`").withDetail(decision.toString());
+    }
+
+    static Finding deadOption(PlayerDecisionEvent<?> decision) {
+        return Finding.of(Kind.DEAD_OPTION, "decision " + describe(decision),
+                "An option leads to `" + describe(decision) + "`, which has no legal answer");
+    }
+
+    static Finding everyOptionDead(PendingInput.AwaitingChoice choice) {
+        return Finding.of(Kind.NO_ANSWER, "every option dead",
+                "Every option of a choice leads to a decision without a legal answer").withDetail(choice.toString());
+    }
+
+    // What is wrong with the end of a finished game.
+    static Optional<Finding> badEnding(GameView view) {
+        val winner = view.outcome().orElse(null);
+        return Endings.classify(view).isPresent() ? Optional.empty()
+                : Optional.of(Finding.of(Kind.BAD_ENDING, "no ending for " + winner,
+                        "The " + winner + " won, and no ending explains it"));
     }
 
     private boolean overACap() {
@@ -284,6 +287,26 @@ public final class Playout {
             return true;
         }
         return false;
+    }
+
+    // False when the game can't go on: a pause without an answer, or a journal that doesn't restore.
+    private boolean explore(PendingInput pending) {
+        explorer.explore(engine, pending).ifPresent(stuck -> stoppedBy = stuck);
+        return stoppedBy == null;
+    }
+
+    private void note(Explorer.Problem problem) {
+        note(problem.finding(), () -> {
+            val at = waiting(problem.at());
+            val answer = problem.answer() == null ? new Explorer.Answer(0, null, null) : problem.answer();
+            val given = new ArrayList<>(inputs);
+            Stream.of(problem.before(), answer)
+                    .filter(Objects::nonNull)
+                    .flatMap(tried -> tried.inputs().stream())
+                    .forEach(input -> given.add("tried on a copy: " + describe(input)));
+            return pause(at, given,
+                    repro(problem.at(), at, answer.player(), answer.option(), answer.event(), problem.expect()));
+        });
     }
 
     private Input next(PendingInput pending) {
@@ -335,13 +358,11 @@ public final class Playout {
                 lookedAheadAnswer = answer.get();
                 return new Input(choice.player(), null, option);
             }
-            note(Finding.of(Kind.DEAD_OPTION, "decision " + describe(decision),
-                            "An option leads to `" + describe(decision) + "`, which has no legal answer"),
+            note(deadOption(decision),
                     () -> pauseNow(repro(choice.player(), option, null, Expectation.ANSWERS)));
             options.remove(option);
         }
-        stop(Finding.of(Kind.NO_ANSWER, "every option dead",
-                        "Every option of a choice leads to a decision without a legal answer").withDetail(choice.toString()),
+        stop(everyOptionDead(choice),
                 () -> pauseNow(repro(choice.player(), null, null, Expectation.ANSWERS)));
         return null;
     }
@@ -369,8 +390,7 @@ public final class Playout {
                     () -> pause(waiting, repro(waiting, decision.playerNumber(), null, finding.event(), Expectation.RUNS))));
         }
         if (answer.isEmpty()) {
-            stop(Finding.of(Kind.NO_ANSWER, "decision " + describe(decision),
-                            "No legal answer to `" + describe(decision) + "`").withDetail(decision.toString()),
+            stop(noAnswer(decision),
                     () -> pauseNow(repro(decision.playerNumber(), null, null, Expectation.ANSWERS)));
             return null;
         }
@@ -413,7 +433,7 @@ public final class Playout {
         return result.taken();
     }
 
-    private static boolean covers(LegalAnswers answers, PlayerDecisionEvent<?> decision, Event event) {
+    static boolean covers(LegalAnswers answers, PlayerDecisionEvent<?> decision, Event event) {
         try {
             return answers.covers(AnswerFinder.constrained(decision, event));
         } catch (RuntimeException thrown) {
@@ -424,6 +444,11 @@ public final class Playout {
     private static String describe(PlayerDecisionEvent<?> decision) {
         return decision.action().getSimpleName()
                 + (decision.eventConstraints().isEmpty() ? "" : " " + decision.eventConstraints());
+    }
+
+    private static String describe(Input input) {
+        return "p" + input.player() + ": "
+                + (input.submit() != null ? "submit " + input.submit() : "choose " + input.choose());
     }
 
     // A Cylon Leader may reveal a Motive Card at any pause, without being asked.
@@ -485,8 +510,7 @@ public final class Playout {
             return;
         }
         val waiting = waiting();
-        trace("t" + waiting.turn() + " " + waiting.step() + " p" + input.player() + ": "
-                + (input.submit() != null ? "submit " + input.submit() : "choose " + input.choose()));
+        trace("t" + waiting.turn() + " " + waiting.step() + " " + describe(input));
         val failure = tryApply(engine, input);
         if (failure != null) {
             val finding = failed(input, failure);
@@ -526,7 +550,7 @@ public final class Playout {
     }
 
     // What the input threw, null when it was taken.
-    private static Throwable tryApply(GameEngine target, Input input) {
+    static Throwable tryApply(GameEngine target, Input input) {
         try {
             input.applyTo(target);
             return null;
@@ -535,7 +559,7 @@ public final class Playout {
         }
     }
 
-    private static Finding failed(Input input, Throwable thrown) {
+    static Finding failed(Input input, Throwable thrown) {
         val name = inputName(input);
         if (thrown instanceof InvalidActionException rejected) {
             // prepare accepted it, so the fuzzer and the engine check differently
@@ -575,10 +599,9 @@ public final class Playout {
 
     // A finished game has to be explained by an ending, and has to restore as it is.
     private void finish() {
-        if (Endings.classify(engine.view()).isEmpty()) {
-            stop(Finding.of(Kind.BAD_ENDING, "no ending for " + engine.view().outcome().orElse(null),
-                            "The " + engine.view().outcome().orElse(null) + " won, and no ending explains it"),
-                    () -> pauseNow(repro(0, null, null, null)));
+        val bad = badEnding(engine.view());
+        if (bad.isPresent()) {
+            stop(bad.get(), () -> pauseNow(repro(0, null, null, null)));
             return;
         }
         val restored = restore();
@@ -625,8 +648,12 @@ public final class Playout {
     }
 
     private Waiting waiting() {
-        val view = engine.view();
-        return new Waiting(view.turn().number(), view.turn().step(), engine.pendingInput(), engine.journal().size());
+        return waiting(engine);
+    }
+
+    private static Waiting waiting(GameEngine game) {
+        val view = game.view();
+        return new Waiting(view.turn().number(), view.turn().step(), game.pendingInput(), game.journal().size());
     }
 
     private Pause pauseNow(Repro repro) {
@@ -634,6 +661,10 @@ public final class Playout {
     }
 
     private Pause pause(Waiting waiting, Repro repro) {
+        return pause(waiting, inputs, repro);
+    }
+
+    private static Pause pause(Waiting waiting, Collection<String> inputs, Repro repro) {
         return new Pause(where(waiting.turn(), waiting.step(), waiting.pending()),
                 waiting.pending().map(Object::toString).orElse("none, the game has ended"), List.copyOf(inputs), repro);
     }
@@ -658,12 +689,17 @@ public final class Playout {
         return options.repro() ? repro(waiting(), player, option, event, expect) : null;
     }
 
-    // The journal as it was at the pause: a failed input may have left more of it behind.
     private Repro repro(Waiting waiting, int player, Followup option, Event event, Expectation expect) {
+        return repro(engine, waiting, player, option, event, expect);
+    }
+
+    // The journal as it was at the pause: a failed input may have left more of it behind.
+    private Repro repro(GameEngine game, Waiting waiting, int player, Followup option, Event event,
+                        Expectation expect) {
         if (!options.repro()) {
             return null;
         }
-        val journal = new Journal(engine.journal().entries().subList(0, waiting.journalSize()));
+        val journal = new Journal(game.journal().entries().subList(0, waiting.journalSize()));
         return new Repro(journal, seed, player, option, event, expect);
     }
 
@@ -684,12 +720,18 @@ public final class Playout {
                 }
             }
         }
+        if (explorer != null) {
+            eventTypes.addAll(explorer.eventTypes());
+        }
         val stop = stoppedBy == null ? null : findings.getOrDefault(stoppedBy.id(), stoppedBy);
         return new PlayoutResult(players, seed, options.objective(), options.autoPass(),
                 view == null ? Optional.empty() : view.outcome(),
                 view == null ? Optional.empty() : Endings.classify(view),
                 view == null ? 0 : view.turn().number() / players,
                 inputCount,
+                options.fillings(),
+                explorer == null ? 0 : explorer.tried(),
+                explorer == null ? 0 : explorer.sampledPauses(),
                 stop,
                 List.copyOf(findings.values()),
                 List.copyOf(inputs),

@@ -18,6 +18,16 @@ class FuzzRunTest {
                 LongStream.rangeClosed(1, 8).mapToObj(seed -> FuzzRun.objective("all", seed)).toList());
     }
 
+    // The digests compare the games of two versions, so they are random ones: a bot plays otherwise with every change.
+    @Test
+    void everyAnswerIsTriedButForTheDigests() {
+        assertEquals(Playout.Options.FILLINGS, FuzzRun.Arguments.parse().options(1).fillings());
+        assertEquals(5, FuzzRun.Arguments.parse("--fillings", "5").options(1).fillings());
+        assertEquals(Integer.MAX_VALUE, FuzzRun.Arguments.parse("--fillings", "all").options(1).fillings());
+        assertEquals(0, FuzzRun.Arguments.parse("--digests", "").options(1).fillings());
+        assertThrows(IllegalArgumentException.class, () -> FuzzRun.Arguments.parse("--fillings", "0"));
+    }
+
     @Test
     void anObjectiveNamedPlaysEverySeed() {
         assertEquals(NEW_CAPRICA, FuzzRun.objective("new_caprica", 1));

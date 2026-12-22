@@ -11,6 +11,9 @@ import java.util.Set;
 /**
  * @param autoPass whether the seats had auto-pass toggles ({@code -PautoPass})
  * @param rounds the player turns played, divided by the players
+ * @param fillings the cap on the ways of a pick tried at each pause, 0 when no answers were tried on copies
+ * @param tried the answers tried on copies of the game
+ * @param sampledPauses the pauses where a pick had more ways than the cap, so only a sample of them was tried
  * @param digest the SHA-256 of the journal's facts, so two runs of a seed can be compared
  */
 public record PlayoutResult(int players,
@@ -21,11 +24,20 @@ public record PlayoutResult(int players,
                             Optional<Ending> ending,
                             int rounds,
                             int inputCount,
+                            int fillings,
+                            long tried,
+                            int sampledPauses,
                             Finding stoppedBy,
                             List<Finding> findings,
                             List<String> inputs,
                             Set<String> eventTypes,
                             String digest) {
+
+    // A game that never came to its end: the start or the fuzzer itself threw.
+    public static PlayoutResult broken(int players, long seed, Playout.Options options, Finding finding) {
+        return new PlayoutResult(players, seed, options.objective(), options.autoPass(), Optional.empty(),
+                Optional.empty(), 0, 0, options.fillings(), 0, 0, finding, List.of(finding), List.of(), Set.of(), "");
+    }
 
     public boolean finished() {
         return stoppedBy == null && winner.isPresent();
@@ -37,8 +49,8 @@ public record PlayoutResult(int players,
 
     // What a run of thousands of games keeps of each: no inputs, no event types, no pauses.
     PlayoutResult slim() {
-        return new PlayoutResult(players, seed, objective, autoPass, winner, ending, rounds, inputCount,
-                stoppedBy == null ? null : stoppedBy.withoutPause(),
+        return new PlayoutResult(players, seed, objective, autoPass, winner, ending, rounds, inputCount, fillings,
+                tried, sampledPauses, stoppedBy == null ? null : stoppedBy.withoutPause(),
                 findings.stream().map(Finding::withoutPause).toList(), List.of(), Set.of(), digest);
     }
 }

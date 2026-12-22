@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.fuzz;
 
 import lombok.SneakyThrows;
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.arena.ArenaSeat;
 import xyz.zlatanov.frakkintoasters.engine.ProcessorRegistry;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
@@ -16,7 +17,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
@@ -24,11 +24,14 @@ import java.util.stream.Stream;
 
 /**
  * The run behind {@code ./gradlew :core:fuzz}: seeded games on a thread pool, then the report and a trace per finding.
+ * At every pause a game tries every answer on a copy of it, then a bot answers, so the game goes on as a real one would.
+ * {@code --fillings} caps the ways of a pick tried at a pause (cards of a hand, ships), {@code all} tries each.
  * With {@code --seed} it plays that seed for each player count, keeps every input in the trace, and leaves the report
  * alone. With {@code --digests} it also writes each game's journal digest to {@code digests.txt} beside the traces, so
- * a change that must leave the games alone can be compared with a run from before it. Such a run plays only legal
- * answers, without probes and mutations: their candidates come from every event class and constant, so a new one would
- * move the run's random draws although no game changed. {@code --objective} takes {@code KOBOL} (the default),
+ * a change that must leave the games alone can be compared with a run from before it. Such a run plays random legal
+ * answers and tries none, without probes and mutations: a bot plays otherwise with every change to it, and the
+ * candidates of a probe come from every event class and constant, so a new one would move the run's random draws
+ * although no game changed. {@code --objective} takes {@code KOBOL} (the default),
  * {@code EARTH}, {@code IONIAN_NEBULA}, {@code NEW_CAPRICA} or {@code all}, which plays the four by turns (Kobol, Earth,
  * the Ionian Nebula, New Caprica from seed 1). With {@code --auto-pass}
  * every seat gets random auto-pass toggles, which change now and then, so the engine passes for the players.
@@ -55,7 +58,8 @@ public final class FuzzRun {
     }
 
     record Arguments(int games, List<Integer> players, String playersText, long firstSeed, Long seed, int threads,
-                     int rounds, Path report, Path traces, boolean digests, String objective, boolean autoPass) {
+                     int rounds, Path report, Path traces, boolean digests, String objective, boolean autoPass,
+                     int fillings) {
 
         static Arguments parse(String... args) {
             var games = 100;
@@ -69,6 +73,7 @@ public final class FuzzRun {
             var digests = false;
             var objective = "KOBOL";
             var autoPass = false;
+            var fillings = Playout.Options.FILLINGS;
             for (int i = 0; i < args.length; i += 2) {
                 if (i + 1 >= args.length) {
                     throw new IllegalArgumentException("No value for " + args[i]);
@@ -86,18 +91,20 @@ public final class FuzzRun {
                     case "--digests" -> digests = !value.equals("false");
                     case "--objective" -> objective = value;
                     case "--auto-pass" -> autoPass = !value.equals("false");
+                    case "--fillings" -> fillings = value.equalsIgnoreCase("all") ? Integer.MAX_VALUE
+                            : Integer.parseInt(value);
                     default -> throw new IllegalArgumentException("Unknown argument " + args[i]);
                 }
             }
-            if (games < 1 || threads < 1 || rounds < 1) {
-                throw new IllegalArgumentException("--games, --threads and --rounds take 1 or more");
+            if (games < 1 || threads < 1 || rounds < 1 || fillings < 1) {
+                throw new IllegalArgumentException("--games, --threads, --rounds and --fillings take 1 or more");
             }
             if (!OBJECTIVES.contains(objective.toUpperCase())) {
                 throw new IllegalArgumentException("--objective takes KOBOL, EARTH, IONIAN_NEBULA, NEW_CAPRICA or all: "
                         + objective);
             }
             return new Arguments(games, playerCounts(players), players, firstSeed, seed, threads, rounds, report,
-                    traces, digests, objective, autoPass);
+                    traces, digests, objective, autoPass, fillings);
         }
 
         ObjectiveCard objective(long seed) {
@@ -119,9 +126,9 @@ public final class FuzzRun {
         }
 
         Playout.Options options(long seed) {
-            val options = Playout.Options.defaults().withRoundCap(rounds).withObjective(objective(seed))
-                    .withAutoPass(autoPass);
-            return digests ? options.withProbeChance(0).withMutationChance(0) : options;
+            val options = digests ? Playout.Options.defaults().withProbeChance(0).withMutationChance(0)
+                    : Playout.Options.smart().withFillings(fillings);
+            return options.withRoundCap(rounds).withObjective(objective(seed)).withAutoPass(autoPass);
         }
     }
 
@@ -144,13 +151,13 @@ public final class FuzzRun {
     private static void single(Arguments arguments) {
         Files.createDirectories(arguments.traces());
         for (val players : arguments.players()) {
-            val game = play(players, arguments.seed(), arguments.options(arguments.seed()).withFullTrace());
+            val game = play(players, arguments.seed(), arguments.options(arguments.seed()).withFullTrace(true));
             val gameTrace = arguments.traces()
                     .resolve(players + "p-" + arguments.seed() + FuzzReport.suffix(game.objective()) + ".txt");
             write(gameTrace, Traces.ofGame(game, arguments.rounds()));
             System.out.println(players + " players, seed " + arguments.seed() + ": " + Traces.outcome(game) + ", "
-                    + game.rounds() + " rounds, " + game.inputCount() + " inputs, digest " + game.digest()
-                    + ". Trace: " + gameTrace);
+                    + game.rounds() + " rounds, " + game.inputCount() + " inputs, " + game.tried()
+                    + " answers tried, digest " + game.digest() + ". Trace: " + gameTrace);
             for (val finding : game.findings()) {
                 val trace = arguments.traces().resolve(FuzzReport.traceName(finding, game));
                 write(trace, Traces.ofFinding(game, finding, arguments.rounds()));
@@ -213,15 +220,18 @@ public final class FuzzRun {
                 + results.failed() + " failed, " + results.findings().size() + " findings: " + report);
     }
 
-    // A playout catches what the engine throws; this is for what the fuzzer itself throws.
-    private static PlayoutResult play(int players, long seed, Playout.Options options) {
+    /**
+     * A game of the run: bots play it where its answers are tried, random answers otherwise. A playout catches what the
+     * engine throws; this catches what the fuzzer itself throws.
+     */
+    public static PlayoutResult play(int players, long seed, Playout.Options options) {
         try {
-            return Playout.play(players, seed, options);
+            return options.fillings() > 0
+                    ? Playout.play(players, seed, options, ArenaSeat.bots(players, seed), engine -> {
+                    })
+                    : Playout.play(players, seed, options);
         } catch (Throwable thrown) {
-            val finding = Finding.of(Finding.Kind.FUZZER, thrown, "Playout");
-            return new PlayoutResult(players, seed, options.objective(), options.autoPass(), Optional.empty(),
-                    Optional.empty(), 0, 0, finding,
-                    List.of(finding), List.of(), Set.of(), "");
+            return PlayoutResult.broken(players, seed, options, Finding.of(Finding.Kind.FUZZER, thrown, "Playout"));
         }
     }
 

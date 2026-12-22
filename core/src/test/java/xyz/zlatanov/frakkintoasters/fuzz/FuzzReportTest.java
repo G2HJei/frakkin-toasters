@@ -117,17 +117,34 @@ class FuzzReportTest {
     // An Earth game names its objective in the repro command and the trace; a Kobol game's are as they were.
     @Test
     void anEarthGameNamesItsObjective() {
-        val earth = new PlayoutResult(4, 135, ObjectiveCard.EARTH, false, Optional.empty(), Optional.empty(), 10, 500,
-                CRASH, List.of(CRASH), List.of(), Set.of(), "");
+        val earth = stopped(ObjectiveCard.EARTH, false, Playout.Options.FILLINGS);
         val kobol = game(4, 135, null, null, CRASH, CRASH);
 
         assertEquals("./gradlew :core:fuzz -Pplayers=4 -Pseed=135 -Pobjective=EARTH", FuzzReport.command(earth, 50));
-        val passing = new PlayoutResult(4, 135, ObjectiveCard.KOBOL, true, Optional.empty(), Optional.empty(), 10, 500,
-                CRASH, List.of(CRASH), List.of(), Set.of(), "");
+        val passing = stopped(ObjectiveCard.KOBOL, true, Playout.Options.FILLINGS);
         assertEquals("./gradlew :core:fuzz -Pplayers=4 -Pseed=135 -PautoPass", FuzzReport.command(passing, 50));
         assertEquals(CRASH.id() + "-4p-135-earth.txt", FuzzReport.traceName(CRASH, earth));
         assertEquals("./gradlew :core:fuzz -Pplayers=4 -Pseed=135", FuzzReport.command(kobol, 50));
         assertEquals(CRASH.id() + "-4p-135.txt", FuzzReport.traceName(CRASH, kobol));
+    }
+
+    // The command plays the game again only with the answers it was played with.
+    @Test
+    void theCommandSaysHowTheGameWasPlayed() {
+        assertEquals("./gradlew :core:fuzz -Pplayers=4 -Pseed=135 -Pdigests",
+                FuzzReport.command(stopped(ObjectiveCard.KOBOL, false, 0), 50));
+        assertEquals("./gradlew :core:fuzz -Pplayers=4 -Pseed=135 -Pfillings=8",
+                FuzzReport.command(stopped(ObjectiveCard.KOBOL, false, 8), 50));
+        assertEquals("./gradlew :core:fuzz -Pplayers=4 -Pseed=135 -Pfillings=all",
+                FuzzReport.command(stopped(ObjectiveCard.KOBOL, false, Integer.MAX_VALUE), 50));
+    }
+
+    @Test
+    void theReportCountsTheAnswersTried() {
+        val rendered = FuzzReport.render(null, RUN, results());
+
+        assertTrue(rendered.contains("6000 answers tried on copies at 1500 pauses"), rendered);
+        assertTrue(rendered.contains("at 30 of them a pick had more than 32 ways"), rendered);
     }
 
     // A run of Earth games says so in its header line.
@@ -157,10 +174,15 @@ class FuzzReportTest {
         return results;
     }
 
+    private static PlayoutResult stopped(ObjectiveCard objective, boolean autoPass, int fillings) {
+        return new PlayoutResult(4, 135, objective, autoPass, Optional.empty(), Optional.empty(), 10, 500, fillings, 0, 0,
+                CRASH, List.of(CRASH), List.of(), Set.of(), "");
+    }
+
     private static PlayoutResult game(int players, long seed, Team winner, Ending ending, Finding stoppedBy,
                                       Finding... findings) {
         return new PlayoutResult(players, seed, ObjectiveCard.KOBOL, false, Optional.ofNullable(winner),
-                Optional.ofNullable(ending), 10, 500,
+                Optional.ofNullable(ending), 10, 500, Playout.Options.FILLINGS, 2000, 10,
                 stoppedBy, List.of(findings), List.of("t1 MOVEMENT p1"), Set.of("StartGameEvent"), "");
     }
 }

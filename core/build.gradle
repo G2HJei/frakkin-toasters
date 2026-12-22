@@ -27,14 +27,15 @@ test {
 }
 
 
-// Random games played to an ending: ./gradlew :core:fuzz -Pgames=100 -Pplayers=3-7 writes
-// fuzzer-report.md, and -Pplayers=4 -Pseed=117 plays one game with a full trace in build/fuzz. -Pdigests also writes
-// each game's journal digest to build/fuzz/digests.txt. -Pobjective=EARTH plays Earth games (IONIAN_NEBULA the Ionian
-// Nebula's, NEW_CAPRICA New Caprica's), -Pobjective=all the four by turns: Kobol, Earth, the Ionian Nebula, New Caprica
-// from seed 1. -PautoPass gives every seat random auto-pass toggles, so the engine passes.
+// Games played to an ending, every answer of every pause tried on a copy before a bot answers: ./gradlew :core:fuzz
+// -Pgames=100 -Pplayers=3-7 writes fuzzer-report.md, and -Pplayers=4 -Pseed=117 plays one game with a full trace in
+// build/fuzz. -Pfillings=32 caps the ways of a pick tried at a pause (all: each). -Pdigests plays random answers instead
+// and writes each game's journal digest to build/fuzz/digests.txt. -Pobjective=EARTH plays Earth games (IONIAN_NEBULA
+// the Ionian Nebula's, NEW_CAPRICA New Caprica's), -Pobjective=all the four by turns: Kobol, Earth, the Ionian Nebula,
+// New Caprica from seed 1. -PautoPass gives every seat random auto-pass toggles, so the engine passes.
 tasks.register('fuzz', JavaExec) {
     group = 'verification'
-    description = 'Plays random games and writes fuzzer-report.md'
+    description = 'Tries every answer of bot games and writes fuzzer-report.md'
     classpath = sourceSets.testFixtures.runtimeClasspath
     mainClass = 'xyz.zlatanov.frakkintoasters.fuzz.FuzzRun'
     // A JavaExec runs without -ea, and without the asserts a bad input corrupts a deck silently.
@@ -45,7 +46,8 @@ tasks.register('fuzz', JavaExec) {
     args '--report', rootProject.file('fuzzer-report.md').absolutePath,
             '--traces', layout.buildDirectory.dir('fuzz').get().asFile.absolutePath
     [games: '--games', players: '--players', firstSeed: '--first-seed', seed: '--seed', threads: '--threads',
-     rounds: '--rounds', digests: '--digests', objective: '--objective', autoPass: '--auto-pass'].each { property, option ->
+     rounds: '--rounds', digests: '--digests', objective: '--objective', autoPass: '--auto-pass',
+     fillings: '--fillings'].each { property, option ->
         def value = providers.gradleProperty(property)
         if (value.present) {
             args option, value.get()

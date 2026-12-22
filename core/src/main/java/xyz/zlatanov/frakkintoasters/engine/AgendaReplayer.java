@@ -23,6 +23,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static lombok.AccessLevel.PRIVATE;
 import static xyz.zlatanov.frakkintoasters.engine.journal.Journal.ROOT_SCOPE;
@@ -75,13 +76,14 @@ public final class AgendaReplayer {
     }
 
     private void open(ScopeOpened opened, int index) {
-        require(openScope == ROOT_SCOPE, "Scope " + opened.scopeId() + " opens inside scope " + openScope);
-        require(!ended, opened + " runs after the game ended");
+        require(openScope == ROOT_SCOPE, () -> "Scope " + opened.scopeId() + " opens inside scope " + openScope);
+        require(!ended, () -> opened + " runs after the game ended");
         if (lastScope == ROOT_SCOPE) {
-            require(opened.parentId() == ROOT_SCOPE, "The first event has a parent: " + opened);
+            require(opened.parentId() == ROOT_SCOPE, () -> "The first event has a parent: " + opened);
         } else {
             val frame = agenda.top().orElseThrow(() -> new IllegalArgumentException("Nothing was pending for " + opened));
-            require(frame.parentScope() == opened.parentId() && runs(frame, opened), opened + " doesn't run " + frame);
+            require(frame.parentScope() == opened.parentId() && runs(frame, opened),
+                    () -> opened + " doesn't run " + frame);
             if (isDecision(frame) && taken == null && !skips(opened)) {
                 inputStarts.add(index);
             }
@@ -126,7 +128,8 @@ public final class AgendaReplayer {
     }
 
     private void close(ScopeClosed closed) {
-        require(closed.scopeId() == openScope, "Scope " + closed.scopeId() + " closes, but " + openScope + " is open");
+        require(closed.scopeId() == openScope,
+                () -> "Scope " + closed.scopeId() + " closes, but " + openScope + " is open");
         agenda.push(closed.followup(), closed.scopeId());
         if (ended) {
             agenda.clear(); // as the run loop does after the event that ended the game
@@ -135,14 +138,14 @@ public final class AgendaReplayer {
     }
 
     private void select(ChoiceMade choice, int index) {
-        require(openScope == ROOT_SCOPE, choice + " is made inside scope " + openScope);
-        require(!(taken instanceof OnlyAnswerTaken), choice + " is made instead of the only answer");
+        require(openScope == ROOT_SCOPE, () -> choice + " is made inside scope " + openScope);
+        require(!(taken instanceof OnlyAnswerTaken), () -> choice + " is made instead of the only answer");
         val frame = agenda.top().orElse(null);
         require(frame != null
                         && frame.followup() instanceof OneOf oneOf
                         && frame.parentScope() == choice.scopeId()
                         && oneOf.options().contains(choice.option()),
-                choice + " doesn't answer " + frame);
+                () -> choice + " doesn't answer " + frame);
         if (taken == null) {
             inputStarts.add(index);
         }
@@ -152,43 +155,43 @@ public final class AgendaReplayer {
 
     // The engine pushes an injected event on top of the pending input, under the root.
     private void inject(EventInjected injected, int index) {
-        require(openScope == ROOT_SCOPE, injected + " is injected inside scope " + openScope);
-        require(!ended, injected + " is injected after the game ended");
-        require(lastScope != ROOT_SCOPE, injected + " is injected before the game started");
-        require(taken == null, injected + " is injected instead of the engine's answer");
+        require(openScope == ROOT_SCOPE, () -> injected + " is injected inside scope " + openScope);
+        require(!ended, () -> injected + " is injected after the game ended");
+        require(lastScope != ROOT_SCOPE, () -> injected + " is injected before the game started");
+        require(taken == null, () -> injected + " is injected instead of the engine's answer");
         inputStarts.add(index);
         agenda.push(single(injected.event()), ROOT_SCOPE);
     }
 
     // The scope of the answer follows: it opens on the decision as a player's answer does.
     private void takeOnlyAnswer(OnlyAnswerTaken onlyAnswer) {
-        require(openScope == ROOT_SCOPE && taken == null, onlyAnswer + " is taken inside scope " + openScope);
+        require(openScope == ROOT_SCOPE && taken == null, () -> onlyAnswer + " is taken inside scope " + openScope);
         val frame = agenda.top().orElse(null);
         require(frame != null && isDecision(frame) && frame.parentScope() == onlyAnswer.scopeId(),
-                onlyAnswer + " doesn't answer " + frame);
+                () -> onlyAnswer + " doesn't answer " + frame);
         taken = onlyAnswer;
     }
 
     // The pass follows: the scope of a decision's answer, or the choice of an option.
     private void autoPass(AutoPassed passed) {
-        require(openScope == ROOT_SCOPE && taken == null, passed + " is taken inside scope " + openScope);
+        require(openScope == ROOT_SCOPE && taken == null, () -> passed + " is taken inside scope " + openScope);
         val frame = agenda.top().orElse(null);
         require(frame != null && (isDecision(frame) || frame.followup() instanceof OneOf)
                         && frame.parentScope() == passed.scopeId(),
-                passed + " doesn't answer " + frame);
+                () -> passed + " doesn't answer " + frame);
         taken = passed;
     }
 
     // An undo stops at a pause, a reveal and added time come at one, so each leaves its trace between events.
     private void trace(JournalEntry trace) {
-        require(openScope == ROOT_SCOPE && taken == null, trace + " is left inside scope " + openScope);
-        require(lastScope != ROOT_SCOPE, trace + " is left before the game started");
+        require(openScope == ROOT_SCOPE && taken == null, () -> trace + " is left inside scope " + openScope);
+        require(lastScope != ROOT_SCOPE, () -> trace + " is left before the game started");
     }
 
     private void requirePaused() {
-        require(openScope == ROOT_SCOPE, "The journal ends inside scope " + openScope);
-        require(taken == null, "The journal ends before the engine's answer ran: " + taken);
-        require(ended || !agenda.isEmpty(), "Nothing is left to run, but the game goes on"); // as in the run loop
+        require(openScope == ROOT_SCOPE, () -> "The journal ends inside scope " + openScope);
+        require(taken == null, () -> "The journal ends before the engine's answer ran: " + taken);
+        require(ended || !agenda.isEmpty(), () -> "Nothing is left to run, but the game goes on"); // as in the run loop
         agenda.top()
                 .filter(frame -> frame.followup() instanceof Single && !isDecision(frame))
                 .ifPresent(frame -> {
@@ -196,9 +199,10 @@ public final class AgendaReplayer {
                 });
     }
 
-    private static void require(boolean condition, String message) {
+    // A replay checks every entry of a journal: the message is only built for the one that fails.
+    private static void require(boolean condition, Supplier<String> message) {
         if (!condition) {
-            throw new IllegalArgumentException(message);
+            throw new IllegalArgumentException(message.get());
         }
     }
 }

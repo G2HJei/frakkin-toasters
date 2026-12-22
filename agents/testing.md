@@ -115,8 +115,21 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
 
 `fuzz/` in the test fixtures; run with `./gradlew :core:fuzz` (`-Pgames`, `-Pplayers`, `-Pseed`, ...).
 
-- `Playout.play(players, seed)` plays a seeded game with random legal answers until it ends, a finding stops it or it
-  runs past a cap, and restores it on the way (the twins have to stay equal).
+- `Playout` plays a seeded game until it ends, a finding stops it or it runs past a cap, and restores it on the way (the
+  twins have to stay equal). A run's games (`FuzzRun.play`, `Options.smart()`) try every answer of every pause, then a
+  bot answers (`ArenaSeat.bots`, "Steady" at every seat), so the game takes a player's path to a real ending: about as
+  many human wins as the arena's.
+- `Explorer` gives every answer to a copy of the game each (the journal restored with the seed, so the game itself never
+  moves and nothing is undone): every event, every option with every answer of the decision it asks, every Motive Card a
+  Cylon Leader could reveal, and every filling of a pick up to `-Pfillings` (32; `all` for no cap). Over the cap
+  `Fillings` takes a sample, its sizes by turns, and the report counts those pauses. A crash there, a pause after it
+  without an answer (`NO_ANSWER`, `DEAD_OPTION`) and an ending without a reason are findings, which name what was
+  `tried on a copy` and stop no game: only the pause the game stands at does. A decision tried with its option isn't
+  tried again once a bot takes the option. The events that ran on a copy count as run in the report. An answer takes
+  about a millisecond, a game about 6,000 of them: 200 games in some 3 minutes on 7 threads. `-Pfillings=all` takes
+  about four times as long: a single pause can have tens of thousands of ways.
+- The other games answer at random (`Playout.play(players, seed)`, `Options.defaults()`, `fillings` 0): the arena's
+  `random` side, the tests and a `-Pdigests` run.
 - `-Pobjective=EARTH` plays Earth games (`Options.withObjective`), `-Pobjective=IONIAN_NEBULA` the Ionian Nebula's,
   `-Pobjective=NEW_CAPRICA` New Caprica's, `-Pobjective=all` the four by turns (Kobol, Earth, the Ionian Nebula, New
   Caprica from seed 1; `FuzzRun.objective`, which the arena shares), so a seed always plays the same objective. An
@@ -130,12 +143,13 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
   (`changePassModes`), from a `Random` of their own, so a run without them plays as before. The twins get the seats'
   toggles, as the backend gives them to a restored game. A game with them ends later: more of them reach the round cap
   with a human in and out of the "Brig" (at a cap of 300 every 3-player Earth game of seeds 1-200 ended).
-- `AnswerFinder` answers from the game's `LegalAnswers` ([Legal answers](engine.md#legal-answers)): a random class among
+- `AnswerFinder` answers a random game from the game's `LegalAnswers` ([Legal answers](engine.md#legal-answers)): a random class among
   them, then a random answer of it, a shape filled at random and judged again (its example when no filling fits). Empty
   answers are a `NO_ANSWER`, or a `DEAD_OPTION` for a choice (it looks ahead at the decision an option leads to).
 - At 1 in 20 decisions a `Probe` first submits a hostile candidate (`Candidates.hostile`, from the wide domains of
   `Domains.wide`: any card of the decks, players 0 to n + 1, unknown ship ids, nulls), which the engine has to reject
-  leaving the game as it was (`Twins`), or take, and then the answers have to cover it. At 1 in 10 answers `Mutations`
+  leaving the game as it was (`Twins`), or take, and then the answers have to cover it. The `Explorer` probes a copy, so
+  the bots' game goes on without it. At 1 in 10 answers `Mutations`
   sets one component to each of its wide values: an input the game takes that the answers don't cover is a
   `HINT_MISSING`.
 - A `Finding` (`CRASH`, `INPUT_CRASH`, `NO_ANSWER`, `DEAD_OPTION`, `HINT_MISSING`, `RESTORE`, `NO_END`, `BAD_ENDING`,
@@ -145,19 +159,21 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
   `Endings.classify` reads the rule's ending from the final state.
 - `-Pdigests` writes each game's digest (the SHA-256 of its facts, which hold no unordered sets) to
   `core/build/fuzz/digests.txt`, so a change that must leave the games alone is compared with a run from before it.
-  Such a run plays legal answers only, without probes and mutations, whose candidates come from every event class and
-  constant: a new one would move the random draws although no game changed. `-Pseed` prints the game's digest.
+  Such a run plays random legal answers and tries none, without probes and mutations: a bot plays otherwise with every
+  change to it, and the candidates of a probe come from every event class and constant, so a new one would move the
+  random draws although no game changed. `-Pseed` prints the game's digest.
   Nothing a processor or the legal answers iterate may be a `HashMap` or `HashSet` keyed by an enum or a class: their
   order follows identity hashes, which any new class shifts, so the digests move without a rule change (group with
   `LinkedHashMap::new`, or use an `EnumMap`).
 - `FuzzRun` plays the seeds on a thread pool and `FuzzReport` rewrites the block of `fuzzer-report.md` between its
   markers (statuses from the hand-written "Fixes" and "Questions"), with a trace per finding in `core/build/fuzz`. A
   finding becomes a regression journal ([Backend](backend.md), "Regression journals").
-- `AnswerFinderTest`, `CandidatesTest`, `EndingsTest`, `PlayoutTest`, `ProbeTest` and `FuzzReportTest` cover it without
-  failing on what the engine does wrong.
+- `AnswerFinderTest`, `CandidatesTest`, `EndingsTest`, `ExplorerTest`, `FillingsTest`, `PlayoutTest` (trying the answers
+  leaves the bots' game as it is without), `ProbeTest` and `FuzzReportTest` cover it without failing on what the engine
+  does wrong.
 - `Playout` takes an `Answerer` per seat (`play(players, seed, options, answerers, atEnd)`): a seat whose answerer
   answers plays its answer, the others the fuzzer's; without answerers it plays as before, draw for draw. The arena
-  ([bots.md](bots.md#arena)) plays its bots through it.
+  ([bots.md](bots.md#arena)) plays its bots through it, and the fuzzer the same seats.
 - `AnswerFinder` plays whole games outside the fuzzer too: `GameReportTest` (seeded games to their end, for the report)
   and the backend's `SessionExitTest`, milestone D's exit: a seeded four-player game through `GameSessions`, restored
   from the rows every 40 inputs, its second seat voted over to an observer mid-game, to the ending with the right

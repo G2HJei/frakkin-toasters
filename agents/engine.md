@@ -187,6 +187,9 @@ judges a client's input.
   so a place's ships of several kinds come down to a kind's pick, which holds it. Cards stay whole: a card no witness
   takes may go with stronger ones ("Selfish"). A record
   with a list and no source is reported, and `LegalAnswersTest` lists the five that only a choice offers.
+- The search asks `EventProcessor.accepts`, the check of `prepare` as a yes or no: an exception for each of the thousands
+  of candidates it rejects takes longer than the check. `covers` takes a list a client left out as an empty one and
+  ignores a null in a list, as the processors do.
 - A candidate whose check throws is left out, not a crash of the table; `LegalAnswers.Listener` gets it, and the
   classes the search has no values for. `LegalAnswersTest` checks a decision of each kind (every answer is taken, a
   known one is there and an illegal one is not), `LegalAnswersEngineTest` the scripted turns and an interrupt window.

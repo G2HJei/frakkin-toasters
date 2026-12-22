@@ -34,8 +34,9 @@ public final class FuzzReport {
     private static final String            HEADER   = """
             # Fuzzer report
 
-            Random games played by `./gradlew :core:fuzz`. The block between the markers is rewritten by every run;
-            "Fixes" and "Questions" are written by hand.
+            Games played by `./gradlew :core:fuzz`: at every pause every answer is tried on a copy of the game, then a
+            bot answers. The block between the markers is rewritten by every run; "Fixes" and "Questions" are written by
+            hand.
 
             """;
     private static final String            SECTIONS = """
@@ -124,6 +125,7 @@ public final class FuzzReport {
             out.append(gamesRow(String.valueOf(count), games.stream().filter(g -> g.players() == count).toList()));
         }
         out.append(gamesRow("All", games));
+        out.append(tried(games));
 
         out.append("\n### Endings\n\n| Ending |");
         counts.forEach(count -> out.append(' ').append(count).append(" |"));
@@ -213,6 +215,19 @@ public final class FuzzReport {
                 + roundsCell + " |\n";
     }
 
+    // A finding of an answer tried on a copy doesn't stop its game, so it isn't among the failed ones.
+    private static String tried(List<PlayoutResult> games) {
+        val fillings = games.stream().mapToInt(PlayoutResult::fillings).max().orElse(0);
+        if (fillings == 0) {
+            return "\nRandom answers played, none tried on copies.\n";
+        }
+        val sampled = games.stream().mapToLong(PlayoutResult::sampledPauses).sum();
+        return "\n" + plural(games.stream().mapToLong(PlayoutResult::tried).sum(), "answer") + " tried on copies at "
+                + plural(games.stream().mapToLong(PlayoutResult::inputCount).sum(), "pause")
+                + " (a finding there stops no game)" + (sampled == 0 ? "" : "; at " + sampled + " of them a pick had more than " + fillings
+                + " ways, and a sample of those was tried") + ".\n";
+    }
+
     // A team that never wins, or an ending that never happens: a smoke test for broken distributions, not balance.
     private static List<String> watch(List<PlayoutResult> games, List<Integer> counts) {
         val result = new ArrayList<String>();
@@ -261,6 +276,12 @@ public final class FuzzReport {
         return "./gradlew :core:fuzz -Pplayers=" + game.players() + " -Pseed=" + game.seed()
                 + (game.objective() == ObjectiveCard.KOBOL ? "" : " -Pobjective=" + game.objective())
                 + (game.autoPass() ? " -PautoPass" : "")
+                + switch (game.fillings()) {
+                    case 0 -> " -Pdigests";
+                    case Playout.Options.FILLINGS -> "";
+                    case Integer.MAX_VALUE -> " -Pfillings=all";
+                    default -> " -Pfillings=" + game.fillings();
+                }
                 + (roundCap == Playout.Options.ROUND_CAP ? "" : " -Prounds=" + roundCap);
     }
 

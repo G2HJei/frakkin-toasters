@@ -21,8 +21,6 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
@@ -229,8 +227,7 @@ public final class ArenaRun {
             return new Result(playout, game);
         } catch (Throwable thrown) {
             val finding = Finding.of(Finding.Kind.FUZZER, thrown, "Arena");
-            return new Result(new PlayoutResult(players, seed, options.objective(), false, Optional.empty(),
-                    Optional.empty(), 0, 0, finding, List.of(finding), List.of(), Set.of(), ""), game);
+            return new Result(PlayoutResult.broken(players, seed, options, finding), game);
         }
     }
 
