@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.OnlyAnswerTaken;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.WaitRevealed;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -32,11 +33,11 @@ public class Journal {
     private final List<JournalEntry> entries     = new ArrayList<>();
     private       int                openScope   = ROOT_SCOPE;
     private       int                lastScopeId = ROOT_SCOPE;
-    private       int                undos;
+    private       int                traces;
 
     public Journal(List<JournalEntry> entries) {
         this.entries.addAll(entries);
-        undos = (int) entries.stream().filter(Undone.class::isInstance).count();
+        traces = (int) entries.stream().filter(entry -> entry instanceof Undone || entry instanceof WaitRevealed).count();
         lastScopeId = entries.stream()
                 .filter(ScopeOpened.class::isInstance)
                 .mapToInt(JournalEntry::scopeId)
@@ -104,11 +105,19 @@ public class Journal {
     }
 
     public void recordUndo(Integer playerNumber) {
+        recordTrace(new Undone(playerNumber));
+    }
+
+    public void recordWaitRevealed(Integer playerNumber, List<Integer> waitedFor) {
+        recordTrace(new WaitRevealed(playerNumber, List.copyOf(waitedFor)));
+    }
+
+    private void recordTrace(JournalEntry trace) {
         if (openScope != ROOT_SCOPE) {
             throw new FrakCallTheAdmiralException();
         }
-        entries.add(new Undone(playerNumber));
-        undos++;
+        entries.add(trace);
+        traces++;
     }
 
     public int currentScope() {
@@ -149,10 +158,10 @@ public class Journal {
     }
 
     /**
-     * Without the traces of undos, so a seeded game draws alike after an undo and the same input as it did before.
+     * Without the traces of undos and reveals, so a seeded game draws alike after one and the same input as without it.
      */
     public int playedSize() {
-        return entries.size() - undos;
+        return entries.size() - traces;
     }
 
     public List<Fact> facts() {

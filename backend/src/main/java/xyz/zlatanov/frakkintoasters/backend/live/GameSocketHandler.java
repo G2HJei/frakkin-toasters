@@ -240,6 +240,8 @@ public class GameSocketHandler extends TextWebSocketHandler {
             case "reportProblem" -> atTable(connection, viewer -> reportProblem(connection, message));
             case "saveNotes" -> atTable(connection, viewer -> saveNotes(connection, message));
             case "undo" -> atTable(connection, viewer -> reply(connection, sessions.undo(game, viewer, user, token(message))));
+            case "revealWaitedFor" -> atTable(connection, viewer ->
+                    reply(connection, sessions.revealWaitedFor(game, viewer, user, token(message))));
             case "inject" -> atTable(connection, viewer -> reply(connection, sessions.inject(game, viewer, token(message), message.get("event"))));
             // the sandbox's user lets the bot answer the asked seat once, and hears why it answered so
             case "botAnswer" -> atTable(connection, viewer -> {

@@ -9,6 +9,7 @@ import {
   disasterDrawnParts,
   eventParts,
   hiddenEventParts,
+  HOST_NAME,
   isPlayerEvent,
   joinParts,
   locationTraumaParts,
@@ -30,8 +31,8 @@ import {
   treacheryShuffledParts,
   trialTokensParts,
   unnamedSource,
-  UNDO_BY,
   UNDO_WORDS,
+  waitRevealedParts,
   withoutSubject,
   type Part,
   type RollLabel,
@@ -56,7 +57,7 @@ export interface LogLine {
   portrait?: number;
   // named above it by the user in his seat instead of his character: the starting player and the choice of a character
   namesUser?: boolean;
-  // named above it so instead: the host who undid from his seat, led by the undo arrow
+  // named above it so instead: the host who undid or revealed from his seat, led by the undo arrow or the eye
   namedAs?: string;
   words: Part[];
   // the card or ability it comes from, when its words don't name it
@@ -894,15 +895,17 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   // each scope, for what its children continue
   const scopes = new Map<number, ScopeLog>();
   entries.forEach((entry, index) => {
-    if (entry.kind === 'UndoLog') {
+    if (entry.kind === 'UndoLog' || entry.kind === 'WaitRevealedLog') {
       // the lines of what was undone are gone: the log keeps only that it happened
+      const undone = entry.kind === 'UndoLog';
+      const words = undone ? [{ text: UNDO_WORDS }] : waitRevealedParts(entry.waitedFor ?? [], context);
       const seat = entry.playerNumber ?? null;
       add({
-        key: `undo-${index}`,
+        key: `${undone ? 'undo' : 'reveal'}-${index}`,
         entry,
         actor: seat,
-        namedAs: seat !== null ? UNDO_BY : undefined,
-        words: [{ text: seat !== null ? UNDO_WORDS : `${UNDO_BY} ${UNDO_WORDS}` }],
+        namedAs: seat !== null ? HOST_NAME : undefined,
+        words: seat !== null ? words : [{ text: `${HOST_NAME} ` }, ...words],
         source: null,
         told: [],
         art: [],

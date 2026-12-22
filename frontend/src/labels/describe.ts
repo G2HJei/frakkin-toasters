@@ -144,9 +144,15 @@ export function partsText(parts: Part[]): string {
 
 export const NO_CONTEXT: LabelContext = { playerName: (playerNumber) => `Player ${playerNumber}` };
 
-// The trace an undo leaves in the log, under the name of the host who undid ("Host used undo …").
-export const UNDO_BY = 'Host';
+// Whose name the traces of the host's tools go under in the log ("Host used undo …").
+export const HOST_NAME = 'Host';
 export const UNDO_WORDS = 'used undo to rollback the game';
+
+// The trace of a reveal, under the host's name: whom a secret pause waits for. A portrait stays on every name, the host's
+// own too, as the eye leads the line.
+export function waitRevealedParts(waitedFor: number[], context: LabelContext): Part[] {
+  return [{ text: 'revealed that the game waits for ' }, ...joinParts(waitedFor.map((player) => [{ ...playerPart(player, context), keepsPortrait: true }]))];
+}
 
 // The setup's line of the random player who gets the current player token (rule A3.7.1), under his name.
 export const STARTING_PLAYER_WORDS = 'is the starting player';

@@ -47,7 +47,8 @@ interface Run {
 export function TablePlayback({ names }: { names: TableContext }) {
   const layer = useRef<HTMLDivElement>(null);
   const log = useGameStore((state) => state.log);
-  const version = useGameStore((state) => state.version);
+  // each game message brings its own, a reveal's too, which is no new version of the game
+  const fresh = useGameStore((state) => state.fresh);
   const shown = usePlayback((state) => state.shown);
   const words = useMemo<FactContext>(() => ({ ...names, artOf: partArt, iconOf: partIcon }), [names]);
   const telling = useRef({ words, sandbox: names.sandbox });
@@ -58,7 +59,7 @@ export function TablePlayback({ names }: { names: TableContext }) {
     const started = start(() => take(started, telling.current));
     run.current = started;
     const unsubscribe = useGameStore.subscribe((state, previous) => {
-      if (state.version !== previous.version && state.game) {
+      if (state.fresh !== previous.fresh && state.game) {
         started.inbox.push({ entries: state.fresh, interim: state.interim, game: state.game });
       }
     });
@@ -100,7 +101,7 @@ export function TablePlayback({ names }: { names: TableContext }) {
     } else if (current.takes === null) {
       current.takes = setTimeout(() => take(current, telling.current), wait);
     }
-  }, [log, version, words]);
+  }, [log, fresh, words]);
 
   useLayoutEffect(() => {
     const current = run.current;

@@ -14,7 +14,7 @@ public enum ComponentRole {
     private static final Set<String> PLAYER_NAMES = Set.of("playerNumber", "targetPlayerNumber", "targetPlayer",
             "recipientPlayerNumber", "excludedPlayerNumber", "targetHumanPlayer", "ownerPlayerNumber", "otherPlayerNumber",
             "chooser", "actor", "player", "currentPlayer", "actingPlayer", "winnerPlayerNumbers", "winners",
-            "waitingForPlayerNumber", "targetPlayers", "holderPlayerNumber", "administrationPlayerNumber",
+            "waitingForPlayerNumber", "waitedFor", "targetPlayers", "holderPlayerNumber", "administrationPlayerNumber",
             "drawerPlayerNumber", "lookerPlayerNumber", "discarderPlayerNumber", "vacantSeats", "drawnBy", "placedBy",
             "drawerNumber", "eliminatedPlayerNumber", "humanLeaders", "cylonLeaders", "revealerPlayerNumber");
     private static final Set<String> SCOPE_NAMES = Set.of("scopeId", "parentId");

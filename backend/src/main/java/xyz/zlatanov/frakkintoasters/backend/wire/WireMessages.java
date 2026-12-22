@@ -131,6 +131,10 @@ public final class WireMessages {
     public record UndoMessage(String token) implements ClientMessage {
     }
 
+    // the host has the log name whom a secret pause waits for
+    public record RevealWaitedForMessage(String token) implements ClientMessage {
+    }
+
     // a sandbox's user lets the bot answer the asked seat once
     public record BotAnswerMessage(String token) implements ClientMessage {
     }
@@ -216,6 +220,7 @@ public final class WireMessages {
             java.util.Map.entry(SubmitMessage.class, "submit"),
             java.util.Map.entry(ChooseMessage.class, "choose"),
             java.util.Map.entry(UndoMessage.class, "undo"),
+            java.util.Map.entry(RevealWaitedForMessage.class, "revealWaitedFor"),
             java.util.Map.entry(BotAnswerMessage.class, "botAnswer"),
             java.util.Map.entry(InjectMessage.class, "inject"),
             java.util.Map.entry(JoinMessage.class, "join"),

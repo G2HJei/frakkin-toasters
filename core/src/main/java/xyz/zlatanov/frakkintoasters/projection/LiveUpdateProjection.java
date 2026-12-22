@@ -70,6 +70,14 @@ public record LiveUpdateProjection(List<LogEntry> entries) {
     public record UndoLog(Integer playerNumber, Instant at) implements LogEntry {
     }
 
+    /**
+     * @param playerNumber the seat of whoever revealed it, {@code null} without one
+     * @param waitedFor    the players the secret pause waited for then
+     * @param at           when it was recorded, {@code null} without a time
+     */
+    public record WaitRevealedLog(Integer playerNumber, List<Integer> waitedFor, Instant at) implements LogEntry {
+    }
+
     public sealed interface FactProjection {
     }
 

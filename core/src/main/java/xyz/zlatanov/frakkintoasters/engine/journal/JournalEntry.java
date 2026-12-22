@@ -4,6 +4,8 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 
+import java.util.List;
+
 /**
  * A flat list of entries, so the journal is easy to serialize.
  */
@@ -47,6 +49,20 @@ public sealed interface JournalEntry {
      * @param playerNumber the seat of whoever undid, {@code null} without one (a sandbox)
      */
     record Undone(Integer playerNumber) implements JournalEntry {
+
+        @Override
+        public int scopeId() {
+            return Journal.ROOT_SCOPE;
+        }
+    }
+
+    /**
+     * The host told the table whom a secret pause waits for. A trace for the log, as {@link Undone}.
+     *
+     * @param playerNumber the seat of whoever revealed it, {@code null} without one
+     * @param waitedFor    the players who still had to answer then
+     */
+    record WaitRevealed(Integer playerNumber, List<Integer> waitedFor) implements JournalEntry {
 
         @Override
         public int scopeId() {

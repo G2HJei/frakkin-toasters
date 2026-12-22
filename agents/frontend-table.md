@@ -74,7 +74,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   over days), the sandbox's tools for its user (`sandboxUser`, not for its observers; among them "Let the bot answer"
   while a seat is asked: the `botAnswer` command, and the bot's policy and reason under the tools, `sandbox/botAnswer`),
   the host's in a standard game
-  (`table/session/HostToolbar`: "Undo", which `TablePage` sends as the sandbox's does, `expectSnapshot` first; not once
+  (`table/session/HostToolbar`: "Undo", which `TablePage` sends as the sandbox's does, and "Reveal who the game waits
+  for", enabled only while the live game's input is a `Waiting`, a secret pause of others; not once
   the game is over, by the room's status or the game's `outcome`, whichever comes first), the seats of a standard game
   (`table/session/SessionPanel`: each seat's character and user, "Take this seat" for whoever holds none, votes to
   hand a seat over or to abandon with their tally, the host's "Hand over", "Ban" and "Abandon the game", which pass at
@@ -116,8 +117,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   header), each header with the time the step began in the viewer's zone ("PREPARE FOR JUMP 13:45", the `at` of the
   scope that changed it, `timeOfDay`; the date on hover; none in a game stored before the times were). Each scope is a
   line, led by its player's portrait and name; an event about no player (no `playerNumber`) has no name and an empty
-  portrait's place, so its words line up with a player's. An undo is led by an arrow turning back (`UNDO`, `art/Glyph.tsx`)
-  instead of a portrait, whether the host holds a seat or not.
+  portrait's place, so its words line up with a player's. The traces of the host's tools are led by a red glyph
+  (`art/Glyph.tsx`, `HOST_GLYPHS`) instead of a portrait, whether the host holds a seat or not: an undo by an arrow turning
+  back (`UNDO`), a reveal by an eye (`REVEAL`).
 - The end of a skill check is one line, "The skill check cards are discarded" (`SKILL_CHECK_DISCARDED`), which names
   and pictures none of them: they fly to their discard piles. Its shuffle has no words: its line is the overview's rows
   of the piles it sorts the cards into, "Matching" and "Not matching", each card under the portrait of who put it in
@@ -159,7 +161,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   sandbox), and so does the setup's line of who starts, after "The game is set up" ("User123 is the starting player",
   from `StartGameEvent`'s `CurrentPlayerChanged`, which is told nowhere else). An undo's trace (`UndoLog`) is a line of
   its own where the undo went back to: "Host used undo to rollback the game", "Host" in the name's place (`namedAs`);
-  the lines of what it undid are gone.
+  the lines of what it undid are gone. A reveal's (`WaitRevealedLog`) is told alike: "Host revealed that the game waits
+  for Laura Roslin" (`waitRevealedParts`). It comes as an update whose game is the one the table has, so `gameStore`
+  keeps that game and its `version`, and with them what the named player picked so far.
 - A title shows its insignia in front of its name, never its holder's portrait ("The [insignia] President draws a
   Quorum Card", `titlePart`). The Mutineer card shows the Mutineer's insignia in front of its name and of the words "the
   Mutineer card" (`{!LoyaltyCard:MUTINEER}`, `mutineerIconArt`). A space area of Galactica's or of the Cylon Fleet

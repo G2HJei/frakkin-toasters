@@ -270,6 +270,19 @@ public class GameSessions {
         });
     }
 
+    /**
+     * The host's in a standard game: the log tells everyone whom a secret pause waits for, under the host's name. It
+     * answers nothing, and the pause itself still names nobody.
+     */
+    public CommandResult revealWaitedFor(UUID gameBundleId, Viewer viewer, UUID userId, String token) {
+        if (!isHost(gameBundleId, userId)) {
+            return rejected(Reason.INVALID, "Only the host reveals whom the game waits for");
+        }
+        val revealer = viewer instanceof Viewer.PlayerViewer(int player) ? player : null;
+        return toolCommand(gameBundleId, viewer, token,
+                session -> run(session, () -> session.engine().revealWaitedFor(revealer), passModes(session), null));
+    }
+
     public CommandResult inject(UUID gameBundleId, Viewer viewer, String token, JsonNode event) {
         if (!(viewer instanceof Viewer.Sandbox)) {
             return rejected(Reason.INVALID, "Setup is only for a sandbox");

@@ -236,7 +236,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   only the connection, as `refused` with why); and at the table only (`rejected` `INVALID` without a viewer):
   `status`, `history`, `submit` (token, event: an answer to the pending decision, or an `AnytimeEvent`, which
   `GameSessions` runs ahead of it, with the player of the connection, the one it names in a sandbox), `choose` (token,
-  option index), `say` (in a lobby too), `undo`, `inject`, `reportProblem` (see `problem/`), `saveNotes` (see `notes/`), `autoPass {modes}` (every
+  option index), `say` (in a lobby too), `undo`, `revealWaitedFor`, `inject`, `reportProblem` (see `problem/`), `saveNotes` (see `notes/`), `autoPass {modes}` (every
   toggle of the player's, no token: a setting, not an answer; an unknown toggle, or a mode it doesn't take
   (`PassToggles.allows`), is `INVALID`), `cardsAhead {event}` (the `PlayCardsIntoSkillCheckEvent` the engine answers
   the player's queued decision with, none to take it back; no token, a seat's player only, `INVALID` when the engine
@@ -316,7 +316,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   takes `undo` in a sandbox and from the host of a standard game (`GameSessions.undo`, the connection's user against
   `game_bundle.host_user_id`; not once the game is over): the engine goes back as [Engine](engine.md#engine) says, past
   the answers of the seats bots hold (`GameBundles.botSeats`) to a person's, and leaves its `Undone` trace with the host's seat (none in a sandbox), the rows after the kept entries are deleted and the
-  trace appended, and every connection gets `game` and `log` again. `inject` (a `SandboxEvent`) only in a sandbox.
+  trace appended, and every connection gets `game` and `log` again. `revealWaitedFor {token}` is the host's of a standard
+  game alone (`GameSessions.revealWaitedFor`): the engine leaves its `WaitRevealed` trace, and every connection gets the
+  log's line as an `update` with the game it had. `inject` (a `SandboxEvent`) only in a sandbox.
   So is `botAnswer {token}`, from its user alone: the default bot answers the asked seat once from that seat's own
   view, with the user's token (`BotDriver.answerOnce`), and the connection gets `botAnswered {policy, reason}`.
   `GET /api/games/{id}/journal` exports a sandbox (`formatVersion`, `seed`,
@@ -349,7 +351,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   from 70: the New Caprica board's actions, occupation forces and stacks; `V53__format_72.sql`, from 71: the New Caprica
   Crisis Cards, their deck and their events, for every game but a New Caprica one, which has no set-aside deck and is
   abandoned; `V54__format_73.sql`, from 72: Galactica's return and the Admiral's order to leave, and
-  `ExecuteEvent.leftBehind`, which old journals leave out as false), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
+  `ExecuteEvent.leftBehind`, which old journals leave out as false; `V56__format_75.sql`, from 74: the trace
+  `WaitRevealed`), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
   too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`;
   `V55__format_74.sql`, from 73: `AllyFact.AllyEncountered.placedBy`, taken from the encounter's ally's latest
   earlier `TokenPlacedOnAlly` in the same game, which `AllyPlacerMigrationTest` runs on a schema of its own from the

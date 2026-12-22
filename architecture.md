@@ -102,7 +102,7 @@ toggles ask for.
 ```
 
 The input markers are the journal's `EventInjected` (a sandbox setup or an anytime event run ahead), `OnlyAnswerTaken`,
-`AutoPassed` and the undo's `Undone` trace.
+`AutoPassed` and the host's traces, the undo's `Undone` and the reveal's `WaitRevealed`.
 
 ## Turn cycle
 

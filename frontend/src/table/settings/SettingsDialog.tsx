@@ -55,17 +55,18 @@ export interface SettingsDialogProps {
   seed: number | null;
   hosting: boolean;
   onUndo(): void;
+  onRevealWaitedFor(): void;
   onInject(event: EventValue): void;
   onBotAnswer(): void;
 }
 
 /**
- * Everything about the game rather than its play: how long it has run, the sandbox's tools, the host's undo, the seats
+ * Everything about the game rather than its play: how long it has run, the sandbox's tools, the host's, the seats
  * of a standard game, the table's layout, how fast it plays, where the chat shows and how to zoom it, and the report of
  * a problem. A modal over the table (`TableDialog`), in the page while closed, so that the sandbox's Setup and the setup picked open as
  * they were left.
  */
-export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onInject, onBotAnswer }: SettingsDialogProps) {
+export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onRevealWaitedFor, onInject, onBotAnswer }: SettingsDialogProps) {
   const table = useTable();
   const open = useSettings((state) => state.open);
   useHotkey('s', toggleSettings);
@@ -77,7 +78,7 @@ export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onIn
     <TableDialog open={open} label="settings" title="Settings" className="settings-dialog" onClose={hide}>
       {room && <GameClock startedAt={room.startedAt} endedAt={room.endedAt} ticking={open} />}
       {sandboxUser(table) && <SandboxToolbar gameId={gameId} seed={seed} onUndo={onUndo} onInject={onInject} onBotAnswer={onBotAnswer} />}
-      {hosting && <HostToolbar onUndo={onUndo} />}
+      {hosting && <HostToolbar onUndo={onUndo} onRevealWaitedFor={onRevealWaitedFor} />}
       {seats && <SessionPanel room={seats} myId={myId} />}
       <section aria-label="display" className="settings-grid">
         <h3 className="settings-head">Display</h3>

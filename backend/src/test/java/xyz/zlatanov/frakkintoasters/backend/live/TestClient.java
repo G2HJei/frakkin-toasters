@@ -256,6 +256,10 @@ final class TestClient implements AutoCloseable {
         send(command("withdrawVote").put("kind", kind).put("playerNumber", playerNumber));
     }
 
+    void revealWaitedFor() {
+        send(command("revealWaitedFor").put("token", token));
+    }
+
     private static ObjectNode command(String type) {
         return NODES.objectNode().put("type", type);
     }

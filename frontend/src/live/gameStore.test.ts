@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GameSocket, type SocketLike } from './GameSocket';
 import { chooseMessage, useGameStore } from './gameStore';
+import { useSelection } from '../input/selection';
 import type { GameProjection, LogEntry, ServerMessage } from '../wire/types';
 
 class FakeSocket implements SocketLike {
@@ -129,6 +130,23 @@ describe('the game store, fed by a socket', () => {
 
     sockets[0].receive({ type: 'game', token: 't3', game: game('ACTION') });
     expect(useGameStore.getState().interim).toEqual([]);
+  });
+
+  it("keeps the game it has, and what the viewer picked in it, as a host's reveal comes, whose line it hands the table", () => {
+    const reveal = { kind: 'WaitRevealedLog', playerNumber: 1, waitedFor: [2], at: null } as LogEntry;
+    sockets[0].receive({ type: 'game', token: 't1', game: game('SETUP') });
+    const { game: had, version } = useGameStore.getState();
+    useSelection.getState().pick({ type: 'kind', kind: 'SacrificeEvent' });
+
+    sockets[0].receive({ type: 'update', update: { entries: [reveal] }, interim: [] });
+    sockets[0].receive({ type: 'game', token: 't2', game: game('SETUP') });
+
+    expect(useGameStore.getState()).toMatchObject({ token: 't2', version, fresh: [reveal], log: [reveal] });
+    expect(useGameStore.getState().game).toBe(had);
+    expect(useSelection.getState().picked).toHaveLength(1);
+
+    sockets[0].receive({ type: 'game', token: 't3', game: game('MOVEMENT') });
+    expect(useSelection.getState().picked).toEqual([]);
   });
 
   it('replaces the log when a whole log comes, e.g. after an undo', () => {

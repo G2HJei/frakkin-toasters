@@ -431,6 +431,17 @@ class LiveUpdateProjectionTest {
         assertEquals(List.of(new UndoLog(2, null)), LiveUpdateProjection.of(journal, 2, OTHER).entries());
     }
 
+    @Test
+    void aRevealShowsToEveryoneWhomTheSecretPauseWaitedFor() {
+        val at = Instant.parse("2026-12-22T13:45:00Z");
+        val journal = List.<JournalEntry>of(new JournalEntry.WaitRevealed(2, List.of(1, 3)));
+
+        for (val viewer : List.of(HOLDER, OTHER, OBSERVER, Viewer.sandbox())) {
+            assertEquals(List.of(new WaitRevealedLog(2, List.of(1, 3), at)),
+                    LiveUpdateProjection.of(journal, List.of(at), viewer).entries(), viewer.toString());
+        }
+    }
+
     // A scope takes the time of the entry it begins with: its opening, or the first fact of a scope opened before the
     // entries projected. An entry without a time leaves its scope without one.
     @Test

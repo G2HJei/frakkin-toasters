@@ -174,6 +174,18 @@ class LiveGameTest {
         assertEquals("Waiting", holder.next("game").get("game").get("input").get("kind").stringValue());
         List.of(clients.get(0), last, clients.get(3)).forEach(TestClient::assertNothingCame);
 
+        // the host reveals who is left, with the token from before the answer nobody told him of
+        val before = clients.stream().map(client -> client.game()).toList();
+        clients.get(0).revealWaitedFor();
+        for (val client : clients) {
+            val revealed = client.next("update").get("update").get("entries").get(0);
+            assertEquals("WaitRevealedLog", revealed.get("kind").stringValue());
+            assertEquals(1, revealed.get("playerNumber").intValue());
+            assertEquals(List.of(3), revealed.get("waitedFor").valueStream().map(JsonNode::intValue).toList());
+            client.next("game");
+        }
+        assertEquals(before, clients.stream().map(client -> client.game()).toList());
+
         last.submit(codec.writeEvent(PlayInterruptCardEvent.pass(3)));
         for (val client : clients) {
             val game = client.nextGame();

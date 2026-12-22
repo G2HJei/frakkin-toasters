@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.OnlyAnswerTaken;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.WaitRevealed;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -790,6 +791,76 @@ class GameEngineTest {
 
         assertEquals(withTrace(beforeTheSelection, null), engine.journal().entries());
         assertWaitingFor(new AwaitingDecision(PLAYER_1_SELECTS));
+    }
+
+    @Test
+    void aRevealNamesWhoeverTheSecretPauseStillWaitsForAndAnswersNothing() {
+        engine = start(atOnce(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY));
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+        val asked = statuses(engine);
+
+        engine.revealWaitedFor(1);
+
+        assertEquals(new WaitRevealed(1, List.of(2, 3)), engine.journal().entries().getLast());
+        assertEquals(asked, statuses(engine));
+        assertRestoresTheSameGame();
+
+        engine.revealWaitedFor(1);
+
+        val entries = engine.journal().entries();
+        assertEquals(List.of(new WaitRevealed(1, List.of(2, 3)), new WaitRevealed(1, List.of(2, 3))),
+                entries.subList(entries.size() - 2, entries.size()));
+        assertEquals(asked, statuses(engine));
+        assertRestoresTheSameGame();
+
+        engine.submit(2, new SecretTestEvent(2, false));
+        engine.revealWaitedFor(null);
+
+        assertEquals(new WaitRevealed(null, List.of(3)), engine.journal().entries().getLast());
+        assertRestoresTheSameGame();
+    }
+
+    @Test
+    void onlyASecretPauseIsRevealed() {
+        assertRejected(() -> engine.revealWaitedFor(1));
+
+        playScript();
+
+        assertRejected(() -> engine.revealWaitedFor(1));
+    }
+
+    @Test
+    void anUndoTakesARevealBackWithItsPause() {
+        engine = start(atOnce(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY));
+        val beforeTheSelection = engine.journal().entries();
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+        engine.revealWaitedFor(1);
+        engine.submit(2, new SecretTestEvent(2, false));
+        engine.revealWaitedFor(1);
+
+        engine.undo();
+
+        assertEquals(withTrace(beforeTheSelection, null), engine.journal().entries());
+    }
+
+    // The draws come from the seed and the journal's size, which leaves the reveal out.
+    @Test
+    void aSeededGameGoesOnAfterARevealAsWithoutIt() {
+        val script = new ScriptEvent(all(single(PLAYER_1_SELECTS), single(PLAYER_2_MAY_PLAY),
+                single(new DrawSkillCardsEvent(1, Map.of(TACTICS, 2))), single(PLAYER_2_SELECTS), CYLONS_WIN));
+        val silent = new GameEngine(3, 42L, script);
+        val revealed = new GameEngine(3, 42L, script);
+        for (val game : List.of(silent, revealed)) {
+            game.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+        }
+        revealed.revealWaitedFor(1);
+
+        for (val game : List.of(silent, revealed)) {
+            game.submit(2, new SecretTestEvent(2, false));
+        }
+
+        assertEquals(snapshot(silent), snapshot(revealed));
+        assertEquals(silent.journal().playedSize(), revealed.journal().playedSize());
     }
 
     // Player 2 spent his miracle token, so passing is all he can do: the engine passes for him, and only player 3 is

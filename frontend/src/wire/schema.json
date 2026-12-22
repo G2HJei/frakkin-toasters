@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 74,
+  "formatVersion" : 75,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -3269,7 +3269,7 @@
     "ClientMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "AddBotMessage", "AutoPassMessage", "BotAnswerMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "CloseSeatsMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "RemoveBotMessage", "ReportProblemMessage", "SaveNotesMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
+      "members" : [ "AddBotMessage", "AutoPassMessage", "BotAnswerMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "CloseSeatsMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "RemoveBotMessage", "ReportProblemMessage", "RevealWaitedForMessage", "SaveNotesMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
     },
     "ClippedWingsEvent" : {
       "kind" : "record",
@@ -8858,7 +8858,7 @@
     "JournalEntry" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "AutoPassed", "ChoiceMade", "EventInjected", "FactRecorded", "OnlyAnswerTaken", "ScopeClosed", "ScopeOpened", "Undone" ]
+      "members" : [ "AutoPassed", "ChoiceMade", "EventInjected", "FactRecorded", "OnlyAnswerTaken", "ScopeClosed", "ScopeOpened", "Undone", "WaitRevealed" ]
     },
     "JumpPreparation" : {
       "kind" : "enum",
@@ -9283,7 +9283,7 @@
     "LogEntry" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "ChoiceLog", "ScopeLog", "UndoLog" ]
+      "members" : [ "ChoiceLog", "ScopeLog", "UndoLog", "WaitRevealedLog" ]
     },
     "LogMessage" : {
       "kind" : "record",
@@ -14706,6 +14706,18 @@
         }
       } ]
     },
+    "RevealWaitedForMessage" : {
+      "kind" : "record",
+      "type" : "revealWaitedFor",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "token",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      } ]
+    },
     "Risk" : {
       "kind" : "enum",
       "values" : [ "CYLON_REFINERY", "ICY_MOON", "TYLIUM_PLANET" ]
@@ -18525,6 +18537,60 @@
         }
       } ]
     },
+    "WaitRevealed" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "JournalEntry" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "player"
+        }
+      }, {
+        "name" : "waitedFor",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "player"
+          }
+        }
+      } ]
+    },
+    "WaitRevealedLog" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "LogEntry" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "player"
+        }
+      }, {
+        "name" : "waitedFor",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "player"
+          }
+        }
+      }, {
+        "name" : "at",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      } ]
+    },
     "Waiting" : {
       "kind" : "record",
       "tagged" : true,
@@ -18825,6 +18891,7 @@
     "removeBot" : "RemoveBotMessage",
     "report" : "ReportMessage",
     "reportProblem" : "ReportProblemMessage",
+    "revealWaitedFor" : "RevealWaitedForMessage",
     "room" : "RoomMessage",
     "saveNotes" : "SaveNotesMessage",
     "say" : "SayMessage",

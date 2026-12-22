@@ -76,6 +76,27 @@ describe('logStory', () => {
     expect(martialLaw.words.flatMap((part) => (part.icon ? [part.icon.key] : []))).toEqual(['TitleIcon/ADMIRAL', 'TitleIcon/PRESIDENT']);
   });
 
+  it("tells the host's reveal of a secret pause under his name, with the players it names by their characters then", () => {
+    const selects = (scopeId: number, playerNumber: number, character: string) =>
+      scope(scopeId, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber, character }));
+    const reveal = (playerNumber: number | null, waitedFor: number[]) => ({ kind: 'WaitRevealedLog', playerNumber, waitedFor, at: null }) as LogEntry;
+    const lines = logStory(
+      [selects(1, 1, 'WILLIAM_ADAMA'), selects(2, 2, 'LAURA_ROSLIN'), reveal(1, [1, 2]), reveal(1, [2]), reveal(1, [2]), reveal(null, [3])],
+      { ...CONTEXT, iconOf: partIcon },
+    )
+      .flatMap((turn) => turn.steps.flatMap((step) => step.lines))
+      .slice(-4);
+
+    expect(lines.map((line) => [line.actor, line.namedAs, lineText(line)])).toEqual([
+      [1, 'Host', 'revealed that the game waits for William Adama and Laura Roslin'],
+      [1, 'Host', 'revealed that the game waits for Laura Roslin'],
+      [1, 'Host', 'revealed that the game waits for Laura Roslin'],
+      [null, undefined, 'Host revealed that the game waits for Player 3'],
+    ]);
+    // his own portrait too, as the eye leads the line instead of it
+    expect(lines[0].words.filter((part) => part.icon).map((part) => part.keepsPortrait)).toEqual([true, true]);
+  });
+
   describe('cards put back on a deck', () => {
     const hidden = (fact: string, count: number) =>
       ({ kind: 'Hidden', fact, playerNumber: null, otherPlayerNumber: null, deck: 'CRISIS', pile: null, skillCheckPile: null, count }) as unknown as FactProjection;

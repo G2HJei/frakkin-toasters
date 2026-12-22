@@ -74,6 +74,10 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   and a later undo that goes further back takes with it. Without such a pause the undo is rejected and changes nothing.
   A seeded engine reseeds from `Journal.playedSize()`, the size without the traces, so an undo and the same inputs give
   the same game.
+- Reveal (the host's): `revealWaitedFor(playerNumber)` leaves `JournalEntry.WaitRevealed(playerNumber, waitedFor)` at a
+  secret pause, the players it waits for (of a set, those left to answer) for everyone's log. A trace as `Undone` is:
+  the pause, its projection and the seeded draws stay as they were, and an undo takes it back with the pause. Rejected
+  at a pause everyone sees asked; at a secret one it may come again, each with its own line.
 - Anytime input: an `AnytimeEvent` (a `PlayerEvent`, e.g. `RevealMotiveCardEvent`) is something a player may do at any
   pause without being asked. `submit` takes one from its own player at any pause, a choice or a secret decision too,
   and runs it ahead of the pending input as `inject` does (`runAhead`, recorded as `EventInjected`), so restore and undo

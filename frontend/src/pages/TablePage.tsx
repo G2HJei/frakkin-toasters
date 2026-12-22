@@ -11,7 +11,7 @@ import type { EventValue } from '../input/eventModel';
 import { DOWN_NOTICE, deletedNotice } from '../labels/connection';
 import { GameSocket, isDown, type ConnectionState } from '../live/GameSocket';
 import { isChatMessage, useChatStore } from '../live/chatStore';
-import { cardsAheadMessage, chooseMessage, injectMessage, submitMessage, undoMessage, useGameStore } from '../live/gameStore';
+import { cardsAheadMessage, chooseMessage, injectMessage, revealWaitedForMessage, submitMessage, undoMessage, useGameStore } from '../live/gameStore';
 import { isRoomMessage, useRoomStore } from '../live/roomStore';
 import { BoardButtons } from '../table/board/BoardButtons';
 import { BoardSvg } from '../table/board/BoardSvg';
@@ -502,6 +502,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               seed={seed}
               hosting={hosting}
               onUndo={() => send(undoMessage(token))}
+              onRevealWaitedFor={() => send(revealWaitedForMessage(token))}
               onInject={(event: EventValue) => send(injectMessage(token, event))}
               onBotAnswer={() => send({ type: 'botAnswer', token })}
             />

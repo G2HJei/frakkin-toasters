@@ -23,6 +23,7 @@ import xyz.zlatanov.frakkintoasters.engine.SecretTestEvent;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.WaitRevealed;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
@@ -30,7 +31,9 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Choose;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.Waiting;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.ScopeLog;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.WaitRevealedLog;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
@@ -259,6 +262,35 @@ class GameSessionsTest extends BackendTest {
 
         assertFalse(liveGame().player(2).hasMiracleToken());
         assertEquals(GameStatus.FINISHED, bundles.find(game).orElseThrow().status());
+    }
+
+    // The pause goes on: the game he was asked with stays, and he answers with the token the log's line came with.
+    @Test
+    void theHostRevealsWhomASecretPauseWaitsForAndNobodyElseDoes() {
+        val other = createUser("other");
+        sessions.start(game, TestEngines.start(3, Randomness.seeded(1), new ScriptEvent(all(
+                single(new PlayerDecisionEvent<>(1, NoOpEvent.class)), single(new PlayerDecisionEvent<>(2, SecretTestEvent.class)),
+                single(new CylonsWinEvent())))));
+        val open = (Rejected) sessions.revealWaitedFor(game, Viewer.player(1), host, sessions.status(game, Viewer.player(1)).token());
+        assertEquals(Reason.INVALID, open.reason());
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(1),
+                sessions.status(game, Viewer.player(1)).token(), codec.writeEvent(new NoOpEvent(1))));
+        val asked = sessions.status(game, Viewer.player(2));
+
+        val refused = (Rejected) sessions.revealWaitedFor(game, Viewer.player(2), other, asked.token());
+        assertEquals(Reason.INVALID, refused.reason());
+        for (int reveal = 0; reveal < 2; reveal++) {
+            assertInstanceOf(Accepted.class, sessions.revealWaitedFor(game, Viewer.player(1), host,
+                    sessions.status(game, Viewer.player(1)).token()));
+        }
+
+        sessions.evict(game);
+        assertEquals(new WaitRevealed(1, List.of(2)), sessions.journal(game).entries().getLast());
+        assertInstanceOf(WaitRevealedLog.class, sessions.history(game, Viewer.observer()).log().entries().getLast());
+        assertEquals(asked.game(), sessions.status(game, Viewer.player(2)).game());
+        assertInstanceOf(Waiting.class, sessions.status(game, Viewer.player(3)).game().input());
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(2),
+                sessions.status(game, Viewer.player(2)).token(), codec.writeEvent(new SecretTestEvent(2, false))));
     }
 
     // The room shows the game's status and winner, so the table hears of the ending.

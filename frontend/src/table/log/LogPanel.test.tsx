@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Glyph } from '../../art/Glyph';
 import { useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine, LogEntry, SkillCard } from '../../wire/types';
@@ -381,25 +382,38 @@ describe('LogPanel with a skill check', () => {
 });
 
 describe('LogPanel leading each line', () => {
-  it("leads a player's line with his portrait, the game's with an empty token as wide and an undo with the undo glyph, the host in a seat or not", () => {
+  it("leads a player's line with his portrait, the game's with an empty token as wide and the host's undo and reveal with their glyphs, in a seat or not", () => {
     const undo = { kind: 'UndoLog', playerNumber: null, at: '2026-12-07T13:55:00Z' } as unknown as LogEntry;
     const seatedUndo = { kind: 'UndoLog', playerNumber: 1, at: '2026-12-07T13:56:00Z' } as unknown as LogEntry;
+    const reveal = { kind: 'WaitRevealedLog', playerNumber: 1, waitedFor: [2], at: '2026-12-07T13:57:00Z' } as unknown as LogEntry;
     const lines = [
       { ...line('moves', MOVES, 'moves to the Armory'), actor: 1, character: 'WILLIAM_ADAMA' },
       line('morale', DRAWS, 'The fleet loses 1 morale'),
       line('undo', undo, 'Host used undo to rollback the game'),
       { ...line('seated-undo', seatedUndo, 'used undo to rollback the game'), actor: 1, character: 'WILLIAM_ADAMA', namedAs: 'Host' },
+      { ...line('reveal', reveal, 'revealed that the game waits for Laura Roslin'), actor: 1, character: 'WILLIAM_ADAMA', namedAs: 'Host' },
     ];
     usePlayback.setState({ story: [{ turn: 1, player: 1, character: 'WILLIAM_ADAMA', steps: [{ step: null, at: null, lines }] }] });
     render(<LogPanel />);
 
     const tokens = [...document.querySelectorAll('.lines > li.scope')].map((item) => item.querySelector('.line-token')!);
-    expect(tokens.map((token) => (token.querySelector('img') ? 'portrait' : token.querySelector('svg.glyph') ? 'undo' : 'empty'))).toEqual([
+    const [undone, revealed] = (['UNDO', 'REVEAL'] as const).map((name) => {
+      const { container, unmount } = render(<Glyph name={name} />);
+      const markup = container.querySelector('svg')!.innerHTML;
+      unmount();
+      return markup;
+    });
+    const glyphs = new Map([
+      [undone, 'undo'],
+      [revealed, 'eye'],
+    ]);
+    expect(tokens.map((token) => (token.querySelector('img') ? 'portrait' : (glyphs.get(token.querySelector('svg.glyph')?.innerHTML ?? '') ?? 'empty')))).toEqual([
       'portrait',
       'empty',
       'undo',
       'undo',
+      'eye',
     ]);
-    expect(screen.getAllByText('Host').length).toBe(1);
+    expect(screen.getAllByText('Host').length).toBe(2);
   });
 });

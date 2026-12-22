@@ -24,7 +24,7 @@ export interface GameState {
   arriving: LogEntry[];
   arrivingInterim: InterimProjection[];
   rejected: RejectedMessage | null;
-  // how many game messages came, so a view can tell a new game from the same one
+  // how many game messages came, so a view can tell a new game from the same one: none for a reveal's
   version: number;
   // an answer to send once the option just chosen asks its decision (answers.ts)
   intent: Intent | null;
@@ -62,20 +62,24 @@ export const useGameStore = create<GameState>((set) => ({
   receive: (message) =>
     set((state) => {
       switch (message.type) {
-        case 'game':
+        case 'game': {
+          // a reveal only adds a line to the log: the game stays the one the table has, and whoever it names keeps what
+          // he picked so far
+          const same = state.game !== null && onlyReveals(state.arriving);
           return {
             token: message.token,
-            game: message.game,
+            game: same ? state.game : message.game,
             fresh: state.arriving,
             interim: state.arrivingInterim,
             arriving: [],
             arrivingInterim: [],
             rejected: null,
             awaiting: false,
-            version: state.version + 1,
+            version: same ? state.version : state.version + 1,
             // a sandbox's undo can take the ending back
             report: message.game?.outcome ? state.report : null,
           };
+        }
         case 'update': {
           const entries = message.update?.entries ?? [];
           // a second update before the game, which the server never sends, counts its entries on from the first
@@ -103,6 +107,10 @@ export const useGameStore = create<GameState>((set) => ({
   reset: () => set({ ...initial }),
 }));
 
+function onlyReveals(entries: LogEntry[]): boolean {
+  return entries.length > 0 && entries.every((entry) => entry.kind === 'WaitRevealedLog');
+}
+
 // The whole log that came, with the entries the page had where it only goes on from them, as after a reconnect: by them
 // the table knows that it can play on (TablePlayback).
 function goneOn(had: LogEntry[], whole: LogEntry[]): LogEntry[] {
@@ -127,6 +135,11 @@ export function chooseMessage(token: string | null, option: number): ClientMessa
 
 export function undoMessage(token: string | null): ClientMessage {
   return { type: 'undo', token };
+}
+
+// the host has the log name whom the secret pause waits for
+export function revealWaitedForMessage(token: string | null): ClientMessage {
+  return { type: 'revealWaitedFor', token };
 }
 
 export function injectMessage(token: string | null, event: Event | Record<string, unknown>): ClientMessage {

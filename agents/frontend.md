@@ -98,7 +98,8 @@ needs it), any other record is a civilian ship.
   `confirm`, `DELETE /api/sandbox/{id}`: the server closes the tab with `4007`, so the page says "You deleted this
   sandbox."; a refusal shows under the tools), setup by injecting a `SandboxEvent` that `SetupForm` builds from
   the schema (exactly the codec's JSON), the inspector; once the game has an `outcome`, no undo and no setup, as a
-  finished game takes no command. The host of a standard game has the same undo (`table/session/HostToolbar`).
+  finished game takes no command. The host of a standard game has the same undo, and the reveal of a secret
+  pause (`table/session/HostToolbar`).
 - `src/art/`: the images ([Art](frontend-table.md#art)). `src/pages/`: the website.
 
 ## Labels

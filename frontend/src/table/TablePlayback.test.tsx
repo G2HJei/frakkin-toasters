@@ -157,6 +157,19 @@ describe('TablePlayback', () => {
     expect(shows('7 food, behind, asks nothing')).toBe(true);
   });
 
+  it("adds the line of a host's reveal, while the viewer stays asked", () => {
+    render(<Page />);
+    drops(8, 7, { input: ASKED });
+    act(() => void vi.advanceTimersByTime(line()));
+    const reveal = { kind: 'WaitRevealedLog', playerNumber: 1, waitedFor: [1], at: null };
+    receive({ type: 'update', update: { entries: [reveal] }, interim: [] });
+    receive({ type: 'game', token: 't2', game: game(7, { input: ASKED }) });
+
+    expect(shows('7 food, live, asks Decide')).toBe(true);
+    expect(lines()).toBe(3);
+    expect(usePlayback.getState().hidden.size).toBe(0);
+  });
+
   it('shows an undo as one step, and drops what it had to play', () => {
     render(<Page />);
     const had = useGameStore.getState().log;

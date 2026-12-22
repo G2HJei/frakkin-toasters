@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArtImg, ArtStrip } from '../../art/Art';
-import { Glyph } from '../../art/Glyph';
+import { Glyph, type GlyphName } from '../../art/Glyph';
 import { characterArt, skillBackArt, skillCardArt } from '../../art/images';
 import { Words } from '../../art/Words';
 import { PassIcon } from '../../input/ArtSlot';
@@ -8,7 +8,7 @@ import { dateAndTime, timeOfDay } from '../../labels/clock';
 import { constantLabel, playerLabel, SKILL_CHECK_POPOVERS, SKILL_CHECK_ROWS, skillCardLabel } from '../../labels/describe';
 import { isNewTo, useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
-import type { ChatLine, SkillCard } from '../../wire/types';
+import type { ChatLine, LogEntry, SkillCard } from '../../wire/types';
 import { ChatCompose, ChatLineItem, continues, useCharactersSaid } from '../chat/ChatPanel';
 import { storyLines, usePlayback } from '../playback';
 import { NewMark } from '../NewMark';
@@ -553,9 +553,13 @@ const ENTER: Keyframe[] = [
   { backgroundColor: 'rgba(143, 208, 255, 0)' },
 ];
 
+// what leads the traces of the host's tools instead of a portrait
+const HOST_GLYPHS: Partial<Record<LogEntry['kind'], GlyphName>> = { UndoLog: 'UNDO', WaitRevealedLog: 'REVEAL' };
+
 function Line({ line, entering, onReplay }: { line: LogLine; entering: boolean; onReplay?(line: string): void }) {
   const table = useTable();
   const token = line.character ? characterArt(line.character) : null;
+  const hostGlyph = HOST_GLYPHS[line.entry.kind];
   const ref = useRef<HTMLLIElement>(null);
   // once, as it comes: a turn closed and opened again shows it as it is
   const enters = useRef(entering);
@@ -579,7 +583,7 @@ function Line({ line, entering, onReplay }: { line: LogLine; entering: boolean; 
   return (
     <li ref={ref} className={line.actor !== null ? 'scope' : 'scope game'} data-line={line.key}>
       <span className="line-token">
-        {line.entry.kind === 'UndoLog' ? <Glyph name="UNDO" /> : token && <ArtImg art={token} />}
+        {hostGlyph ? <Glyph name={hostGlyph} /> : token && <ArtImg art={token} />}
       </span>
       <div className="line-body">
         {line.actor !== null && (

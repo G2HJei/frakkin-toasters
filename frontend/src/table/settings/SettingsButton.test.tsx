@@ -50,7 +50,7 @@ const room: Room = {
 };
 
 // watching: someone else's sandbox, which the viewer observes, seeing every card as its user does
-function renderButton({ sandbox = false, watching = false, hosting = false, onUndo = () => {}, times = {} } = {}) {
+function renderButton({ sandbox = false, watching = false, hosting = false, onUndo = () => {}, onRevealWaitedFor = () => {}, times = {} } = {}) {
   const viewed = sandbox || watching ? ({ ...game, viewer: { kind: watching ? 'SandboxObserver' : 'Sandbox' } } as GameProjection) : game;
   const shown = sandbox || watching ? { ...room, mode: 'SANDBOX' as const, vacantSeats: [], votes: [], ...times } : { ...room, ...times };
   return render(
@@ -58,7 +58,7 @@ function renderButton({ sandbox = false, watching = false, hosting = false, onUn
       <MemoryRouter>
         <Table.Provider value={tableContext(viewed, sandbox || watching, null)}>
           <SettingsButton room={shown} />
-          <SettingsDialog gameId="g1" room={shown} myId="adama" seed={7} hosting={hosting} onUndo={onUndo} onInject={() => {}} onBotAnswer={() => {}} />
+          <SettingsDialog gameId="g1" room={shown} myId="adama" seed={7} hosting={hosting} onUndo={onUndo} onRevealWaitedFor={onRevealWaitedFor} onInject={() => {}} onBotAnswer={() => {}} />
         </Table.Provider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -107,6 +107,21 @@ describe('SettingsButton', () => {
 
     fireEvent.click(settings().getByRole('button', { name: 'Report a problem', hidden: true }));
     expect(useProblem.getState().open).toBe(true);
+  });
+
+  it('lets the host reveal who a secret pause waits for, and only then', () => {
+    const onRevealWaitedFor = vi.fn();
+    renderButton({ hosting: true, onRevealWaitedFor });
+    const reveal = () => within(settings().getByRole('region', { name: 'host', hidden: true })).getByRole('button', { name: 'Reveal who the game waits for', hidden: true });
+    const asks = (input: Record<string, unknown>) => act(() => useGameStore.setState({ game: { ...game, input } as unknown as GameProjection }));
+
+    asks({ kind: 'WaitingFor', player: 2 });
+    expect(reveal()).toBeDisabled();
+    asks({ kind: 'Decide', player: 1 });
+    expect(reveal()).toBeDisabled();
+    asks({ kind: 'Waiting', topic: null });
+    fireEvent.click(reveal());
+    expect(onRevealWaitedFor).toHaveBeenCalledOnce();
   });
 
   it('opens as a modal from the gear, and closes on Escape, a click outside it, its ✕ and a drawer opened from it', () => {

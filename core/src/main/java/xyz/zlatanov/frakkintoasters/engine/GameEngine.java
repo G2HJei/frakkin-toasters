@@ -352,6 +352,20 @@ public class GameEngine {
         throw new InvalidActionException("Nothing to undo");
     }
 
+    /**
+     * Leaves a trace for the log that names whom the secret pause waits for: of a set, the players who haven't answered
+     * yet. It answers nothing and is no input, so an undo takes it back with the pause it was made at.
+     *
+     * @param playerNumber the seat of whoever reveals it, {@code null} without one
+     */
+    public void revealWaitedFor(Integer playerNumber) {
+        val input = pendingInput().orElseThrow(() -> new InvalidActionException("The game is over"));
+        if (!input.secret()) {
+            throw new InvalidActionException("Everyone sees whom the game waits for");
+        }
+        journal.recordWaitRevealed(playerNumber, input.players());
+    }
+
     // The seat whose input begins at this entry: an answer's actor, a chooser, an anytime event's player. A sandbox's
     // setup has none.
     private static Optional<Integer> inputBy(JournalEntry start) {
