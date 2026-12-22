@@ -762,22 +762,41 @@ details[open] > summary::before {
     max-width: calc(100vw - 3rem - 432px);
 }
 
-/* a trauma token face up or down as the board shows it, and what it is: "ally token: benevolent", in the lettering of
-   the table's badges */
+/* a trauma token face up or down as the board shows it, what it is and who placed it: "Ally token: benevolent, placed by
+   William Adama", in the lettering of the table's badges, large enough to sit beside the full-size cards */
 .art-preview-extra .preview-token {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.6rem;
     margin: 0;
     color: var(--steel-100);
-    font: 600 13px/1 var(--display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font: 600 18px/1.3 var(--display);
+}
+
+/* where a card stands in the column, the lines wrap at its width rather than widen it past the card */
+.art-preview-extra .preview-beside:has(.preview-ally, .preview-mission) .preview-token {
+    contain: inline-size;
 }
 
 .art-preview-extra .preview-token .art {
-    width: 30px;
+    flex: none;
+    width: 42px;
     filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+}
+
+/* the kind in its token's color: the benevolent symbol's blue, the antagonistic one's red made light enough to read */
+.art-preview-extra .preview-token .trauma-benevolent {
+    color: #5ca5da;
+}
+
+.art-preview-extra .preview-token .trauma-antagonistic {
+    color: #e0584f;
+}
+
+/* the player who placed it: his portrait, never apart from his name, in amber */
+.art-preview-extra .preview-token .placer {
+    color: var(--amber);
+    white-space: nowrap;
 }
 
 .table-page {

@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 73,
+  "formatVersion" : 74,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -503,6 +503,13 @@
           "nullable" : true,
           "t" : "enum",
           "name" : "TraumaToken"
+        }
+      }, {
+        "name" : "placedBy",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "player"
         }
       } ]
     },

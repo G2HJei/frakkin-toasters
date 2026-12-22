@@ -75,6 +75,8 @@ export interface Part {
   tone?: Tone;
   // the player a name stands for, so a line of the log can leave its own player without his portrait
   player?: number | null;
+  // a player's portrait the log keeps even on his own line ({field|portrait}): "placed by" names whose token it was
+  keepsPortrait?: boolean;
   // the Skill Card color it names, a type of cards or its deck, which the log shows in that color
   skillColor?: string | null;
   // the color of the Skill Card it names, a card or a type of cards, which the log shows like the card's color band
@@ -758,7 +760,7 @@ const WITH_ARTICLE = new Set([
   'SHIPYARD',
 ]);
 
-const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\$?\w+)(?:\|(lower|die|damage|count|number|pictured|self|a|area|signed)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;
+const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\$?\w+)(?:\|(lower|die|damage|count|number|pictured|self|portrait|a|area|signed)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;
 
 // The characters a sentence calls "she"; the others are "he".
 const FEMALE_CHARACTERS = new Set([
@@ -883,6 +885,9 @@ function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): 
   }
   if (modifier === 'self') {
     return [{ text: reflexivePronoun(value as string) }];
+  }
+  if (modifier === 'portrait' && typeof value === 'number') {
+    return [{ ...playerPart(value, fill.context), keepsPortrait: true }];
   }
   const parts = civilianNamed(valueParts(value, type, fill.context, fill.value), /civilian/i.test(name), fill.context);
   if (modifier === 'lower') {

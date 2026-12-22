@@ -1317,9 +1317,14 @@ describe('logStory', () => {
     });
 
     it('tells an encounter with the token it revealed, and a Crossroads Card with the token played on it', () => {
-      expect(words(shown({ kind: 'AllyFact.AllyEncountered', playerNumber: 1, card: 'SAUL_TIGH', token: 'ANTAGONISTIC' }))).toEqual([
-        'Player 1 encounters Saul Tigh, with an antagonistic trauma token',
+      // who placed the token: a player, fate for a pool token, nobody where none was left in the pool
+      expect(words(shown({ kind: 'AllyFact.AllyEncountered', playerNumber: 1, card: 'SAUL_TIGH', token: 'ANTAGONISTIC', placedBy: 2 }))).toEqual([
+        'Player 1 encounters Saul Tigh and reveals an antagonistic token, placed by Player 2',
       ]);
+      expect(words(shown({ kind: 'AllyFact.AllyEncountered', playerNumber: 1, card: 'SAUL_TIGH', token: 'BENEVOLENT', placedBy: null }))).toEqual([
+        'Player 1 encounters Saul Tigh and reveals a benevolent token, placed by fate',
+      ]);
+      expect(words(shown({ kind: 'AllyFact.AllyEncountered', playerNumber: 1, card: 'SAUL_TIGH', token: null, placedBy: null }))).toEqual(['Player 1 encounters Saul Tigh']);
       expect(words(shown({ kind: 'CrossroadsFact.CardRevealed', playerNumber: 3, card: 'THE_OPERA_HOUSE', token: null }))).toEqual(['Player 3 reveals The Opera House']);
       expect(words(hidden('CrossroadsFact.CardDealt', { playerNumber: 2 }))).toEqual(['Player 2 is dealt a Crossroads Card']);
     });
@@ -1357,6 +1362,58 @@ describe('logStory', () => {
     const faceDown = (location: string | null = null) => hidden('TraumaFact.TokenDrawn', { playerNumber: 2, location });
     const disaster = shown({ kind: 'TraumaFact.TokenRevealed', playerNumber: 2, token: 'DISASTER' });
     const disasterBack = shown({ kind: 'TraumaFact.TokensDiscarded', playerNumber: 2, tokens: ['DISASTER'] });
+
+    it("pictures an ally by its round token wherever it is named, and an encounter's token and the portrait of whoever placed it", () => {
+      const characters = { ...CONTEXT, iconOf: partIcon, characterOf: (playerNumber: number) => (playerNumber === 3 ? 'LAURA_ROSLIN' : null) };
+      const line = (fact: FactProjection) =>
+        factSentences([fact], characters).map((one) => one.parts.map((part) => `${part.icon ? `[${part.icon.key.replace(/^.*\//, '')}]` : ''}${part.text}`).join(''));
+      expect(line(shown({ kind: 'AllyFact.AllyEncountered', playerNumber: 2, card: 'SAUL_TIGH', token: 'BENEVOLENT', placedBy: 3 }))).toEqual([
+        'Player 2 encounters [SAUL_TIGH]Saul Tigh and reveals [BENEVOLENT]a benevolent token, placed by [LAURA_ROSLIN]Player 3',
+      ]);
+      expect(line(shown({ kind: 'AllyFact.AllyPlaced', card: 'TOM_ZAREK', location: 'ADMINISTRATION', drawnBy: 2 }))).toEqual(['[TOM_ZAREK]Tom Zarek joins the board at the Administration']);
+      expect(line(shown({ kind: 'AllyFact.AllySkipped', card: 'TOM_ZAREK', reason: 'CHARACTER_IN_PLAY' }))).toEqual(['[TOM_ZAREK]Tom Zarek is set aside, a character in play']);
+    });
+
+    it('tells an encounter by its fact: the ally, the token it reveals and who placed it, in pictures', () => {
+      const encounter = (token: string | null, placedBy: number | null) =>
+        pictured([
+          scoped(
+            1,
+            0,
+            { kind: 'EncounterAllyEvent', playerNumber: 2, card: 'ANASTASIA_DEE_DUALLA' },
+            shown({ kind: 'AllyFact.AllyEncountered', playerNumber: 2, card: 'ANASTASIA_DEE_DUALLA', token, placedBy }),
+            shown({ kind: 'AllyFact.AllyRemoved', card: 'ANASTASIA_DEE_DUALLA', reason: 'ENCOUNTERED' }),
+          ),
+        ]);
+      expect(encounter('ANTAGONISTIC', null)).toEqual(['2: encounters [ANASTASIA_DEE_DUALLA]Anastasia "Dee" Dualla and reveals [ANTAGONISTIC]an antagonistic token, placed by fate']);
+      expect(encounter('BENEVOLENT', 3)).toEqual(['2: encounters [ANASTASIA_DEE_DUALLA]Anastasia "Dee" Dualla and reveals [BENEVOLENT]a benevolent token, placed by Player 3']);
+      expect(encounter(null, null)).toEqual(['2: encounters [ANASTASIA_DEE_DUALLA]Anastasia "Dee" Dualla']);
+    });
+
+    // "placed by" keeps the portrait of the player whose token it was, even on his own line, which leaves it out elsewhere
+    it("pictures whoever placed an encountered ally's token, the encountering player too", () => {
+      const selected = (scopeId: number, playerNumber: number, character: string) =>
+        scope(scopeId, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber, character }));
+      const encounter = (placedBy: number) =>
+        pictured([
+          selected(1, 2, 'TOM_ZAREK'),
+          selected(2, 3, 'LAURA_ROSLIN'),
+          scoped(3, 0, { kind: 'EncounterAllyEvent', playerNumber: 2, card: 'SAUL_TIGH' }, shown({ kind: 'AllyFact.AllyEncountered', playerNumber: 2, card: 'SAUL_TIGH', token: 'BENEVOLENT', placedBy })),
+        ]).filter((line) => line.includes('encounters'));
+      expect(encounter(2)).toEqual(['2: encounters [SAUL_TIGH]Saul Tigh and reveals [BENEVOLENT]a benevolent token, placed by [TOM_ZAREK]Tom Zarek']);
+      expect(encounter(3)).toEqual(['2: encounters [SAUL_TIGH]Saul Tigh and reveals [BENEVOLENT]a benevolent token, placed by [LAURA_ROSLIN]Laura Roslin']);
+    });
+
+    it('pictures the ally a draw names after its words by its round token', () => {
+      const draw = scoped(
+        1,
+        0,
+        { kind: 'DrawAllyEvent', playerNumber: 1, ownToken: true },
+        hidden('DeckFact.CardsDrawn', { deck: 'ALLY' }),
+        shown({ kind: 'AllyFact.AllyPlaced', card: 'SAUL_TIGH', location: 'COMMAND', drawnBy: 1 }),
+      );
+      expect(pictured([draw])).toEqual(['1: draws a new ally: [SAUL_TIGH]Saul Tigh <Location/COMMAND>']);
+    });
 
     it("pictures each of a player's own starting tokens, and the back of the others' with their count", () => {
       const draws = { kind: 'DrawStartingTraumaEvent', playerNumber: 2 };

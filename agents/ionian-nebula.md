@@ -54,7 +54,7 @@ Nebula").
   setup and never refilled: an ally leaves the game into `removedComponents`. `Allies` (`Game.allies`,
   `AlliesView`) holds the allies in play as `AllyInPlay`: the card, who drew it, its trauma token and who placed it
   (none for a pool token). `AllyOps` records `AllyFact` (`AllyPlaced`, `AllySkipped` with its `AllySkip`,
-  `AllyEncountered` with the token, `AllyRemoved` with its `AllyRemoval`); `TraumaOps.placeOnAlly` records
+  `AllyEncountered` with the token and who placed it, `AllyRemoved` with its `AllyRemoval`); `TraumaOps.placeOnAlly` records
   `TraumaFact.TokenPlacedOnAlly`.
 - A draw (`DrawAllyEventProcessor.drawFitting`) skips a card whose character a player has, or who was executed, or
   whose location is out of play or destroyed (nothing in scope destroys "Colonial One" yet, so that skip waits for a

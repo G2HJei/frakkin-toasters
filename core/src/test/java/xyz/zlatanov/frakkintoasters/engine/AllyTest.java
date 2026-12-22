@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.TraumaFact;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.ally.DrawAllyEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.EncounterAllyEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.MoveAnywhereEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.PlaceTraumaOnAllyEvent;
@@ -112,7 +113,7 @@ class AllyTest {
                 single(new PlaceAllyEvent(LOUANNE_KAT_KATRAINE)), pool(0, 1, 0), draw(1, 1),
                 single(new EndOfMovementStepEvent()), single(new ReceiveSkillsStepEvent())));
 
-        assertTrue(facts().contains(new AllyFact.AllyEncountered(1, LOUANNE_KAT_KATRAINE, BENEVOLENT)));
+        assertTrue(facts().contains(new AllyFact.AllyEncountered(1, LOUANNE_KAT_KATRAINE, BENEVOLENT, null)));
         // the turn panel shows it to everyone until the turn ends
         assertEquals(new AllyEncounter(LOUANNE_KAT_KATRAINE, BENEVOLENT),
                 GameProjection.of(engine.view(), engine.pendingInput(), Viewer.player(2)).turn().allyEncounter());
@@ -147,13 +148,24 @@ class AllyTest {
                 .contains(MARGARET_RACETRACK_EDMONDSON));
     }
 
+    // The encounter names whose token it reveals, for the log: here Kara's own, which she put on the ally she drew.
+    @Test
+    void theEncounterNamesWhoPlacedTheToken() {
+        start(all(setUp(), at(WEAPONS_CONTROL), stack(MARGARET_RACETRACK_EDMONDSON), pool(0, 1, 0), draw(1, 1),
+                single(new DrawAllyEvent(1, true)), single(new EndOfMovementStepEvent()), CYLONS_WIN));
+        play(engine -> engine.submit(1, new PlaceTraumaOnAllyEvent(1, MARGARET_RACETRACK_EDMONDSON, ANTAGONISTIC)));
+
+        assertEquals(List.of(new AllyFact.AllyEncountered(1, MARGARET_RACETRACK_EDMONDSON, ANTAGONISTIC, 1)),
+                facts(AllyFact.AllyEncountered.class));
+    }
+
     // A disaster on an ally resolves neither result and executes nobody.
     @Test
     void aDisasterResolvesNoResult() {
         start(all(setUp(), stack(LOUANNE_KAT_KATRAINE), pool(0, 0, 1), single(new PlaceAllyEvent(LOUANNE_KAT_KATRAINE)),
                 single(new EndOfMovementStepEvent()), single(new ReceiveSkillsStepEvent())));
 
-        assertTrue(facts().contains(new AllyFact.AllyEncountered(1, LOUANNE_KAT_KATRAINE, DISASTER)));
+        assertTrue(facts().contains(new AllyFact.AllyEncountered(1, LOUANNE_KAT_KATRAINE, DISASTER, null)));
         assertEquals(1, game().trauma().pool().get(DISASTER));
         assertTrue(game().player(1).skillCards().cards().isEmpty());
         assertEquals(Character.KARA_STARBUCK_THRACE, game().player(1).character());

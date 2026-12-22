@@ -16,6 +16,8 @@
 //                    back; their kinds in words where there is no picture
 //   {field|a}        the value with "a" or "an" in front: "an Assault Raptor"
 //   {field|self}     a character as the object of his own deed: "himself", "herself"
+//   {field|portrait} a player with his portrait in the log even where the line is his own, which otherwise leaves it
+//                    to the portrait in front of the line: "placed by [portrait] Tom Zarek"
 //   {field|signed}   a change of a number with its sign, a rise too: "+1", "−3"
 //   {field|area}     the space area a ship was in when the words happened, where the log knows it; in [ ] a
 //                    segment that has no value without it: "[ in {raiderId|area}]". Where it has one, {field} names
@@ -842,7 +844,8 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'TraumaFact.TokenPlacedOnLocation': `{!token}${A_TOKEN_START} trauma token goes face down on {location}`,
   'TraumaFact.LocationTokenDiscarded': 'The {token|lower} trauma token on {location} is discarded',
   'AllyFact.AllyPlaced': '{card} joins the board at {location}',
-  'AllyFact.AllyEncountered': `{playerNumber} encounters {card}[, with {!token}${A_TOKEN} trauma token]`,
+  // the player whose token it was, or fate for a pool token; nothing more for an ally that came without one
+  'AllyFact.AllyEncountered': `{playerNumber} encounters {card}[ and reveals {!token}${A_TOKEN} token, placed by {placedBy|portrait}| and reveals {!token}${A_TOKEN} token, placed by fate|]`,
   'AllyFact.AllyRemoved': '{card} leaves the board{reason=LOCATION_DAMAGED:, its location damaged|CHARACTER_CHOSEN:, now a character in play|*:}',
   'AllyFact.AllySkipped': '{card} is set aside{reason=CHARACTER_IN_PLAY:, a character in play|CHARACTER_EXECUTED:, an executed character|LOCATION_GONE:, its location out of play|*:}',
   'CrossroadsFact.PhaseStarted': 'The Crossroads phase begins[, {humanLeaders} judged with the humans][, {cylonLeaders} with the Cylons]',

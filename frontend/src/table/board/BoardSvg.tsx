@@ -15,8 +15,20 @@ import {
 } from '../../art/images';
 import { ArtImg, InTarget, previewHandlers, SvgArt, TargetHint } from '../../art/Art';
 import { AWAY_PLATES, BOARD_LABELS, CRITICAL_DAMAGE_EXPLAINED, CRITICAL_DAMAGE_LABEL, JUMP_TRACK_END, LOSS_REDUCTION_CARD, lossReductionExplained, type BoardLabel } from '../../labels/board';
-import { constantLabel, shortName } from '../../labels/describe';
-import type { AllyProjection, Character, DeckProjection, GameProjection, Location, LocationTrauma, MissionOutcome, NewCapricaProjection, NewCapricaStep, ShipProjection } from '../../wire/types';
+import { constantLabel, playerLabel, shortName } from '../../labels/describe';
+import type {
+  AllyProjection,
+  Character,
+  DeckProjection,
+  GameProjection,
+  Location,
+  LocationTrauma,
+  MissionOutcome,
+  NewCapricaProjection,
+  NewCapricaStep,
+  PlayerProjection,
+  ShipProjection,
+} from '../../wire/types';
 import { PlayerMatOf } from '../players/PlayersPanel';
 import { anchorOf, hintOf, useAnswering, type Offer } from '../../input/boardAnswers';
 import { targetKey, type Target } from '../../input/answers';
@@ -176,7 +188,7 @@ export function BoardSvg() {
         const mission = name === 'BRIDGE' && plate === 'PASSED' && !activeMissionReached(game) ? cardArt('MissionCard', game.missions?.active) : null;
         const allies = space ? [] : alliesOn(game, name);
         const spot = space ? undefined : game.ionianNebula?.locationTrauma?.find((trauma) => trauma.location === name);
-        const beside = mission || allies.length > 0 || spot ? <LocationBeside mission={mission} allies={allies} spot={spot} /> : undefined;
+        const beside = mission || allies.length > 0 || spot ? <LocationBeside mission={mission} allies={allies} spot={spot} players={game.players ?? []} /> : undefined;
         const hover = card ? previewHandlers(card, beside) : {};
         const characters = (location.characters ?? []) as Character[];
         const band = nameBand(place, layout.titles[name]);
@@ -401,20 +413,42 @@ function IonianTokens({ band, xs, spot, allies, hover }: {
   );
 }
 
-// "ally token: benevolent", "location token: unknown"
-function TokenLine({ what, token, art }: { what: string; token: string | null; art: ArtRef }) {
+type Placer = { number: number; character: Character | null };
+
+// "Ally token: benevolent, placed by William Adama", "Location token: unknown, placed by fate": a token from the pool is
+// fate's, one from a player's own the player's, with his portrait; the kind in its token's color
+function TokenLine({ what, token, art, placer }: { what: string; token: string | null; art: ArtRef; placer: Placer | null }) {
+  const portrait = placer ? characterArt(placer.character) : null;
   return (
     <p className="preview-token">
       <ArtImg art={art} preview={false} />
-      {what} token: {token ? constantLabel('TraumaToken', token).toLowerCase() : 'unknown'}
+      <span>
+        {what} token:{' '}
+        {token ? <span className={`trauma-${token.toLowerCase()}`}>{constantLabel('TraumaToken', token).toLowerCase()}</span> : 'unknown'}, placed by{' '}
+        {placer ? (
+          <span className="placer">
+            {portrait && <img className="part-icon icon-portrait" src={portrait.url} alt="" draggable={false} data-icon={portrait.key} aria-hidden="true" />}
+            {playerLabel(placer.number, placer.character)}
+          </span>
+        ) : (
+          'fate'
+        )}
+      </span>
     </p>
   );
 }
 
 // beside a location's card on hover: a completed mission's card, each ally on it with its trauma token under its card,
 // and the token of "Sickbay" or the "Brig", each token face up or down as the board shows it
-function LocationBeside({ mission, allies, spot }: { mission: ArtRef | null; allies: AllyProjection[]; spot: LocationTrauma | undefined }) {
+function LocationBeside({ mission, allies, spot, players }: {
+  mission: ArtRef | null;
+  allies: AllyProjection[];
+  spot: LocationTrauma | undefined;
+  players: PlayerProjection[];
+}) {
   const spotArt = spot ? traumaArt(spot.token) : null;
+  const placer = (number: number | null): Placer | null =>
+    number === null ? null : { number, character: players.find((player) => player.number === number)?.character ?? null };
   return (
     <div className="preview-beside">
       {mission && <MissionBeside art={mission} />}
@@ -427,11 +461,12 @@ function LocationBeside({ mission, allies, spot }: { mission: ArtRef | null; all
         return (
           <figure key={card.key} className="preview-ally" data-ally={ally.card}>
             <ArtImg art={card} preview={false} />
-            {token && <TokenLine what="ally" token={ally.token} art={token} />}
+            {token && <TokenLine what="Ally" token={ally.token} art={token} placer={placer(ally.placedBy)} />}
           </figure>
         );
       })}
-      {spot && spotArt && <TokenLine what="location" token={spot.token} art={spotArt} />}
+      {/* always a pool token: setup's and the one that replaces a token taken (rule 8.2.1) */}
+      {spot && spotArt && <TokenLine what="Location" token={spot.token} art={spotArt} placer={null} />}
     </div>
   );
 }

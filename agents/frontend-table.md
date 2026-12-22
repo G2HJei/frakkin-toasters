@@ -235,7 +235,13 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   of the log or its move gave it (`learnedShips`: `centurionId`, a `civilian` field), and "a ship" without one.
   A pilot who launches is the object of his line ("launches herself in an Assault Raptor from the Reserves to Space 2"), and a pilot is
   pictured by his piloting token, not his portrait (`LOG_VALUE_ART`). A draw of allies names only each ally that joins
-  the board and pictures its location, not the Ally deck nor the allies set aside (`ALLY_DRAWS`). A pilot taken off his ship has no line: the ship
+  the board and pictures its location, not the Ally deck nor the allies set aside (`ALLY_DRAWS`). An ally named in a
+  line has its round token in front of its name, as a character his portrait (`partIcon`), the drawn one named after
+  the colon too (`cardNamePart`). An encounter's line takes the words of its `AllyEncountered` fact (`TOLD_BY_FACT`),
+  which tell the token it reveals and who placed it ("encounters [ally] Saul Tigh and reveals [token] a benevolent
+  token, placed by [portrait] Laura Roslin", "placed by fate" for a pool token, nothing of a token for an ally that
+  came without one). The placer keeps his portrait on his own line too (`{placedBy|portrait}`), where a player named
+  again otherwise goes without it (`withoutOwnPortrait`). A pilot taken off his ship has no line: the ship
   leaves space with him, which its move tells ("Assault Raptor returns from Space 2 to the Reserves", then "is sent to the Brig"; `isQuiet`).
   Trauma tokens are counted and pictured in the words (`traumaTokenParts`, `{tokens|pictured}`), never beside the line
   (`lineArt`): each one the viewer sees by its face, also where a kind comes more than once, the face-down ones as "3×"
@@ -532,8 +538,9 @@ below their numbers.
   over part of the next, never mixing): the face-down token of "Sickbay" or the "Brig", then each ally's round token
   with a small trauma token on its bottom right, face up to a viewer who knows it. Hovering one, or the location, shows
   the location's card with its allies' cards beside it at full size (`LocationBeside`), each with its trauma token under it, face
-  up or down as on the board, and "ally token: benevolent" ("unknown" face down), then "location token: ..." for the
-  location's own.
+  up or down as on the board, and who placed it: "Ally token: benevolent, placed by William Adama" ("unknown" face
+  down; the placer's portrait before his name, in amber; the kind in its token's blue or red), "placed by fate" for a
+  pool token, then "Location token: ..., placed by fate" for the location's own.
 - Under New Caprica the Cylon locations lie at the top from the start, as under Earth (`NEW_CAPRICA`'s entries in
   `board.layout.json`). Once its phase begins (`newCaprica.step`), New Caprica's board takes Colonial One's place and
   all the room around it (`slots.newCapricaBoard`, `NewCapricaPiece`, fading in as it comes): from under the Cylon

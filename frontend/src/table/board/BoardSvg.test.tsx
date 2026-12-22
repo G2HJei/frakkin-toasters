@@ -675,6 +675,7 @@ describe("the Ionian Nebula's tokens on the board", () => {
     const ionian = {
         ...game,
         objective: 'IONIAN_NEBULA',
+        players: [...game.players!, {number: 2, character: 'LAURA_ROSLIN'}],
         galactica: {...game.galactica, locations: [...(game.galactica?.locations ?? []), location('SICKBAY')]},
         ionianNebula: {
             traumaPool: 30,
@@ -733,14 +734,15 @@ describe("the Ionian Nebula's tokens on the board", () => {
             expect(shown.art?.key).toBe(`Location/${location}`);
             const extra = render(<>{shown.extra}</>).container;
             return [...extra.querySelectorAll('.preview-ally, .preview-beside > .preview-token')].map((part) => [
-                ...[...part.querySelectorAll('img')].map((image) => image.getAttribute('data-art')),
+                ...[...part.querySelectorAll('img')].map((image) => image.getAttribute('data-art') ?? image.getAttribute('data-icon')),
                 ...[...part.querySelectorAll('.preview-token')].map((line) => line.textContent),
                 ...(part.classList.contains('preview-token') ? [part.textContent] : []),
             ]);
         };
+        // who placed each token: a player, with his portrait, or fate for a pool token
         const expected = [
-            ['AllyCard/SAUL_TIGH', 'TraumaToken/BENEVOLENT', 'ally token: benevolent'],
-            ['AllyCard/TOM_ZAREK', 'Back/TRAUMA', 'ally token: unknown'],
+            ['AllyCard/SAUL_TIGH', 'TraumaToken/BENEVOLENT', 'Character/player-token/LAURA_ROSLIN', 'Ally token: benevolent, placed by Laura Roslin'],
+            ['AllyCard/TOM_ZAREK', 'Back/TRAUMA', 'Ally token: unknown, placed by fate'],
         ];
 
         fireEvent.pointerEnter(board.querySelector('[data-location="RESEARCH_LAB"] .location-hotspot')!);
@@ -753,7 +755,7 @@ describe("the Ionian Nebula's tokens on the board", () => {
 
         // Sickbay's own token, on hover of it too
         fireEvent.pointerEnter(board.querySelector('[data-location="SICKBAY"] .location-trauma')!);
-        expect(beside('SICKBAY')).toEqual([['Back/TRAUMA', 'location token: unknown']]);
+        expect(beside('SICKBAY')).toEqual([['Back/TRAUMA', 'Location token: unknown, placed by fate']]);
 
         // a location without allies or a token shows its card alone
         fireEvent.pointerEnter(board.querySelector('[data-location="ARMORY"] .location-hotspot')!);
@@ -772,11 +774,30 @@ describe("the Ionian Nebula's tokens on the board", () => {
         const board = renderBoard(NO_OFFER, both);
         fireEvent.pointerEnter(board.querySelector('[data-location="SICKBAY"] .location-hotspot')!);
         const extra = render(<>{usePreview.getState().extra}</>).container;
-        expect([...extra.querySelectorAll('.preview-token')].map((line) => line.textContent)).toEqual(['ally token: antagonistic', 'location token: disaster']);
-        expect([...extra.querySelectorAll('.preview-token img')].map((image) => image.getAttribute('data-art'))).toEqual([
+        expect([...extra.querySelectorAll('.preview-token')].map((line) => line.textContent)).toEqual([
+            'Ally token: antagonistic, placed by William Adama',
+            'Location token: disaster, placed by fate',
+        ]);
+        expect([...extra.querySelectorAll('.preview-token img.art')].map((image) => image.getAttribute('data-art'))).toEqual([
             'TraumaToken/ANTAGONISTIC',
             'TraumaToken/DISASTER',
         ]);
+        // the kind in its token's color, the placer in amber
+        expect(extra.querySelector('.preview-token .trauma-antagonistic')).toHaveTextContent('antagonistic');
+        expect(extra.querySelector('.preview-token .placer')).toHaveTextContent('William Adama');
+    });
+
+    it('names the seat that placed a token while it has no character', () => {
+        const executed = {
+            ...ionian,
+            players: [{number: 1, character: 'WILLIAM_ADAMA'}, {number: 2, character: null}],
+        } as unknown as GameProjection;
+        const board = renderBoard(NO_OFFER, executed);
+        fireEvent.pointerEnter(board.querySelector('[data-location="RESEARCH_LAB"] .location-hotspot')!);
+        const extra = render(<>{usePreview.getState().extra}</>).container;
+        const placer = extra.querySelector('[data-ally="SAUL_TIGH"] .placer')!;
+        expect(placer).toHaveTextContent('Player 2');
+        expect(placer.querySelector('img')).toBeNull();
     });
 
     it('lays the face-down token of Sickbay over its name, right of its standees', () => {

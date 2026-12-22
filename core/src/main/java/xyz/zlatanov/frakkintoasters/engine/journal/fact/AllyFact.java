@@ -21,7 +21,8 @@ public sealed interface AllyFact extends Fact {
     }
 
     // The token is revealed and goes back into the pool before the result (rule 8.3.6.1); null when it held none.
-    record AllyEncountered(int playerNumber, AllyCard card, TraumaToken token) implements AllyFact {
+    // placedBy is the player whose token it was, null for a pool token, so the log can say who placed it.
+    record AllyEncountered(int playerNumber, AllyCard card, TraumaToken token, Integer placedBy) implements AllyFact {
     }
 
     // Off the board and out of the game, a token still on it back into the pool.

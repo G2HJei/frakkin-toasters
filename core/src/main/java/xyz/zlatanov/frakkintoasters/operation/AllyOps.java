@@ -50,7 +50,8 @@ public class AllyOps extends AbstractOps {
     }
 
     public void encounter(int playerNumber, AllyCard card) {
-        record(new AllyEncountered(playerNumber, card, inPlay(card).token()));
+        val ally = inPlay(card);
+        record(new AllyEncountered(playerNumber, card, ally.token(), ally.placedBy()));
     }
 
     public void remove(AllyCard card, AllyRemoval reason) {

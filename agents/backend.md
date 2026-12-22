@@ -350,8 +350,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   Crisis Cards, their deck and their events, for every game but a New Caprica one, which has no set-aside deck and is
   abandoned; `V54__format_73.sql`, from 72: Galactica's return and the Admiral's order to leave, and
   `ExecuteEvent.leftBehind`, which old journals leave out as false), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
-  too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`).
-  `FormatMigrationTest` runs them on a schema of its own from the version before and restores a migrated game. A rolled back deploy can't open them, as any game the new version started. A journal can't
+  too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`;
+  `V55__format_74.sql`, from 73: `AllyFact.AllyEncountered.placedBy`, taken from the encounter's ally's latest
+  earlier `TokenPlacedOnAlly` in the same game, which `AllyPlacerMigrationTest` runs on a schema of its own from the
+  version before). A rolled back deploy can't open them, as any game the new version started. A journal can't
   check a fix that changes what an earlier event queued (a decision offered without an answer, a stale queued event):
   the journal records the followup, so a restore queues it again whatever the fix. Such a fix has its core test only.
   `-DwriteExampleJournal` writes the example journals anew: `scripted-turns.json` (`ScriptedTurns`) and the sandbox

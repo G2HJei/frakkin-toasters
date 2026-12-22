@@ -241,7 +241,7 @@ class LiveUpdateProjectionTest {
             new Sample(new TraumaFact.TokenPlacedOnAlly(AllyCard.LAURA_ROSLIN, TraumaToken.BENEVOLENT, null), Rule.NOBODY),
             new Sample(new AllyFact.AllyPlaced(AllyCard.LAURA_ROSLIN, PRESIDENTS_OFFICE, 1), Rule.PUBLIC),
             new Sample(new AllyFact.AllySkipped(AllyCard.WILLIAM_ADAMA, AllySkip.CHARACTER_IN_PLAY), Rule.PUBLIC),
-            new Sample(new AllyFact.AllyEncountered(1, AllyCard.LAURA_ROSLIN, TraumaToken.ANTAGONISTIC), Rule.PUBLIC),
+            new Sample(new AllyFact.AllyEncountered(1, AllyCard.LAURA_ROSLIN, TraumaToken.ANTAGONISTIC, 2), Rule.PUBLIC),
             new Sample(new AllyFact.AllyRemoved(AllyCard.LAURA_ROSLIN, AllyRemoval.LOCATION_DAMAGED), Rule.PUBLIC),
             new Sample(new BoardFact.BoardingPartyPushedBack(), Rule.PUBLIC),
             new Sample(new CrossroadsFact.PhaseStarted(List.of(3), List.of()), Rule.PUBLIC),

@@ -856,6 +856,10 @@ const DAMAGE_CHOSEN = new Set(['ChooseGalacticaDamageEvent', 'ChooseGalacticaDam
 // allies set aside on the way (rule 8.3.6.1).
 const ALLY_DRAWS = new Set(['DrawAllyEvent', 'DealStartingAlliesEvent']);
 
+// Events whose line takes the words of one of their facts, which say more than the event can: an encounter the token it
+// reveals and who placed it, which the ally holds and the event doesn't name.
+const TOLD_BY_FACT: Record<string, string> = { EncounterAllyEvent: 'AllyFact.AllyEncountered' };
+
 export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   const learned = withLearnedShips(table, learnedShips(entries));
   // the character each player played when each line happened, by the facts that gave and took it: the log holds the
@@ -1006,7 +1010,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   return turns
     .map((turn) => ({
       ...turn,
-      steps: turn.steps.filter((step) => step.lines.length > 0).map((step) => ({ ...step, lines: step.lines.map((line) => withoutShownArt(withoutOwnPortrait(line))) })),
+      steps: turn.steps.filter((step) => step.lines.length > 0).map((step) => ({ ...step, lines: step.lines.map((line) => withoutShownArt(withoutOwnPortrait(line), table)) })),
     }))
     .filter((turn) => turn.turn > 0 || turn.steps.some((step) => step.lines.length > 0));
 }
@@ -1025,19 +1029,20 @@ function followShipAreas(areas: Map<number, string>, facts: FactProjection[]) {
   }
 }
 
-// The portrait of the line's own player leads it already: where its words name him again, they do without it.
+// The portrait of the line's own player leads it already: where its words name him again, they do without it, unless
+// they keep it on purpose ({field|portrait}).
 function withoutOwnPortrait(line: LogLine): LogLine {
   if (line.actor === null) {
     return line;
   }
-  const own = (parts: Part[]) => parts.map((part) => (part.icon && part.player === line.actor ? { ...part, icon: null } : part));
+  const own = (parts: Part[]) => parts.map((part) => (part.icon && part.player === line.actor && !part.keepsPortrait ? { ...part, icon: null } : part));
   return { ...line, words: own(line.words) };
 }
 
 // The images a line's words show already, as a name to hover or an icon, aren't repeated after them. A face-up card is
 // named, never pictured: the words name the ones they don't yet after a colon ("draws 1 Politics card: Consolidate
 // Power 2"). The back of a card nobody sees stays pictured, and so do the tokens, the ships, the places and the sheets.
-function withoutShownArt(line: LogLine): LogLine {
+function withoutShownArt(line: LogLine, context: FactContext): LogLine {
   const shown = new Set([...line.words, ...(line.source ? [line.source] : [])].flatMap((part) => [part.art?.key, part.icon?.key]).filter((key) => key));
   const art = line.art.filter((ref) => !shown.has(ref.key));
   const faces = unique(art.filter(isCardFace));
@@ -1046,7 +1051,7 @@ function withoutShownArt(line: LogLine): LogLine {
   }
   const text = partsText(line.words);
   const unnamed = faces.filter((ref) => !text.includes(ref.label));
-  const words = unnamed.length > 0 ? [...line.words, { text: ': ' }, ...joinParts(unnamed.map((ref) => [cardNamePart(ref)]))] : line.words;
+  const words = unnamed.length > 0 ? [...line.words, { text: ': ' }, ...joinParts(unnamed.map((ref) => [cardNamePart(ref, context)]))] : line.words;
   return { ...line, words, art: art.filter((ref) => !isCardFace(ref)) };
 }
 
@@ -1055,10 +1060,13 @@ function isCardFace(ref: ArtRef): boolean {
   return ref.shape === 'card' && !ref.key.startsWith('Character/');
 }
 
-// a card by its name, its image on hover, as the words name a card: a Skill Card in its color
-function cardNamePart(ref: ArtRef): Part {
+// a card by its name, its image on hover, as the words name a card: a Skill Card in its color, an ally with its round
+// token in front where the context pictures them
+function cardNamePart(ref: ArtRef, context: FactContext): Part {
   const skillType = /^SkillCardType\/(.+)_\d+$/.exec(ref.key)?.[1];
-  return { text: ref.label, art: ref, skillCard: skillType ? skillCardColor(skillType) : null };
+  const ally = /^AllyCard\/(.+)$/.exec(ref.key)?.[1];
+  const icon = ally ? context.iconOf?.('AllyCard', ally) : null;
+  return { text: ref.label, art: ref, skillCard: skillType ? skillCardColor(skillType) : null, ...(icon ? { icon } : {}) };
 }
 
 // The fields that name a ship of one type, and the events whose ships are all of one type.
@@ -1403,7 +1411,11 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
     }
   }
 
-  const told = chosen ?? (details ? eventParts({ ...details, $location: repairedLocation(facts) }, context) : hiddenEventParts(kind, actor, context, { count: cardsIntoSkillCheck(facts), ...cardsPutBack(facts) }));
+  const toldByFact = TOLD_BY_FACT[kind] ? sentences.find((one) => one.facts.some((fact) => fact.kind === 'Shown' && factKind(fact) === TOLD_BY_FACT[kind])) : undefined;
+  const told =
+    chosen ??
+    toldByFact?.parts ??
+    (details ? eventParts({ ...details, $location: repairedLocation(facts) }, context) : hiddenEventParts(kind, actor, context, { count: cardsIntoSkillCheck(facts), ...cardsPutBack(facts) }));
   // an "Investigative Committee" shows the cards a player puts in
   const shownFaceUp = kind === 'PlayCardsIntoSkillCheckEvent' && facts.some((fact) => factKind(fact) === 'SkillCheckFact.CardsShown');
   const words = shownFaceUp ? [...told, { text: ' face up' }] : told;
