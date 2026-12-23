@@ -23,7 +23,8 @@ public enum ComponentRole {
             "civilianShips", "strength", "totalStrength", "difficulty", "partialPass", "failPreventedFrom", "moraleLostAtOrBelow", "miracleFrom", "fuel", "food", "morale", "population", "nukes",
             "distanceTraveled", "playerCount", "calculationsModifier", "handLimit", "option", "passOption", "fuelCost", "moraleCost",
             "populationCost", "result", "formatVersion", "activationsLeft", "delta", "adjustment", "raidersPerBasestar",
-            "miracleTokens", "min", "max", "minStrength", "pegasusTokens",
+            "miracleTokens", "min", "max", "minStrength", "pegasusTokens", "firstCard",
+            "otherCount",
             // the Ionian Nebula's trauma: the pool, its kinds, and what a disaster leaves of a draw
             "traumaPool", "benevolent", "antagonistic", "disaster", "left",
             // a die roll's label (RollFor) and where its result stands among the steps
