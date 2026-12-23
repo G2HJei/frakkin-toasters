@@ -430,11 +430,11 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   of their heading the host's "Clear all options" (the switches, the resources and the bans, whose portraits close;
   disabled while none is set) and before it in a practice game "Recommended practice settings" (the schema's
   `practiceOptions` for the picked objective, all of the options at once; disabled while they are the ones set, as
-  "Applied recommended options"), in `GameOptionsPicker`: a
-  row per option with a picture cut out of its card or standees in CSS (the players' bans' with one struck out), its name, what it does and a switch, all of it one
-  checkbox; the players' bans per player on a button beside their name, from 1 to 5 and again; a tile per resource, two to
+  "Applied recommended options"), in `GameOptionsPicker`: a tile per resource, two to
   a row, with the level it starts with, green above the default and red below it, which a click moves from +1 to +3, then
-  from -3 back to nothing, as a scale under its name shows; "Character bans", over the whole row, names up to three
+  from -3 back to nothing, as a scale under its name shows; a
+  row per option with a picture cut out of its card or standees in CSS (the players' bans' with one struck out), its name, what it does and a switch, all of it one
+  checkbox; the players' bans per player on a button beside their name, from 1 to 5 and again; "Character bans", over the whole row, names up to three
   banned characters and counts more, and opens the portraits, which stay open until "Clear the bans": the faces alone, two types to a row, one on a phone. A
   face shows its character sheet, which names it, on hover and bans on a click; a tap opens the sheet in a dialog with
   the ban's button under it (`CharacterSheetDialog`). A mouse's sheet is capped to fit beside the pointer, as one over

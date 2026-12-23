@@ -9402,7 +9402,8 @@ a.announcement-name:hover {
     text-transform: uppercase;
 }
 
-.site :is(.settings-top h3 ~ h3, .option-rows + h3) {
+.site .settings-top h3 ~ h3,
+.resource-tiles + .option-rows {
     margin-top: 22px;
 }
 

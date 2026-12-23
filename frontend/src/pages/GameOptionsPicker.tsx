@@ -44,15 +44,15 @@ export function GameOptionsPicker({ options, onChange, disabled = false }: GameO
   const bansOpen = disabled ? anyBanned : opened;
   return (
     <fieldset className="game-options" disabled={disabled}>
-      <div className="option-rows" role="group" aria-label="Options">
-        {GAME_OPTIONS.map(({ option, name }) => (
-          <OptionRow key={option} option={option} name={name} options={options} onChange={onChange} />
-        ))}
-      </div>
       <h3>Starting resources</h3>
       <div className="resource-tiles" role="group" aria-label="Starting resources">
         {Resource_VALUES.map((resource) => (
           <ResourceTile key={resource} resource={resource} options={options} onChange={onChange} />
+        ))}
+      </div>
+      <div className="option-rows" role="group" aria-label="Options">
+        {GAME_OPTIONS.map(({ option, name }) => (
+          <OptionRow key={option} option={option} name={name} options={options} onChange={onChange} />
         ))}
       </div>
       <button type="button" className="bans-open" aria-expanded={bansOpen} onClick={() => setOpened(true)}>
@@ -253,11 +253,6 @@ export function GameOptionsList({ options, playerBans = [] }: { options: GameOpt
   const changed = Resource_VALUES.filter((resource) => modifierOf(options, resource) !== 0);
   return (
     <ul className="option-list">
-      {GAME_OPTIONS.filter(({ option }) => isOn(options, option)).map(({ option, name }) => (
-        <li key={option}>
-          <strong>{name}</strong> <span>{optionText(option, options)}</span>
-        </li>
-      ))}
       {changed.length > 0 && (
         <li>
           <strong>Starting resources</strong>{' '}
@@ -270,6 +265,11 @@ export function GameOptionsList({ options, playerBans = [] }: { options: GameOpt
           </span>
         </li>
       )}
+      {GAME_OPTIONS.filter(({ option }) => isOn(options, option)).map(({ option, name }) => (
+        <li key={option}>
+          <strong>{name}</strong> <span>{optionText(option, options)}</span>
+        </li>
+      ))}
       {options.bannedCharacters.length > 0 && <BannedFaces title="Banned characters" characters={options.bannedCharacters} />}
       {playerBans.length > 0 && <BannedFaces title="Banned by the players" characters={playerBans} />}
     </ul>
