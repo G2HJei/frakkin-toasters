@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 78,
+  "formatVersion" : 79,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -7533,10 +7533,11 @@
           }
         }
       }, {
-        "name" : "playersBanCharacters",
+        "name" : "bansPerPlayer",
         "type" : {
-          "t" : "boolean",
-          "nullable" : false
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
         }
       }, {
         "name" : "resources",
@@ -19226,25 +19227,26 @@
   "startingResources" : {
     "FUEL" : {
       "level" : 8,
-      "lowest" : -4,
-      "highest" : 4
+      "lowest" : -3,
+      "highest" : 3
     },
     "FOOD" : {
       "level" : 8,
-      "lowest" : -4,
-      "highest" : 4
+      "lowest" : -3,
+      "highest" : 3
     },
     "MORALE" : {
       "level" : 10,
-      "lowest" : -4,
-      "highest" : 4
+      "lowest" : -3,
+      "highest" : 3
     },
     "POPULATION" : {
       "level" : 12,
-      "lowest" : -4,
+      "lowest" : -3,
       "highest" : 3
     }
   },
+  "mostBansPerPlayer" : 5,
   "autoPass" : {
     "interruptCards" : [ "STRATEGIC_PLANNING", "CALCULATIONS", "EVASIVE_MANOEUVRES", "RUN_INTERFERENCE", "BEST_OF_THE_BEST", "MAJOR_VICTORY", "POLITICAL_PROWESS", "DECLARE_EMERGENCY", "CHANGE_OF_PLANS" ],
     "beforeCheckCards" : [ "INVESTIGATIVE_COMMITTEE", "SUPPORT_THE_PEOPLE", "AT_ANY_COST", "RESTORE_ORDER", "GUTS_AND_INITIATIVE", "A_SECOND_CHANCE", "SCIENTIFIC_RESEARCH", "JURY_RIGGED" ],

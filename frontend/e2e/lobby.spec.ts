@@ -47,30 +47,31 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   observer.page = await openGame(observer.page, (lobby) => lobbyEntry(lobby, 'All games', game).getByRole('link', { name: game, exact: true }).click());
   await expect(host.page.locator('.observers')).toContainText(`Dualla ${suffix}`);
 
-  // the host picks the objective by its card, and picks again. The pick shows once the room comes back with it, and the
-  // others see it alone
+  // the host picks the objective, and picks again. The pick shows once the room comes back with it, and the others see
+  // it but can't pick
   await host.page.getByRole('radio', { name: 'Earth' }).click();
   await expect(host.page.getByRole('radio', { name: 'Earth' })).toBeChecked();
   await host.page.getByRole('radio', { name: 'New Caprica' }).click();
   await expect(host.page.getByRole('radio', { name: 'New Caprica' })).toBeChecked();
   for (const seat of [second, observer]) {
-    const objective = seat.page.getByRole('region', { name: 'objective' });
-    await expect(objective).toContainText('New Caprica');
-    await expect(objective.getByRole('radio')).toHaveCount(0);
+    const settings = seat.page.getByRole('region', { name: 'game settings' });
+    await expect(settings.getByRole('img', { name: 'New Caprica Objective Card' })).toBeVisible();
+    await expect(settings.getByRole('radio', { name: 'New Caprica' })).toBeChecked();
+    await expect(settings.getByRole('radio', { name: 'New Caprica' })).toBeDisabled();
   }
 
-  // the options as well: the others read them, and the game starts with them
-  const options = host.page.getByRole('region', { name: 'options' });
+  // the options as well: the others see them, disabled, and the game starts with them
+  const options = host.page.getByRole('region', { name: 'game settings' });
   await options.getByRole('checkbox', { name: 'The Final Five' }).check();
-  await options.getByRole('button', { name: 'More fuel' }).click();
-  await options.getByText('Character bans').click();
+  await options.getByRole('button', { name: 'Fuel starts at 8' }).click();
+  await options.getByRole('button', { name: 'Character bans' }).click();
   await options.getByRole('button', { name: 'Ban all Cylon Leaders' }).click();
   for (const seat of [second, observer]) {
-    const read = seat.page.getByRole('region', { name: 'options' });
-    await expect(read).toContainText('The Final Five');
-    await expect(read).toContainText('Fuel 9+1');
-    await expect(read.getByRole('list', { name: 'Banned characters' }).getByRole('listitem')).toHaveCount(7);
-    await expect(read.getByRole('checkbox')).toHaveCount(0);
+    const read = seat.page.getByRole('region', { name: 'game settings' });
+    await expect(read.getByRole('checkbox', { name: 'The Final Five' })).toBeChecked();
+    await expect(read.getByRole('button', { name: 'Fuel starts at 8, +1' })).toBeDisabled();
+    await expect(read.getByRole('checkbox', { name: /^Ban /, checked: true })).toHaveCount(7);
+    await expect(read.locator('input:enabled, button:enabled')).toHaveCount(0);
   }
 
   await host.page.getByRole('button', { name: 'Start with 3 players' }).click();

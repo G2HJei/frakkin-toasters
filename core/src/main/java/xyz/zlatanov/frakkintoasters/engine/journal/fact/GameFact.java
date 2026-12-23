@@ -28,7 +28,7 @@ public sealed interface GameFact extends Fact {
         }
     }
 
-    // A player's ban before the characters are chosen (GameOptions.playersBanCharacters).
+    // A player's ban before the characters are chosen (GameOptions.bansPerPlayer).
     record CharacterBanned(int playerNumber, Character character) implements GameFact {
     }
 

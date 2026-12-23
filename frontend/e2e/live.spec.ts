@@ -33,7 +33,8 @@ test('a live game: a start with everyone here, a clock that runs for whoever is 
   await host.getByRole('radio', { name: 'Live' }).click();
   await host.getByRole('radio', { name: '30 minutes' }).click();
   await expect(host.getByRole('radio', { name: '30 minutes' })).toBeChecked();
-  await expect(roslin.getByRole('region', { name: 'game type' })).toContainText('30 minutes per player');
+  await expect(roslin.getByRole('radio', { name: '30 minutes' })).toBeChecked();
+  await expect(roslin.getByRole('radio', { name: '30 minutes' })).toBeDisabled();
 
   // the start waits for whoever is away
   const start = host.getByRole('button', { name: 'Start with 3 players' });

@@ -1,26 +1,19 @@
-import {useId, useState} from 'react';
+import {useState} from 'react';
 import {Link} from 'react-router';
 import {type Participant, type Room, useMe} from '../api/queries';
-import {cardArt} from '../art/images';
-import {playerTime} from '../labels/clock';
-import {constantLabel} from '../labels/describe';
 import {type GameOptions, sameOptions} from '../labels/gameOptions';
 import {useChatOnScreen} from '../live/chatStore';
 import {type ConnectionState, isDown} from '../live/GameSocket';
 import {useRoomStore} from '../live/roomStore';
 import {ChatPanel} from '../table/chat/ChatPanel';
 import {BotMenu, BotVisor} from '../table/session/BotMenu';
-import {type ObjectiveCard, ObjectiveCard_VALUES, type Pace} from '../wire/types';
 import {ConnectionLost} from './ConnectionLost';
-import {GameOptionsList, GameOptionsPicker} from './GameOptionsPicker';
+import {GameSettings} from './GameSettings';
 
 const SEATS = [1, 2, 3, 4, 5, 6, 7];
 
 // the server's Lobby.MIN_PLAYERS: the host closes no seat past it
 const MIN_SEATS = 3;
-
-// the server's Lobby.MINUTES_PER_PLAYER
-const MINUTES_PER_PLAYER = [30, 60, 120, 180];
 
 export interface RoomPageProps {
     room: Room;
@@ -108,25 +101,15 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
             <header className="page-head">
                 <h1 className="label">{room.name}</h1>
             </header>
-            <ObjectivePicker
-                isHost={isHost}
-                objective={room.objective}
-                onPick={(objective) => act({type: 'objective', objective})}
-            />
-            <GameTypePicker
-                isHost={isHost}
+            <GameSettings
                 room={room}
-                onPick={(pace, minutesPerPlayer) => act({type: 'pace', pace, minutesPerPlayer})}
+                isHost={isHost}
+                options={options.shown}
+                refusal={options.refusal}
+                onObjective={(objective) => act({type: 'objective', objective})}
+                onPace={(pace, minutesPerPlayer) => act({type: 'pace', pace, minutesPerPlayer})}
+                onOptions={options.change}
             />
-            <section className="panel cf" aria-label="options">
-                <h2>Options</h2>
-                {isHost ? (
-                    <GameOptionsPicker options={options.shown} onChange={options.change}/>
-                ) : (
-                    <GameOptionsList options={options.shown}/>
-                )}
-                {options.refusal && <p className="error" role="alert">{options.refusal}</p>}
-            </section>
             <div className="room-panels">
                 <section className="panel cf" aria-label="seats">
                     <div className="seats-head">
@@ -258,139 +241,4 @@ function RoomChat({myId, writes, onSay}: {
 }) {
     useChatOnScreen(true);
     return <ChatPanel head={<h2>Chat</h2>} writes={writes} myId={myId} send={onSay}/>;
-}
-
-// The host's to choose: the pick goes to the room, which everyone gets, and the game starts with the room's objective.
-// The others see the pick alone.
-function ObjectivePicker({
-                             isHost,
-                             objective: picked,
-                             onPick,
-                         }: {
-    isHost: boolean;
-    objective: ObjectiveCard;
-    onPick: (objective: ObjectiveCard) => void;
-}) {
-    const name = useId();
-    return (
-        <section className="panel cf" aria-label="objective">
-            <h2>Objective</h2>
-            {isHost ? (
-                <fieldset className="picks" role="radiogroup" aria-label="Objective">
-                    {ObjectiveCard_VALUES.map((objective) => (
-                        <label key={objective} className="pick">
-                            <input
-                                type="radio"
-                                name={name}
-                                value={objective}
-                                checked={objective === picked}
-                                onChange={() => onPick(objective)}
-                            />
-                            <ObjectiveFace objective={objective}/>
-                        </label>
-                    ))}
-                </fieldset>
-            ) : (
-                <div className="picks">
-                    <div className="pick picked">
-                        <ObjectiveFace objective={picked}/>
-                    </div>
-                    <p className="muted">The host picks the objective.</p>
-                </div>
-            )}
-        </section>
-    );
-}
-
-// The host's to choose as well: by email or live, and a live game's time per player. A practice game is always by email.
-function GameTypePicker({isHost, room, onPick}: {
-    isHost: boolean;
-    room: Room;
-    onPick: (pace: Pace, minutesPerPlayer: number) => void;
-}) {
-    const type = useId();
-    const time = useId();
-    const live = room.pace === 'LIVE';
-    if (!isHost || room.practice) {
-        return (
-            <section className="panel cf" aria-label="game type">
-                <h2>Game type</h2>
-                <div className="picks">
-                    <div className="pick game-type picked">
-                        <GameTypeFace pace={room.pace}/>
-                    </div>
-                    {live && <p>{playerTime(room.minutesPerPlayer)} per player</p>}
-                    <p className="muted">
-                        {room.practice ? 'A practice game is always played by email.' : 'The host picks the game type.'}
-                    </p>
-                </div>
-            </section>
-        );
-    }
-    return (
-        <section className="panel cf" aria-label="game type">
-            <h2>Game type</h2>
-            <fieldset className="picks" role="radiogroup" aria-label="Game type">
-                {PACES.map((pace) => (
-                    <label key={pace} className="pick game-type">
-                        <input
-                            type="radio"
-                            name={type}
-                            value={pace}
-                            checked={pace === room.pace}
-                            aria-label={PACE_NAME[pace]}
-                            onChange={() => onPick(pace, room.minutesPerPlayer)}
-                        />
-                        <GameTypeFace pace={pace}/>
-                    </label>
-                ))}
-            </fieldset>
-            {live && (
-                <fieldset className="picks player-time" role="radiogroup" aria-label="Time per player">
-                    <span className="field-name">Time per player</span>
-                    {MINUTES_PER_PLAYER.map((minutes) => (
-                        <label key={minutes} className="pick">
-                            <input
-                                type="radio"
-                                name={time}
-                                value={minutes}
-                                checked={minutes === room.minutesPerPlayer}
-                                onChange={() => onPick('LIVE', minutes)}
-                            />
-                            {playerTime(minutes)}
-                        </label>
-                    ))}
-                </fieldset>
-            )}
-        </section>
-    );
-}
-
-const PACES: Pace[] = ['PBEM', 'LIVE'];
-const PACE_NAME: Record<Pace, string> = {PBEM: 'Play by email', LIVE: 'Live'};
-const PACE_TEXT: Record<Pace, string> = {
-    PBEM: 'Everyone answers when they can, over days if need be. A mail tells whoever the game waits for.',
-    LIVE: 'Everyone is here at once. Each player has a time for the whole game, and loses the seat once it runs out.',
-};
-
-function GameTypeFace({pace}: { pace: Pace }) {
-    return (
-        <>
-            <span className="game-type-name">
-                {pace === 'LIVE' && <span className="presence online" aria-hidden/>}
-                {PACE_NAME[pace]}
-            </span>
-            <span className="game-type-text">{PACE_TEXT[pace]}</span>
-        </>
-    );
-}
-
-function ObjectiveFace({objective}: { objective: string }) {
-    const art = cardArt('ObjectiveCard', objective);
-    return (
-        <>
-            {art && <img className="objective-card" src={art.url} alt=""/>}
-            <span className="objective-name">{constantLabel('ObjectiveCard', objective)}</span>
-        </>
-    );
 }

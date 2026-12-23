@@ -27,8 +27,8 @@ public interface GameView {
     GameOptions options();
 
     /**
-     * The characters the players banned before they chose theirs, in that order. It holds for the setup alone: an
-     * executed player may choose one of them, but none of the {@link GameOptions#bannedCharacters()}.
+     * The characters the players banned before they chose theirs, in that order. They are banned as the host's are
+     * ({@link GameOptions#bannedCharacters()}).
      */
     List<Character> playerBans();
 

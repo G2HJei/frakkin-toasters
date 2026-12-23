@@ -246,6 +246,24 @@ class ExecuteEventProcessorTest extends EventTestHarness<ExecuteEvent> {
         assertFollowup(new CylonsWinEvent());
     }
 
+    // The banned characters come back before the humans lose for want of one (choices.md).
+    @Test
+    void shouldLetTheExecutedPlayerChooseWhenOnlyABannedCharacterIsLeft() {
+        player(2).loyaltyCards().addOnTop(NOT_CYLON);
+        game.turn().number(5);
+        ops.banCharacter(1, FELIX_GAETA);
+        for (val character : Character.values()) {
+            if (character != FELIX_GAETA) {
+                game.removedComponents().add(character);
+            }
+        }
+
+        execute(new ExecuteEvent(2));
+
+        assertTrue(SelectCharacterEventProcessor.canBeSelected(game, FELIX_GAETA));
+        assertFollowupSelection();
+    }
+
     // A Final Five card the execution reveals makes every other human discard 2 Skill Cards, then leaves the game.
     @Test
     void shouldResolveAFinalFiveCardTheExecutionReveals() {

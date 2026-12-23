@@ -125,8 +125,13 @@ different answer changes only the code named. The Kobol and the Earth objective 
     there they count for none, and a 7 player game needs one, so one stays unbanned.
   - The banned characters count for the most plentiful type, and a type with nobody left to choose is passed over for
     the next, or a player could find no character.
+  - A banned character, by the host or by a player, stays banned after an execution as long as another one is left to
+    choose. Once none is, the banned ones may be chosen, so the humans lose for want of a character (rule 7.2) only when
+    those are used up too. A Cylon Leader never replaces an executed character, banned or not.
   - The first player bans first. A character of any type may be banned, while everyone still finds one after it.
-  - Population starts at most 3 above the rulebook's 12, as its dial ends at 15.
+  - A resource starts at most 3 above or below the rulebook's level: population's dial ends at 15, 3 above its 12.
+  - The players' bans end before each made all of his once there are only as many characters left as players, e.g. 4 players
+    of 5 bans each after 19 of them.
   - The handicap is asked once the Personal Goals took their resources, and only where the humans win otherwise. The
     "You Are a Cylon" card has to be in the Loyalty deck's draw pile.
   - The balanced Motive Cards are the two of the setup. The one the Sleeper Agent phase deals is any.

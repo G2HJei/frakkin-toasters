@@ -3,6 +3,8 @@ package xyz.zlatanov.frakkintoasters.event.player;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -211,13 +213,52 @@ class SelectCharacterEventProcessorTest extends EventTestHarness<SelectCharacter
         assertInvalid(select(SAUL_TIGH));
     }
 
-    @Test
-    void aBannedCharacterIsNeverSelected() {
-        setUpGame(withBans(4, WILLIAM_ADAMA));
-        assertFalse(SelectCharacterEventProcessor.canBeSelected(game, WILLIAM_ADAMA));
+    // whoever banned him
+    @ParameterizedTest
+    @EnumSource(names = {"WILLIAM_ADAMA", "SAUL_TIGH"})
+    void aBannedCharacterIsNotSelectedWhileAnotherIsLeft(Character banned) {
+        setUpWithBothBans();
+        assertFalse(SelectCharacterEventProcessor.canBeSelected(game, banned));
 
         game.turn().number(5);
-        assertInvalid(select(WILLIAM_ADAMA));
+        leaveOnly(WILLIAM_ADAMA, SAUL_TIGH, ELLEN_TIGH);
+
+        assertInvalid(select(banned));
+        assertTrue(SelectCharacterEventProcessor.canBeSelected(game, ELLEN_TIGH));
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"WILLIAM_ADAMA", "SAUL_TIGH"})
+    void aBannedCharacterReplacesAnExecutedOneOnceNobodyElseIsLeft(Character banned) {
+        setUpWithBothBans();
+        game.turn().number(5);
+        leaveOnly(WILLIAM_ADAMA, SAUL_TIGH);
+
+        execute(select(banned));
+
+        assertEquals(banned, player(1).character());
+    }
+
+    // An unbanned Leader left (Caprica Six) keeps nobody out either, as she can't replace an executed character.
+    @Test
+    void aBannedCylonLeaderNeverReplacesAnExecutedCharacter() {
+        setUpGame(withBans(4, WILLIAM_ADAMA, CAVIL));
+        game.turn().number(5);
+        leaveOnly(WILLIAM_ADAMA, CAVIL, CAPRICA_SIX);
+
+        assertInvalid(select(CAVIL));
+        assertTrue(SelectCharacterEventProcessor.canBeSelected(game, WILLIAM_ADAMA));
+    }
+
+    // Adama banned by the host, Tigh by a player
+    private void setUpWithBothBans() {
+        setUpGame(Game.builder(4).options(GameOptions.builder().bansPerPlayer(1)
+                .bannedCharacters(List.of(WILLIAM_ADAMA)).build()).build());
+        ops.banCharacter(2, SAUL_TIGH);
+    }
+
+    private void leaveOnly(Character... left) {
+        Arrays.stream(Character.values()).filter(c -> !List.of(left).contains(c)).forEach(game.removedComponents()::add);
     }
 
     // The ban covers the one version: the other is a character of its own to ban.
@@ -253,19 +294,6 @@ class SelectCharacterEventProcessorTest extends EventTestHarness<SelectCharacter
     private static Character[] allMilitaryLeadersBut(Character left) {
         return Arrays.stream(Character.values()).filter(c -> c.type() == MILITARY_LEADER && c != left)
                 .toArray(Character[]::new);
-    }
-
-    // "Executions allow players to pick any character not banned by the host" (choices.md)
-    @Test
-    void aCharacterThePlayersBannedMayBeSelectedAfterAnExecution() {
-        setUpGame(Game.builder(4).options(GameOptions.builder().playersBanCharacters(true).build()).build());
-        ops.banCharacter(2, SAUL_TIGH);
-        assertFalse(SelectCharacterEventProcessor.canBeSelected(game, SAUL_TIGH));
-
-        game.turn().number(5);
-        execute(select(SAUL_TIGH));
-
-        assertEquals(SAUL_TIGH, player(1).character());
     }
 
     private Set<CharacterType> mostPlentifulTypes() {

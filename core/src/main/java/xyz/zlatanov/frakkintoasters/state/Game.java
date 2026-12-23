@@ -211,7 +211,7 @@ public class Game implements GameView {
     }
 
     @Mutates
-    public void banFromSetup(Character character) {
+    public void ban(Character character) {
         playerBans.add(character);
     }
 

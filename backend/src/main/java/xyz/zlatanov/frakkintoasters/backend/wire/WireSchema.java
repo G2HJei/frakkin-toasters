@@ -26,6 +26,7 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEventPro
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.ResourceModifiers;
 import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.Title;
@@ -130,6 +131,7 @@ public final class WireSchema {
                 .put("level", resource.startingLevel())
                 .put("lowest", ResourceModifiers.lowest(resource))
                 .put("highest", ResourceModifiers.highest(resource)));
+        schema.put("mostBansPerPlayer", GameOptions.MOST_BANS_PER_PLAYER);
         // the auto-pass toggles as the engine judges them, for the table's and the settings': no list is copied by hand
         val autoPass = schema.putObject("autoPass");
         PassToggles.INTERRUPT_CARDS.forEach(card -> autoPass.withArray("interruptCards").add(card.name()));

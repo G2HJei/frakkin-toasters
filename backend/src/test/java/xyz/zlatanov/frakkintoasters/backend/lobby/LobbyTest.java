@@ -166,13 +166,14 @@ class LobbyTest extends BackendTest {
         lobby.join(game, roslin, Role.PLAYER);
         lobby.join(game, createUser("Starbuck"), Role.PLAYER);
         assertEquals(GameOptions.DEFAULT, lobby.room(game).options());
-        val options = new GameOptions(List.of(Character.SAUL_TIGH, Character.CAVIL), true, new ResourceModifiers(-4, 4, 0, 3),
+        val options = new GameOptions(List.of(Character.SAUL_TIGH, Character.CAVIL), 2, new ResourceModifiers(-3, 3, 0, 3),
                 true, true, true, true, true);
 
         assertEquals(options, lobby.options(game, host, options).options());
         assertConflict(() -> lobby.options(game, roslin, GameOptions.DEFAULT));
         assertConflict(() -> lobby.options(game, host, null));
-        assertConflict(() -> lobby.options(game, host, GameOptions.builder().resources(new ResourceModifiers(5, 0, 0, 0)).build()));
+        assertConflict(() -> lobby.options(game, host, GameOptions.builder().resources(new ResourceModifiers(4, 0, 0, 0)).build()));
+        assertConflict(() -> lobby.options(game, host, GameOptions.builder().bansPerPlayer(6).build()));
         assertEquals(options, lobby.room(game).options());
         lobby.start(game, host);
 

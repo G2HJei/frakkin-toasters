@@ -76,7 +76,7 @@ names a Cylon player too (`ExecuteEvent.cylonToo`, New Caprica's, see
   among them makes every other human with Skill Cards discard 2 (rule 5.4.1.2), then leaves the game
   (`CardsRemovedFromGame(LOYALTY)`). Once the game is
   under way, `SelectCharacterEventProcessor.canBeSelected` allows any type but a Cylon Leader, and never an executed
-  character or its other version, nor one the host banned; the ones the players banned at the setup are free again
+  character or its other version, nor one the host or a player banned while anyone else is left
   ([Game options](turn-loop.md#game-options)). `FinishExecutionEvent` then adds a "You Are Not a Cylon" card to the Loyalty deck and
   deals one (`DealLoyaltyCardsEvent`, with extra cards for Boomer and Baltar before the Sleeper Agent phase), and hands on
   the titles the executed character held. A Baltar chosen after that phase loses "Cylon Detector" (`AbilityLost`, which

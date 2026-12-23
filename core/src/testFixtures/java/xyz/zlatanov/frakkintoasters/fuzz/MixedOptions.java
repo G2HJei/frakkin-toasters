@@ -15,7 +15,7 @@ import java.util.Random;
  */
 public final class MixedOptions {
 
-    private static final int CHANCE_OF_PLAYER_BANS = 4; // 1 in so many games, as they take some 20 inputs
+    private static final int CHANCE_OF_PLAYER_BANS = 4; // 1 in so many games, as they take up to some 20 inputs
 
     private MixedOptions() {
     }
@@ -23,7 +23,7 @@ public final class MixedOptions {
     public static GameOptions of(int players, long seed) {
         val random = new Random(seed * 0x9E3779B97F4A7C15L + players);
         val options = GameOptions.builder()
-                .playersBanCharacters(random.nextInt(CHANCE_OF_PLAYER_BANS) == 0)
+                .bansPerPlayer(random.nextInt(CHANCE_OF_PLAYER_BANS) == 0 ? random.nextInt(GameOptions.MOST_BANS_PER_PLAYER) + 1 : 0)
                 .resources(random.nextBoolean() ? ResourceModifiers.NONE : new ResourceModifiers(
                         modifier(random, Resource.FUEL), modifier(random, Resource.FOOD),
                         modifier(random, Resource.MORALE), modifier(random, Resource.POPULATION)))

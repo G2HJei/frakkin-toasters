@@ -92,12 +92,13 @@ refuses to; the lobby asks the same.
 
 - Bans: `CharacterPool` holds the characters left and how many players find one: the Cylon Leaders count as one, and so
   do both versions of a character. At least one military leader, political leader and pilot has to stay, and a Leader
-  in a 7 player game. `SelectCharacterEventProcessor.canBeSelected` leaves the host's bans (`bannedCharacters`) out for
-  the whole game and the players' (`GameView.playerBans()`) only at the setup. The banned characters still count for the
-  most plentiful type (rule A3.7.2); a type with nobody left to choose is passed over.
-- `playersBanCharacters`: `BanCharacterEvent` clockwise from the first player, each queueing the next, until the pool
-  is down to one character per player (`BanCharacterEventProcessor.offer`).
-- `resources` (`ResourceModifiers`): from -4 to +4 each, population to +3, as its dial ends at 15.
+  in a 7 player game. `SelectCharacterEventProcessor.canBeSelected` leaves the host's bans (`bannedCharacters`) and the
+  players' (`GameView.playerBans()`) out for the whole game, until an execution finds nobody else left to choose: then
+  the banned ones may be chosen, and the humans lose (rule 7.2) only once they are used up too. At the setup the banned
+  characters still count for the most plentiful type (rule A3.7.2); a type with nobody left to choose is passed over.
+- `bansPerPlayer` (0 to 5, 0 without them): `BanCharacterEvent` clockwise from the first player, each queueing the next,
+  until every player made that many or the pool is down to one character per player (`BanCharacterEventProcessor.offer`).
+- `resources` (`ResourceModifiers`): from -3 to +3 each, which is all population's dial has room for (it ends at 15).
   `BoardFact.StartingResourcesSet` holds the levels, only in a game that changes them.
 - `trulyBlindJump`: `DrawDestinationCardsEventProcessor` puts the top 2 Destination Cards at the bottom before a "Blind
   Jump" draws.

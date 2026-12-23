@@ -47,22 +47,29 @@ public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacte
 
     /**
      * @return whether a player without a character may select this one: at setup (rule A3.7.2), or after an execution,
-     * when he "may choose any character without regard to character type" (rule 7.1)
+     * when he "may choose any character without regard to character type" (rule 7.1). A banned one only after an
+     * execution that finds nobody else left, before the humans lose for want of a character (rule 7.2, choices.md)
      */
     public static boolean canBeSelected(GameView game, Character character) {
-        // the host's bans hold for the whole game, the players' own for its setup
-        if (character == null || game.options().bannedCharacters().contains(character)) {
-            return false;
-        }
-        if (isTaken(game, character)) {
+        if (character == null || isTaken(game, character)) {
             return false;
         }
         if (game.turn().number() > 0) {
-            // The game is under way, so this replaces an executed character. Cylon Leaders are chosen at setup only.
-            return character.type() != CYLON_LEADER;
+            return canReplaceExecuted(game, character)
+                    && (!isBanned(game, character) || Arrays.stream(Character.values())
+                    .noneMatch(other -> !isBanned(game, other) && canReplaceExecuted(game, other)));
         }
-        return !game.playerBans().contains(character) && typeIsMostPlentiful(game, character)
+        return !isBanned(game, character) && typeIsMostPlentiful(game, character)
                 && respectsCylonLeaderRule(game, character);
+    }
+
+    // Cylon Leaders are chosen at setup only.
+    private static boolean canReplaceExecuted(GameView game, Character character) {
+        return character.type() != CYLON_LEADER && !isTaken(game, character);
+    }
+
+    private static boolean isBanned(GameView game, Character character) {
+        return game.options().bannedCharacters().contains(character) || game.playerBans().contains(character);
     }
 
     @Override
@@ -104,9 +111,8 @@ public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacte
             return true;
         }
         val currentlySelectedCharacters = selectedCharacters(game);
-        val banned = Stream.concat(game.options().bannedCharacters().stream(), game.playerBans().stream()).toList();
         val open = Arrays.stream(Character.values())
-                .filter(c -> !banned.contains(c) && !isTaken(game, c))
+                .filter(c -> !isBanned(game, c) && !isTaken(game, c))
                 .map(Character::type)
                 .collect(Collectors.toSet());
         val mostPlentiful = Arrays.stream(Character.values())

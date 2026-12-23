@@ -16,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameStarted;
 import xyz.zlatanov.frakkintoasters.state.GameOptions;
+import xyz.zlatanov.frakkintoasters.state.ResourceModifiers;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.time.Instant;
@@ -24,12 +25,14 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * V61 moves the games of format 76, which all had the Personal Goals and the Final Five, to the format with options. It
- * runs on a schema of its own, from V60.
+ * V61 moves the games of format 76, which all had the Personal Goals and the Final Five, to the format with options, and
+ * V63 those of format 78, whose players banned until none was to spare, to a number of bans each. They run on a schema of
+ * their own, from V60.
  */
 class OptionsMigrationTest extends BackendTest {
 
-    private static final String SCHEMA = "options_migration";
+    private static final String SCHEMA    = "options_migration";
+    private static final String FORMAT_78 = "{\"playersBanCharacters\": true, \"resources\": {\"fuel\": 4, \"morale\": -2}}";
 
     @Autowired
     PostgreSQLContainer                postgres;
@@ -93,6 +96,39 @@ class OptionsMigrationTest extends BackendTest {
         migrate("61");
 
         assertEquals(52, bundles().find(game).orElseThrow().formatVersion());
+    }
+
+    @Test
+    void aStartedGamesPlayersBanOnAndItsRematchTakesTheNewLimits() {
+        migrate("62");
+        val game = bundle("RUNNING", 78);
+        val began = GameOptions.builder().bansPerPlayer(1).resources(new ResourceModifiers(3, 0, -2, 0)).build();
+        val store = new JournalStore(scratchJdbc, codec);
+        store.append(game, 1, GameEngine.start(3, 1L, ObjectiveCard.KOBOL, began).journal().entries(), Instant.now());
+        assertEquals(1, scratchJdbc.update("UPDATE journal_entry "
+                + "SET entry = jsonb_set(entry, '{fact,options}', '" + FORMAT_78 + "') "
+                + "WHERE entry -> 'fact' ->> 'kind' = 'GameFact.GameStarted'"));
+        scratchJdbc.update("UPDATE game_bundle SET options = '" + FORMAT_78 + "' WHERE id = ?", game);
+
+        migrate("63");
+
+        val resources = new ResourceModifiers(4, 0, -2, 0);
+        assertEquals(new GameStarted(3, ObjectiveCard.KOBOL, GameOptions.builder().bansPerPlayer(8).resources(resources).build()),
+                store.load(game).journal().facts().getFirst());
+        val bundle = bundles().find(game).orElseThrow();
+        assertEquals(GameOptions.builder().bansPerPlayer(5).resources(new ResourceModifiers(3, 0, -2, 0)).build(), bundle.options());
+        assertEquals(79, bundle.formatVersion());
+    }
+
+    @Test
+    void aLobbyWithoutBansOrResourcesKeepsItsOptions() {
+        migrate("62");
+        val lobby = bundle("LOBBY", null);
+        scratchJdbc.update("UPDATE game_bundle SET options = '{\"finalFive\": true, \"resources\": {}}' WHERE id = ?", lobby);
+
+        migrate("63");
+
+        assertEquals(GameOptions.builder().finalFive(true).build(), bundles().find(lobby).orElseThrow().options());
     }
 
     private GameBundles bundles() {

@@ -84,9 +84,9 @@ needs it), any other record is a civilian ship.
   `TablePage`; `roomStore` the room (`room` messages; none until the
   first, which is the first message in a lobby, after the game at the table) and the last `refused` command of the
   room, until the next: its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective`
-  (the host's pick in `RoomPage`, a tile per Objective Card with its card, every constant of
-  `ObjectiveCard`, as `NewSandboxPage` lists them; everyone else sees the pick alone), `options` (the game options, sent whole with each
-  click: `GameOptionsPicker`, a sandbox's form too, and `GameOptionsList` for everyone else and the settings at the
+  (the host's pick in `GameSettings`, a row per Objective Card beside the picked one's card, every constant of
+  `ObjectiveCard`, as `NewSandboxPage` lists them; everyone else has the same panel disabled), `options` (the game options, sent whole with each
+  click: `GameOptionsPicker`, a sandbox's form too, and `GameOptionsList` for the settings at the
   table, worded in `labels/gameOptions.ts`; the page shows a click before the room comes back with it), `pace` (the game type, picked
   there alike), `closeSeats`, `takeSeat`, `vote`, `withdrawVote`,
   `rematch`) over the socket, whose answer is the room everyone gets; `clockStore` a live game's clock: what the last
@@ -420,9 +420,14 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   (`#notifications`, which a notification mail links to and the page scrolls to), beside the auto-pass defaults, above
   them on a narrow screen; a hover layer of its own, `ArtPreview`, which the site has nowhere else), `NewSandboxPage` (players, objective, seed, options; a sandbox started, restarted or imported is named "Boyan's Greasy
   Toaster", `labels/sandboxName.ts`), and in a game's page `RoomPage` (the
-  lobby, on the game's socket: the objective, the game type ("Play by email" or "Live", and under it a live game's time
-  per player; a practice game shows that it is always by email), the options (the rules as tiles, a stepper per resource, the
-  characters to ban folded away until one is; what holds up the start is said beside it), seats ("Take a seat" at the right of their heading) and observers with a
+  lobby, on the game's socket: one panel of the game's settings (`GameSettings`: the objective, the game type ("Play by
+  email" or "Live", with the picked one's text and a live game's time per player under it; a practice game shows that it is
+  always by email) and the options (`GameOptionsPicker`): a tile per option with its name and its cards or standees, whose
+  text `useInfoTip` shows on hover, on or off; the players' bans have a button on their tile that counts them from 1 to 5
+  and again, and strikes out as many standees; a tile per resource with the level it starts with anyway and what a click
+  adds, from +1 to +3, then from -3 back to nothing; "Character bans" opens the portraits, which stay open until "Clear the
+  bans"; everyone but the host has it all in a disabled `fieldset`, with the portraits open while anyone is banned and without
+  the buttons over them), what holds up the start (said beside it), seats ("Take a seat" at the right of their heading) and observers with a
   dot for who has the game open, a bot with a "bot" chip instead, leave (a player's seat, to observe; an observer's the game), start (no "Observe":
   opening it made the visitor an observer; "Start with n players (k bots)", never with bots alone, nor a live game while
   a seated player is away, whom a line names); the host removes or
@@ -484,7 +489,7 @@ input and the log are hidden behind the panel switch. They ask for less motion, 
 - `playback.spec.ts`: a move of several lines plays line by line and asks with the last one, and "Jump to live" and L go
   there at once; a pause holds the line and its animations, and "Replay from here" plays the last two lines again.
 - `lobby.spec.ts`: five users host, join, observe, leave and start a New Caprica game (the host's pick after
-  Earth and his options, which the others see alone, and its Objective Card and Colonial One on every table), and the fifth opens it running from the play page, which makes him its
+  Earth and his options, which the others see disabled, and its Objective Card and Colonial One on every table), and the fifth opens it running from the play page, which makes him its
   observer; nobody sees another player's cards, an observer gets no input, two users race for the last seat; the host
   seats a bot, removes it, and starts an Ionian Nebula game with two (its Objective Card on the board).
 - `live.spec.ts`: three users start a live game once the one who was away is back; the asked player's time runs on every

@@ -1,23 +1,24 @@
 // The options a host starts a game with, in words: the lobby's and the sandbox's form, and the list everyone reads.
-import { characterType, startingResources } from '../wire/schema';
+import { characterType, mostBansPerPlayer, startingResources } from '../wire/schema';
 import { constantLabel } from './describe';
 import { Character_VALUES, Resource_VALUES, type Character, type GameOptions as WireOptions, type Resource, type ResourceModifiers } from '../wire/types';
 
 // whole, as the room has them and as the table's projection is restored
 export type GameOptions = Omit<WireOptions, 'bannedCharacters' | 'resources'> & { bannedCharacters: Character[]; resources: ResourceModifiers };
 
-export type OptionSwitch = 'personalGoals' | 'finalFive' | 'balancedMotives' | 'cylonHandicap' | 'trulyBlindJump' | 'playersBanCharacters';
+type Switch = 'personalGoals' | 'finalFive' | 'balancedMotives' | 'cylonHandicap' | 'trulyBlindJump';
+export type GameOption = Switch | 'bansPerPlayer';
 
-export const OPTION_SWITCHES: { option: OptionSwitch; name: string; text: string }[] = [
-  { option: 'personalGoals', name: 'Personal Goals', text: 'The 8 Personal Goals are among the "You Are Not a Cylon" cards.' },
-  { option: 'finalFive', name: 'The Final Five', text: 'The 5 Final Five cards are among the "You Are Not a Cylon" cards.' },
-  { option: 'balancedMotives', name: 'Balanced Motives', text: 'A Cylon Leader starts with one human and one Cylon Motive Card.' },
+export const GAME_OPTIONS: { option: GameOption; name: string; text: string | ((options: GameOptions) => string) }[] = [
+  { option: 'personalGoals', name: 'Personal Goals', text: 'Add the 8 Personal Goals to the "You Are Not a Cylon" cards.' },
+  { option: 'finalFive', name: 'The Final Five', text: 'Add the 5 Final Five cards to the "You Are Not a Cylon" cards.' },
+  { option: 'balancedMotives', name: 'Balanced Motives', text: 'A Cylon leader always starts with 1 human and 1 Cylon Motive card.' },
   {
     option: 'cylonHandicap',
     name: 'Solo Cylon handicap',
     text:
-      'If a "You Are a Cylon" card is still in the Loyalty deck at the end, the Cylons win where the humans only just would: ' +
-      'with a resource at 1, 5 damaged Galactica locations or a centurion one space from the end of its track.',
+      'If the humans would win while any resource is at 1, 5 Galactica damage is present, or any centurion is one space away from ' +
+      '"Humans Lose", but any card left in the Loyalty deck is a "You Are a Cylon" card, the Cylon team wins instead.',
   },
   {
     option: 'trulyBlindJump',
@@ -25,20 +26,37 @@ export const OPTION_SWITCHES: { option: OptionSwitch; name: string; text: string
     text: "Helena Cain's Blind Jump puts the top 2 Destination Cards at the bottom of the deck before the draw.",
   },
   {
-    option: 'playersBanCharacters',
-    name: 'Start with bans',
-    text:
-      'Before anyone chooses a character, the players take turns to ban one each, until there are as many left as players. ' +
-      'After an execution these are free to choose again.',
+    option: 'bansPerPlayer',
+    name: 'Player bans',
+    text: ({ bansPerPlayer }) =>
+      'Before anyone picks a character, the players take turns banning one at a time, until each has banned ' +
+      `${bansPerPlayer === 0 ? `as many as you set, up to ${mostBansPerPlayer()}` : bansPerPlayer === 1 ? 'one' : bansPerPlayer}.`,
   },
 ];
 
+export function optionText(option: GameOption, options: GameOptions): string {
+  const text = GAME_OPTIONS.find((each) => each.option === option)?.text ?? '';
+  return typeof text === 'string' ? text : text(options);
+}
+
+export function isOn(options: GameOptions, option: GameOption): boolean {
+  return Boolean(options[option]);
+}
+
+export function toggled(options: GameOptions, option: GameOption): GameOptions {
+  return { ...options, [option]: option === 'bansPerPlayer' ? (isOn(options, option) ? 0 : 1) : !options[option] };
+}
+
+/** The bans per player one click on: 1 again after the most there may be. */
+export function nextBans(bans: number): number {
+  return (bans % mostBansPerPlayer()) + 1;
+}
+
 export const NO_OPTIONS_TEXT = 'The standard rules, without the Personal Goals and the Final Five.';
-export const BANS_TEXT = 'Nobody can choose these, after an execution neither. The Cylon Leaders count as one character, and so do two versions of the same one.';
 
 export const DEFAULT_OPTIONS: GameOptions = {
   bannedCharacters: [],
-  playersBanCharacters: false,
+  bansPerPlayer: 0,
   resources: { fuel: 0, food: 0, morale: 0, population: 0 },
   trulyBlindJump: false,
   cylonHandicap: false,
@@ -58,7 +76,7 @@ export function wholeOptions(options: WireOptions | null | undefined): GameOptio
 
 export function sameOptions(one: GameOptions, other: GameOptions): boolean {
   return (
-    OPTION_SWITCHES.every(({ option }) => one[option] === other[option]) &&
+    GAME_OPTIONS.every(({ option }) => one[option] === other[option]) &&
     Resource_VALUES.every((resource) => modifierOf(one, resource) === modifierOf(other, resource)) &&
     Character_VALUES.every((character) => one.bannedCharacters.includes(character) === other.bannedCharacters.includes(character))
   );
@@ -70,12 +88,15 @@ export function modifierOf(options: GameOptions, resource: Resource): number {
   return options.resources[MODIFIERS[resource]];
 }
 
-export function withModifier(options: GameOptions, resource: Resource, modifier: number): GameOptions {
+function withModifier(options: GameOptions, resource: Resource, modifier: number): GameOptions {
   return { ...options, resources: { ...options.resources, [MODIFIERS[resource]]: modifier } };
 }
 
-export function startingLevel(options: GameOptions, resource: Resource): number {
-  return startingResources(resource).level + modifierOf(options, resource);
+/** The options with a resource one click on: up to the most it may start above its level, then from the least back to nothing. */
+export function withNextModifier(options: GameOptions, resource: Resource): GameOptions {
+  const { lowest, highest } = startingResources(resource);
+  const modifier = modifierOf(options, resource);
+  return withModifier(options, resource, modifier >= highest ? lowest : modifier + 1);
 }
 
 /** The options with the characters banned, or free to choose again. */

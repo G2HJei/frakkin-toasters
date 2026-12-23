@@ -37,6 +37,8 @@ public enum ComponentRole {
             "viperHits",
             // the occupation forces New Caprica's board has left to place
             "occupationForcesInSupply",
+            // the players' bans before they choose (GameOptions)
+            "bansPerPlayer",
             // the seats the host closed in a lobby, and what a player of a live game has (the backend's Room)
             "closedSeats", "minutesPerPlayer",
             // the time added to a live game's clock (LiveUpdateProjection.TimeAddedLog)

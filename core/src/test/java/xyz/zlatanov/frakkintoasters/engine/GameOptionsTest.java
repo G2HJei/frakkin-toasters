@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.engine;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
@@ -19,12 +20,14 @@ import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.ResourceModifiers;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterPool;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
@@ -36,10 +39,10 @@ class GameOptionsTest {
 
     @Test
     void theResourcesStartAboveAndBelowTheRulebooksLevels() {
-        start(3, GameOptions.builder().resources(new ResourceModifiers(4, -4, 1, 3)).build());
+        start(3, GameOptions.builder().resources(new ResourceModifiers(3, -3, 1, 3)).build());
 
         val galactica = engine.view().boards().galactica();
-        assertEquals(List.of(12, 4, 11, 15),
+        assertEquals(List.of(11, 5, 11, 15),
                 List.of(galactica.fuel(), galactica.food(), galactica.morale(), galactica.population()));
     }
 
@@ -54,11 +57,19 @@ class GameOptionsTest {
 
     @Test
     void aResourceOutOfItsLimitsStartsNoGame() {
-        for (val resources : List.of(new ResourceModifiers(5, 0, 0, 0), new ResourceModifiers(0, -5, 0, 0),
+        for (val resources : List.of(new ResourceModifiers(4, 0, 0, 0), new ResourceModifiers(0, -4, 0, 0),
                 new ResourceModifiers(0, 0, 0, 4))) {
             assertThrows(InvalidActionException.class,
                     () -> start(3, GameOptions.builder().resources(resources).build()), resources.toString());
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 6})
+    void moreBansThanFiveEachStartNoGame(int bans) {
+        val options = GameOptions.builder().bansPerPlayer(bans).build();
+
+        assertThrows(InvalidActionException.class, () -> start(3, options));
     }
 
     @Test
@@ -71,11 +82,11 @@ class GameOptionsTest {
         assertThrows(InvalidActionException.class, () -> start(5, options));
     }
 
-    // From the first player clockwise, a character each, to as many as there are players, and all of them find one.
+    // From the first player clockwise, until each has made his bans, and all of them find a character.
     @ParameterizedTest
-    @ValueSource(ints = {3, 4, 5, 6, 7})
-    void thePlayersBanInTurnBeforeTheyChoose(int players) {
-        start(players, GameOptions.builder().playersBanCharacters(true).bannedCharacters(List.of(SAUL_TIGH)).build());
+    @CsvSource({"3, 1", "3, 5", "4, 2", "4, 5", "5, 3", "6, 5", "7, 1", "7, 5"})
+    void thePlayersBanInTurnBeforeTheyChoose(int players, int each) {
+        start(players, GameOptions.builder().bansPerPlayer(each).bannedCharacters(List.of(SAUL_TIGH)).build());
         val first = engine.view().turn().currentPlayerNumber();
         val banned = new ArrayList<Character>();
 
@@ -90,6 +101,9 @@ class GameOptionsTest {
 
         assertEquals(banned, engine.view().playerBans());
         assertFalse(banned.contains(SAUL_TIGH));
+        // fewer than all of theirs only with no character to spare
+        val left = CharacterPool.without(Stream.concat(banned.stream(), Stream.of(SAUL_TIGH)).toList(), players);
+        assertTrue(banned.size() == players * each || banned.size() < players * each && !left.hasSpare(), banned.toString());
         for (int i = 0; i < players; i++) {
             answerTo(SelectCharacterEvent.class); // where the one before starts
             assertEquals((first - 1 + i) % players + 1, decision().playerNumber());

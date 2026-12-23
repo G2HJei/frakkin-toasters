@@ -35,6 +35,22 @@ class BanCharacterEventProcessorTest extends EventTestHarness<BanCharacterEvent>
     }
 
     @Test
+    void theLastBanOfEachPlayerIsTheLast() {
+        setUpAfterBans(WILLIAM_ADAMA, SAUL_TIGH, HELENA_CAIN, LOUIS_HOSHI, FELIX_GAETA);
+
+        execute(new BanCharacterEvent(3, ELLEN_TIGH));
+
+        assertFollowup(NONE);
+    }
+
+    @Test
+    void nobodyBansMoreThanTheOptionSays() {
+        setUpAfterBans(WILLIAM_ADAMA, SAUL_TIGH, HELENA_CAIN, LOUIS_HOSHI, FELIX_GAETA, ELLEN_TIGH);
+
+        assertInvalid(new BanCharacterEvent(1, TOM_ZAREK));
+    }
+
+    @Test
     void theBansStopWithACharacterForEachPlayer() {
         // the Cylon Leaders count as one, so 4 players keep 5 besides one of these
         setUp(4, allBut(WILLIAM_ADAMA, LAURA_ROSLIN, KARA_STARBUCK_THRACE, CAPRICA_SIX, CAVIL, FELIX_GAETA));
@@ -94,9 +110,17 @@ class BanCharacterEventProcessorTest extends EventTestHarness<BanCharacterEvent>
         assertInvalid(new BanCharacterEvent(1, WILLIAM_ADAMA));
     }
 
+    // 3 players of 2 bans each
+    private void setUpAfterBans(Character... banned) {
+        setUpGame(Game.builder(3).options(GameOptions.builder().bansPerPlayer(2).build()).build());
+        for (int i = 0; i < banned.length; i++) {
+            ops.banCharacter(i % 3 + 1, banned[i]);
+        }
+    }
+
     private void setUp(int players, Character... banned) {
         setUpGame(Game.builder(players).options(GameOptions.builder()
-                .playersBanCharacters(true).bannedCharacters(List.of(banned)).build()).build());
+                .bansPerPlayer(GameOptions.MOST_BANS_PER_PLAYER).bannedCharacters(List.of(banned)).build()).build());
     }
 
     private static Character[] allBut(Character... left) {

@@ -17,9 +17,8 @@ public class BanCharacterEventProcessor extends EventProcessor<BanCharacterEvent
 
     @Override
     protected boolean isValid() {
-        val pool = pool(game);
-        return game.options().playersBanCharacters() && game.turn().number() == 0 && player.character() == null
-                && event.character() != null && pool.hasSpare() && pool.canLose(event.character());
+        return isBanLeft(game) && game.turn().number() == 0 && player.character() == null
+                && event.character() != null && pool(game).canLose(event.character());
     }
 
     @Override
@@ -29,12 +28,15 @@ public class BanCharacterEventProcessor extends EventProcessor<BanCharacterEvent
     }
 
     /**
-     * @return the player's ban, none once there are only as many characters left as players
+     * @return the player's ban, none once the players made theirs or there are only as many characters left as players
      */
     public static Followup offer(GameView game, int playerNumber) {
-        return game.options().playersBanCharacters() && pool(game).hasSpare()
-                ? single(new PlayerDecisionEvent<>(playerNumber, BanCharacterEvent.class))
-                : NONE;
+        return isBanLeft(game) ? single(new PlayerDecisionEvent<>(playerNumber, BanCharacterEvent.class)) : NONE;
+    }
+
+    // They ban by turns, so each has made his bans once all of them have made theirs together.
+    private static boolean isBanLeft(GameView game) {
+        return game.playerBans().size() < game.options().bansPerPlayer() * game.allPlayers().size() && pool(game).hasSpare();
     }
 
     private static CharacterPool pool(GameView game) {

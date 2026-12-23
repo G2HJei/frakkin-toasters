@@ -392,7 +392,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `ExecuteEvent.leftBehind`, which old journals leave out as false; `V56__format_75.sql`, from 74: the trace
   `WaitRevealed`; `V58__format_76.sql`, from 75: the trace `TimeAdded`; `V61__format_77.sql`, from 76: the game options in `GameStarted`, written into the old
   ones with the Personal Goals and the Final Five they were played with, which `OptionsMigrationTest` runs; `V62__format_78.sql`, from 77: who
-  rolls a die, `roller`, which old journals leave out, and `DieRollerChanged`), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
+  rolls a die, `roller`, which old journals leave out, and `DieRollerChanged`; `V63__format_79.sql`, from 78: how many characters
+  each player bans, `bansPerPlayer` for `playersBanCharacters` (8 in a started game, which none ever got past, the most of
+  5 in a lobby, whose resources it brings within 3 as well), which `OptionsMigrationTest` runs too), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
   too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`;
   `V55__format_74.sql`, from 73: `AllyFact.AllyEncountered.placedBy`, taken from the encounter's ally's latest
   earlier `TokenPlacedOnAlly` in the same game, which `AllyPlacerMigrationTest` runs on a schema of its own from the

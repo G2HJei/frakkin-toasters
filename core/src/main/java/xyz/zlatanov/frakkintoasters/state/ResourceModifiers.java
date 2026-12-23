@@ -12,14 +12,14 @@ public record ResourceModifiers(int fuel, int food, int morale, int population) 
 
     public static final ResourceModifiers NONE = new ResourceModifiers(0, 0, 0, 0);
 
-    private static final int LIMIT = 4;
+    private static final int LIMIT = 3;
 
     public static int lowest(Resource resource) {
         return -LIMIT;
     }
 
     /**
-     * @return at most 4, and no more than the resource's dial has room for: population starts 3 short of its end
+     * @return at most 3, and no more than the resource's dial has room for
      */
     public static int highest(Resource resource) {
         return Math.min(LIMIT, Resource.MAXIMUM - resource.startingLevel());

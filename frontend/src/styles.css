@@ -9387,178 +9387,364 @@ a.announcement-name:hover {
     color: var(--amber);
 }
 
-/* the lobby's objective, game type and time per player: the host's radios are tiles, e.g. of the Objective Cards, the
-   checked one amber as in the settings' segmented controls, the radios themselves out of sight. One the engine doesn't
-   play has an empty card and is grayed out. Everyone else sees the pick alone, amber as it is checked */
-:is(.room, .game-options) .picks {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 16px;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-:is(.room, .game-options) .pick {
-    position: relative;
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 10px 12px;
-    border: 1px solid var(--steel-500);
-    background: #1a2129;
-    color: var(--steel-300);
-    font: 600 12px/1 var(--display);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-:is(.room, .game-options) label.pick {
-    cursor: pointer;
-}
-
-.room .game-type,
-.game-options .game-option {
-    align-items: flex-start;
-    width: min(100%, 320px);
-    padding: 12px 14px;
-    white-space: normal;
-}
-
-:is(.room, .game-options) .game-type-name {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-}
-
-:is(.room, .game-options) .game-type-text {
-    font: 400 14px/1.45 'Segoe UI', system-ui, -apple-system, sans-serif;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--steel-300);
-}
-
-.room .player-time {
-    margin-top: 14px;
-}
-
-/* as printed, 200 by 310 */
-.room .objective-card {
-    display: block;
-    width: 96px;
-    aspect-ratio: 200 / 310;
-    border-radius: 5px;
-    object-fit: cover;
-    box-shadow: 0 4px 12px #0009;
-    opacity: 0.75;
-    transition: opacity 120ms;
-}
-
-/* over the whole tile, the card included, which its opacity would paint above it */
-:is(.room, .game-options) .picks input {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    margin: 0;
-    padding: 0;
-    opacity: 0;
-    cursor: inherit;
-}
-
-:is(.room, .game-options) .pick:has(input:enabled:not(:checked)):hover {
-    color: var(--dradis-glow);
-    background: #16263a;
-}
-
-:is(.room, .game-options) .pick:is(:has(input:enabled:hover), :has(input:checked), .picked) .objective-card {
-    opacity: 1;
-}
-
-:is(.room, .game-options) .pick:has(input:focus-visible) {
-    outline: 1px solid var(--dradis-glow);
-    outline-offset: -1px;
-}
-
-:is(.room, .game-options) .pick:is(:has(input:checked), .picked) {
-    border-color: var(--amber);
-    color: var(--amber);
-    background: #3b2d10;
-}
-
-:is(.room, .game-options) .pick:has(input:disabled) {
-    border-color: #ffffff1f;
-    cursor: not-allowed;
-}
-
-:is(.room, .game-options) .pick:has(input:disabled) .objective-name {
-    opacity: 0.45;
-}
-
-/* the options: the rules as tiles like the game type, a stepper for each resource, and the characters' portraits to ban */
-.game-options {
-    display: grid;
-    gap: 14px;
-    min-width: 0;
-}
-
-.game-options .picks {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-    align-items: stretch;
-}
-
-.game-options .game-option {
-    width: auto;
-}
-
-.site .game-options h3,
+/* the lobby's game settings: what the host picks as cut tiles, amber once picked, their radios and checkboxes out of
+   sight. Everyone else has the same panel disabled: as bright, as they read it, but nothing answers the pointer */
+.site :is(.game-settings, .game-options) h3,
 .site .character-bans h4 {
-    margin: 0;
+    margin: 0 0 10px;
     color: var(--steel-300);
     font: 600 12px/1 var(--display);
     letter-spacing: 0.12em;
     text-transform: uppercase;
 }
 
-/* four in a row, or two by two */
-.resource-steps {
+.settings-top {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(122px, max-content));
-    gap: 14px 32px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 22px 32px;
+    min-width: 0;
+    margin: 16px 0 26px;
+    padding: 0;
+    border: 0;
 }
 
-.resource-step {
-    display: grid;
-    grid-template-columns: 32px minmax(46px, auto) 32px;
-    align-items: center;
-    gap: 8px 6px;
-}
-
-.resource-title {
-    grid-column: 1 / -1;
+.site .pick {
+    --c: 7px;
+    --edge: var(--steel-500);
+    --fill: #1a2129;
     display: flex;
     align-items: center;
-    gap: 8px;
-}
-
-.resource-step img {
-    width: 24px;
-    height: 24px;
-}
-
-.resource-name {
+    gap: 9px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 0 16px;
     color: var(--steel-100);
-    font: 600 13px/1 var(--display);
+    font: 600 17px/1 var(--display);
+    letter-spacing: 0.02em;
+}
+
+.site label.pick:has(input:enabled) {
+    cursor: pointer;
+}
+
+.game-settings button:disabled {
+    opacity: 1;
+}
+
+/* the tile's info shows on hover all the same: a disabled control would keep the pointer from it */
+.pick > input:disabled,
+.bans-each:disabled {
+    pointer-events: none;
+}
+
+/* over the whole tile */
+.pick > input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+}
+
+.site .pick.picked {
+    --edge: var(--amber);
+    --fill: #3b2d10;
+    color: var(--amber);
+}
+
+.site label.pick:has(input:enabled):not(.picked):hover,
+.site label.pick:has(input:focus-visible) {
+    --edge: var(--dradis-glow);
+    --fill: #16263a;
+    color: var(--dradis-glow);
+}
+
+.site label.pick.option-tile.picked:has(input:enabled):hover {
+    filter: brightness(1.15);
+}
+
+.picks {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+/* the Objective Card, as printed 200 by 310, as high as the four rows */
+.objective-pick {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 170px;
+    gap: 14px;
+}
+
+.objective-card {
+    display: block;
+    width: 100%;
+    aspect-ratio: 200 / 310;
+    border-radius: 6px;
+    object-fit: cover;
+    box-shadow: 0 6px 18px #000b;
+}
+
+/* the card's picture behind its name */
+.objective-strip {
+    position: absolute;
+    inset: var(--bw) var(--bw) var(--bw) 30%;
+    z-index: -1;
+    background-position: 50% 27%;
+    background-size: 118% auto;
+    clip-path: var(--chamfer);
+    mask-image: linear-gradient(90deg, transparent, #000 55%);
+    opacity: 0.5;
+    transition: opacity 0.15s;
+}
+
+.pick:is(.picked, :has(input:enabled):hover) .objective-strip {
+    opacity: 1;
+}
+
+.pick:has(> .objective-strip) {
+    text-shadow: 0 0 6px #000, 0 1px 2px #000;
+}
+
+@media (max-width: 640px) {
+    .objective-pick {
+        grid-template-columns: minmax(0, 1fr) 120px;
+    }
+}
+
+.site .game-type-text {
+    margin: 14px 0 0;
+    color: var(--steel-300);
+    text-wrap: pretty;
+}
+
+.player-time {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    margin: 18px 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.player-time-title {
+    width: 100%;
+    margin-bottom: 2px;
+    color: var(--steel-300);
+    font: 600 12px/1 var(--display);
     letter-spacing: 0.06em;
 }
 
-.site .resource-step button {
-    width: 32px;
-    padding-inline: 0;
+.site .player-time .pick {
+    min-height: 32px;
+    padding: 0 11px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+/* the options, in the lobby and a new sandbox's form: a poster for each, its art cut off by the tile */
+.game-options {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.option-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+    gap: 12px;
+    margin-bottom: 26px;
+}
+
+.option-slot {
+    position: relative;
+}
+
+.site .option-tile {
+    height: 148px;
+}
+
+.option-name {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    width: 104px;
+    font-size: 18px;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+}
+
+.option-art {
+    position: absolute;
+    inset: var(--bw) var(--bw) var(--bw) auto;
+    width: 200px;
+    /* the tile's right corners, with room at the left for the cards that reach over it */
+    clip-path: polygon(-100px 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, -100px 100%);
+    transition: filter 0.15s;
+}
+
+.option-tile:not(.picked) .option-art {
+    filter: grayscale(0.75) brightness(0.6);
+}
+
+.option-tile:not(.picked):is(:has(input:enabled):hover, :has(input:focus-visible)) .option-art {
+    filter: grayscale(0.2) brightness(0.85);
+}
+
+.option-art.fanned img {
+    position: absolute;
+    bottom: var(--lift);
+    left: 50%;
+    width: var(--w);
+    margin-left: calc(var(--w) / -2);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px #000a;
+    transform-origin: 50% 140%;
+    rotate: calc(var(--k) * var(--turn, 0deg));
+}
+
+.option-art.personalGoals {
+    --w: 84px;
+    --lift: -22px;
+    --turn: 7deg;
+}
+
+.option-art.finalFive {
+    --w: 90px;
+    --lift: -26px;
+    --turn: 10deg;
+}
+
+.option-art.balancedMotives {
+    --w: 88px;
+    --lift: -24px;
+    --turn: 14deg;
+}
+
+.option-art.balancedMotives img {
+    translate: calc(var(--k) * 64%);
+}
+
+.option-art.cylonHandicap {
+    --w: 112px;
+    --lift: -52px;
+}
+
+.option-art.cylonHandicap img {
+    rotate: -4deg;
+}
+
+.option-art.trulyBlindJump {
+    --w: 112px;
+    --lift: -22px;
+}
+
+/* the standees overlap, each but the last seen by its left half */
+.option-art.bansPerPlayer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-end;
+    padding: 0 12px 16px 0;
+}
+
+.option-art .ban-face {
+    flex: none;
+    width: 58px;
+}
+
+.option-art .ban-face + .ban-face {
+    margin-left: -24px;
+}
+
+.option-art .ban-portrait {
+    width: 100%;
+}
+
+.option-art .ban-face.banned:not(:last-child) .ban-portrait::after {
+    left: 30%;
+}
+
+.option-art .ban-face.banned .ban-portrait::after {
+    width: 52%;
+}
+
+.site .bans-each:not(.link) {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    min-width: 72px;
+    height: 34px;
+    padding: 0 10px;
+    gap: 5px;
+    letter-spacing: 0.04em;
+    text-transform: none;
+}
+
+.bans-each b {
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* the resources in one row with the bans' button, which goes under them on a narrow screen */
+.start-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+}
+
+.resource-tiles {
+    flex: 999 1 564px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    gap: 12px;
+    min-width: 0;
+}
+
+.site .resource-tile:not(.link) {
+    justify-content: flex-start;
+    gap: 12px;
+    height: 68px;
+    padding: 0 14px;
+    letter-spacing: 0;
+}
+
+.resource-tile img {
+    flex: none;
+    width: 34px;
+    height: 30px;
+    object-fit: contain;
+}
+
+.resource-tile .resource-level {
+    gap: 7px;
+}
+
+.resource-tile .resource-level b {
+    font-size: 32px;
+}
+
+.resource-tile .resource-level span {
+    font-size: 20px;
+}
+
+.site .bans-open:not(.link) {
+    flex: 1 1 auto;
+    height: 68px;
+}
+
+.site .bans-open .badge {
+    min-width: 24px;
+    margin: 0;
+    padding: 5px 7px;
+    font-size: 13px;
+    letter-spacing: 0;
     text-align: center;
 }
 
@@ -9580,31 +9766,30 @@ a.announcement-name:hover {
 }
 
 .resource-level .more {
-    color: #8fd49a;
+    color: #7fdc8d;
 }
 
 .resource-level .less {
-    color: var(--danger);
+    color: #ff7a70;
 }
 
-.character-bans > summary {
-    cursor: pointer;
-    color: var(--steel-100);
-    font: 600 14px/1.4 var(--display);
-    letter-spacing: 0.06em;
+.character-bans {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid #ffffff14;
 }
 
 .ban-tools {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin-bottom: 14px;
+    margin-bottom: 18px;
 }
 
-.ban-pool {
+.ban-pools {
     display: grid;
-    gap: 8px;
-    margin-bottom: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+    gap: 18px 24px;
 }
 
 .ban-faces {
@@ -9625,8 +9810,21 @@ a.announcement-name:hover {
     width: 76px;
 }
 
-label.ban-face {
+label.ban-face:has(input:enabled) {
     cursor: pointer;
+}
+
+/* the seven of a type in one row */
+.character-bans .ban-faces {
+    gap: 8px 5px;
+}
+
+.character-bans .ban-face {
+    width: 57px;
+}
+
+.character-bans .ban-portrait {
+    width: 50px;
 }
 
 .ban-face input {
@@ -9662,10 +9860,6 @@ label.ban-face {
     .ban-portrait {
         width: 54px;
     }
-
-    .resource-steps {
-        gap: 14px 24px;
-    }
 }
 
 .ban-portrait img {
@@ -9682,7 +9876,7 @@ label.ban-face {
     text-align: center;
 }
 
-label.ban-face:hover .ban-name,
+label.ban-face:has(input:enabled):hover .ban-name,
 label.ban-face:has(input:focus-visible) .ban-name {
     color: var(--dradis-glow);
 }
@@ -9710,7 +9904,7 @@ label.ban-face:has(input:focus-visible) .ban-portrait {
     background: linear-gradient(45deg, transparent calc(50% - 1.5px), var(--alert) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px));
 }
 
-/* the options as everyone else reads them, in the lobby and at the table */
+/* the options as the table's settings list them */
 .option-list {
     display: grid;
     gap: 10px;
