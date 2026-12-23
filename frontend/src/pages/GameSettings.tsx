@@ -1,9 +1,9 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { Room } from '../api/queries';
 import { cardArt } from '../art/images';
 import { playerTime } from '../labels/clock';
 import { constantLabel } from '../labels/describe';
-import { recommendedPracticeOptions, sameOptions, type GameOptions } from '../labels/gameOptions';
+import { DEFAULT_OPTIONS, recommendedPracticeOptions, sameOptions, type GameOptions } from '../labels/gameOptions';
 import { ObjectiveCard_VALUES, type ObjectiveCard, type Pace } from '../wire/types';
 import { CycleButton } from './CycleButton';
 import { GameOptionsPicker } from './GameOptionsPicker';
@@ -39,7 +39,9 @@ export interface GameSettingsProps {
  * pick, but options to recommend.
  */
 export function GameSettings({ objective, type, practice, options, isHost, refusal, onObjective, onType, onOptions }: GameSettingsProps) {
+  const [clears, setClears] = useState(0);
   const recommended = recommendedPracticeOptions(objective);
+  const isRecommended = sameOptions(options, recommended);
   return (
     <section className="panel cf game-settings" aria-label="game settings">
       <h2>Game settings</h2>
@@ -56,12 +58,25 @@ export function GameSettings({ objective, type, practice, options, isHost, refus
       <div className="options-head">
         <h3>Options</h3>
         {practice && isHost && (
-          <button type="button" disabled={sameOptions(options, recommended)} onClick={() => onOptions(recommended)}>
-            Recommended practice settings
+          <button type="button" disabled={isRecommended} onClick={() => onOptions(recommended)}>
+            {isRecommended ? 'Applied recommended options' : 'Recommended practice settings'}
+          </button>
+        )}
+        {isHost && (
+          <button
+            type="button"
+            disabled={sameOptions(options, DEFAULT_OPTIONS)}
+            onClick={() => {
+              setClears(clears + 1);
+              onOptions(DEFAULT_OPTIONS);
+            }}
+          >
+            Clear all options
           </button>
         )}
       </div>
-      <GameOptionsPicker options={options} onChange={onOptions} disabled={!isHost} />
+      {/* a new picker per clear, as the old one would keep its bans open */}
+      <GameOptionsPicker key={clears} options={options} onChange={onOptions} disabled={!isHost} />
       {refusal && (
         <p className="error" role="alert">
           {refusal}

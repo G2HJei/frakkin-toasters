@@ -425,9 +425,11 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   lobby, on the game's socket, in two columns: the seats over the chat, and the game's settings beside both; one column
   on a narrow screen: seats, settings, chat. The settings (`GameSettings`) are the game type ("Play by email" or "Live",
   with the picked one's text under it and a live game's time per player on a button beside the text; a practice game,
-  always by email, doesn't show it), the objective (two buttons to a row, one on a phone) and the options, in a practice
-  game with the host's "Recommended practice settings" at the right of their heading (the schema's `practiceOptions` for
-  the picked objective, all of the options at once; disabled while they are the ones set), in `GameOptionsPicker`: a
+  always by email, doesn't show it), the objective (two buttons to a row, one on a phone) and the options, at the right
+  of their heading the host's "Clear all options" (the switches, the resources and the bans, whose portraits close;
+  disabled while none is set) and before it in a practice game "Recommended practice settings" (the schema's
+  `practiceOptions` for the picked objective, all of the options at once; disabled while they are the ones set, as
+  "Applied recommended options"), in `GameOptionsPicker`: a
   row per option with a picture cut out of its card or standees in CSS (the players' bans' with one struck out), its name, what it does and a switch, all of it one
   checkbox; the players' bans per player on a button beside their name, from 1 to 5 and again; a tile per resource, two to
   a row, with the level it starts with, green above the default and red below it, which a click moves from +1 to +3, then

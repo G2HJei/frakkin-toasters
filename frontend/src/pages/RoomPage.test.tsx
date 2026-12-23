@@ -214,6 +214,8 @@ describe("the game's options", () => {
 
   const LEADERS: Character[] = ['AARON_DORAL', 'CAPRICA_SIX', 'CAVIL', 'DANNA_BIERS', 'LEOBEN_CONOY', 'SHARON_ATHENA_AGATHON', 'SIMON_ONEIL'];
   const recommend = () => screen.findByRole('button', { name: 'Recommended practice settings' });
+  const applied = () => screen.findByRole('button', { name: 'Applied recommended options' });
+  const clear = () => screen.findByRole('button', { name: 'Clear all options' });
 
   it.each([
     ['KOBOL', { fuel: 0, food: 1, morale: 1, population: 2 }],
@@ -237,7 +239,7 @@ describe("the game's options", () => {
     fireEvent.click(await recommend());
 
     expect(options()).toEqual([{ ...DEFAULT_OPTIONS, bannedCharacters: LEADERS, resources }]);
-    expect(await recommend()).toBeDisabled();
+    expect(await applied()).toBeDisabled();
   });
 
   it('are recommended while anything differs from the ones for the objective', async () => {
@@ -252,7 +254,7 @@ describe("the game's options", () => {
       { options: { ...kobol, bannedCharacters: LEADERS.slice(1) } },
     ];
     renderRoom('host', room({ practice: true, options: kobol }));
-    expect(await recommend()).toBeDisabled();
+    expect(await applied()).toBeDisabled();
 
     for (const changes of differ) {
       cleanup();
@@ -270,6 +272,28 @@ describe("the game's options", () => {
     renderRoom('dee', room({ practice: true, observers: [{ userId: 'dee', name: 'Dualla', playerNumber: null }] }));
     await screen.findByRole('button', { name: 'Leave' });
     expect(screen.queryByRole('button', { name: 'Recommended practice settings' })).toBeNull();
+  });
+
+  it.each([true, false])('are all cleared with one click, the recommended ones too, in a practice game: %s', async (practice) => {
+    const options = sent();
+    const resources = { fuel: 0, food: 1, morale: 1, population: 2 };
+    renderRoom('host', room({ practice, options: { ...DEFAULT_OPTIONS, finalFive: true, bansPerPlayer: 2, bannedCharacters: LEADERS, resources } }));
+    expect(await screen.findByRole('region', { name: 'Character bans' })).toBeVisible();
+
+    fireEvent.click(await clear());
+
+    expect(options()).toEqual([DEFAULT_OPTIONS]);
+    expect(await clear()).toBeDisabled();
+    expect(screen.queryByRole('region', { name: 'Character bans' })).toBeNull();
+    if (practice) {
+      expect(await recommend()).toBeEnabled();
+    }
+  });
+
+  it('are cleared by the host alone', async () => {
+    renderRoom('guest', room({ options: { ...DEFAULT_OPTIONS, finalFive: true } }));
+    await within(await region()).findByRole('checkbox', { name: 'The Final Five' });
+    expect(screen.queryByRole('button', { name: 'Clear all options' })).toBeNull();
   });
 
   it('go back to the room when the server refuses them, and say why', async () => {

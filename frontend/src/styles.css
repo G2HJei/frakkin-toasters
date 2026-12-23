@@ -2483,6 +2483,9 @@ details[open] > summary::before {
 .table-side.left > .turn-input > .turn-scroll {
     flex: 1 1 auto;
     min-height: 0;
+    /* room for the ring and the shadow around a portrait at its left edge (.pile-player), which its scroll would cut off */
+    margin-left: -6px;
+    padding-left: 6px;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--steel-500) transparent;
@@ -9445,18 +9448,18 @@ a.announcement-name:hover {
     opacity: 1;
 }
 
-/* a practice game's recommended settings at the right of the heading, faded while they are the ones set */
+/* a practice game's recommended settings and the clearing of all options at the right of the heading, each faded while it
+   would change nothing */
 .options-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 10px 12px;
     margin: 22px 0 10px;
 }
 
 .site .options-head h3 {
-    margin: 0;
+    margin: 0 auto 0 0;
 }
 
 .options-head button:disabled {
