@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.NewCapricaPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.MakeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
@@ -34,6 +35,7 @@ import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
+import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
@@ -57,7 +59,9 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.*;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 
 /**
  * The official answers of the BoardGameGeek FAQ (assets/Rules/Battlestar Galactica - BoardGameGeek FAQ.pdf), each played
@@ -95,6 +99,22 @@ abstract class FaqHarness {
             clearSpace(ops);
             ops.startTurn(); // under way, so a new character replaces an executed one
             ops.changeStep(GameStep.ACTION);
+        });
+    }
+
+    // Player 1's character where the phase starts it, every other one in the "Medical Center"
+    protected void newCaprica(Character character) {
+        newGame(4, ObjectiveCard.NEW_CAPRICA);
+        seat(1, character, ARMORY);
+        seat(2, LOUANNE_KAT_KATRAINE, ARMORY);
+        seat(3, SAUL_TIGH, COMMAND);
+        seat(4, CHIEF_GALEN_TYROL, HANGAR_DECK);
+        run(new NewCapricaPhaseEvent());
+        assertAt(player(1).isHuman() ? RESISTANCE_HQ : OCCUPATION_AUTHORITY, character);
+        setUp(ops -> {
+            for (int other = 2; other <= 4; other++) {
+                ops.player(other).moveTo(MEDICAL_CENTER);
+            }
         });
     }
 
@@ -268,6 +288,18 @@ abstract class FaqHarness {
     protected void assertRefused(int playerNumber, Event event) {
         chooseDecision(playerNumber, event);
         assertThrows(InvalidActionException.class, () -> engine.submit(playerNumber, event), event::toString);
+    }
+
+    // The only option of the event's type.
+    protected Followup option(Class<? extends Event> type) {
+        val found = options().stream().filter(option -> asksFor(option, type)).toList();
+        assertEquals(1, found.size(), () -> type.getSimpleName() + " among " + options());
+        return found.getFirst();
+    }
+
+    // A rule forbids the event: the engine reports a queued one like this.
+    protected void assertInvalid(Event event) {
+        assertThrows(FrakCallTheAdmiralException.class, () -> run(event), event::toString);
     }
 
     protected Set<Followup> options() {

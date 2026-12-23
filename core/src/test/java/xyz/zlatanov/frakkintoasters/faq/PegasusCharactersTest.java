@@ -9,7 +9,6 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.AttackCylonShipEvent;
-import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.LocationEvent;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.ResolveCapricaCrisisCardEvent;
@@ -42,7 +41,6 @@ import xyz.zlatanov.frakkintoasters.event.location.galactica.CommunicationsEvent
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.EngineRoomEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.AttackOccupationForcesEvent;
-import xyz.zlatanov.frakkintoasters.event.newcaprica.NewCapricaPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
@@ -66,11 +64,9 @@ import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
-import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
-import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
@@ -472,7 +468,7 @@ class PegasusCharactersTest extends FaqHarness {
         seat(2, SAUL_TIGH, COMMAND);
         seat(1, LOUANNE_KAT_KATRAINE, ARMORY);
         val viper = pilot(1, GALACTICA_SPACE_1);
-        stack(BASESTAR_DAMAGE, BasestarDamage.STRUCTURAL_DAMAGE);
+        stack(BASESTAR_DAMAGE, BasestarDamage.STRUCTURAL_DAMAGE, BasestarDamage.DISABLED_WEAPONS);
         setUp(ops -> {
             ops.changeStep(GameStep.ACTION);
             ops.galactica().placeBasestar(GALACTICA_SPACE_1);
@@ -687,28 +683,8 @@ class PegasusCharactersTest extends FaqHarness {
         setUp(ops -> ops.allies().place(AllyCard.WILLIAM_ADAMA, null));
     }
 
-    // Player 1's character on New Caprica, every other one at the same place
-    private void newCaprica(Character character) {
-        newGame(4, ObjectiveCard.NEW_CAPRICA);
-        seat(1, character, ARMORY);
-        seat(2, LOUANNE_KAT_KATRAINE, ARMORY);
-        seat(3, SAUL_TIGH, COMMAND);
-        seat(4, CHIEF_GALEN_TYROL, HANGAR_DECK);
-        run(new NewCapricaPhaseEvent());
-        assertAt(RESISTANCE_HQ, character);
-        setUp(ops -> {
-            for (int other = 2; other <= 4; other++) {
-                ops.player(other).moveTo(MEDICAL_CENTER);
-            }
-        });
-    }
-
     private List<Integer> fleet(Location area) {
         return engine.view().boards().cylonFleet().shipsIn(area).stream().filter(BasestarView.class::isInstance).map(Ship::id).toList();
-    }
-
-    private void assertInvalid(Event event) {
-        assertThrows(FrakCallTheAdmiralException.class, () -> run(event));
     }
 
     // Passes, the player playing his whole hand into the check.
