@@ -41,6 +41,8 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   `LINE_OF_SUCCESSION`, highest first, `lineOfSuccession(title)`, for the reference), the `autoPass` catalog
   (`PassToggles` in `core`: the cards, abilities and Quorum Cards a toggle skips, `cardsIntoCheck`, the toggles that
   take no "Pass" (`onceOnly`), each one's narrower toggles, and the `recommended` modes, `PassModes.RECOMMENDED`);
+- the `startingResources`, `mostBansPerPlayer` and `practiceOptions` (`PracticeOptions`, by the objective) of the
+  lobby's options;
 - a `role` for each int by its name (`ComponentRole` in `core`): `player`, `ship`, `scope` or `count`.
 
 The server leaves out a component at the empty value of its type (`ValueCodec`), and `GameSocket` puts each back from
@@ -422,8 +424,10 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   Toaster", `labels/sandboxName.ts`), and in a game's page `RoomPage` (the
   lobby, on the game's socket, in two columns: the seats over the chat, and the game's settings beside both; one column
   on a narrow screen: seats, settings, chat. The settings (`GameSettings`) are the game type ("Play by email" or "Live",
-  with the picked one's text under it and a live game's time per player on a button beside the text; a practice game shows
-  that it is always by email), the objective (two buttons to a row, one on a phone) and the options (`GameOptionsPicker`): a
+  with the picked one's text under it and a live game's time per player on a button beside the text; a practice game,
+  always by email, doesn't show it), the objective (two buttons to a row, one on a phone) and the options, in a practice
+  game with the host's "Recommended practice settings" at the right of their heading (the schema's `practiceOptions` for
+  the picked objective, all of the options at once; disabled while they are the ones set), in `GameOptionsPicker`: a
   row per option with a picture cut out of its card or standees in CSS (the players' bans' with one struck out), its name, what it does and a switch, all of it one
   checkbox; the players' bans per player on a button beside their name, from 1 to 5 and again; a tile per resource, two to
   a row, with the level it starts with, green above the default and red below it, which a click moves from +1 to +3, then

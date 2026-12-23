@@ -1,7 +1,15 @@
 // The options a host starts a game with, in words: the lobby's and the sandbox's form, and the list everyone reads.
-import { characterType, mostBansPerPlayer, startingResources } from '../wire/schema';
+import { characterType, mostBansPerPlayer, practiceOptions, startingResources } from '../wire/schema';
 import { constantLabel } from './describe';
-import { Character_VALUES, Resource_VALUES, type Character, type GameOptions as WireOptions, type Resource, type ResourceModifiers } from '../wire/types';
+import {
+  Character_VALUES,
+  Resource_VALUES,
+  type Character,
+  type GameOptions as WireOptions,
+  type ObjectiveCard,
+  type Resource,
+  type ResourceModifiers,
+} from '../wire/types';
 
 // whole, as the room has them and as the table's projection is restored
 export type GameOptions = Omit<WireOptions, 'bannedCharacters' | 'resources'> & { bannedCharacters: Character[]; resources: ResourceModifiers };
@@ -72,6 +80,12 @@ export function wholeOptions(options: WireOptions | null | undefined): GameOptio
     bannedCharacters: options?.bannedCharacters ?? [],
     resources: options?.resources ?? DEFAULT_OPTIONS.resources,
   };
+}
+
+/** What the server recommends for a practice game of the objective, whose lobby starts with Kobol's. */
+export function recommendedPracticeOptions(objective: ObjectiveCard): GameOptions {
+  const { resources, ...options } = practiceOptions(objective);
+  return { ...DEFAULT_OPTIONS, ...options, resources: { ...DEFAULT_OPTIONS.resources, ...resources } };
 }
 
 export function sameOptions(one: GameOptions, other: GameOptions): boolean {

@@ -3,7 +3,7 @@ import type { Room } from '../api/queries';
 import { cardArt } from '../art/images';
 import { playerTime } from '../labels/clock';
 import { constantLabel } from '../labels/describe';
-import type { GameOptions } from '../labels/gameOptions';
+import { recommendedPracticeOptions, sameOptions, type GameOptions } from '../labels/gameOptions';
 import { ObjectiveCard_VALUES, type ObjectiveCard, type Pace } from '../wire/types';
 import { CycleButton } from './CycleButton';
 import { GameOptionsPicker } from './GameOptionsPicker';
@@ -35,19 +35,32 @@ export interface GameSettingsProps {
 
 /**
  * What the host picks before the start: the game type, the objective and the options. Each pick goes to the room, which
- * everyone gets. The others see the same panel, disabled.
+ * everyone gets. The others see the same panel, disabled. A practice game is always by email, so it has no game type to
+ * pick, but options to recommend.
  */
 export function GameSettings({ objective, type, practice, options, isHost, refusal, onObjective, onType, onOptions }: GameSettingsProps) {
+  const recommended = recommendedPracticeOptions(objective);
   return (
     <section className="panel cf game-settings" aria-label="game settings">
       <h2>Game settings</h2>
       <fieldset className="settings-top" disabled={!isHost}>
-        <h3>Game type</h3>
-        <GameTypePicker type={type} practice={practice} onPick={onType} />
+        {!practice && (
+          <>
+            <h3>Game type</h3>
+            <GameTypePicker type={type} onPick={onType} />
+          </>
+        )}
         <h3>Objective</h3>
         <ObjectivePicker picked={objective} onPick={onObjective} />
       </fieldset>
-      <h3>Options</h3>
+      <div className="options-head">
+        <h3>Options</h3>
+        {practice && isHost && (
+          <button type="button" disabled={sameOptions(options, recommended)} onClick={() => onOptions(recommended)}>
+            Recommended practice settings
+          </button>
+        )}
+      </div>
       <GameOptionsPicker options={options} onChange={onOptions} disabled={!isHost} />
       {refusal && (
         <p className="error" role="alert">
@@ -58,16 +71,15 @@ export function GameSettings({ objective, type, practice, options, isHost, refus
   );
 }
 
-// a practice game is always by email
-function GameTypePicker({ type, practice, onPick }: { type: GameType; practice: boolean; onPick: (type: GameType) => void }) {
+function GameTypePicker({ type, onPick }: { type: GameType; onPick: (type: GameType) => void }) {
   const name = useId();
   const { pace, minutesPerPlayer } = type;
   const nextMinutes = MINUTES_PER_PLAYER[(MINUTES_PER_PLAYER.indexOf(minutesPerPlayer) + 1) % MINUTES_PER_PLAYER.length];
   const [count, unit] = playerTime(minutesPerPlayer).split(' ');
   return (
     <>
-      <fieldset className="picks" role="radiogroup" aria-label="Game type" disabled={practice}>
-        {(practice ? [pace] : PACES).map((each) => (
+      <fieldset className="picks" role="radiogroup" aria-label="Game type">
+        {PACES.map((each) => (
           <label key={each} className={each === pace ? 'pick cf picked' : 'pick cf'}>
             <input type="radio" name={name} value={each} checked={each === pace} onChange={() => onPick({ pace: each, minutesPerPlayer })} />
             {each === 'LIVE' && <span className="presence online" aria-hidden />}
@@ -87,7 +99,6 @@ function GameTypePicker({ type, practice, onPick }: { type: GameType; practice: 
             <b>{count}</b> {unit}
           </CycleButton>
         )}
-        {practice && <p>A practice game is always played by email.</p>}
       </div>
     </>
   );

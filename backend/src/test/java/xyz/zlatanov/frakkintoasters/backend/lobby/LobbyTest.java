@@ -30,6 +30,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -267,6 +268,40 @@ class LobbyTest extends BackendTest {
         assertEquals(Pace.PBEM, lobby.room(practice.id()).pace());
         val sandbox = sandboxes.start(host, 3, 1L, null);
         assertConflict(() -> lobby.pace(sandbox, host, Pace.LIVE, 60));
+    }
+
+    @Test
+    void aPracticeGameStartsWithTheOptionsRecommendedForKobol() {
+        val host = createUser("Kara");
+
+        val practice = lobby.practice(host, "Toaster drill", null);
+
+        assertEquals(ObjectiveCard.KOBOL, practice.objective());
+        assertEquals(PracticeOptions.of(ObjectiveCard.KOBOL), practice.options());
+        assertNull(practice.optionsProblem());
+        assertEquals(GameOptions.DEFAULT, lobby.host(host, "Practice round").options(), "a hosted game changes nothing");
+
+        val own = GameOptions.builder().finalFive(true).build();
+        assertEquals(own, lobby.options(practice.id(), host, own).options(), "they are the host's to change");
+        lobby.start(practice.id(), host);
+        assertEquals(new GameStarted(3, ObjectiveCard.KOBOL, own), sessions.journal(practice.id()).facts().getFirst());
+    }
+
+    @Test
+    void thePracticeOptionsGiveMoreResourcesByTheObjectiveAndNoCylonLeaders() {
+        val resources = Map.of(
+                ObjectiveCard.KOBOL, new ResourceModifiers(0, 1, 1, 2),
+                ObjectiveCard.EARTH, new ResourceModifiers(1, 1, 1, 2),
+                ObjectiveCard.IONIAN_NEBULA, new ResourceModifiers(0, 1, 2, 2),
+                ObjectiveCard.NEW_CAPRICA, new ResourceModifiers(0, 1, 2, 3));
+        val cylonLeaders = Stream.of(Character.values())
+                .filter(character -> character.type() == CharacterType.CYLON_LEADER).toList();
+
+        for (val objective : ObjectiveCard.values()) {
+            val options = PracticeOptions.of(objective);
+            assertEquals(GameOptions.builder().bannedCharacters(cylonLeaders).resources(resources.get(objective)).build(), options);
+            assertTrue(options.problem(6).isEmpty(), "only a 7 player game needs a Leader");
+        }
     }
 
     @Test

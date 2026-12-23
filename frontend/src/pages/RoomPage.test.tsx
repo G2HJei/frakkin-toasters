@@ -7,6 +7,7 @@ import { DEFAULT_OPTIONS, type GameOptions } from '../labels/gameOptions';
 import { useChatStore } from '../live/chatStore';
 import type { ConnectionState } from '../live/GameSocket';
 import { useRoomStore } from '../live/roomStore';
+import type { Character } from '../wire/types';
 import { RoomPage } from './RoomPage';
 
 const host: Participant = { userId: 'host', name: 'Adama', playerNumber: 1 };
@@ -211,6 +212,66 @@ describe("the game's options", () => {
     expect(options().at(-1)?.bannedCharacters).toEqual([]);
   });
 
+  const LEADERS: Character[] = ['AARON_DORAL', 'CAPRICA_SIX', 'CAVIL', 'DANNA_BIERS', 'LEOBEN_CONOY', 'SHARON_ATHENA_AGATHON', 'SIMON_ONEIL'];
+  const recommend = () => screen.findByRole('button', { name: 'Recommended practice settings' });
+
+  it.each([
+    ['KOBOL', { fuel: 0, food: 1, morale: 1, population: 2 }],
+    ['EARTH', { fuel: 1, food: 1, morale: 1, population: 2 }],
+    ['IONIAN_NEBULA', { fuel: 0, food: 1, morale: 2, population: 2 }],
+    ['NEW_CAPRICA', { fuel: 0, food: 1, morale: 2, population: 3 }],
+  ] as const)('are all set to the ones recommended for a practice game with one click: %s', async (objective, resources) => {
+    const options = sent();
+    const own: GameOptions = {
+      bannedCharacters: ['CAVIL', 'SAUL_TIGH'],
+      bansPerPlayer: 2,
+      resources: { fuel: -3, food: 3, morale: -1, population: 0 },
+      trulyBlindJump: true,
+      cylonHandicap: true,
+      balancedMotives: true,
+      personalGoals: true,
+      finalFive: true,
+    };
+    renderRoom('host', room({ practice: true, objective, options: own }));
+
+    fireEvent.click(await recommend());
+
+    expect(options()).toEqual([{ ...DEFAULT_OPTIONS, bannedCharacters: LEADERS, resources }]);
+    expect(await recommend()).toBeDisabled();
+  });
+
+  it('are recommended while anything differs from the ones for the objective', async () => {
+    sent();
+    const kobol: GameOptions = { ...DEFAULT_OPTIONS, bannedCharacters: LEADERS, resources: { fuel: 0, food: 1, morale: 1, population: 2 } };
+    const differ: Partial<Room>[] = [
+      { objective: 'EARTH' },
+      { options: { ...kobol, finalFive: true } },
+      { options: { ...kobol, bansPerPlayer: 1 } },
+      { options: { ...kobol, resources: { ...kobol.resources, fuel: 1 } } },
+      { options: { ...kobol, bannedCharacters: [...LEADERS, 'SAUL_TIGH'] } },
+      { options: { ...kobol, bannedCharacters: LEADERS.slice(1) } },
+    ];
+    renderRoom('host', room({ practice: true, options: kobol }));
+    expect(await recommend()).toBeDisabled();
+
+    for (const changes of differ) {
+      cleanup();
+      renderRoom('host', room({ practice: true, options: kobol, ...changes }));
+      expect(await recommend()).toBeEnabled();
+    }
+  });
+
+  it('are recommended only to the host of a practice game', async () => {
+    renderRoom('host', room());
+    await screen.findByRole('button', { name: /^Start/ });
+    expect(screen.queryByRole('button', { name: 'Recommended practice settings' })).toBeNull();
+    cleanup();
+
+    renderRoom('dee', room({ practice: true, observers: [{ userId: 'dee', name: 'Dualla', playerNumber: null }] }));
+    await screen.findByRole('button', { name: 'Leave' });
+    expect(screen.queryByRole('button', { name: 'Recommended practice settings' })).toBeNull();
+  });
+
   it('go back to the room when the server refuses them, and say why', async () => {
     sent();
     renderRoom('host', room());
@@ -373,13 +434,13 @@ describe('the room', () => {
       }
     });
 
-    it('is always by email in a practice game', async () => {
+    it('is not shown in a practice game, which is always by email', async () => {
       renderRoom('host', room({ practice: true }));
 
       await screen.findByRole('button', { name: /^Start/ });
-      expect(panel().getByText('A practice game is always played by email.')).toBeVisible();
-      expect(panel().queryByRole('radio', { name: 'Live' })).toBeNull();
-      expect(panel().getByRole('radio', { name: 'Play by email' })).toBeDisabled();
+      expect(panel().queryByRole('heading', { name: 'Game type' })).toBeNull();
+      expect(panel().queryByRole('radiogroup', { name: 'Game type' })).toBeNull();
+      expect(panel().queryByText(/email/)).toBeNull();
       expect(panel().getByRole('radio', { name: 'Kobol' })).toBeChecked();
     });
 

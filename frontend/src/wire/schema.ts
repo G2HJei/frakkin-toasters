@@ -1,5 +1,6 @@
 // Typed access to the wire schema the backend exports, which the event builder makes its forms from.
 import schemaJson from './schema.json';
+import type { Character, GameOptions, ResourceModifiers } from './types';
 
 export interface TypeRef {
   t: 'int' | 'long' | 'boolean' | 'string' | 'enum' | 'class' | 'list' | 'set' | 'map' | 'ref' | 'var' | 'cards' | 'card';
@@ -71,6 +72,11 @@ export interface SkillSetOption {
   colors: string[];
 }
 
+export type PracticeOptions = Partial<Omit<GameOptions, 'bannedCharacters' | 'resources'>> & {
+  bannedCharacters?: Character[];
+  resources?: Partial<ResourceModifiers>;
+};
+
 export type SchemaType = RecordType | UnionType | EnumType;
 
 export interface Schema {
@@ -84,6 +90,8 @@ export interface Schema {
   startingResources?: Record<string, { level: number; lowest: number; highest: number }>;
   // how many characters each player may ban at most, with the option that has them ban
   mostBansPerPlayer?: number;
+  // the options recommended for a practice game (PracticeOptions), by its objective, without the ones at their empty value
+  practiceOptions?: Record<string, PracticeOptions>;
   // the auto-pass toggles the engine knows (PassToggles in core): the cards and abilities they skip, the narrower
   // toggles of a card or an ability by its toggle, the most specific first, and the recommended modes (PassModes)
   autoPass?: {
@@ -175,6 +183,10 @@ export function startingResources(resource: string): { level: number; lowest: nu
 
 export function mostBansPerPlayer(): number {
   return schema.mostBansPerPlayer ?? 1;
+}
+
+export function practiceOptions(objective: string): PracticeOptions {
+  return schema.practiceOptions?.[objective] ?? {};
 }
 
 export function characterSkillSet(character: string | null | undefined): SkillSetOption[] {

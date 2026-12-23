@@ -211,6 +211,9 @@ public class Lobby {
         return transaction.execute(ignored -> {
             limit.requireRoom(userId);
             val created = bundles.create(gameName, userId, practice);
+            if (practice) {
+                bundles.options(created, PracticeOptions.of(ObjectiveCard.KOBOL));
+            }
             participants.add(created, userId, 1);
             return created;
         });
@@ -218,9 +221,10 @@ public class Lobby {
 
     /**
      * A practice game: the user hosts a lobby of the name he gives it, as hosting takes it, with bots of the preset (the
-     * default one when none) in the next seats, enough for the 3 players a game needs. He adds more bots and picks the
-     * objective there, and starts it. A game like any other: it counts toward his games, and the table's tools work on
-     * it. Only the play page's all games tell it apart, which hide it unless asked.
+     * default one when none) in the next seats, enough for the 3 players a game needs, and the options recommended for
+     * Kobol ({@link PracticeOptions}). He adds more bots and picks the objective there, and starts it. A game like any
+     * other: it counts toward his games, and the table's tools work on it. Only the play page's all games tell it apart,
+     * which hide it unless asked.
      */
     public Room practice(UUID userId, String name, BotPreset preset) {
         val id = host(userId, name, true);

@@ -19247,6 +19247,41 @@
     }
   },
   "mostBansPerPlayer" : 5,
+  "practiceOptions" : {
+    "KOBOL" : {
+      "bannedCharacters" : [ "AARON_DORAL", "CAPRICA_SIX", "CAVIL", "DANNA_BIERS", "LEOBEN_CONOY", "SHARON_ATHENA_AGATHON", "SIMON_ONEIL" ],
+      "resources" : {
+        "food" : 1,
+        "morale" : 1,
+        "population" : 2
+      }
+    },
+    "EARTH" : {
+      "bannedCharacters" : [ "AARON_DORAL", "CAPRICA_SIX", "CAVIL", "DANNA_BIERS", "LEOBEN_CONOY", "SHARON_ATHENA_AGATHON", "SIMON_ONEIL" ],
+      "resources" : {
+        "fuel" : 1,
+        "food" : 1,
+        "morale" : 1,
+        "population" : 2
+      }
+    },
+    "IONIAN_NEBULA" : {
+      "bannedCharacters" : [ "AARON_DORAL", "CAPRICA_SIX", "CAVIL", "DANNA_BIERS", "LEOBEN_CONOY", "SHARON_ATHENA_AGATHON", "SIMON_ONEIL" ],
+      "resources" : {
+        "food" : 1,
+        "morale" : 2,
+        "population" : 2
+      }
+    },
+    "NEW_CAPRICA" : {
+      "bannedCharacters" : [ "AARON_DORAL", "CAPRICA_SIX", "CAVIL", "DANNA_BIERS", "LEOBEN_CONOY", "SHARON_ATHENA_AGATHON", "SIMON_ONEIL" ],
+      "resources" : {
+        "food" : 1,
+        "morale" : 2,
+        "population" : 3
+      }
+    }
+  },
   "autoPass" : {
     "interruptCards" : [ "STRATEGIC_PLANNING", "CALCULATIONS", "EVASIVE_MANOEUVRES", "RUN_INTERFERENCE", "BEST_OF_THE_BEST", "MAJOR_VICTORY", "POLITICAL_PROWESS", "DECLARE_EMERGENCY", "CHANGE_OF_PLANS" ],
     "beforeCheckCards" : [ "INVESTIGATIVE_COMMITTEE", "SUPPORT_THE_PEOPLE", "AT_ANY_COST", "RESTORE_ORDER", "GUTS_AND_INITIATIVE", "A_SECOND_CHANCE", "SCIENTIFIC_RESEARCH", "JURY_RIGGED" ],

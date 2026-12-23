@@ -177,8 +177,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   but the site's last game played to its end, the same for everyone, `lastGame` from `history/`, and who is `online`,
   `OnlineUsers` below) and host;
   `POST /api/practice {name, preset}` (`PracticeController`, `Lobby.practice`) hosts a lobby of the name the user
-  gave it (taken as hosting takes it) with bots of the preset in seats 2 and 3, which the host fills further and starts, a game like any other
-  but for `game_bundle.practice` (`V32`; a rematch of one is one too, and `V32` marked the standard games then whose name
+  gave it (taken as hosting takes it) with bots of the preset in seats 2 and 3 and the options recommended for Kobol
+  (`PracticeOptions`: no option on, no Cylon Leaders, more resources by the objective), which the host fills further and
+  starts, a game like any other but for `game_bundle.practice` (`V32`; a rematch of one is one too, and `V32` marked the standard games then whose name
   says "practice"), which each listed game carries for the play page's filter. Everything
   else goes over the game's socket from its lobby on (`live/` below), each a `Lobby` method: `join` as a player (the next
   open seat, 7 at most less the closed ones) or an observer, `leave` (a player leaves his seat and observes, an observer leaves the game; the

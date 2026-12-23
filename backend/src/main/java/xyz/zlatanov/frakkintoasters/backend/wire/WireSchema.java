@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.journal.TypeRegistry;
 import xyz.zlatanov.frakkintoasters.backend.journal.TypeWalker;
 import xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec;
+import xyz.zlatanov.frakkintoasters.backend.lobby.PracticeOptions;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
@@ -32,6 +33,7 @@ import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
@@ -132,6 +134,11 @@ public final class WireSchema {
                 .put("lowest", ResourceModifiers.lowest(resource))
                 .put("highest", ResourceModifiers.highest(resource)));
         schema.put("mostBansPerPlayer", GameOptions.MOST_BANS_PER_PLAYER);
+        // what a practice game's host sets with one click, by the objective he picked
+        val practiceOptions = schema.putObject("practiceOptions");
+        val codec = new ValueCodec(registry);
+        Arrays.stream(ObjectiveCard.values()).forEach(objective ->
+                practiceOptions.set(objective.name(), codec.write(PracticeOptions.of(objective), GameOptions.class)));
         // the auto-pass toggles as the engine judges them, for the table's and the settings': no list is copied by hand
         val autoPass = schema.putObject("autoPass");
         PassToggles.INTERRUPT_CARDS.forEach(card -> autoPass.withArray("interruptCards").add(card.name()));
