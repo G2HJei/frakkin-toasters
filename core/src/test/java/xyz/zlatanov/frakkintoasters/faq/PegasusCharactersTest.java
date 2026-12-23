@@ -13,6 +13,9 @@ import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.AggressiveTacticsEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.BlindJumpEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.PrimacyEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.SkilledPoliticianChoiceEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.SkilledPoliticianEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.AcceptProphecyEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.LaunchScoutEvent;
 import xyz.zlatanov.frakkintoasters.event.character.CommandAuthorityEvent;
 import xyz.zlatanov.frakkintoasters.event.character.FastLearnerEvent;
@@ -80,6 +83,7 @@ import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
+import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
@@ -489,6 +493,26 @@ class PegasusCharactersTest extends FaqHarness {
         passAll();
 
         assertEquals(0, engine.view().boards().newCaprica().occupationForces(SHIPYARD));
+    }
+
+    // "If Roslin uses her once-per-game ability to resolve a Quorum Card while on New Caprica, does she risk going to
+    // Detention?" "No, she is not in danger of being placed in Detention. This ability is not the same as playing a Quorum
+    // card from her hand"
+    @Test
+    void skilledPoliticianIsNoRiskOfDetention() {
+        newCaprica(LAURA_ROSLIN);
+        president(1);
+        setUp(ops -> ops.player(1).gainMiracleToken());
+        stack(QUORUM, ACCEPT_PROPHECY, FOOD_RATIONING, FOOD_RATIONING, FOOD_RATIONING);
+
+        run(new SkilledPoliticianEvent(1));
+        choose(1, new SkilledPoliticianChoiceEvent(1, ACCEPT_PROPHECY, List.of(FOOD_RATIONING, FOOD_RATIONING, FOOD_RATIONING)));
+        submit(1, new AcceptProphecyEvent(1));
+        submit(1, new DrawSkillCardsEvent(1, Map.of(SkillCardColor.POLITICS, 1)));
+
+        assertIdle();
+        assertEquals(List.of(), facts(GameFact.DieRolled.class));
+        assertAt(RESISTANCE_HQ, LAURA_ROSLIN);
     }
 
     // "Does Zarek's drawback include Cylon characters while on New Caprica?" "Zarek cannot [activate] locations containing

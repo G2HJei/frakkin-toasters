@@ -366,7 +366,7 @@ different answer changes only the code named. The Kobol and the Earth objective 
   character from one board to the other, as the rule is printed.
 - The President rolls after the Quorum Card's effect and before "Adaptable" puts it back, for where he was as he played it.
   No roll for a President who is in "Detention" already, or whom the card itself executed or revealed. Only the President
-  rolls, not the player of "Popular Influence" (FAQ).
+  rolls, for a card of the President's hand: not the player of "Popular Influence" (FAQ), nor for "Skilled Politician".
 - "Make a Deal" moves a prisoner of "Detention" to any New Caprica location, the "Medical Center" too, as on Galactica it
   takes "Sickbay". "Attorney", "Meticulous" and "Presidential Pardon" take only those that aren't hazardous: the FAQ's "any
   New Caprica location" for the first two meets its own rule that nobody moves to a hazardous location unless told to.

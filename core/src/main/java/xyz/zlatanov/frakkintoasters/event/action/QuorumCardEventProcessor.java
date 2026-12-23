@@ -30,11 +30,14 @@ public abstract class QuorumCardEventProcessor<T extends QuorumCardEvent> extend
 
     @Override
     public final Followup process() {
-        // only for a card the President plays (FAQ), and from where he is as he plays it
-        val detentionRoll = player.character() == game.president() && game.onNewCaprica(player)
+        val held = player.quorumCards().cards().contains(card());
+        // Only for a card the President plays (FAQ), from the President's hand: "Skilled Politician" "is not the same as
+        // playing a Quorum card from her hand" (Corey Konieczka in the BoardGameGeek FAQ). He rolls for where he is as he
+        // plays it.
+        val detentionRoll = !held && player.character() == game.president() && game.onNewCaprica(player)
                 ? single(new PresidentDetentionRollEvent(player.number(), player.character()))
                 : NONE;
-        if (player.quorumCards().cards().contains(card())) {
+        if (held) {
             ops.player(player.number()).playHeldQuorumCard(card());
         } else {
             ops.titles().play(card());
