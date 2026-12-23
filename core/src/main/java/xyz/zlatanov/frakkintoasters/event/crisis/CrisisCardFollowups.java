@@ -30,6 +30,7 @@ import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveFromBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SimultaneousDiscards;
 import xyz.zlatanov.frakkintoasters.event.ship.DamageBattlestarEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DestroyRaptorEvent;
@@ -48,6 +49,7 @@ import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -245,7 +247,10 @@ public class CrisisCardFollowups {
             case RETURN_TO_DUTY, MYSTERIOUS_MESSAGE -> single(new ActivateCylonBasestarsEvent());
             case AMBUSHED_BY_THE_PRESS -> single(discardAll(president()));
             case QUESTION_PROCEDURE -> all(new DamageBattlestarEvent(), discard(president(), 3));
-            case RAIDERS_INBOUND -> all(discard(cag(), 3), discard(admiral(), 3));
+            case RAIDERS_INBOUND -> cag() == admiral()
+                    ? all(discard(cag(), 3), discard(admiral(), 3))
+                    : SimultaneousDiscards.of(game, List.of(game.player(cag()), game.player(admiral())),
+                            (player, kind) -> single(deceitful.discard(player, 3, kind)));
             case WATER_SHORTAGE_BASESTAR_AND_JUMP, WATER_SHORTAGE_BASESTAR_NO_JUMP, WATER_SHORTAGE_RAIDERS,
                  THE_CIRCLE, TRUTH_AND_RECONCILIATION -> holderThenCurrentPlayerDiscard(president(), 2);
             case FOOD_SHORTAGE -> allOf(single(lose(FOOD, 1)), holderThenCurrentPlayerDiscard(president(), 2));
@@ -264,7 +269,8 @@ public class CrisisCardFollowups {
                     allOf(currentPlayerDiscards(discard(currentPlayer(), 1)), single(new ReturnToCrisisStepEvent()));
             case REQUISITION_FOR_DEMETRIUS -> all(new DrawMutinyCardEvent(admiral()), treachery(admiral(), 2));
             case SUSPICIOUS_ELECTION_RESULTS -> all(discardRandom(admiral(), 1), treachery(admiral(), 1));
-            case CYLON_SCREENINGS -> eachPlayer(player -> ignorableDiscard(game, player, discard(player, 2)));
+            case CYLON_SCREENINGS -> SimultaneousDiscards.of(game, playersFrom(game, currentPlayer()),
+                    (player, kind) -> ignorableDiscard(game, player, deceitful.discard(player, 2, kind)));
             case CODE_BLUE, ARRESTS_AT_NIGHT, NCP_RECRUITMENT -> eachPlayer(player -> discardForTreachery(player, 2));
             case THE_BLACK_MARKET -> allOf(single(lose(FOOD, 1)), eachPlayer(player -> discardForTreachery(player, 1)));
             case FORCED_WATER_MINING -> allOf(all(gain(FOOD, 1), lose(MORALE, 1)), then(card, BOTTOM));

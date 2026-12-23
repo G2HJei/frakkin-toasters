@@ -54,6 +54,10 @@ const QUIET = new Set([
   'GameFact.TurnLimitUsed',
   'GameFact.StartLocationNoted',
   'GameFact.ActionCostPaid',
+  // everyone's discards are told as they leave the hands
+  'GameFact.DiscardOwed',
+  'GameFact.DiscardPicked',
+  'GameFact.DiscardsSettled',
   'GameFact.MoraleLostToExecution',
   'PlayerFact.OwnTurnStarted',
   'PlayerFact.CharacterSelected',

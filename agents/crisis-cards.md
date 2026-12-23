@@ -36,6 +36,14 @@ instruction.
   serves one card, and gets Romo Lampkin's discards from `DeceitfulDiscards` ("Deceitful": his first is 1 card
   smaller, a `DeceitfulEvent`), as `SkillCheckResultFollowups` does for a Crisis Card's check. Every discard it gives
   is a forced one, which "For Love" may make smaller (`ForcedDiscards`, see [Character Abilities](character-abilities.md)).
+- Discards that several players choose, with no draw after each ("Cylon Screenings", "Raiders Inbound", "Consult the
+  Prisoner", "Religious Turmoil", a Final Five card an execution reveals), are simultaneous (BoardGameGeek FAQ):
+  `SimultaneousDiscards.of` gives each a discard of `DiscardKind.AT_ONCE`, which only notes how many cards he owes
+  (`OweDiscardEvent`, `TurnView.owedDiscards()`) once "Deceitful", "For Love" and a Cylon's refusal are settled. Then
+  `PickOwedDiscardsEvent` asks everyone at once for a `PickDiscardEvent`, a secret answer that leaves the cards in his hand
+  (`TurnView.pickedDiscards()`), and `DiscardPickedCardsEvent` discards them from the current player on.
+  "Headstrong"'s random discard comes last, and one player alone gets the plain `DiscardSkillCardsEvent`. With a Treachery
+  draw, or a "then" on the card, they go one after the other.
 - A discard of the current player goes through `currentPlayerDiscards`, and "each player"'s through `eachPlayer` with
   `FollowupUtils.ignorableDiscard`: a revealed Cylon (at "Caprica", or any of "each player") "may choose to apply any
   negative effect" (rule 6.1.2.1, FFG in the BoardGameGeek FAQ), so he is asked, and he draws the Treachery Cards that

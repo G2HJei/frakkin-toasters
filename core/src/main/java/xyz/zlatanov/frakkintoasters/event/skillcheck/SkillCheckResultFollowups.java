@@ -43,6 +43,7 @@ import xyz.zlatanov.frakkintoasters.event.newcaprica.OfferOccupationForceDestruc
 import xyz.zlatanov.frakkintoasters.event.newcaprica.OfferPrepareOrEvacuateEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.PlaceOccupationForceEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.DestroyStackedShipEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SimultaneousDiscards;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
 
 import java.util.Optional;
@@ -252,7 +253,7 @@ public class SkillCheckResultFollowups {
                     allOf(sendCharactersIn(SICKBAY, RESEARCH_LAB), single(new KeepCrisisCardInPlayEvent(type)));
             case BOMB_ON_COLONIAL_1 -> thenRest(lose(MORALE, 2));
             case CONSULT_THE_PRISONER ->
-                    allOf(eachPlayer(p -> ignorableDiscard(game, p, discard(p, 1))), single(sendTo(Location.BRIG, currentPlayer())));
+                    allOf(eachPlayerDiscards1(), single(sendTo(Location.BRIG, currentPlayer())));
             case MYSTERIOUS_GUIDE ->
                     allOf(single(lose(FUEL, 1)), currentPlayerDiscards(discardAll(currentPlayer())));
             case UNFAIR_BIAS -> allOf(single(new DamageBattlestarEvent()),
@@ -368,7 +369,7 @@ public class SkillCheckResultFollowups {
             case ELECTIONS_LOOM -> single(discard(president(), 4));
             case LOSS_OF_A_FRIEND -> currentPlayerDiscards(discard(currentPlayer(), 2));
             case REVIEW_GALACTICAS_LOG -> single(discard(admiral(), 5));
-            case RELIGIOUS_TURMOIL -> eachPlayer(p -> ignorableDiscard(game, p, discard(p, 1)));
+            case RELIGIOUS_TURMOIL -> eachPlayerDiscards1();
             case MEDICAL_BREAKTHROUGH, REUNITE_THE_FLEET, UNSETTLING_STORIES -> eachPlayerDiscardsAndDrawsTreachery();
             case UNEXPECTED_REUNION -> currentPlayerDiscards(discardAll(currentPlayer()));
             case FAMILIAR_FACE -> single(discardAll(admiral()));
@@ -534,6 +535,11 @@ public class SkillCheckResultFollowups {
     // BoardGameGeek FAQ).
     private Followup eachPlayerDiscardsAndDrawsTreachery() {
         return eachPlayer(p -> allOf(ignorableDiscard(game, p, discard(p, 1)), single(treachery(p, 1))));
+    }
+
+    private Followup eachPlayerDiscards1() {
+        return SimultaneousDiscards.of(game, playersFromCurrent(),
+                (player, kind) -> ignorableDiscard(game, player, deceitful.discard(player, 1, kind)));
     }
 
     private Followup lookAtLoyaltyCardOfPresidentOrAdmiral() {

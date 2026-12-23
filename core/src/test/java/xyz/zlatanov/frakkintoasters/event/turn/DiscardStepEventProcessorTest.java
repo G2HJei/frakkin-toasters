@@ -10,18 +10,23 @@ import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.character.KleptomaniaBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DiscardPickedCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardQuorumCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDiscardEvent;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.stream.IntStream;
 
 import static xyz.zlatanov.frakkintoasters.state.character.Character.SHARON_BOOMER_VALERII;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_DOWN_TO_HAND_LIMIT;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.DISCARD;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
@@ -50,9 +55,9 @@ class DiscardStepEventProcessorTest extends EventTestHarness<DiscardStepEvent> {
     }
 
     // "If a player has more than 10 Skill Cards or 10 Quorum Cards in his hand at the end of any player's turn, he must
-    // discard cards (of his choice) until he has only 10." (rule 8.8)
+    // discard cards (of his choice) until he has only 10." (rule 8.8) All of them pick at once (BoardGameGeek FAQ).
     @Test
-    void everyPlayerOverTheLimitDiscardsClockwiseFromTheCurrentPlayer() {
+    void everyPlayerOverTheLimitPicksHisDiscardAtOnce() {
         game.turn().currentPlayerNumber(2);
         giveSkillCards(1, 11);
         giveSkillCards(2, 15);
@@ -60,7 +65,8 @@ class DiscardStepEventProcessorTest extends EventTestHarness<DiscardStepEvent> {
 
         execute(new DiscardStepEvent());
 
-        assertFollowup(all(discardSkillCards(2), discardSkillCards(3), discardSkillCards(1)));
+        assertFollowup(all(single(new SimultaneousDecisionsEvent(List.of(pickDiscard(2), pickDiscard(3), pickDiscard(1)))),
+                single(new DiscardPickedCardsEvent())));
     }
 
     @Test
@@ -97,6 +103,10 @@ class DiscardStepEventProcessorTest extends EventTestHarness<DiscardStepEvent> {
         player(playerNumber).gainSkillCards(IntStream.range(0, count)
                 .mapToObj(i -> new SkillCard(nextCardId++, REPAIR))
                 .toArray(SkillCard[]::new));
+    }
+
+    private static PlayerDecisionEvent<?> pickDiscard(int playerNumber) {
+        return new PlayerDecisionEvent<>(playerNumber, PickDiscardEvent.class, DISCARD_DOWN_TO_HAND_LIMIT);
     }
 
     private static Event discardSkillCards(int playerNumber) {

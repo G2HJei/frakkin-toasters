@@ -579,6 +579,19 @@ class FactApplierTest {
     }
 
     @Test
+    void thePickedDiscardsAreKeptUntilTheyAreSettled() {
+        val card = new SkillCard(3, STRATEGIC_PLANNING);
+        apply(new DiscardOwed(2, 1));
+        apply(new DiscardPicked(2, List.of(card)));
+        assertEquals(Map.of(2, 1), game.turn().owedDiscards());
+        assertEquals(Map.of(2, List.of(card)), game.turn().pickedDiscards());
+
+        apply(new DiscardsSettled());
+        assertEquals(Map.of(), game.turn().owedDiscards());
+        assertEquals(Map.of(), game.turn().pickedDiscards());
+    }
+
+    @Test
     void aPlayerSentToTheBrigAtTheEndOfTheTurnIsForgottenTheNextTurn() {
         apply(new SentToBrigAtEndOfTurn(2));
         assertEquals(Set.of(2), game.turn().sentToBrigAtEndOfTurn());

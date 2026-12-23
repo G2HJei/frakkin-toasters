@@ -2,7 +2,6 @@ package xyz.zlatanov.frakkintoasters.event.crossroads;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
-import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
@@ -15,9 +14,10 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
+import java.util.List;
 
-import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
-import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterType.CYLON_LEADER;
 
@@ -41,7 +41,7 @@ public class EliminatePlayerEventProcessor extends EventProcessor<EliminatePlaye
         val number = eliminated.number();
         val character = eliminated.character();
         val playerOps = ops.player(number);
-        val followups = new ArrayList<Event>();
+        val followups = new ArrayList<Followup>();
         // his Skill, Quorum, Mutiny and Super Crisis Cards, his miracle tokens and his trauma (choices.md)
         playerOps.discard(eliminated.skillCards().cards().toArray(SkillCard[]::new));
         playerOps.discard(eliminated.mutinyCards().cards().toArray(MutinyCard[]::new));
@@ -66,23 +66,23 @@ public class EliminatePlayerEventProcessor extends EventProcessor<EliminatePlaye
         // his titles pass on, past him (rules 4.4, 15.4.1.1); with no human left nobody takes them, as the Cylons win
         // when the Trial ends (choices.md)
         if (game.players().stream().noneMatch(PlayerView::isHuman)) {
-            return followups.isEmpty() ? NONE : all(followups.toArray(Event[]::new));
+            return allOf(followups.toArray(Followup[]::new));
         }
         if (game.president() == character) {
-            followups.add(new DetermineNextPresidentEvent());
+            followups.add(single(new DetermineNextPresidentEvent()));
         }
         if (game.admiral() == character) {
-            followups.add(new DetermineNextAdmiralEvent());
+            followups.add(single(new DetermineNextAdmiralEvent()));
         }
         if (game.cag() == character) {
-            followups.add(new DetermineNextCagEvent());
+            followups.add(single(new DetermineNextCagEvent()));
         }
-        return followups.isEmpty() ? NONE : all(followups.toArray(Event[]::new));
+        return allOf(followups.toArray(Followup[]::new));
     }
 
     // As an executed human: his Loyalty Cards revealed and discarded, a Final Five card resolving first and leaving the
     // game, and -1 morale (rules 5.4.1.2, 7.1).
-    private java.util.List<Event> human() {
+    private List<Followup> human() {
         val playerOps = ops.player(eliminated.number());
         val loyaltyCards = eliminated.loyaltyCards().cards().stream().filter(card -> card != MUTINEER).toList();
         val finalFive = loyaltyCards.stream().filter(LoyaltyCard::isFinalFive).toList();
@@ -92,8 +92,8 @@ public class EliminatePlayerEventProcessor extends EventProcessor<EliminatePlaye
         }
         playerOps.removeLoyaltyCardsFromGame(finalFive);
         playerOps.discardLoyaltyCards(loyaltyCards.stream().filter(card -> !card.isFinalFive()).toList());
-        val followups = new ArrayList<Event>();
-        finalFive.forEach(card -> followups.addAll(ExecuteEventProcessor.finalFiveRevealed(game, eliminated.number())));
-        return followups;
+        return finalFive.stream()
+                .map(card -> ExecuteEventProcessor.finalFiveRevealed(game, eliminated.number()))
+                .toList();
     }
 }

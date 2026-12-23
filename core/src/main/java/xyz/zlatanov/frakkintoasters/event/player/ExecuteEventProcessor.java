@@ -24,6 +24,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playersFrom;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.HAND;
 import static xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEventProcessor.canBeSelected;
@@ -130,14 +131,14 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
             // immediately lose the game." (rule 7.2)
             return single(new CylonsWinEvent());
         }
-        val followups = new ArrayList<Event>();
-        finalFive.forEach(card -> followups.addAll(finalFiveRevealed(game, playerNumber)));
+        val followups = new ArrayList<Followup>();
+        finalFive.forEach(card -> followups.add(finalFiveRevealed(game, playerNumber)));
         if (!event.leftBehind()) {
-            followups.add(new PlayerDecisionEvent<>(playerNumber, SelectCharacterEvent.class));
-            followups.add(new FinishExecutionEvent(playerNumber, character, onNewCaprica));
+            followups.add(single(new PlayerDecisionEvent<>(playerNumber, SelectCharacterEvent.class)));
+            followups.add(single(new FinishExecutionEvent(playerNumber, character, onNewCaprica)));
         }
-        fragile.forEach(dee -> followups.add(new EmotionallyFragileEvent(dee)));
-        return followups.isEmpty() ? NONE : all(followups.toArray(Event[]::new));
+        fragile.forEach(dee -> followups.add(single(new EmotionallyFragileEvent(dee))));
+        return allOf(followups.toArray(Followup[]::new));
     }
 
     // "If morale is reduced to 2 by means of a human's execution, fully resolve that execution first, then resolve Dee's
@@ -153,12 +154,11 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
 
     // Each Final Five card revealed by an execution makes every player discard 2 Skill Cards, but the revealed Cylons
     // (rule 5.4.1.2). The executed player already discarded his hand, but a card "For Love" kept.
-    public static List<Event> finalFiveRevealed(GameView game, int executedPlayerNumber) {
-        return playersFrom(game, game.turn().currentPlayerNumber()).stream()
+    public static Followup finalFiveRevealed(GameView game, int executedPlayerNumber) {
+        return SimultaneousDiscards.of(game, playersFrom(game, game.turn().currentPlayerNumber()).stream()
                 .filter(other -> other.number() != executedPlayerNumber) // his character is gone
                 .filter(PlayerView::isHuman)
                 .filter(other -> !other.skillCards().isEmpty())
-                .map(other -> ForcedDiscards.discard(game, other.number(), 2))
-                .toList();
+                .toList(), (other, kind) -> single(ForcedDiscards.discard(game, other, kind, 2)));
     }
 }

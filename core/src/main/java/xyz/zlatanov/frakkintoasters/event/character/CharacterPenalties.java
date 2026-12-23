@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import static lombok.AccessLevel.PRIVATE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.AT_ONCE;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.CHOSEN;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.HAND;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.RANDOM;
@@ -63,6 +64,6 @@ public final class CharacterPenalties {
      * Lee "Apollo" Adama's "Headstrong": the Skill Cards he is made to discard are random.
      */
     public static DiscardKind discardKind(GameView game, int playerNumber, DiscardKind kind) {
-        return kind == CHOSEN && game.player(playerNumber).hasAbility(HEADSTRONG) ? RANDOM : kind;
+        return (kind == CHOSEN || kind == AT_ONCE) && game.player(playerNumber).hasAbility(HEADSTRONG) ? RANDOM : kind;
     }
 }

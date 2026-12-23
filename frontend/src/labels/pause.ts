@@ -43,6 +43,8 @@ const SECRET_TOPICS: Record<string, string> = {
   MakeSkillCheckEvent: 'Someone may play cards before the skill check',
   // once "Support the People" drew cards
   ResolveCardsBeforeSkillCheckEvent: 'Someone may play more cards before the skill check',
+  PickOwedDiscardsEvent: 'Players are picking the cards to discard',
+  DiscardStepEvent: 'Players are discarding down to their hand limit',
 };
 
 // the interrupt windows of a skill check, which take one card each

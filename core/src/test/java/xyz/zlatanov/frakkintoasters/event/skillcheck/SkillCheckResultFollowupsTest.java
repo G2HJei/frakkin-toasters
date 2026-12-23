@@ -279,6 +279,18 @@ class SkillCheckResultFollowupsTest extends TestHarness {
         assertEquals(single(new DiscardAllSkillCardsEvent(ADMIRAL)), failRest(UNEXPECTED_REUNION));
     }
 
+    // "All discards are simultaneous" (BoardGameGeek FAQ).
+    @Test
+    void eachPlayerDiscardsAtOnce() {
+        player(ADMIRAL).skillCards().addOnTop(new SkillCard(1, REPAIR));
+        player(PRESIDENT).skillCards().addOnTop(new SkillCard(2, REPAIR));
+        val discards = all(new OweDiscardEvent(ADMIRAL, 1), new OweDiscardEvent(PRESIDENT, 1), new OweDiscardEvent(OTHER, 1),
+                new PickOwedDiscardsEvent());
+
+        assertEquals(discards, failRest(RELIGIOUS_TURMOIL));
+        assertEquals(all(discards, single(new SendToBrigEvent(ADMIRAL))), followup(CONSULT_THE_PRISONER, FAIL));
+    }
+
     // "Each player discards 1 Skill Card": a revealed Cylon may ignore it, and nobody asks him without a card. He draws
     // the Treachery Card of "each player discards 1 Skill Card and draws 1 Treachery Card".
     @Test

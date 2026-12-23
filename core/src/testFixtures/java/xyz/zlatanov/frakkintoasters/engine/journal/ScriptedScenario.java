@@ -107,6 +107,10 @@ public final class ScriptedScenario {
         ops.allowRemoteAction(1, xyz.zlatanov.frakkintoasters.state.board.Location.RESEARCH_LAB);
         ops.noteStartLocation(xyz.zlatanov.frakkintoasters.state.board.Location.HANGAR_DECK);
         ops.sendToBrigAtEndOfTurn(2);
+        ops.oweDiscard(1, 2);
+        ops.pickDiscard(1, List.of());
+        ops.settleDiscards();
+        ops.oweDiscard(2, 1);
         ops.payActionCost(1);
         ops.actionCostSettled();
         xyz.zlatanov.frakkintoasters.operation.TestOps.triggerAbility(ops, 2, CharacterAbility.MEMENTO);

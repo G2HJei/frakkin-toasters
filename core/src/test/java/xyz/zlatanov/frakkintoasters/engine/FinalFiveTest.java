@@ -14,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.event.officials.MakeAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.*;
+import xyz.zlatanov.frakkintoasters.event.player.PickDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.GiveLoyaltyCardToPlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.MoveCharacterEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
@@ -97,9 +98,11 @@ class FinalFiveTest {
         start(all(setUp(), give(2, FINAL_FIVE_THEY_ARE_EXECUTED), giveSkillCards(1, 3), giveSkillCards(3, 3),
                 notACylonCard(), single(new ExecuteEvent(2)), CYLONS_WIN));
 
-        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_2)));
-        play(engine -> engine.submit(1, new DiscardSkillCardsEvent(1, game().player(1).skillCards().cards().subList(0, 2))));
-        play(engine -> engine.submit(3, new DiscardSkillCardsEvent(3, game().player(3).skillCards().cards().subList(0, 2))));
+        assertEquals(List.of(1, 3), engine.pendingInput().orElseThrow().players());
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, PickDiscardEvent.class, DISCARD_EXACTLY_2)));
+        play(engine -> engine.submit(3, new PickDiscardEvent(3, game().player(3).skillCards().cards().subList(0, 2), DISCARD_EXACTLY_2)));
+        assertEquals(3, game().player(3).skillCards().size());
+        play(engine -> engine.submit(1, new PickDiscardEvent(1, game().player(1).skillCards().cards().subList(0, 2), DISCARD_EXACTLY_2)));
         play(engine -> engine.submit(2, new SelectCharacterEvent(2, LOUIS_HOSHI)));
 
         assertTrue(game().removedComponents().contains(FINAL_FIVE_THEY_ARE_EXECUTED));

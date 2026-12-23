@@ -2,10 +2,13 @@ package xyz.zlatanov.frakkintoasters.event.player;
 
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
+import java.util.List;
 import java.util.Set;
 
 
@@ -13,7 +16,7 @@ public class DiscardSkillCardsEventProcessor extends EventProcessor<DiscardSkill
 
     @Override
     protected boolean isValid() {
-        return holdsSkillCards(event.cards()) && meetsDiscardLimit();
+        return holdsSkillCards(event.cards()) && meetsDiscardLimit(player, event.cards(), event.discardLimit());
     }
 
     @Override
@@ -23,25 +26,26 @@ public class DiscardSkillCardsEventProcessor extends EventProcessor<DiscardSkill
         return TreacheryDiscards.mutinyCardFor(game, ops, player.number(), event.cards());
     }
 
-    private boolean meetsDiscardLimit() {
-        return switch (event.discardLimit()) {
+    static boolean meetsDiscardLimit(PlayerView player, List<SkillCard> cards, EventConstraint discardLimit) {
+        int hand = player.skillCards().size();
+        return switch (discardLimit) {
             case null -> true;
-            case DISCARD_EXACTLY_1 -> discardsExactly(1);
-            case DISCARD_EXACTLY_2 -> discardsExactly(2);
-            case DISCARD_EXACTLY_3 -> discardsExactly(3);
-            case DISCARD_EXACTLY_4 -> discardsExactly(4);
-            case DISCARD_EXACTLY_5 -> discardsExactly(5);
-            case DISCARD_EXACTLY_6 -> discardsExactly(6);
-            case DISCARD_DOWN_TO_HAND_LIMIT -> player.skillCards().size() - event.cards().size() == player.handLimit();
-            case DISCARD_DOWN_TO_1 -> player.skillCards().size() - event.cards().size() == 1;
-            case DISCARD_DOWN_TO_3 -> player.skillCards().size() - event.cards().size() == 3;
-            case DISCARD_DOWN_TO_4 -> player.skillCards().size() - event.cards().size() == 4;
+            case DISCARD_EXACTLY_1 -> discardsExactly(1, cards, hand);
+            case DISCARD_EXACTLY_2 -> discardsExactly(2, cards, hand);
+            case DISCARD_EXACTLY_3 -> discardsExactly(3, cards, hand);
+            case DISCARD_EXACTLY_4 -> discardsExactly(4, cards, hand);
+            case DISCARD_EXACTLY_5 -> discardsExactly(5, cards, hand);
+            case DISCARD_EXACTLY_6 -> discardsExactly(6, cards, hand);
+            case DISCARD_DOWN_TO_HAND_LIMIT -> hand - cards.size() == player.handLimit();
+            case DISCARD_DOWN_TO_1 -> hand - cards.size() == 1;
+            case DISCARD_DOWN_TO_3 -> hand - cards.size() == 3;
+            case DISCARD_DOWN_TO_4 -> hand - cards.size() == 4;
             default -> throw new FrakCallTheAdmiralException();
         };
     }
 
     // A player with fewer Skill Cards than that discards all of them.
-    private boolean discardsExactly(int count) {
-        return event.cards().size() == Math.min(count, player.skillCards().size());
+    private static boolean discardsExactly(int count, List<SkillCard> cards, int hand) {
+        return cards.size() == Math.min(count, hand);
     }
 }

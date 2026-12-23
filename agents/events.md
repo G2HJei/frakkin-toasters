@@ -35,7 +35,8 @@ The placeholder events (`event/placeholder/`: `PlayerDecisionEvent`, `Simultaneo
 They stand for a point where a player has to choose. `PlayerDecisionEvent<T>(playerNumber,
 Class<T> action, List<EventConstraint>)` means "this player picks a concrete `T` event", and
 `SimultaneousDecisionsEvent(decisions)` "these players decide at once" (see [Engine](engine.md#engine)): build it with
-`FollowupUtils.simultaneous`, only of secret decisions whose answers change only what is their own player's.
+`FollowupUtils.simultaneous`, only of secret decisions whose answers change only what is their own player's: cards for
+an interrupt window or before a skill check, a Crossroads token, a discard (`PickDiscardEvent`).
 
 `@Source` (`event/`) names the card or ability an event exists for, where its fields don't: every event of a character
 ability (`event/character/`, `event/action/character/`) and every `Offer...Event` has one, which `EventSourcesTest`

@@ -14,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.interrupt.UsedRollAbility;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.TurnView;
 
@@ -76,6 +77,10 @@ public class Turn implements TurnView {
     @Getter(NONE)
     private final Set<Integer>              sentToBrigAtEndOfTurn  = new TreeSet<>();
     @Getter(NONE)
+    private final SortedMap<Integer, Integer> owedDiscards          = new TreeMap<>();
+    @Getter(NONE)
+    private final SortedMap<Integer, List<SkillCard>> pickedDiscards = new TreeMap<>();
+    @Getter(NONE)
     private       Integer                   actionCostPaidBy;
 
     @Mutates
@@ -92,6 +97,7 @@ public class Turn implements TurnView {
         usedAbilities.clear();
         startLocation = null;
         sentToBrigAtEndOfTurn.clear();
+        settleDiscards();
         actionCostPaidBy = null;
         triggeredAbilities.clear();
         borrowedTitles.clear();
@@ -193,6 +199,32 @@ public class Turn implements TurnView {
     @Mutates
     public void sendToBrigAtEndOfTurn(int playerNumber) {
         sentToBrigAtEndOfTurn.add(playerNumber);
+    }
+
+    @Override
+    public SortedMap<Integer, Integer> owedDiscards() {
+        return new TreeMap<>(owedDiscards);
+    }
+
+    @Mutates
+    public void oweDiscard(int playerNumber, int count) {
+        owedDiscards.put(playerNumber, count);
+    }
+
+    @Override
+    public SortedMap<Integer, List<SkillCard>> pickedDiscards() {
+        return new TreeMap<>(pickedDiscards);
+    }
+
+    @Mutates
+    public void pickDiscard(int playerNumber, List<SkillCard> cards) {
+        pickedDiscards.put(playerNumber, List.copyOf(cards));
+    }
+
+    @Mutates
+    public void settleDiscards() {
+        owedDiscards.clear();
+        pickedDiscards.clear();
     }
 
     @Override

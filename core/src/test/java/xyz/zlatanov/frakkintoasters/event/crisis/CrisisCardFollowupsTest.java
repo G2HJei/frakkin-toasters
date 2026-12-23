@@ -26,6 +26,8 @@ import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsOfColorEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
+import xyz.zlatanov.frakkintoasters.event.player.OweDiscardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickOwedDiscardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DamageBattlestarEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DestroyRaptorEvent;
@@ -43,6 +45,7 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CylonActivation;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
 
 import java.util.Arrays;
@@ -65,6 +68,7 @@ import static xyz.zlatanov.frakkintoasters.state.board.Resource.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TREACHERY;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.REPAIR;
 
 class CrisisCardFollowupsTest extends TestHarness {
 
@@ -369,6 +373,16 @@ class CrisisCardFollowupsTest extends TestHarness {
     void shouldResolveRaidersInbound() {
         assertEquals(all(lose(POPULATION, 1), new DamageBattlestarEvent()), followup(RAIDERS_INBOUND, TOP));
         assertEquals(all(discard(CAG, DISCARD_EXACTLY_3), discard(ADMIRAL, DISCARD_EXACTLY_3)),
+                followup(RAIDERS_INBOUND, BOTTOM));
+    }
+
+    // "All discards are simultaneous" (BoardGameGeek FAQ).
+    @Test
+    void theCagAndTheAdmiralDiscardAtOnce() {
+        player(CAG).skillCards().addOnTop(new SkillCard(1, REPAIR));
+        player(ADMIRAL).skillCards().addOnTop(new SkillCard(2, REPAIR));
+
+        assertEquals(all(new OweDiscardEvent(CAG, 3), new OweDiscardEvent(ADMIRAL, 3), new PickOwedDiscardsEvent()),
                 followup(RAIDERS_INBOUND, BOTTOM));
     }
 

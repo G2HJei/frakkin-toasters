@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.event.player.DiscardAllSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardKind;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardRandomSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.OweDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.TreacheryDiscards;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -20,6 +21,7 @@ import static lombok.AccessLevel.PRIVATE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.discardDownTo;
+import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.AT_ONCE;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.CHOSEN;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.DOWN_TO;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.RANDOM;
@@ -85,6 +87,7 @@ public final class ForcedDiscards {
     public static Event plain(int playerNumber, DiscardKind kind, int count) {
         return switch (kind) {
             case CHOSEN -> FollowupUtils.discard(playerNumber, count);
+            case AT_ONCE -> new OweDiscardEvent(playerNumber, count);
             case RANDOM -> new DiscardRandomSkillCardsEvent(playerNumber, count);
             case HAND -> new DiscardAllSkillCardsEvent(playerNumber);
             case DOWN_TO -> new PlayerDecisionEvent<>(playerNumber, DiscardSkillCardsEvent.class, discardDownTo(count));
@@ -103,7 +106,7 @@ public final class ForcedDiscards {
         return single(switch (kind) {
             case HAND -> plain(playerNumber, DOWN_TO, 1);
             case DOWN_TO -> plain(playerNumber, DOWN_TO, count + 1);
-            case CHOSEN, RANDOM -> forced(game, playerNumber, kind, smaller);
+            case CHOSEN, AT_ONCE, RANDOM -> forced(game, playerNumber, kind, smaller);
         });
     }
 
@@ -112,7 +115,7 @@ public final class ForcedDiscards {
         return switch (kind) {
             case HAND -> hand;
             case DOWN_TO -> Math.max(0, hand - count);
-            case CHOSEN, RANDOM -> Math.min(count, hand);
+            case CHOSEN, AT_ONCE, RANDOM -> Math.min(count, hand);
         };
     }
 

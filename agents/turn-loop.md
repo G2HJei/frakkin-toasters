@@ -50,9 +50,10 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
   his sheet, in the "Brig" too (rule 10.4.1). The Movement and Action steps queue `EndOfMovementStepEvent` and
   `EndOfActionStepEvent` after the player's choice, only when he has an ability that acts then (see [Character
   Abilities](character-abilities.md)).
-- `DiscardStepEvent` asks every player over the hand limit, clockwise from the current player, with
-  `DISCARD_DOWN_TO_HAND_LIMIT`: Skill Cards over `handLimit()`, and the President's Quorum Cards over
-  `TitleOps.QUORUM_HAND_LIMIT` (10 for every character, rule 4.4.1.1).
+- `DiscardStepEvent` asks every player over the hand limit with `DISCARD_DOWN_TO_HAND_LIMIT`: Skill Cards over
+  `handLimit()`, which several players pick at once (`SimultaneousDiscards.pick`, see
+  [Crisis Cards](crisis-cards.md#crisis-cards)), then the President's Quorum Cards over `TitleOps.QUORUM_HAND_LIMIT` (10
+  for every character, rule 4.4.1.1).
 - The Crisis step draws a card, keeps it with the turn and queues `ResolveCrisisCardEvent` through `CrisisCardReveals`
   (see [Crisis Cards](crisis-cards.md#crisis-cards)); Laura Roslin draws 2 and picks one (`ReligiousVisionsEvent`, the other to the bottom). The
   Crisis Cards of a turn stay with it, in `TurnView.crisisCards()` (`GameOps.playCrisisCard`), for the icons the later

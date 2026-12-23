@@ -23,22 +23,30 @@ import xyz.zlatanov.frakkintoasters.event.action.skillcard.ExecutiveOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.UnorthodoxPlanEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.OrderGalacticaToLeaveEvent;
 import xyz.zlatanov.frakkintoasters.event.character.AlertViperPilotEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ForLoveEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ManipulativeEvent;
 import xyz.zlatanov.frakkintoasters.event.character.PoliticallyAdroitEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.colonialone.AdministrationEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.CommandEvent;
 import xyz.zlatanov.frakkintoasters.event.location.newcaprica.DetentionEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DiscardKind;
+import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ReturnToResurrectionShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.DiscardStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.EndOfMovementStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.EndTurnEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.PrepareForJumpStepEvent;
+import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
@@ -47,18 +55,25 @@ import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.ship.HumanFighter;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_DOWN_TO_HAND_LIMIT;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_EXACTLY_1;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.VIPER;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
@@ -83,6 +98,84 @@ class UnofficialAnswersTest extends FaqHarness {
         seat(3, KARL_HELO_AGATHON, HANGAR_DECK);
         seat(4, LAURA_ROSLIN, ADMIRALS_QUARTERS);
         destiny(card(1, EXECUTIVE_ORDER), card(1, EXECUTIVE_ORDER));
+    }
+
+    // "In general, when multiple players have to discard skill cards, in what order do they do that?" "If there is no draw
+    // component, all discards are simultaneous. If there is a draw component, start with current player and go
+    // clockwise." (InfoCynic, after answers from Zach) CrisisCardsTest plays the second one.
+    @Test
+    void discardsWithoutADrawAreSimultaneous() {
+        hand(1, card(1, REPAIR), card(2, REPAIR), card(3, REPAIR));
+        hand(2, card(1, LAUNCH_SCOUT), card(2, LAUNCH_SCOUT), card(3, BAIT));
+        hand(3, card(1, EXECUTIVE_ORDER));
+
+        // Laura Roslin has no card
+        run(new ResolveCrisisSectionEvent(CrisisCard.CYLON_SCREENINGS, BOTTOM));
+
+        assertEquals(List.of(1, 2, 3), pending().players());
+        submit(2, pick(2, card(1, LAUNCH_SCOUT), card(3, BAIT)));
+        submit(3, pick(3, card(1, EXECUTIVE_ORDER)));
+        assertEquals(List.of(1), pending().players());
+        assertEquals(List.of(), facts(PlayerFact.CardsLost.class));
+
+        submit(1, pick(1, card(1, REPAIR), card(2, REPAIR)));
+        passAll();
+        assertEquals(List.of(1, 2, 3), facts(PlayerFact.CardsLost.class).stream()
+                .filter(lost -> lost.pile() == PlayerPile.SKILL)
+                .map(PlayerFact.CardsLost::playerNumber)
+                .toList());
+        assertEquals(List.of(card(3, REPAIR)), player(1).skillCards().cards());
+        assertEquals(List.of(card(2, LAUNCH_SCOUT)), player(2).skillCards().cards());
+        // "otherwise it counts": he picked "Bait"
+        assertEquals(1, player(2).mutinyCards().size());
+    }
+
+    // The same at the end of a turn, whoever holds more cards than his hand limit.
+    @Test
+    void theHandLimitIsSimultaneous() {
+        hand(2, Collections.nCopies(11, card(1, REPAIR)).toArray(SkillCard[]::new));
+        hand(3, Collections.nCopies(10, card(1, REPAIR)).toArray(SkillCard[]::new));
+        hand(3, card(5, REPAIR), card(4, REPAIR));
+        hand(2, card(5, REPAIR));
+
+        run(new DiscardStepEvent());
+
+        assertEquals(List.of(2, 3), pending().players());
+        submit(3, new PickDiscardEvent(3, List.of(card(1, REPAIR), card(4, REPAIR)), DISCARD_DOWN_TO_HAND_LIMIT));
+        assertEquals(12, player(3).skillCards().size());
+        submit(2, new PickDiscardEvent(2, List.of(card(1, REPAIR), card(1, REPAIR)), DISCARD_DOWN_TO_HAND_LIMIT));
+        assertIdle();
+        assertEquals(10, player(2).skillCards().size());
+        assertEquals(10, player(3).skillCards().size());
+    }
+
+    // "For Love" makes a discard smaller, so Sharon "Athena" Agathon decides before anyone picks, a discard at a time.
+    @Test
+    void forLoveComesBeforeTheSimultaneousDiscards() {
+        seat(3, SHARON_ATHENA_AGATHON, HANGAR_DECK);
+        setUp(ops -> ops.player(3).infiltrateGalactica(HANGAR_DECK)); // as a human, so she can't ignore her own discard
+        hand(1, card(1, REPAIR), card(2, REPAIR), card(3, REPAIR));
+        hand(2, card(1, LAUNCH_SCOUT), card(2, LAUNCH_SCOUT), card(3, LAUNCH_SCOUT));
+        stack(TREACHERY, card(3, A_BETTER_MACHINE));
+
+        run(new ResolveCrisisSectionEvent(CrisisCard.CYLON_SCREENINGS, BOTTOM));
+
+        choose(3, new ForcedDiscardEvent(1, DiscardKind.AT_ONCE, 2, true));
+        choose(3, new ForLoveEvent(3, 2, DiscardKind.AT_ONCE, 2));
+        // she holds the card she drew, which she has to discard
+        assertEquals(List.of(1, 2, 3), pending().players());
+        assertRefused(2, pick(2, card(1, LAUNCH_SCOUT), card(2, LAUNCH_SCOUT)));
+        submit(2, new PickDiscardEvent(2, List.of(card(1, LAUNCH_SCOUT)), DISCARD_EXACTLY_1));
+        submit(3, pick(3, card(3, A_BETTER_MACHINE)));
+        submit(1, pick(1, card(1, REPAIR), card(2, REPAIR)));
+        assertIdle();
+        assertEquals(1, player(1).skillCards().size());
+        assertEquals(2, player(2).skillCards().size());
+        assertEquals(0, player(3).skillCards().size());
+    }
+
+    private static PickDiscardEvent pick(int playerNumber, SkillCard... cards) {
+        return new PickDiscardEvent(playerNumber, List.of(cards), DISCARD_EXACTLY_2);
     }
 
     // "If Helo is using his reroll ability and no Strategic Planning was played for the first roll, any human may play one

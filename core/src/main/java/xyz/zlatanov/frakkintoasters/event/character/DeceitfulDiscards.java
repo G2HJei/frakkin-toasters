@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardKind;
+import xyz.zlatanov.frakkintoasters.event.player.SimultaneousDiscards;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.CHOSEN;
@@ -29,6 +30,13 @@ public class DeceitfulDiscards {
 
     public Event discard(int playerNumber, int count) {
         return discard(playerNumber, CHOSEN, count);
+    }
+
+    /**
+     * One of the discards of several players: {@link SimultaneousDiscards}.
+     */
+    public Event discard(int playerNumber, int count, DiscardKind kind) {
+        return discard(playerNumber, kind, count);
     }
 
     public Event discardRandom(int playerNumber, int count) {

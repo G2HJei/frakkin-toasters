@@ -175,6 +175,10 @@ final class LiveUpdateProjector {
         return switch (fact) {
             case BoardFact f -> shown(f);
             case DeckFact f -> deckFact(f);
+            // secret until everyone has picked, when they are discarded
+            case GameFact.DiscardPicked f -> sees(f.playerNumber())
+                    ? shown(f)
+                    : hidden(f, f.playerNumber(), null, null, null, null, f.cards());
             case GameFact f -> shown(f);
             case InterruptFact f -> interruptFact(f);
             case MissionFact f -> missionFact(f);

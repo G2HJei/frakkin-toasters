@@ -12,12 +12,14 @@ import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.interrupt.UsedRollAbility;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.SortedMap;
 
 public interface TurnView {
 
@@ -167,6 +169,18 @@ public interface TurnView {
      * The players who go to the "Brig" at the end of the turn, e.g. by Romo Lampkin's "Kleptomania".
      */
     Set<Integer> sentToBrigAtEndOfTurn();
+
+    /**
+     * How many Skill Cards of their choice players have to discard at once, by player number, until they are asked for
+     * them.
+     */
+    SortedMap<Integer, Integer> owedDiscards();
+
+    /**
+     * The Skill Cards players picked for a discard, by player number. They are secret, and in their hands, until everyone
+     * has picked.
+     */
+    SortedMap<Integer, List<SkillCard>> pickedDiscards();
 
     /**
      * Whether the player paid the cost an ability puts on the action he is taking, e.g. the 2 Skill Cards of Laura

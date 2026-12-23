@@ -138,6 +138,17 @@ public sealed interface GameFact extends Fact {
     record SentToBrigAtEndOfTurn(int playerNumber) implements GameFact {
     }
 
+    // The player has to discard that many Skill Cards of his choice, at the same time as other players.
+    record DiscardOwed(int playerNumber, int count) implements GameFact {
+    }
+
+    // What he discards, secret until everyone has picked. The cards leave his hand then (PlayerFact.CardsLost).
+    record DiscardPicked(int playerNumber, List<SkillCard> cards) implements GameFact {
+    }
+
+    record DiscardsSettled() implements GameFact {
+    }
+
     // The player paid the cost an ability puts on his action, e.g. Laura Roslin's "Terminal Illness", and the action
     // follows. null when it has followed.
     record ActionCostPaid(Integer playerNumber) implements GameFact {

@@ -17,6 +17,8 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardQuorumCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.OweDiscardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDiscardEvent;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
@@ -64,7 +66,7 @@ public final class CardsPolicy implements Policy {
             if (action == DrawSkillCardsEvent.class) {
                 return draw(situation, decide.answers());
             }
-            if (action == DiscardSkillCardsEvent.class) {
+            if (action == DiscardSkillCardsEvent.class || action == PickDiscardEvent.class) {
                 return discard(situation, decide.answers());
             }
             if (action == DiscardQuorumCardsEvent.class) {
@@ -76,7 +78,7 @@ public final class CardsPolicy implements Policy {
             return Optional.empty();
         }
         if (situation.choose() != null) {
-            return chooseDraw(situation).or(() -> chooseDiscard(situation));
+            return chooseDraw(situation).or(() -> chooseDiscard(situation)).or(() -> ignoreDiscard(situation));
         }
         return Optional.empty();
     }
@@ -148,8 +150,9 @@ public final class CardsPolicy implements Policy {
             }
             val positions = pick.minStrength() > 0 ? Answers.cheapest(pick, pick.min()) : cheapest(pick, worth);
             val filled = positions == null ? null : shape.fill(positions);
-            if (filled instanceof DiscardSkillCardsEvent event && answers.covers(filled)) {
-                val cost = total(event.cards(), worth);
+            val discarded = discarded(filled);
+            if (discarded != null && answers.covers(filled)) {
+                val cost = total(discarded, worth);
                 if (cost < least) {
                     least = cost;
                     best = filled;
@@ -157,8 +160,9 @@ public final class CardsPolicy implements Policy {
             }
         }
         for (val event : answers.events()) {
-            if (event instanceof DiscardSkillCardsEvent discard && total(discard.cards(), worth) < least) {
-                least = total(discard.cards(), worth);
+            val discarded = discarded(event);
+            if (discarded != null && total(discarded, worth) < least) {
+                least = total(discarded, worth);
                 best = event;
             }
         }
@@ -166,7 +170,15 @@ public final class CardsPolicy implements Policy {
             return Optional.empty();
         }
         return Optional.of(new Proposal(new BotMove.Submit(best), String.format(Locale.ROOT, "discards %s, %.2f",
-                ((DiscardSkillCardsEvent) best).cards(), least)));
+                discarded(best), least)));
+    }
+
+    private static List<SkillCard> discarded(Event event) {
+        return switch (event) {
+            case DiscardSkillCardsEvent discard -> discard.cards();
+            case PickDiscardEvent pick -> pick.cards();
+            case null, default -> null;
+        };
     }
 
     // Among options that are each a discard, the one the hand misses least.
@@ -188,6 +200,16 @@ public final class CardsPolicy implements Policy {
             }
         }
         return Optional.of(new Proposal(new BotMove.Choose(best, null), "discards the least"));
+    }
+
+    // A revealed Cylon may ignore a discard he owes with the others (rule 6.1.2.1).
+    private static Optional<Proposal> ignoreDiscard(Situation situation) {
+        val pass = Asked.noOp(situation);
+        val owes = situation.choose().options().stream()
+                .anyMatch(option -> option instanceof Followup.Single(OweDiscardEvent ignored));
+        return owes && pass != null
+                ? Optional.of(new Proposal(new BotMove.Choose(pass, null), "keeps his cards"))
+                : Optional.empty();
     }
 
     // What a card is worth to the seat's side in its hand, at the strength a discard counts it at

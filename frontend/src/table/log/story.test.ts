@@ -277,6 +277,24 @@ describe('logStory', () => {
     ]);
   });
 
+  it('tells discards picked at once only as they are made', () => {
+    const of = (scopeId: number, details: Record<string, unknown>, ...facts: FactProjection[]) =>
+      ({ ...scope(scopeId, details.kind as string, null, ...facts), details }) as unknown as LogEntry;
+    const picked = { kind: 'Hidden', fact: 'GameFact.DiscardPicked', playerNumber: 2, otherPlayerNumber: null, deck: null, pile: null, skillCheckPile: null, count: 1 } as unknown as FactProjection;
+    const lines = logStory(
+      [
+        of(1, { kind: 'OweDiscardEvent', playerNumber: 2, count: 1 }, shown({ kind: 'GameFact.DiscardOwed', playerNumber: 2, count: 1 })),
+        of(2, { kind: 'PickOwedDiscardsEvent' }, shown({ kind: 'GameFact.DiscardsSettled' })),
+        of(3, { kind: 'PickDiscardEvent', playerNumber: 2, cards: [POLITICS_2], discardLimit: 'DISCARD_EXACTLY_1' }, picked),
+        of(4, { kind: 'DiscardPickedCardsEvent' }, shown({ kind: 'GameFact.DiscardsSettled' })),
+        of(5, { kind: 'DiscardSkillCardsEvent', playerNumber: 2, cards: [POLITICS_2], discardLimit: null }, shown({ kind: 'PlayerFact.CardsLost', playerNumber: 2, pile: 'SKILL', cards: [POLITICS_2] })),
+      ],
+      CONTEXT,
+    ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+    expect(lines.map((line) => [line.actor, lineText(line)])).toEqual([[2, 'discards Consolidate Power 2']]);
+  });
+
   it('has no line for the end of a skill check that discards nothing', () => {
     const story = logStory([scope(1, 'EndSkillCheckEvent', null, shown({ kind: 'SkillCheckFact.SkillCheckEnded' }))], CONTEXT);
     expect(story.flatMap((turn) => turn.steps.flatMap((step) => step.lines))).toEqual([]);

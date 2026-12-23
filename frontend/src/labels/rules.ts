@@ -189,6 +189,7 @@ const BY_KIND: Record<string, string> = {
   ChooseDestinationEvent: '12.3',
   DiscardStepEvent: '8.8',
   DiscardSkillCardsEvent: '8.8',
+  PickDiscardEvent: '8.8',
   MakeSkillCheckEvent: '10.3',
   RevealCardsBeforeSkillCheckEvent: '10.3',
   PlayCardsBeforeSkillCheckEvent: '10.3',

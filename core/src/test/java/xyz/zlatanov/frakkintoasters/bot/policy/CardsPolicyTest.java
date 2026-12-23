@@ -11,6 +11,8 @@ import xyz.zlatanov.frakkintoasters.event.deck.Discard1MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.OweDiscardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDiscardEvent;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
@@ -90,6 +92,24 @@ class CardsPolicyTest extends PolicyHarness {
 
         assertEquals(List.of(new SkillCard(1, A_BETTER_MACHINE)),
                 discarded(decide(GAETA, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));
+    }
+
+    // The same card, when everyone picks his discard at once.
+    @Test
+    void aHumanPicksTheDiscardHeWouldMake() {
+        hand(GAETA, new SkillCard(5, EXECUTIVE_ORDER), new SkillCard(1, A_BETTER_MACHINE), new SkillCard(1, LAUNCH_SCOUT));
+
+        assertEquals(new BotMove.Submit(new PickDiscardEvent(GAETA, List.of(new SkillCard(1, A_BETTER_MACHINE)), DISCARD_EXACTLY_1)),
+                move(decide(GAETA, PickDiscardEvent.class, DISCARD_EXACTLY_1)));
+    }
+
+    // "A Cylon player may always ignore the negative effects" (rule 6.1.2.1).
+    @Test
+    void aRevealedCylonKeepsHisCards() {
+        revealed(GAETA, CYLON_SEND_TO_BRIG);
+        hand(GAETA, new SkillCard(1, LAUNCH_SCOUT));
+
+        assertEquals(new BotMove.Choose(1, null), move(choose(GAETA, new OweDiscardEvent(GAETA, 1), new NoOpEvent(GAETA))));
     }
 
     // Of two Leadership cards a human lets the weaker one go, though its ability counts for more.

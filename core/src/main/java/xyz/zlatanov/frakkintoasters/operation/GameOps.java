@@ -28,6 +28,7 @@ import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
 import xyz.zlatanov.frakkintoasters.state.deck.Deck;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
@@ -345,6 +346,21 @@ public class GameOps extends AbstractOps {
 
     public void sendToBrigAtEndOfTurn(int playerNumber) {
         record(new SentToBrigAtEndOfTurn(playerNumber));
+    }
+
+    public void oweDiscard(int playerNumber, int count) {
+        record(new DiscardOwed(playerNumber, count));
+    }
+
+    public void pickDiscard(int playerNumber, List<SkillCard> cards) {
+        record(new DiscardPicked(playerNumber, cards));
+    }
+
+    /**
+     * The discards owed and picked are asked for or made now, so they are forgotten.
+     */
+    public void settleDiscards() {
+        record(new DiscardsSettled());
     }
 
     public void payActionCost(int playerNumber) {

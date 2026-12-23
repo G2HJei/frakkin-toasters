@@ -164,7 +164,8 @@ the player it names ("Choose the top option of Riots").
   "Religious Visions · Crisis step" where he can't go on without it. The Movement step's pauses also show where
   their player stands (`PLACED_TOPICS`, `Pause.location` from the context's `locationOf`), which the input panel draws
   after the line as the mats do, at the map pin, its card on hover. A secret input says only that someone may play a card, and what for by its topic (`SECRET_TOPICS`:
-  an interrupt card or an ability, the cards before a skill check; `SECRET_WINDOWS`: the windows of a skill check,
+  an interrupt card or an ability, the cards before a skill check, or that players pick discards;
+  `SECRET_WINDOWS`: the windows of a skill check,
   "Political Prowess", "Declare Emergency", "Change of Plans"). An interrupt window says which it is, and one before or
   after a die roll what the roll is for (`windowParts`: "Interrupt cards may be played before the die roll for Food
   Rationing", "Someone may play an interrupt card or use an ability after the die roll for the Armory"); the window

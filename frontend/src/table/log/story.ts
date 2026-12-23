@@ -366,6 +366,7 @@ const ASKS = new Set([
   'OrganizedNextEvent',
   'ResolveFinalFiveCardsEvent',
   'ForcedDiscardEvent',
+  'OweDiscardEvent',
   'PaidDiscardEvent',
   'ReluctantDiscardEvent',
 ]);
@@ -416,8 +417,8 @@ const STORY = new Set([
 ]);
 
 // The secret answers, told by what reveals them: the close of an interrupt window, and the reveal of the cards played
-// before a skill check, each says what each player played.
-const SECRET_ANSWERS = new Set(['PlayInterruptCardEvent', 'UseRollAbilityEvent', 'PlayCardsBeforeSkillCheckEvent']);
+// before a skill check, each says what each player played, and the discards everyone picked follow, one by one.
+const SECRET_ANSWERS = new Set(['PlayInterruptCardEvent', 'UseRollAbilityEvent', 'PlayCardsBeforeSkillCheckEvent', 'PickDiscardEvent']);
 
 // An interrupt card that goes back to the hand in a tiebreak, told on its own line as the window's other cards are.
 function returnsInterruptCard(one: Sentence): boolean {

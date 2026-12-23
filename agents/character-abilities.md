@@ -121,9 +121,9 @@ character pauses where it did.
     morale ends at 2 or less (`EmotionallyFragileEvent` queues `ExecuteEvent(n, withoutMoraleLoss = true)`; after a
     human's execution that lowered the morale `ExecuteEventProcessor` queues it last). A Dee chosen at such a morale leaves
     at once for another choice (`SelectCharacterEventProcessor`).
-  - "For Love": every Skill Card discard goes through `ForcedDiscards` (`DiscardKind`: chosen, random, the whole hand,
-    down to a count), which in a game with Sharon "Athena" Agathon queues a `ForcedDiscardEvent` that asks her
-    (`ForLoveEvent`) before the discard happens. A cost in cards the player named is a `PaidDiscardEvent`
+  - "For Love": every Skill Card discard goes through `ForcedDiscards` (`DiscardKind`: chosen, alone or at
+    once with others, random, the whole hand, down to a count), which in a game with Sharon "Athena" Agathon queues a
+    `ForcedDiscardEvent` that asks her (`ForLoveEvent`) before the discard happens. A cost in cards the player named is a `PaidDiscardEvent`
     (`ForcedDiscards.cost`, or `pay` from a processor that discards itself, e.g. the move to another ship), which asks
     her with `ForLoveOnPaidDiscardEvent`: he keeps 1 of the cards he named, picked among `DiscardSkillCardsEvent`s; an
     execution's hand is asked about before the execution goes on (`ExecuteEvent.handDiscarded`). The FAQ's exceptions

@@ -223,6 +223,10 @@ different answer changes only the code named. The Kobol and the Earth objective 
   every Crisis Card Baltar draws, the Gas Cloud's too, once for the draw.
 - "Deceitful" reduces Romo Lampkin's first discard of a card's effects, "Choose a Different Path"'s discard included
   (it is the card's result); a whole hand becomes "keep 1".
+- Discards that several players choose at once (BoardGameGeek FAQ): how many cards each discards is settled first,
+  player by player from the current one ("Deceitful", "For Love", a revealed Cylon who ignores it), then everyone
+  picks in secret, then all are discarded. "Headstrong"'s random cards come last, so nobody sees them before he picks,
+  and so do the President's Quorum Cards over the limit.
 - "For Love" reduces any Skill Card discard but the FAQ's three: the hand limit, a Super Crisis Card, and a discard that
   uses the discarder's own sheet ("Hotshot", "Dutiful", "Star Player"). Only positive abilities count for the third, as
   the BoardGameGeek FAQ says of "Alcoholic", "Terminal Illness" and "Reluctant", so it reduces "Conflicted Loyalties",

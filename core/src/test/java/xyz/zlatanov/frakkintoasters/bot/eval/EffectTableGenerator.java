@@ -83,6 +83,7 @@ import xyz.zlatanov.frakkintoasters.event.newcaprica.AttackOccupationForcesResul
 import xyz.zlatanov.frakkintoasters.event.newcaprica.AttackOccupationForcesResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.DetainHumanResultEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.DetainHumanResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
@@ -538,6 +539,8 @@ public final class EffectTableGenerator extends TestHarness {
             case Followup.None ignored -> {
             }
             case Followup.Single(PlayerDecisionEvent<?> decision) -> run(execute(answer(decision)));
+            case Followup.Single(SimultaneousDecisionsEvent(var decisions)) ->
+                    decisions.forEach(decision -> run(execute(answer(decision))));
             case Followup.Single(var event) -> run(execute(event));
             case Followup.AllOf all -> all.followups().forEach(this::run);
             case Followup.OneOf oneOf -> run(first(oneOf));

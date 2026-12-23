@@ -317,6 +317,9 @@ public final class FactApplier {
             case GameFact.TurnLimitUsed f -> game.turn().useTurnLimit(f.playerNumber(), f.limit());
             case GameFact.StartLocationNoted f -> game.turn().noteStartLocation(f.location());
             case GameFact.SentToBrigAtEndOfTurn f -> game.turn().sendToBrigAtEndOfTurn(f.playerNumber());
+            case GameFact.DiscardOwed f -> game.turn().oweDiscard(f.playerNumber(), f.count());
+            case GameFact.DiscardPicked f -> game.turn().pickDiscard(f.playerNumber(), f.cards());
+            case GameFact.DiscardsSettled ignored -> game.turn().settleDiscards();
             case GameFact.ActionCostPaid f -> game.turn().payActionCost(f.playerNumber());
             case GameFact.TitleBorrowed f -> game.turn().borrowTitle(f.title(), f.previousHolder());
             case GameFact.RemoteActionAllowed f -> game.turn().allowRemoteAction(f.playerNumber(), f.location());

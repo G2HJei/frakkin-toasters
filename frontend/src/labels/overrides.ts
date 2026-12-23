@@ -200,6 +200,7 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
   },
   DiscardKind: {
     CHOSEN: 'Chosen cards',
+    AT_ONCE: 'Chosen cards',
     RANDOM: 'Random cards',
     HAND: 'The whole hand',
     DOWN_TO: 'Down to a number of cards',
@@ -291,6 +292,7 @@ export const TYPE_LABELS: Record<string, string> = {
   SelectCharacterEvent: 'Choose a character',
   DrawSkillCardsEvent: 'Draw Skill Cards',
   DiscardSkillCardsEvent: 'Discard Skill Cards',
+  PickDiscardEvent: 'Discard Skill Cards',
   PlayCardsIntoSkillCheckEvent: 'Play cards into the skill check',
   PlayCardsBeforeSkillCheckEvent: 'Play cards before the skill check',
   PlayInterruptCardEvent: 'Play an interrupt card',

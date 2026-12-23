@@ -204,7 +204,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   is told by the move it makes first, `firstOfOneAtATime`: "moves Civilian ship from Space 2 to Space 1"), a random
   discard from an empty hand
   (`DiscardRandomSkillCardsEvent` without a `PlayerFact.CardsLost`), the
-  secret answers (`SECRET_ANSWERS`: to an interrupt window, the cards played before a skill check), even the actor's own.
+  secret answers (`SECRET_ANSWERS`: to an interrupt window, the cards played before a skill check, a discard picked at
+  once with others), even the actor's own.
   An event whose facts say everything (the steps, a skill check's mechanics, a roll, a result) is told by them, each
   under the player it is about. The reveal of the cards played before a skill check names them by who played them (the
   fact's `revealed`; no line when it names none), and the close of an interrupt window tells each card and ability as

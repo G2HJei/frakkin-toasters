@@ -74,6 +74,7 @@ describe('pauseOf', () => {
     expect(waiting(foodRationing)).toBe('Someone may play an interrupt card or use an ability before the die roll for Food Rationing');
     expect(asked(window('BeforeDieRoll', { kind: 'OTHER', steps: [6], source: 'ARMORY' }))).toContain('before the die roll for the Armory');
     expect(asked(window('BeforeDieRoll', { kind: 'RAIDER_ATTACK', steps: [8], source: null }))).toContain("before the die roll for a raider's attack");
+    expect(waiting({ event: 'PickOwedDiscardsEvent', details: { kind: 'PickOwedDiscardsEvent' } } as unknown as Topic)).toBe('Players are picking the cards to discard');
     // the window after the roll reads what it is for from the roll under way
     const underWay = { ...CONTEXT, rollFor: () => ({ kind: 'OTHER', source: 'NUKE' }) };
     expect(waiting(window('AfterDieRoll'), underWay)).toBe("Someone may play an interrupt card or use an ability after the die roll for the Admiral's nuke");

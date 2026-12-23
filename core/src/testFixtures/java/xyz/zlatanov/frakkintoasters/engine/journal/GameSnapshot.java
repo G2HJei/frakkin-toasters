@@ -61,6 +61,8 @@ public record GameSnapshot(Map<String, Object> values) {
                 .map(p -> p.number() + "=" + game.turn().remoteActionLocation(p.number()).orElse(null)).toList());
         s.put("startLocation", game.turn().startLocation());
         s.put("sentToBrigAtEndOfTurn", new TreeSet<>(game.turn().sentToBrigAtEndOfTurn()));
+        s.put("owedDiscards", game.turn().owedDiscards());
+        s.put("pickedDiscards", game.turn().pickedDiscards());
         s.put("actionCostPaid", game.players().stream()
                 .map(p -> p.number() + "=" + game.turn().actionCostPaid(p.number())).toList());
         s.put("president", game.president());
