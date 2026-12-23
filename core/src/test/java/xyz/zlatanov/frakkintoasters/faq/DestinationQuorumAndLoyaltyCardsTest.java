@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.faq;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.ArrestOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.CylonPowerSendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.CylonPowerSendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
@@ -15,6 +16,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
+import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
@@ -79,5 +81,27 @@ class DestinationQuorumAndLoyaltyCardsTest extends FaqHarness {
 
         assertAt(SICKBAY, TOM_ZAREK);
         assertTrue(player(4).skillCards().isEmpty());
+    }
+
+    // "Players on New Caprica go to detention, otherwise to the Brig." (Corey)
+    @Test
+    void arrestOrderFollowsTheTargetAfterGalacticasReturn() {
+        newCaprica(WILLIAM_ADAMA);
+        setUp(ops -> {
+            ops.newCaprica().returnGalactica();
+            ops.player(1).moveTo(COMMAND);
+            ops.player(2).moveTo(SHIPYARD);
+            ops.player(3).moveTo(HANGAR_DECK);
+        });
+        president(1);
+        quorum(ARREST_ORDER, ARREST_ORDER);
+
+        run(new ArrestOrderEvent(1, 2));
+        assertAt(DETENTION, LOUANNE_KAT_KATRAINE);
+
+        setUp(ops -> ops.player(1).moveTo(SHIPYARD));
+        rolls(8); // the President's, for a card played on New Caprica
+        run(new ArrestOrderEvent(1, 3));
+        assertAt(BRIG, SAUL_TIGH);
     }
 }

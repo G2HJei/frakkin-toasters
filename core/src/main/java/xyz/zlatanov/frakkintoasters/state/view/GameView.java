@@ -174,17 +174,17 @@ public interface GameView {
     }
 
     /**
-     * @return where an effect that names the "Brig" sends the player's character (rule 9.8.2). A Quorum Card asks
-     * {@link #quorumBrig()}.
+     * @return where an effect that names the "Brig" sends the player's character (rule 9.8.2). Whom a Quorum Card finds
+     * in the "Brig" is {@link #quorumBrig()}'s answer.
      */
     default Location brigFor(PlayerView player) {
         return onNewCaprica(player) ? Location.DETENTION : Location.BRIG;
     }
 
     /**
-     * @return what the "Brig" on a Quorum Card is: "Detention" while the President is on New Caprica, wherever the card's
-     * target is (rule 9.8.2.1), and while Galactica is away, when the target can only be there (rule 9.8.2): the President
-     * may be a "Stranded" Helo off the board, and another player hold the card ("Popular Influence")
+     * @return whose prisoners a Quorum Card names with the "Brig" ("Execute Prisoner", "Presidential Pardon"): "Detention"'s
+     * while the President is on New Caprica (rule 9.8.2.1), and while Galactica is away, when nobody is elsewhere: the
+     * President may be a "Stranded" Helo off the board, and another player hold the card ("Popular Influence")
      */
     default Location quorumBrig() {
         val president = president();

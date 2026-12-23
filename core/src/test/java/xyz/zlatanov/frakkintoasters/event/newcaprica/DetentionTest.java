@@ -278,24 +278,27 @@ class DetentionTest extends NewCapricaHarness {
         assertEquals(all(new ExecuteEvent(4), new PresidentDetentionRollEvent(3, LAURA_ROSLIN)), run(new ExecutePrisonerEvent(3, 4)));
     }
 
-    // The President's place decides, not the target's (choices.md), once both may be off the same board.
+    // Once the President and the target may be on different boards, "Arrest Order" follows the target, and the prisoners a
+    // card names are those of the President's board (rule 9.8.2.1).
     @Test
-    void thePresidentsPlaceDecidesWhoseBrigItIs() {
+    void thePresidentsPlaceDecidesWhosePrisonersTheCardNames() {
         newGame(4);
         seat(2, WILLIAM_ADAMA, COMMAND);
         seat(3, LAURA_ROSLIN, SHIPYARD);
         seat(4, CHIEF_GALEN_TYROL, SHIPYARD);
         admiral(WILLIAM_ADAMA);
         president(LAURA_ROSLIN);
-        presidentHand.addOnTop(ARREST_ORDER, ARREST_ORDER);
+        presidentHand.addOnTop(ARREST_ORDER, ARREST_ORDER, PRESIDENTIAL_PARDON);
 
-        play(new SendToBrigEvent(2, game.quorumBrig()));
-        assertAt(DETENTION, WILLIAM_ADAMA);
-        assertEquals(WILLIAM_ADAMA, admiral());
+        play(new ArrestOrderEvent(3, 2));
+        assertAt(BRIG, WILLIAM_ADAMA);
+        assertRefused(new PresidentialPardonEvent(3, 2, COMMAND));
 
         moveTo(COMMAND, LAURA_ROSLIN);
-        play(new SendToBrigEvent(4, game.quorumBrig()));
-        assertAt(BRIG, CHIEF_GALEN_TYROL);
+        play(new ArrestOrderEvent(3, 4));
+        assertAt(DETENTION, CHIEF_GALEN_TYROL);
+        assertRefused(new PresidentialPardonEvent(3, 4, SHIPYARD));
+        assertDoesNotThrow(() -> prepare(new PresidentialPardonEvent(3, 2, COMMAND)));
     }
 
     // While Galactica is away nobody goes to its "Brig", also not with a President off the board.

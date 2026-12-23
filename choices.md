@@ -371,9 +371,10 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - "Calculating" and "Impulsive" are disregarded in "Detention", as in the "Brig": its limit of two cards is the only one.
 - The "Airlock"'s −4 for a target in the "Brig" doesn't reach a target in "Detention": it is the location's own
   rule, not an ability that names the "Brig".
-- While the President is on New Caprica, a Quorum Card that names the "Brig" names "Detention" (rule 9.8.2.1), whoever the
-  target is; with the President elsewhere after Galactica's return it names the "Brig". So "Arrest Order" may then carry a
-  character from one board to the other, as the rule is printed.
+- While the President is on New Caprica, the prisoners a Quorum Card names ("Execute Prisoner", "Presidential Pardon") are
+  those of "Detention" (rule 9.8.2.1); with the President elsewhere after Galactica's return they are those of the "Brig".
+  "Arrest Order" follows its target instead, to "Detention" from New Caprica and to the "Brig" from anywhere else (Corey
+  Konieczka in the BoardGameGeek FAQ), though the letter of that rule would carry someone on Galactica to "Detention".
 - The President rolls after the Quorum Card's effect and before "Adaptable" puts it back, for where he was as he played it.
   No roll for a President who is in "Detention" already, or whom the card itself executed or revealed. Only the President
   rolls, for a card of the President's hand: not the player of "Popular Influence" (FAQ), nor for "Skilled Politician".

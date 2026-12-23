@@ -186,9 +186,9 @@ cards and rules are silent are in `choices.md` ("New Caprica"). The BSG Campaign
   takes 2 cards in "Detention" (rule 10.3.1), 1 in the "Brig".
 - `MoveFromBrigEvent` frees a prisoner of either to a location of the same board (`isOnItsBoard`, `isValidDestination`
   without the hazardous ones): "Presidential Pardon", "Make a Deal", "Attorney".
-- The Quorum Cards that name the "Brig" ("Arrest Order", "Execute Prisoner", "Presidential Pardon") ask
-  `GameView.quorumBrig()`: "Detention" while the President is on New Caprica (rule 9.8.2.1), whoever the target is,
-  and always while Galactica is away.
+- The Quorum Cards that name the "Brig"'s prisoners ("Execute Prisoner", "Presidential Pardon") ask
+  `GameView.quorumBrig()`: "Detention" while the President is on New Caprica (rule 9.8.2.1), and always while Galactica is
+  away. "Arrest Order" sends its target to the prison of the board the target is on (`brigFor`).
 - The President's Title Card: `QuorumCardEventProcessor.process()` queues `PresidentDetentionRollEvent` after a Quorum
   Card the President plays from a New Caprica location, and 3 or less sends to "Detention". It doesn't roll for
   one who can't go there any more (in it already, or executed or revealed by the card).

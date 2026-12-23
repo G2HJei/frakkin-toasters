@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.action.quorum;
 
+import lombok.val;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
@@ -27,8 +28,11 @@ public class ArrestOrderEventProcessor extends QuorumCardEventProcessor<ArrestOr
         return isPlayer(event.targetPlayerNumber()) && canBeSentToBrig(game, event.targetPlayerNumber());
     }
 
+    // "Players on New Caprica go to detention, otherwise to the Brig" (Corey Konieczka in the BoardGameGeek FAQ, on a card
+    // played after Galactica's return), wherever the President is.
     @Override
     protected Followup resolve() {
-        return all(new SendToBrigEvent(event.targetPlayerNumber(), game.quorumBrig()), thenDiscard());
+        val target = event.targetPlayerNumber();
+        return all(new SendToBrigEvent(target, game.brigFor(game.player(target))), thenDiscard());
     }
 }
