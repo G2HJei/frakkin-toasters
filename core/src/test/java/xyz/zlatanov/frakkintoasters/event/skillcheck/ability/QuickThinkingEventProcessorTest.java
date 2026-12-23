@@ -62,13 +62,16 @@ class QuickThinkingEventProcessorTest extends EventTestHarness<QuickThinkingEven
         assertInvalid(new QuickThinkingEvent(invalidCard));
     }
 
+    // "Quick thinking looks at the printed value of the card." (BoardGameGeek FAQ)
     @Test
-    void shouldNotAllowDiscardingCardWithBoostedValue() {
+    void shouldAllowTakingACardWithBoostedValue() {
         val repair2 = new SkillCard(2, REPAIR);
         skillCheck.resolved(ESTABLISH_NETWORK);
         skillCheck.matchingPile().addOnTop(repair2);
 
-        assertInvalid(new QuickThinkingEvent(repair2));
+        execute(new QuickThinkingEvent(repair2));
+
+        assertEquals(List.of(repair2), player(1).skillCards().cards());
     }
 
     @Test

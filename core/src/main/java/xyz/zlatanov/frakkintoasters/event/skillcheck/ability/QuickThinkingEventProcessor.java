@@ -10,7 +10,8 @@ public class QuickThinkingEventProcessor extends EventProcessor<QuickThinkingEve
 
     private static final int MAX_STRENGTH = 3;
 
-    // A card to take, or none to decline.
+    // A card to take, or none to decline. "Quick thinking looks at the printed value of the card", not one "Establish Network"
+    // doubled (Tim Uren in the BoardGameGeek FAQ).
     @Override
     protected boolean isValid() {
         val card = event.cardToRemove();
@@ -20,7 +21,7 @@ public class QuickThinkingEventProcessor extends EventProcessor<QuickThinkingEve
         val skillCheck = game.activeSkillCheck();
         return card.type() != QUICK_THINKING
                 && skillCheck.dividedCards().contains(card)
-                && skillCheck.cardValue(card) <= MAX_STRENGTH;
+                && card.value() <= MAX_STRENGTH;
     }
 
     @Override

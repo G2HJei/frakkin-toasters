@@ -32,8 +32,9 @@ class RedTapeEventProcessorTest extends EventTestHarness<RedTapeEvent> {
         assertEquals(List.of(card1, card3), game.activeSkillCheck().nonMatchingPile().cards());
     }
 
+    // "Red Tape only checks the printed values of the cards." (BoardGameGeek FAQ)
     @Test
-    void shouldRemoveBoostedEngineeringCard() {
+    void shouldKeepABoostedEngineeringCard() {
         val engineeringTwoValueCard = new SkillCard(3, REPAIR);
         game.startSkillCheck(ADMIRALS_QUARTERS);
         game.activeSkillCheck().nonMatchingPile().addOnTop(engineeringTwoValueCard);
@@ -41,7 +42,7 @@ class RedTapeEventProcessorTest extends EventTestHarness<RedTapeEvent> {
 
         execute(new RedTapeEvent());
 
-        assertEquals(List.of(), game.activeSkillCheck().nonMatchingPile().cards());
+        assertEquals(List.of(engineeringTwoValueCard), game.activeSkillCheck().nonMatchingPile().cards());
     }
 
 }
