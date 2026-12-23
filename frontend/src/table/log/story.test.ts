@@ -191,6 +191,27 @@ describe('logStory', () => {
     });
   });
 
+  it('names a Misjump to everyone, whose facts tell only a face-down discard and a draw', () => {
+    const hidden = (fact: string) => ({ kind: 'Hidden', fact, playerNumber: null, otherPlayerNumber: null, deck: 'DESTINATION', pile: null, skillCheckPile: null, count: 1 }) as unknown as FactProjection;
+    const resolves = (scopeId: number, card: string, ...facts: FactProjection[]) =>
+      ({ ...scope(scopeId, 'ResolveDestinationCardEvent', null, ...facts), details: { kind: 'ResolveDestinationCardEvent', card } }) as unknown as LogEntry;
+    const lines = logStory(
+      [
+        { kind: 'ChoiceLog', scopeId: 1, chooser: 5, option: null, at: null } as unknown as LogEntry,
+        { ...scope(2, 'ChooseDestinationEvent', null, hidden('DeckFact.CardsAddedToBottom')), parentId: 1, actor: 5 } as LogEntry,
+        resolves(3, 'MISJUMP', hidden('DeckFact.CardsDiscarded'), hidden('DeckFact.CardsDrawn')),
+        resolves(4, 'DEEP_SPACE', shown({ kind: 'GameFact.DestinationReached', card: 'DEEP_SPACE' })),
+      ],
+      { ...CONTEXT, artOf: partArt },
+    ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+    expect(lines.map(lineText)).toEqual(['chooses the destination', 'The Destination Card is Misjump, and another one is drawn', 'The fleet reaches Deep Space']);
+    expect(lines.map((line) => line.actor)).toEqual([5, null, null]);
+    // its image shows on hover of its name, not after the line
+    expect(lines[1].words.map((part) => part.art?.key).filter(Boolean)).toEqual(['DestinationCard/MISJUMP']);
+    expect(lines[1].art).toEqual([]);
+  });
+
   it('tells an action an ability makes cost a discard once, after the discard, which names the ability', () => {
     const LAUNCH_SCOUT_2 = { type: 'LAUNCH_SCOUT', value: 2 } as unknown as SkillCard;
     const IRON_WILL_0 = { type: 'IRON_WILL', value: 0 } as unknown as SkillCard;

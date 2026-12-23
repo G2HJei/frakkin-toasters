@@ -1391,6 +1391,11 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   if (repaired.length > 0) {
     return [{ ...base, key, actor: null, words: ragnarAnchorageParts(repaired, context), source: null, told: facts, art: unique(facts.flatMap(lineArt)) }];
   }
+  // the card the Admiral chose lies face up (rule 12.1.1 step 5), but the fleet never reaches "Misjump", and its facts tell
+  // only a face-down discard and a draw
+  if (kind === 'ResolveDestinationCardEvent' && details?.card === 'MISJUMP') {
+    return [{ ...base, key, actor: null, words: eventParts(details, context), source: null, told: facts, art: [] }];
+  }
   // a player who discards nothing does nothing
   if ((kind === 'DiscardSkillCardsEvent' || kind === 'DiscardQuorumCardsEvent') && details && ((details.cards as unknown[] | null) ?? []).length === 0) {
     return [];

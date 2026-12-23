@@ -397,7 +397,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   MoveCylonShipsToFleetBoardEvent: 'The Cylon ships move to the Cylon Fleet board',
   DrawDestinationCardsEvent: 'The {Title:ADMIRAL} draws {blindJump?a Destination Card:Destination Cards}',
   ChooseDestinationEvent: '{playerNumber} chooses {chosen}[ and puts {others} at the bottom]',
-  ResolveDestinationCardEvent: 'The fleet arrives at {card}',
+  ResolveDestinationCardEvent: '{card=MISJUMP:The Destination Card is|*:The fleet arrives at} {card}{card=MISJUMP:, and another one is drawn|*:}',
   ObjectiveInstructionsEvent: 'The Objective Card is checked',
   ResetJumpPreparationEvent: 'The jump preparation track goes back to the start',
   PlaceDestinationCardsEvent: '{playerNumber} puts [{top} back on top|{bottom} at the bottom] of the Destination deck[{!top}, and {bottom} at the bottom]',

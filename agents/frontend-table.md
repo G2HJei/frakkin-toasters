@@ -207,10 +207,12 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   secret answers (`SECRET_ANSWERS`: to an interrupt window, the cards played before a skill check, a discard picked at
   once with others), even the actor's own.
   An event whose facts say everything (the steps, a skill check's mechanics, a roll, a result) is told by them, each
-  under the player it is about. The reveal of the cards played before a skill check names them by who played them (the
-  fact's `revealed`; no line when it names none), and the close of an interrupt window tells each card and ability as
-  its player's play ("plays Strategic Planning 4 for +2", "plays ..., which goes back to the hand",
-  "uses FTL Operator", also when it waits for the next roll), a card a tiebreak sends back on its own line. A die
+  under the player it is about. A destination is told by its `DestinationReached`, and "Misjump", which has none, by its
+  event: "The Destination Card is Misjump, and another one is drawn". The reveal of the cards played before a skill
+  check names them by who played them (the fact's `revealed`; no line when it names none), and the close of an
+  interrupt window tells each card and ability as its player's play ("plays Strategic Planning 4 for +2", "plays ...,
+  which goes back to the hand", "uses FTL Operator", also when it waits for the next roll), a card a tiebreak sends
+  back on its own line. A die
   roll's line says what it comes to, not what it is for nor which cards changed it, which the lines above say: "The
   die shows 5, and is modified to 7: success" (`{$result}`, `{$outcome}`; "The roll counts as 8: hit" where "Hotshot"
   or "Longshot" sets it), led by the portrait of the player who rolls it (`DieRollStarted.roller`, `DieRollerChanged`; the actor of its scope in an older journal), without his name
