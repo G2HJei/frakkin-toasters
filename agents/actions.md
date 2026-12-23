@@ -31,8 +31,10 @@
 - A card is offered and accepted only when its effect can happen, as a location's action is. `SkillCardPlays.canPlay`
   is an exhaustive switch over `SkillCardType` that asks each card processor's static `canPlay`, so a new type doesn't
   compile until it's mapped.
-- "Critical Situation" offers `Actions.offerAction` after the card left the hand. It and "Executive Order" share a
-  limit of 1 a turn, read from `playedSkillCards()` (`CriticalSituationEventProcessor.criticalSituationOrExecutiveOrderPlayed`).
+- "Critical Situation" offers `Actions.offerAction` after the card left the hand. An Infiltrating Cylon Leader who
+  returns with it takes no action in his Action step (FFG in the BoardGameGeek FAQ, `ActionStepEventProcessor`). It
+  and "Executive Order" share a limit of 1 a turn, read from `playedSkillCards()`
+  (`CriticalSituationEventProcessor.criticalSituationOrExecutiveOrderPlayed`).
 - "Preventative Policy" records `LossReductionAdded`. Every loss goes through `AbstractOps.loseResource` (the
   `GalacticaOps` losses, the FUEL and FOOD damage tokens, destroyed civilian ships), which uses the reduction up on the
   next loss of that resource (`LossReduced`), but not in the Crossroads phase, which interrupts the turn

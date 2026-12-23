@@ -6,10 +6,14 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact.CardRemoved;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.action.GrantEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.CriticalSituationEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.ReturnToResurrectionShipEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ResolveSkillCheckAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.QuickThinkingEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.MovementStepEvent;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
@@ -39,6 +43,19 @@ class SkillCardsTest extends FaqHarness {
         seat(3, KARL_HELO_AGATHON, HANGAR_DECK);
         seat(4, LAURA_ROSLIN, ADMIRALS_QUARTERS);
         destiny(card(1, EXECUTIVE_ORDER), card(1, EXECUTIVE_ORDER));
+    }
+
+    @Test
+    void aLeaderWhoStopsInfiltratingLosesTheActionAfterACriticalSituation() {
+        infiltrate(1);
+        hand(1, card(3, CRITICAL_SITUATION));
+
+        run(new MovementStepEvent(), new ActionStepEvent());
+        submit(1, new CriticalSituationEvent(1, card(3, CRITICAL_SITUATION)));
+        submit(1, new ReturnToResurrectionShipEvent(1));
+
+        assertIdle();
+        assertAt(RESURRECTION_SHIP, CAVIL);
     }
 
     // "Red Tape only checks the printed values of the cards."
