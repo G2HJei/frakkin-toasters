@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact.BoardingPartyAdvanced;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.board.AdvancePursuitTrackEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.HeavyRaiderBoardsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.PlaceShipOnCylonFleetBoardEvent;
 import xyz.zlatanov.frakkintoasters.state.ship.Centurion;
 import xyz.zlatanov.frakkintoasters.state.ship.HeavyRaider;
@@ -15,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.HeavyRaider;
 import static xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage.DISABLED_HANGAR_BAY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.HEAVY_RAIDER;
 import static xyz.zlatanov.frakkintoasters.state.track.BoardingParty.HUMANS_LOSE;
@@ -106,6 +108,22 @@ class ActivateHeavyRaidersAndCenturionsEventProcessorTest extends EventTestHarne
         execute(event);
 
         assertEquals(GALACTICA_SPACE_4, locate(heavyRaider));
+    }
+
+    // The current player decides which ones aren't placed (rule 13.4), and a heavy raider that doesn't board stays.
+    @Test
+    void shouldAskWhichHeavyRaidersBoardWhenThereAreTooFewCenturions() {
+        while (cylonShips.centurions().size() > 1) {
+            boardGalactica(centurion());
+        }
+        place(GALACTICA_SPACE_4, heavyRaider);
+        val other = heavyRaiderAt(GALACTICA_SPACE_2);
+
+        execute(event);
+
+        assertFollowup(one(new HeavyRaiderBoardsEvent(other.id()), new HeavyRaiderBoardsEvent(heavyRaider.id())));
+        assertEquals(GALACTICA_SPACE_4, locate(heavyRaider));
+        assertEquals(GALACTICA_SPACE_2, locate(other));
     }
 
     @Test

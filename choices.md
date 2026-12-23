@@ -140,7 +140,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   - The balanced Motive Cards are the two of the setup. The one the Sleeper Agent phase deals is any.
   - "Truly blind jump" buries the 2 cards as they lie, unseen.
 - Raiders activate one space area at a time in the current player's order; basestars and heavy raiders clockwise,
-  where the order can't change the outcome. The raiders' order is asked only where it can change what a raider does: an
+  where the order can't change the outcome: he is only asked which heavy raiders board when there are fewer centurions
+  left than heavy raiders at the viper launch icons. The raiders' order is asked only where it can change what a raider does: an
   area's raiders may destroy the last civilian ship of their area, and another area's would then move toward a
   different one or attack Galactica; or "Escort" may destroy a viper of another area. Otherwise the first area
   clockwise goes without a question, as the order then only changes which roll comes first.

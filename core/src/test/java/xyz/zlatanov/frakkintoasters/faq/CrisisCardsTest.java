@@ -1,18 +1,32 @@
 package xyz.zlatanov.frakkintoasters.faq;
 
+import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.HeavyRaiderBoardsEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.LaunchShipsEvent;
+import xyz.zlatanov.frakkintoasters.operation.GameOps;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
+import xyz.zlatanov.frakkintoasters.state.ship.HeavyRaider;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
+import xyz.zlatanov.frakkintoasters.state.track.BoardingParty;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
 class CrisisCardsTest extends FaqHarness {
@@ -68,6 +82,148 @@ class CrisisCardsTest extends FaqHarness {
             discardsRepair(player);
         }
         passAll();
+    }
+
+    // "If there are any Centurions on board, move them all one space forward": those that board now start on the track.
+    @Test
+    void theCenturionsMoveBeforeOthersBoard() {
+        setUp(ops -> {
+            ops.galactica().placeCenturion();
+            ops.galactica().placeHeavyRaider(GALACTICA_SPACE_4);
+            ops.galactica().placeHeavyRaider(GALACTICA_SPACE_3);
+        });
+
+        run(new ActivateHeavyRaidersAndCenturionsEvent());
+
+        assertEquals(List.of(BoardingParty.START, BoardingParty.POSITION_1), boarding());
+        assertEquals(List.of(GALACTICA_SPACE_1), heavyRaiders());
+    }
+
+    // "The current player chooses which heavy raiders, that are next to a launch tube, board Galactica until all Centurions
+    // are on the boarding party track. The heavy raiders next to a launch tube that cannot board ... stay on the main board,
+    // without moving."
+    @Test
+    void theCurrentPlayerChoosesWhichHeavyRaidersBoardWithTooFewCenturions() {
+        setUp(ops -> {
+            ops.galactica().removeCenturionsFromGame(3);
+            ops.galactica().placeHeavyRaider(GALACTICA_SPACE_4);
+            ops.galactica().placeHeavyRaider(GALACTICA_SPACE_2);
+            ops.galactica().placeHeavyRaider(GALACTICA_SPACE_3);
+        });
+
+        run(new ActivateHeavyRaidersAndCenturionsEvent());
+
+        assertEquals(1, asked());
+        assertEquals(List.of(GALACTICA_SPACE_1, GALACTICA_SPACE_2, GALACTICA_SPACE_4), heavyRaiders());
+        choose(1, new HeavyRaiderBoardsEvent(heavyRaiderAt(GALACTICA_SPACE_4)));
+        assertIdle();
+        assertEquals(List.of(BoardingParty.START), boarding());
+        assertEquals(List.of(GALACTICA_SPACE_1, GALACTICA_SPACE_2), heavyRaiders());
+    }
+
+    // "Take the extra heavy raider(s) from the lowest-numbered sectors on the Cylon Fleet board until you have taken enough."
+    @Test
+    void theBasestarsLaunchFromTheLowestAreaOfTheCylonFleetBoard() {
+        setUp(ops -> {
+            ops.galactica().placeBasestar(GALACTICA_SPACE_3);
+            ops.galactica().placeBasestar(GALACTICA_SPACE_5_6);
+            onTheCylonFleetBoard(ops, CYLON_FLEET_SPACE_2, CYLON_FLEET_SPACE_4, CYLON_FLEET_SPACE_7_8);
+        });
+
+        run(new ActivateHeavyRaidersAndCenturionsEvent());
+
+        assertEquals(List.of(GALACTICA_SPACE_3, GALACTICA_SPACE_5_6), heavyRaiders());
+        assertEquals(List.of(CYLON_FLEET_SPACE_7_8), cylonFleetHeavyRaiders());
+    }
+
+    // "If you still can't take enough, current player chooses where to place them."
+    @Test
+    void theCurrentPlayerChoosesWhichBasestarLaunchesTheLastHeavyRaider() {
+        setUp(ops -> {
+            ops.galactica().placeBasestar(GALACTICA_SPACE_3);
+            ops.galactica().placeBasestar(GALACTICA_SPACE_5_6);
+            ops.galactica().removeFromGame(HeavyRaider.class, game().cylonShips().available(HEAVY_RAIDER) - 1);
+        });
+        val basestars = ids(Basestar.class);
+
+        run(new ActivateHeavyRaidersAndCenturionsEvent());
+
+        assertEquals(Set.of(single(new LaunchShipsEvent(basestars.getFirst(), HEAVY_RAIDER, 1)),
+                single(new LaunchShipsEvent(basestars.getLast(), HEAVY_RAIDER, 1))), options());
+        assertEquals(1, asked());
+    }
+
+    // "Roll the die and place a heavy raider on the Cylon Fleet board in the indicated location. Advance the pursuit track"
+    @Test
+    void withoutBasestarsAHeavyRaiderJoinsTheCylonFleetBoard() {
+        rolls(4);
+        run(new ActivateHeavyRaidersAndCenturionsEvent());
+        passUntil(PlaceCivilianShipEvent.class); // the CAG's, for the first step of the marker
+
+        assertEquals(List.of(CYLON_FLEET_SPACE_4), cylonFleetHeavyRaiders());
+        assertEquals(1, pursuit());
+    }
+
+    // "Not playing with Cylon Fleet module OR at least 1 Centurion is on board: STOP"
+    @Test
+    void withACenturionOnBoardNoHeavyRaiderJoinsTheCylonFleetBoard() {
+        setUp(ops -> ops.galactica().placeCenturion());
+
+        run(new ActivateHeavyRaidersAndCenturionsEvent());
+
+        assertIdle();
+        assertEquals(List.of(BoardingParty.POSITION_1), boarding());
+        assertEquals(List.of(), cylonFleetHeavyRaiders());
+        assertEquals(0, pursuit());
+    }
+
+    // "Are all the heavy raiders already on the main game board and/or Cylon Fleet board?" "Advance the pursuit track. ...
+    // Take the contents of the single sector with the highest number that also contains a heavy raider and place on the main
+    // game board."
+    @Test
+    void withEveryHeavyRaiderInPlayTheHighestAreaArrives() {
+        setUp(ops -> {
+            onTheCylonFleetBoard(ops, CYLON_FLEET_SPACE_2, CYLON_FLEET_SPACE_4);
+            ops.cylonFleet().place(ShipType.RAIDER, CYLON_FLEET_SPACE_4);
+            ops.cylonFleet().place(ShipType.RAIDER, CYLON_FLEET_SPACE_7_8);
+        });
+
+        run(new ActivateHeavyRaidersAndCenturionsEvent());
+        assertAsksFor(PlaceCivilianShipEvent.class);
+
+        assertEquals(List.of(GALACTICA_SPACE_4), heavyRaiders());
+        assertEquals(1, raiders().size());
+        assertEquals(List.of(CYLON_FLEET_SPACE_2), cylonFleetHeavyRaiders());
+        assertEquals(1, pursuit());
+    }
+
+    // One heavy raider in each area, and none left in the supply
+    private void onTheCylonFleetBoard(GameOps ops, Location... areas) {
+        ops.galactica().removeFromGame(HeavyRaider.class, game().cylonShips().available(HEAVY_RAIDER) - areas.length);
+        for (val area : areas) {
+            ops.cylonFleet().place(HEAVY_RAIDER, area);
+        }
+    }
+
+    private List<BoardingParty> boarding() {
+        return galactica().boardingPartyTrack().values().stream().sorted().toList();
+    }
+
+    private List<Location> heavyRaiders() {
+        return galactica().shipsInSpace(HeavyRaider.class).stream().map(galactica()::locate).sorted().toList();
+    }
+
+    private int heavyRaiderAt(Location area) {
+        return galactica().shipsIn(area, HeavyRaider.class).getFirst().id();
+    }
+
+    private List<Location> cylonFleetHeavyRaiders() {
+        val fleet = game().boards().cylonFleet();
+        return fleet.shipsInSpace(HeavyRaider.class).stream().map(fleet::locate).sorted().toList();
+    }
+
+    private int pursuit() {
+        return game().boards().cylonFleet().pursuitTrack().ordinal();
     }
 
     private void everyoneHolds(SkillCard card) {

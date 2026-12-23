@@ -66,7 +66,9 @@ function it resolves the roll by (see [Interrupts](interrupts.md)).
   Galactica, without it (`ActivateRaiderEventProcessor.towardNearestCivilianShip`, every set of such areas emptied), or
   where "Escort" may destroy a viper of another area. It carries the raiders it activates, so Earth's "Raider Bay" activates only the 2 it placed (rule 9.10.2), and its 4
   vipers each get one `ViperActivationRoundEvent` (see [Actions](actions.md)).
-  Basestars and heavy raiders activate clockwise, where the order can't change the outcome. A basestar with a "Disabled
+  Basestars and heavy raiders activate clockwise, where the order can't change the outcome. With fewer centurions left
+  than heavy raiders at the viper launch icons, the current player picks the ones that board (`HeavyRaiderBoardsEvent`
+  options, one per split between the two areas, rule 13.4), and the others stay where they are. A basestar with a "Disabled
   Hangar" launches no raider or heavy raider, wherever the launch comes from (`Launches`,
   rule 11.7.3).
 - While Galactica is away in New Caprica's phase (`GameView.galacticaAway()`, rule 14.4) nothing here happens: a new
