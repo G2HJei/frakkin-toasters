@@ -21,6 +21,10 @@ real game ops in processor tests, not mocks, since processors may read their own
 - `FakeDeck<T>`: `nextCard(T...)` controls draws (the stacked cards count in `size()` as if on top already), `clear()`
   empties the draw pile.
 - Engine tests use a seeded `Randomness`, not `FakeDeck`, because restore rebuilds the real decks.
+- `FaqHarness` (package `faq`): base class for the official answers of the BoardGameGeek FAQ, a test class per section of
+  it, each answer quoted over its test. The game idles between what a test runs (`run(events)`, `setUp(ops -> ...)`), the
+  test answers as the players do (`submit`, `choose`, `passUntil`), the die shows the faces of `rolls(...)` and no
+  others, and every pause is restored and compared.
 
 ## Test fixtures
 
