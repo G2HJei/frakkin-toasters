@@ -100,7 +100,7 @@ the state at that moment what follows.
 - The game board skill checks are the "Admiral's Quarters", the "Brig" and the "Airlock" (rule 10.3.3), and on New
   Caprica's board "Resistance HQ" and "Detention" ([new-caprica.md](new-caprica.md#the-boards-actions)). The Daybreak
   "Administration" has no skill check: it draws a Mutiny Card, and `ReplaceMutinousPresidentEvent` then lets the
-  player choose a new President if the President holds one. With "Accept Prophecy" in play the President is first
+  player choose a new President if the President holds one, or pass, which keeps him. With "Accept Prophecy" in play the President is first
   asked whether to discard it and keep the title (`DefendPresidencyEvent`), and while a Vice President isn't President
   he takes the title without a choice. `SkillCheckView.targetPlayerNumber()` is the character the location check is
   about, the player himself at the "Brig" and "Detention".

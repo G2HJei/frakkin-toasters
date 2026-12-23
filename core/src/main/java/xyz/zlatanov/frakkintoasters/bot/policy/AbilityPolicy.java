@@ -42,6 +42,8 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.DogfightEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.ExploitAWeaknessEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.ForceTheirHandEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.QuickThinkingEvent;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.CylonActivation;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
@@ -266,11 +268,9 @@ public final class AbilityPolicy implements Policy {
             case FastLearnerIntoCheckEvent learner -> learner.cards() == null ? 0 : learner.cards().stream()
                     .mapToDouble(card -> strength(situation, outcomes, card)).sum();
             case LoseResourceEvent lose -> outcomes.gain(ActionValues.measure(lose.resource()), -lose.amount());
-            case MakePresidentEvent president -> situation.projection().players().stream()
-                    .filter(player -> player.character() == president.character())
-                    .findFirst()
-                    .map(player -> PRESIDENT * trust(outcomes, player.number()))
-                    .orElse(Double.NaN);
+            // against the President there is, whom a pass keeps
+            case MakePresidentEvent president -> PRESIDENT * (trust(situation, outcomes, president.character())
+                    - trust(situation, outcomes, situation.projection().titles().president()));
             default -> ActionValues.byName(CharacterAbility.class, event)
                     .map(ability -> ability.isMiracle() ? ONCE_PER_GAME : DAILY)
                     .orElse(Double.NaN);
@@ -342,6 +342,14 @@ public final class AbilityPolicy implements Policy {
     private static double mutiny(Outcomes outcomes, int player) {
         val cylon = outcomes.cylon(player);
         return (1 - cylon) * MUTINY_HUMAN - cylon * MUTINY_CYLON;
+    }
+
+    private static double trust(Situation situation, Outcomes outcomes, Character character) {
+        return trust(outcomes, situation.projection().players().stream()
+                .filter(player -> player.character() != null && player.character() == character)
+                .map(GameProjection.PlayerProjection::number)
+                .findFirst()
+                .orElse(null));
     }
 
     private static double trust(Outcomes outcomes, Integer player) {

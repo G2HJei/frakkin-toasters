@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.optional;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_SEND_TO_BRIG;
 import static xyz.zlatanov.frakkintoasters.state.card.MutinyCard.WEAPONS_ARMED;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
@@ -24,12 +25,12 @@ class ReplaceMutinousPresidentEventProcessorTest extends EventTestHarness<Replac
 
     // "If the President has any Mutiny Cards, choose a player to gain the President title."
     @Test
-    void shouldLetThePlayerChooseANewPresident() {
+    void shouldLetThePlayerChooseANewPresidentOrKeepHim() {
         player(2).mutinyCards().addOnTop(WEAPONS_ARMED);
 
         execute(new ReplaceMutinousPresidentEvent(1));
 
-        assertFollowup(new PlayerDecisionEvent<>(1, MakePresidentEvent.class));
+        assertFollowup(optional(1, new PlayerDecisionEvent<>(1, MakePresidentEvent.class)));
     }
 
     // While the Vice President isn't President, nobody else can be chosen: there is no choice.
@@ -50,7 +51,7 @@ class ReplaceMutinousPresidentEventProcessorTest extends EventTestHarness<Replac
 
         execute(new ReplaceMutinousPresidentEvent(1));
 
-        assertFollowup(new PlayerDecisionEvent<>(1, MakePresidentEvent.class));
+        assertFollowup(optional(1, new PlayerDecisionEvent<>(1, MakePresidentEvent.class)));
     }
 
     // "Accept Prophecy" lets the President keep the title: he is asked first.

@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.optional;
 import static xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEventProcessor.canBecomePresident;
 import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.ACCEPT_PROPHECY;
 import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.ASSIGN_VICE_PRESIDENT;
@@ -33,7 +34,7 @@ public class ReplaceMutinousPresidentEventProcessor extends EventProcessor<Repla
 
     /**
      * @return the new President: the Vice President's character while he isn't President, otherwise the choice of
-     * the player of the "Administration". Nobody when no one can take the title, so the decision has an answer
+     * the player of the "Administration", who may keep the President there is. Nobody when no one can take the title
      */
     static Followup replacement(GameView game, int administrationPlayerNumber) {
         val vicePresident = game.quorumCardHolder(ASSIGN_VICE_PRESIDENT)
@@ -43,9 +44,10 @@ public class ReplaceMutinousPresidentEventProcessor extends EventProcessor<Repla
             // nobody else may be chosen, so there is nothing to choose
             return canBecomePresident(game, vicePresident.get()) ? single(new MakePresidentEvent(vicePresident.get())) : NONE;
         }
+        // "Choose a player": the President too, "but it is a useless action" (BoardGameGeek FAQ), so he may pass.
         val anyoneEligible = game.players().stream().anyMatch(p -> canBecomePresident(game, p.character()));
         return anyoneEligible
-                ? single(new PlayerDecisionEvent<>(administrationPlayerNumber, MakePresidentEvent.class))
+                ? optional(administrationPlayerNumber, new PlayerDecisionEvent<>(administrationPlayerNumber, MakePresidentEvent.class))
                 : NONE;
     }
 }

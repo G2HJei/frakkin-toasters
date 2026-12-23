@@ -11,6 +11,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.optional;
 import static xyz.zlatanov.frakkintoasters.state.card.MutinyCard.WEAPONS_ARMED;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 
@@ -39,7 +40,7 @@ class DefendPresidencyEventProcessorTest extends EventTestHarness<DefendPresiden
         execute(new DefendPresidencyEvent(2, false, 1));
 
         assertTrue(game.inPlay(QuorumCard.ACCEPT_PROPHECY));
-        assertFollowup(new PlayerDecisionEvent<>(1, MakePresidentEvent.class));
+        assertFollowup(optional(1, new PlayerDecisionEvent<>(1, MakePresidentEvent.class)));
     }
 
     @Test

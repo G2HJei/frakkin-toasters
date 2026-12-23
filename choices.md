@@ -39,8 +39,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - The Arbitrator, like "Cylon Hatred" and "Friends in Low Places", is asked after "Political Prowess", for a check it
   didn't decide, and the Chief of Staff before any card goes into the check (the BoardGameGeek FAQ's sequence).
 - The Mission Specialist's two other cards go to the bottom in the order drawn.
-- "Popular Influence" played by someone who isn't President: "you" means its player, and "Resignation" has no legal
-  target.
+- "Popular Influence" played by someone who isn't President: "you" means its player. "Resignation" has no legal target.
+- "Administration" may choose the President there is, "a useless action" (BoardGameGeek FAQ): its player may pass.
 - A Quorum Card without a legal target may be played, but not one that has one (Corey Konieczka in the BoardGameGeek FAQ).
   What else the card does happens: the 2 Politics Cards of the "Assign" cards, the die of "Release Cylon Mugshots" and
   "Authorization of Brutal Force". "Eulogy" and "Resources for Galactica" with nothing to do go the same way.

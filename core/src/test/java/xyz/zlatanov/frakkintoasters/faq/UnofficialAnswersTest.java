@@ -134,6 +134,27 @@ class UnofficialAnswersTest extends FaqHarness {
         assertEquals(1, facts(AllyFact.AllyEncountered.class).size());
     }
 
+    // "Note that in principle there is nothing against someone using Administration to elect the current President, but it is a
+    // useless action, even in the case of Ellen being temporary President."
+    @Test
+    void administrationMayKeepThePresident() {
+        seat(1, ELLEN_TIGH, ADMINISTRATION);
+        seat(3, TOM_ZAREK, PRESS_ROOM);
+        president(3);
+        setUp(ops -> ops.player(1).gainMiracleToken());
+        stack(MUTINY, MutinyCard.values()[0]);
+        run(new ManipulativeEvent(1, Title.PRESIDENT));
+
+        run(new AdministrationEvent(1));
+        assertAsksFor(MakePresidentEvent.class);
+        pass();
+
+        assertIdle();
+        assertEquals(ELLEN_TIGH, game().president());
+        run(new EndTurnEvent());
+        assertEquals(TOM_ZAREK, game().president());
+    }
+
     // "By extension, we may assume that if a player plays "Executive Order" and is executed (e.g., because he is in the Brig
     // and gave an XO to the President who as his first action plays "Execute Prisoner"), the targeted player also gets to take
     // his second action. However, in an Exodus game the turn would end before the Crisis step happens."
