@@ -9,6 +9,8 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisSectionEvent;
+import xyz.zlatanov.frakkintoasters.event.crossroads.PlaceBattleShipsEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.GalacticaReturnsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
@@ -17,17 +19,26 @@ import xyz.zlatanov.frakkintoasters.event.ship.LaunchShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
+import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.ship.HeavyRaider;
+import xyz.zlatanov.frakkintoasters.state.ship.HumanFighter;
+import xyz.zlatanov.frakkintoasters.state.ship.Raider;
+import xyz.zlatanov.frakkintoasters.state.ship.Ship;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
+import xyz.zlatanov.frakkintoasters.state.ship.Viper;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.track.BoardingParty;
+import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
@@ -258,6 +269,91 @@ class CrisisCardsTest extends FaqHarness {
         passAll();
 
         assertEquals(List.of(), facts(PlayerFact.LoyaltyCardSeen.class));
+    }
+
+    // "If you are at distance 6 and pass Legendary Discovery, remove all civilian ship from space areas and place them in the
+    // locked pile at New Caprica. All other ships remain on the board. Reset the jump track." (Corey)
+    @Test
+    void legendaryDiscoveryLandsOnNewCaprica() {
+        legendaryDiscoveryAt6(ops -> {
+            ops.galactica().placeCivilianShip(GALACTICA_SPACE_3);
+            ops.galactica().placeCivilianShip(GALACTICA_SPACE_4);
+            ops.galactica().placeRaider(GALACTICA_SPACE_1);
+            ops.galactica().placeBasestar(GALACTICA_SPACE_1);
+            ops.galactica().launchHumanFighter(ShipType.VIPER, GALACTICA_SPACE_2, null);
+            ops.galactica().increaseJumpPreparation();
+        });
+
+        assertEquals(7, game().distanceTraveled());
+        assertTrue(game().galacticaAway());
+        assertEquals(List.of(), ids(CivilianShip.class));
+        assertEquals(12, game().boards().newCaprica().lockedShips().size());
+        assertEquals(List.of(1, 1, 1), List.of(raiders().size(), ids(Basestar.class).size(), ids(Viper.class).size()));
+        assertEquals(JumpPreparation.START, galactica().jumpPreparation());
+    }
+
+    // "When Galactica returns to orbit, set up the Battle of New Caprica, but do not remove any ships from the board. The
+    // current player chooses where to place ships if there are not enough left in the reserves." (Corey)
+    @Test
+    void theCurrentPlayerPlacesTheLastShipsAtGalacticasReturn() {
+        legendaryDiscoveryAt6(ops -> {
+            ops.galactica().placeBasestar(GALACTICA_SPACE_1);
+            while (game().cylonShips().available(ShipType.RAIDER) > 5) {
+                ops.galactica().placeRaider(GALACTICA_SPACE_1);
+            }
+            while (reserves().size() > 3) {
+                ops.ship(reserves().getFirst()).destroy();
+            }
+        });
+        val raiders = raiders().size();
+
+        run(new GalacticaReturnsEvent());
+        assertEquals(1, asked());
+        choose(1, new PlaceBattleShipsEvent(ShipType.BASESTAR, GALACTICA_SPACE_3, 1, null, 0));
+        choose(1, new PlaceBattleShipsEvent(ShipType.RAIDER, GALACTICA_SPACE_5_6, 2, GALACTICA_SPACE_3, 3));
+        choose(1, new PlaceBattleShipsEvent(ShipType.VIPER, GALACTICA_SPACE_2, 1, GALACTICA_SPACE_4, 2));
+        assertIdle();
+
+        assertEquals(List.of(1, 2), List.of(galactica().shipsIn(GALACTICA_SPACE_2, HumanFighter.class).size(),
+                galactica().shipsIn(GALACTICA_SPACE_4, HumanFighter.class).size()));
+        assertEquals(1, galactica().shipsIn(GALACTICA_SPACE_1, Basestar.class).size());
+        assertEquals(raiders, galactica().shipsIn(GALACTICA_SPACE_1, Raider.class).size());
+        assertEquals(1, galactica().shipsIn(GALACTICA_SPACE_3, Basestar.class).size());
+        assertEquals(3, galactica().shipsIn(GALACTICA_SPACE_3, Raider.class).size());
+        assertEquals(2, galactica().shipsIn(GALACTICA_SPACE_5_6, Raider.class).size());
+        assertEquals(0, galactica().shipsIn(GALACTICA_SPACE_5_6, Basestar.class).size());
+    }
+
+    private List<Integer> reserves() {
+        return galactica().reserves().stream().filter(HumanFighter.class::isInstance).map(Ship::id).toList();
+    }
+
+    // Passed with 20 against 2 from the Destiny deck
+    private void legendaryDiscoveryAt6(Consumer<GameOps> before) {
+        newGame(4, ObjectiveCard.NEW_CAPRICA);
+        seat(1, SAUL_TIGH, COMMAND);
+        seat(2, CHIEF_GALEN_TYROL, RESEARCH_LAB);
+        seat(3, TOM_ZAREK, HANGAR_DECK);
+        seat(4, GAIUS_BALTAR, ADMIRALS_QUARTERS);
+        president(4);
+        admiral(1);
+        cag(2);
+        destiny(card(1, REPAIR), card(1, REPAIR));
+        hand(1, card(5, LAUNCH_SCOUT), card(5, LAUNCH_SCOUT), card(5, LAUNCH_SCOUT), card(5, LAUNCH_SCOUT));
+        setUp(ops -> {
+            ops.sandbox().reachDestination(DestinationCard.ASTEROID_FIELD);
+            ops.sandbox().reachDestination(DestinationCard.CYLON_AMBUSH);
+            before.accept(ops);
+        });
+        assertEquals(6, game().distanceTraveled());
+
+        check(SkillCheckType.LEGENDARY_DISCOVERY);
+        passUntil(PlayCardsIntoSkillCheckEvent.class);
+        while (asked() != 1) {
+            pass();
+        }
+        submit(1, new PlayCardsIntoSkillCheckEvent(1, List.of(card(5, LAUNCH_SCOUT), card(5, LAUNCH_SCOUT), card(5, LAUNCH_SCOUT), card(5, LAUNCH_SCOUT))));
+        passAll();
     }
 
     // One heavy raider in each area, and none left in the supply

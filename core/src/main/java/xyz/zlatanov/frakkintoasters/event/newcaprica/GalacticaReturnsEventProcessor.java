@@ -2,10 +2,8 @@ package xyz.zlatanov.frakkintoasters.event.newcaprica;
 
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
-import xyz.zlatanov.frakkintoasters.event.crossroads.SetUpIonianBattleEventProcessor;
 
-import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
-import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.crossroads.PlaceBattleShipsEventProcessor.placeBattle;
 
 public class GalacticaReturnsEventProcessor extends EventProcessor<GalacticaReturnsEvent> {
 
@@ -19,8 +17,6 @@ public class GalacticaReturnsEventProcessor extends EventProcessor<GalacticaRetu
     @Override
     public Followup process() {
         ops.newCaprica().returnGalactica();
-        return SetUpIonianBattleEventProcessor.alertViperPilot(game, SetUpIonianBattleEventProcessor.placeBattle(game, ops))
-                .<Followup>map(Followup::single)
-                .orElse(NONE);
+        return placeBattle(game, ops);
     }
 }

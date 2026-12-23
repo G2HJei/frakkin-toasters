@@ -90,6 +90,7 @@ class EliminationTest {
     void theCrossroadsCardsAreDealtPastHim() {
         start(eliminate(2), single(new StackDeckEvent(CROSSROADS, List.of(THE_OPERA_HOUSE, PERJURY, SCANNED))),
                 single(new CrossroadsPhaseEvent()), CYLONS_WIN);
+        BattlePlacement.placeTheLastBasestar(engine);
 
         assertEquals(List.of(new CrossroadsFact.CardDealt(1, THE_OPERA_HOUSE), new CrossroadsFact.CardDealt(3, PERJURY),
                 new CrossroadsFact.CardDealt(4, SCANNED)), engine.journal().facts().stream()

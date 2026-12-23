@@ -313,8 +313,10 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - The player whose card resolves makes the choices the rules give the current player, e.g. the order of the raiders'
   areas, and is the acting player, e.g. for "Collateral Damage". From the Trial on, the current player makes them
   again. A current player executed in the phase still loses his turn, once the phase is over (rule 15.4.1's step 6).
-- The battle's vipers come from the "Reserves" one at a time, alternating between the two launch areas, so that a
-  short "Reserves" spreads them: the plain ones, then the Mark VIIs, then the assault raptors, as on "Raider Bay". Lee "Apollo" Adama's "Alert Viper Pilot" may put him in one of them, and his action
+- When too few basestars, raiders or vipers are left for both areas of the battle, the current player says how many go to
+  each (rule 13.4, and Corey Konieczka's answer in the BoardGameGeek FAQ for New Caprica's battle), one kind of ship at a
+  time. All that are left go. The vipers still come from the "Reserves" alternating between the two launch areas: the
+  plain ones, then the Mark VIIs, then the assault raptors, as on "Raider Bay". Lee "Apollo" Adama's "Alert Viper Pilot" may put him in one of them, and his action
   comes at once, before the fleet marker goes back to the start.
 - "Detector Sabotage" stops every player's look at Loyalty Cards, a revealed Cylon's too ("Strange Music"); without it,
   a revealed Cylon looks at a human's cards as anyone does.

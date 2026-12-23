@@ -193,6 +193,7 @@ class SandboxEngineTest {
                     .orElseThrow();
             engine.inject(new AddReachedDestinationEvent(farthest));
         }
+        BattlePlacement.placeTheLastBasestar(engine);
 
         assertNotNull(engine.view().crossroads());
         assertTrue(engine.journal().facts().stream().anyMatch(CrossroadsFact.CardDealt.class::isInstance));

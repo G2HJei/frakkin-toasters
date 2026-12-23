@@ -75,6 +75,7 @@ class NewCapricaEndTest extends NewCapricaEngineHarness {
     void aHumanGoesBackToGalacticaForACard() {
         startAwayFromAJump(KARA_STARBUCK_THRACE, 42, all(single(new GiveSkillCardEvent(1, ORDER)),
                 single(new GalacticaReturnsEvent()), single(new MovementStepEvent()), CYLONS_WIN));
+        play(BattlePlacement::placeTheLastBasestar);
 
         choose(1, single(new PlayerDecisionEvent<>(1, MoveEvent.class)));
         assertRefused(1, new MoveEvent(1, COMMAND, null));
@@ -91,6 +92,7 @@ class NewCapricaEndTest extends NewCapricaEngineHarness {
     void aCylonGoesBackToTheCylonLocationsForACard() {
         startAwayFromAJump(CAVIL, 42, all(single(new GiveSkillCardEvent(1, ORDER)),
                 single(new GalacticaReturnsEvent()), single(new MovementStepEvent()), CYLONS_WIN));
+        play(BattlePlacement::placeTheLastBasestar);
 
         choose(1, single(new PlayerDecisionEvent<>(1, MoveEvent.class)));
         assertRefused(1, new MoveEvent(1, CAPRICA, null));
@@ -109,6 +111,7 @@ class NewCapricaEndTest extends NewCapricaEngineHarness {
                 single(new AssignTitleEvent(Title.ADMIRAL, KARA_STARBUCK_THRACE)),
                 single(new MoveCharacterEvent(KARA_STARBUCK_THRACE, COMMAND)),
                 single(new ActionStepEvent())));
+        play(BattlePlacement::placeTheLastBasestar);
         val locked = game().boards().newCaprica().lockedShips();
         val prepared = game().boards().newCaprica().preparedShips();
         assertFalse(locked.isEmpty());

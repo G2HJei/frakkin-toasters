@@ -117,7 +117,8 @@ Nebula").
 - `CrossroadsPhaseEventProcessor` records `CrossroadsFact.PhaseStarted`: the Cylon Leaders judged as humans (those
   Infiltrating) and as Cylons (rule 15.3.2). It queues, in order: `SetUpIonianBattleEvent` (a basestar and 4 raiders
   in `GALACTICA_SPACE_5_6` and `GALACTICA_SPACE_3` through the ops, which handle a short supply as rule 11.4.2 does;
-  4 vipers from the Reserves alternating between the launch areas, then `OfferAlertViperPilotEvent` for them in a game
+  4 vipers from the Reserves alternating between the launch areas; `PlaceBattleShipsEvent` options for each kind of ship
+  too few are left of, rule 13.4; then `OfferAlertViperPilotEvent` for them in a game
   with Lee "Apollo" Adama, whose action comes at once; then the reset), `DealCrossroadsCardsEvent`, a
   `RevealCrossroadsCardEvent` per player from the current one, `TrialEvent` and `EndCrossroadsPhaseEvent`.
 - The deal takes the top card for each player from the current one (the deck was shuffled at setup), then asks each

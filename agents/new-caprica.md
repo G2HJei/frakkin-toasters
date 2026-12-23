@@ -134,8 +134,9 @@ cards and rules are silent are in `choices.md` ("New Caprica"). The BSG Campaign
   queues `GalacticaReturnsEvent` (`event/newcaprica/`) instead of the jump, and the marker goes back to the start as
   after any "Auto Jump". No Destination Card is drawn and the distance stays. `GalacticaReturned` turns the step to
   `GALACTICA_IN_ORBIT` (`GameView.galacticaInOrbit()`), then the battle of rule 14.5 comes from the Ionian
-  Nebula's code (`SetUpIonianBattleEventProcessor.placeBattle`, as rule 14.5's placing is rule 15.2's first two steps): a basestar and 4 raiders in each area
-  above Galactica, 2 vipers into each launch area, the pilots offered to alert, without the Ionian Nebula's track reset.
+  Nebula's code (`PlaceBattleShipsEventProcessor.placeBattle`, as rule 14.5's placing is rule 15.2's first two steps): a basestar and 4 raiders in each area
+  above Galactica, 2 vipers into each launch area, the current player's choice where too few are left
+  (`PlaceBattleShipsEvent` options, rule 13.4), the pilots offered to alert, without the Ionian Nebula's track reset.
 - From then on what stood still while Galactica was away works again: [Combat](combat.md), the locations' actions, the
   reveal powers. The moves follow the general rule (`CharacterMoves.mayEnter`): between New Caprica and Galactica or
   Pegasus for a human, the Cylon locations for a Cylon, a Skill Card each way; Colonial One stays destroyed (rule 14.5.3).

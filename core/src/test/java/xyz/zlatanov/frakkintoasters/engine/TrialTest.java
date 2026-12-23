@@ -214,6 +214,7 @@ class TrialTest {
         assertTrue(LiveUpdateProjection.of(engine.journal().entries(), Viewer.sandbox()).entries().stream()
                 .noneMatch(entry -> entry instanceof ScopeLog log && log.event() == PlayerDecisionEvent.class));
 
+        play(GameEngine::undo); // the basestar's area
         play(GameEngine::undo);
 
         assertEquals(asked, engine.pendingInput());
@@ -251,6 +252,7 @@ class TrialTest {
                     .orElseThrow();
             play(engine -> engine.inject(new AddReachedDestinationEvent(farthest)));
         }
+        play(BattlePlacement::placeTheLastBasestar);
     }
 
     private void start(Followup beforeThePhase, Followup afterThePhase) {
@@ -270,6 +272,9 @@ class TrialTest {
                 afterThePhase,
                 CYLONS_WIN);
         engine = new GameEngine(4, Randomness.seeded(42), IONIAN_NEBULA, new ScriptEvent(script));
+        if (game().crossroads() != null) { // unless the setup waits for something before the phase
+            BattlePlacement.placeTheLastBasestar(engine);
+        }
         assertRestoresTheSameGame();
     }
 
@@ -292,6 +297,7 @@ class TrialTest {
                 single(new CrossroadsPhaseEvent()),
                 CYLONS_WIN);
         engine = new GameEngine(4, Randomness.seeded(42), IONIAN_NEBULA, new ScriptEvent(script));
+        BattlePlacement.placeTheLastBasestar(engine);
         assertRestoresTheSameGame();
     }
 

@@ -175,6 +175,7 @@ class CrossroadsPhaseTest {
                 single(new ReachDestinationEvent(ICY_MOON)),
                 all(new KeepCrisisCardInPlayEvent(SkillCheckType.LEGENDARY_DISCOVERY), new ObjectiveInstructionsEvent(7)),
                 CYLONS_WIN)));
+        BattlePlacement.placeTheLastBasestar(engine);
         assertRestoresTheSameGame();
 
         assertEquals(8, game().distanceTraveled());
