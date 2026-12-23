@@ -25,7 +25,6 @@ const CHECK = {
   miracleFrom: null,
   playedBefore: null,
   playedBeforeRevealed: false,
-  playedLater: null,
   investigated: true,
   shownCards: [{ player: 2, cards: [SCOUT] }],
   cards: { count: 1, cards: null },
@@ -95,22 +94,6 @@ function tipRows(button: HTMLElement): string[] {
   const tip = document.getElementById(button.getAttribute('aria-describedby')!)!;
   return [...tip.children].map((row) => row.textContent ?? '');
 }
-
-describe('the cards played before a skill check', () => {
-  // "Support the People" drew, and Laura Roslin played another card since: it lies face down beside her revealed one.
-  it('show face up once revealed, and those played after Support the People face down until their reveal', () => {
-    renderTurn({
-      ...CHECK,
-      playedBefore: [{ player: 2, cards: { count: 1, cards: [ORDER] } }],
-      playedBeforeRevealed: true,
-      playedLater: [{ player: 2, cards: { count: 1, cards: null } }],
-    });
-
-    const parts = [...frame('Played before').querySelectorAll('.player-cards')];
-    expect(parts.map((part) => part.querySelectorAll('.hidden-cards').length)).toEqual([0, 1]);
-    expect(hover('Played before').map(([title]) => title)).toHaveLength(2);
-  });
-});
 
 describe("the turn panel's tab", () => {
   afterEach(() => {

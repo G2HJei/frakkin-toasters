@@ -32,9 +32,7 @@ public class SkillCheck implements SkillCheckView {
     private       Integer                       playedBy;
     // The players play before the check at once, so the cards lie by seat, whoever answered first.
     private final Map<Integer, List<SkillCard>> playedBeforeSkillCheck = new TreeMap<>();
-    // Those of the second round, after "Support the People"'s draws: face down beside the first ones until their reveal.
-    private final Map<Integer, List<SkillCard>> playedLater            = new TreeMap<>();
-    private       int                           timesRevealed          = 0;
+    private       boolean                       playedBeforeRevealed   = false;
     private final Map<Integer, List<SkillCard>> shownCards             = new LinkedHashMap<>();
     private final Deck<SkillCard>               cards                  = new Deck<>();
     private final Deck<SkillCard>               matchingPile           = new Deck<>();
@@ -95,16 +93,13 @@ public class SkillCheck implements SkillCheckView {
 
     @Mutates
     public SkillCheck playedBefore(int playerNumber, List<SkillCard> cards) {
-        (playedBeforeRevealed() ? playedLater : playedBeforeSkillCheck).put(playerNumber, new ArrayList<>(cards));
+        playedBeforeSkillCheck.put(playerNumber, new ArrayList<>(cards));
         return this;
     }
 
     @Mutates
     public void revealPlayedBefore() {
-        playedLater.forEach((playerNumber, cards) ->
-                playedBeforeSkillCheck.computeIfAbsent(playerNumber, ignored -> new ArrayList<>()).addAll(cards));
-        playedLater.clear();
-        timesRevealed++;
+        playedBeforeRevealed = true;
     }
 
     @Mutates
@@ -124,12 +119,7 @@ public class SkillCheck implements SkillCheckView {
 
     @Override
     public boolean playedBeforeRevealed() {
-        return timesRevealed > 0;
-    }
-
-    @Override
-    public List<SkillCard> playedLater(int playerNumber) {
-        return List.copyOf(playedLater.getOrDefault(playerNumber, List.of()));
+        return playedBeforeRevealed;
     }
 
     @Override

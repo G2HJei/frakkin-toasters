@@ -31,17 +31,16 @@ the state at that moment what follows.
   "Intolerant", which changes the same pass, its player keeps the card in play or takes it back, and the current player
   orders the two: the later one happens (`KeepChangeOfPlansEvent`, `TakeBackChangeOfPlansEvent`,
   `OrderChangeOfPlansEvent`, FFG in the BoardGameGeek FAQ).
-- `RevealCardsBeforeSkillCheckEvent` (and a tiebreak), `ResolveCardsBeforeSkillCheckEvent` (Support the People: once its
-  draws are done, every human may play more cards before the check, but no card the revealed ones conflict with, which a
-  second reveal shows, `SkillCheckView.playedLater`, `timesRevealed`; then the
+- `RevealCardsBeforeSkillCheckEvent` (and a tiebreak), `ResolveCardsBeforeSkillCheckEvent` (Support the People, the
   Chief of Staff, the Destiny cards, the cards played into the check, then "Blind Devotion"),
   `ShuffleAndDivideCardsEvent` ("Human Delusion", then "Quick Fix" once the cards are revealed, the abilities unless
   "Restore Order" was played, the "consequence" when a card with the ability icon was played in, a Reckless check's
   Treachery cards), `TotalSkillCheckStrengthEvent` (Declare Emergency), `DetermineSkillCheckResultEvent`, "A Second
   Chance"'s miracle token, the "Change of Plans" window, the result, "Install Upgrades"' draw,
   `OfferCommandAuthorityEvent` (queued only when someone has "Command Authority" and its token), and
-  `EndSkillCheckEvent` last. It is the BoardGameGeek FAQ's sequence (`SkillCheckSequenceTest`) but for a Reckless check's
-  Treachery cards, which come after the "consequence" (rule 10.3.1 step 5). The character abilities in a check are under [Character Abilities](character-abilities.md).
+  `EndSkillCheckEvent` last. It is the BoardGameGeek FAQ's sequence (`SkillCheckSequenceTest`) but for two steps: a Reckless
+  check's Treachery cards come after the "consequence" (rule 10.3.1 step 5), and nobody plays more cards before the check
+  once "Support the People" drew ([choices.md](../choices.md)). The character abilities in a check are under [Character Abilities](character-abilities.md).
 - A card put into the check goes face down onto its pile of cards, even an empty one ("Guts and Initiative" skips the
   Destiny cards), until `ShuffleAndDivideCardsEvent` records `SkillCheckFact.CardsDivided`
   (`SkillCheckView.cardsDivided()`). A card added after that goes face up onto its pile, e.g. "Force Their Hand".

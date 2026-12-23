@@ -340,8 +340,6 @@ public record GameProjection(
      * @param moraleLostAtOrBelow Iron Will: the strength at or under which the fleet loses 1 morale
      * @param miracleFrom   "A Second Chance": the strength from which the current player gains a miracle token, once
      *                      the cards played before the check are revealed
-     * @param playedLater   the cards played before the check after "Support the People"'s draws, until they are revealed
-     *                      and join {@code playedBefore}
      * @param investigated  "Investigative Committee": the cards are played into the check face up
      * @param cards         the cards put in face down, until the shuffle divides them; the ones put in face up are in
      *                      {@code shownCards}
@@ -364,7 +362,6 @@ public record GameProjection(
                                        Integer miracleFrom,
                                        List<PlayedBefore> playedBefore,
                                        boolean playedBeforeRevealed,
-                                       List<PlayedBefore> playedLater,
                                        boolean investigated,
                                        List<ShownCards> shownCards,
                                        SkillHand cards,

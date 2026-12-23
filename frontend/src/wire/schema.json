@@ -17442,17 +17442,6 @@
           "nullable" : false
         }
       }, {
-        "name" : "playedLater",
-        "type" : {
-          "nullable" : true,
-          "t" : "list",
-          "of" : {
-            "nullable" : false,
-            "t" : "ref",
-            "name" : "PlayedBefore"
-          }
-        }
-      }, {
         "name" : "investigated",
         "type" : {
           "t" : "boolean",

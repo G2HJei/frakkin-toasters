@@ -9,7 +9,6 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEventProcessor.canPlay;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.WILLIAM_ADAMA;
@@ -46,14 +45,12 @@ class PlayCardsBeforeSkillCheckEventProcessorTest extends EventTestHarness<PlayC
 
     @Test
     void shouldNotAllowDuplicates() {
-        game.startSkillCheck(ADMIRALS_QUARTERS);
         player(1).gainSkillCards(restoreOrder, restoreOrder);
         assertInvalid(new PlayCardsBeforeSkillCheckEvent(1, restoreOrder, restoreOrder));
     }
 
     @Test
     void shouldNotAllowRecklessAndRestoreOrder() {
-        game.startSkillCheck(ADMIRALS_QUARTERS);
         player(1).gainSkillCards(restoreOrder, recklessCard);
         assertInvalid(new PlayCardsBeforeSkillCheckEvent(1, restoreOrder, recklessCard));
     }
@@ -64,25 +61,6 @@ class PlayCardsBeforeSkillCheckEventProcessorTest extends EventTestHarness<PlayC
         revealCylon();
         player(1).gainSkillCards(restoreOrder);
 
-        assertInvalid(new PlayCardsBeforeSkillCheckEvent(1, restoreOrder));
-    }
-
-    // After "Support the People"'s draws: "more interrupts can be played (but no more reckless interrupts, of course)"
-    // (BoardGameGeek FAQ)
-    @Test
-    void shouldNotPlayAgainstARevealedCard() {
-        game.startSkillCheck(ADMIRALS_QUARTERS);
-        ops.player(1).receiveSkillCard(recklessCard);
-        ops.player(1).receiveSkillCard(new SkillCard(3, INVESTIGATIVE_COMMITTEE));
-        ops.skillCheck().playBeforeSkillCheck(1, List.of(recklessCard, new SkillCard(3, INVESTIGATIVE_COMMITTEE)));
-        assertTrue(canPlay(game, INVESTIGATIVE_COMMITTEE)); // the current player breaks the tie
-
-        ops.skillCheck().revealPlayedBefore();
-
-        assertFalse(canPlay(game, INVESTIGATIVE_COMMITTEE));
-        assertFalse(canPlay(game, GUTS_AND_INITIATIVE));
-        assertTrue(canPlay(game, SCIENTIFIC_RESEARCH));
-        ops.player(1).receiveSkillCard(restoreOrder);
         assertInvalid(new PlayCardsBeforeSkillCheckEvent(1, restoreOrder));
     }
 

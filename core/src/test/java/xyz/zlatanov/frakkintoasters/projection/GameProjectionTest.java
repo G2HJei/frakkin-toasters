@@ -225,33 +225,6 @@ class GameProjectionTest extends TestHarness {
         assertTrue(projection(OBSERVER).skillCheck().investigated());
     }
 
-    // After "Support the People"'s draws: the first cards stay face up, and the later ones face down until their reveal.
-    @Test
-    void theCardsPlayedAfterSupportThePeopleHideUntilTheirReveal() {
-        val people = new SkillCard(1, SUPPORT_THE_PEOPLE);
-        val committee = new SkillCard(4, INVESTIGATIVE_COMMITTEE);
-        ops.skillCheck().start(SkillCheckType.values()[0]);
-        ops.player(1).receiveSkillCard(people);
-        ops.player(1).receiveSkillCard(committee);
-        ops.skillCheck().playBeforeSkillCheck(1, List.of(people));
-        ops.skillCheck().revealPlayedBefore();
-        ops.skillCheck().playBeforeSkillCheck(1, List.of(committee));
-
-        val first = List.of(new PlayedBefore(1, new SkillHand(1, List.of(people))));
-        assertEquals(first, projection(OBSERVER).skillCheck().playedBefore());
-        assertEquals(List.of(new PlayedBefore(1, new SkillHand(1, null))), projection(OBSERVER).skillCheck().playedLater());
-        assertEquals(List.of(new PlayedBefore(1, new SkillHand(1, List.of(committee)))),
-                projection(HOLDER).skillCheck().playedLater());
-        assertFalse(projection(OBSERVER).skillCheck().investigated());
-
-        ops.skillCheck().revealPlayedBefore();
-
-        assertEquals(List.of(new PlayedBefore(1, new SkillHand(2, List.of(people, committee)))),
-                projection(OBSERVER).skillCheck().playedBefore());
-        assertEquals(List.of(), projection(OBSERVER).skillCheck().playedLater());
-        assertTrue(projection(OBSERVER).skillCheck().investigated());
-    }
-
     // The divided cards lie face up: everyone sees their strength as the total will count it, before it does.
     @Test
     void theStrengthOfASkillCheckShowsToEveryoneOnceItsCardsAreDivided() {

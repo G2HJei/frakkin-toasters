@@ -260,30 +260,15 @@ class SkillCheckSequenceTest extends FaqHarness {
         assertEquals(2, IntStream.of(2, 3, 4).map(player -> player(player).skillCards().size()).sum());
     }
 
-    // 10. "If Support the People is played, eligible players receive two cards and then more interrupts can be played (but
-    // no more reckless interrupts, of course)."
+    // The FAQ goes on: "If Support the People is played, eligible players receive two cards and then more interrupts can be
+    // played". We ignore that: it asks everyone once more, and names no designer (choices.md).
     @Test
-    void moreCardsMayBePlayedOnceSupportThePeopleDrew() {
+    void noMoreCardsArePlayedOnceSupportThePeopleDrew() {
         supportThePeople();
 
-        assertAsksFor(PlayCardsBeforeSkillCheckEvent.class);
-        assertRefused(3, new PlayCardsBeforeSkillCheckEvent(3, List.of(card(3, GUTS_AND_INITIATIVE))));
-        assertRefused(3, new PlayCardsBeforeSkillCheckEvent(3, List.of(card(3, RESTORE_ORDER))));
-        submit(3, new PlayCardsBeforeSkillCheckEvent(3, List.of(card(3, INVESTIGATIVE_COMMITTEE))));
-        passUntil(PlayCardsIntoSkillCheckEvent.class);
-
-        assertTrue(game().activeSkillCheck().investigated());
-    }
-
-    // The two cards are drawn once.
-    @Test
-    void supportThePeopleDrawsOnce() {
-        supportThePeople();
-        while (!asksFor(PlayCardsIntoSkillCheckEvent.class)) {
-            assertFalse(asksFor(DrawSkillCardsEvent.class));
-            pass();
-        }
-        assertEquals(1, facts(PlayerFact.CardsGained.class).stream().filter(fact -> fact.playerNumber() == 3).count());
+        assertAsksFor(PlayCardsIntoSkillCheckEvent.class);
+        assertTrue(player(3).skillCards().cards().contains(card(3, INVESTIGATIVE_COMMITTEE)));
+        assertFalse(game().activeSkillCheck().investigated());
     }
 
     // Player 3 draws 2 cards of the "Support the People" that player 2 plays.

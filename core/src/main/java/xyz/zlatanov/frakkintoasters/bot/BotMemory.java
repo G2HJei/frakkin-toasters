@@ -453,9 +453,7 @@ public final class BotMemory {
             return;
         }
         for (val played : shown.revealed()) {
-            if (played.player() != seat) { // the seat knows its own since it played them
-                check.revealedBefore.computeIfAbsent(played.player(), ignored -> new ArrayList<>()).addAll(played.cards());
-            }
+            check.revealedBefore.put(played.player(), new ArrayList<>(played.cards()));
         }
     }
 

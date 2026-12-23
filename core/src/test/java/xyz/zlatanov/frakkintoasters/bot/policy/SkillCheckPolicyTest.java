@@ -115,7 +115,7 @@ class SkillCheckPolicyTest extends PolicyHarness {
         hand(1, new SkillCard(5, CONSOLIDATE_POWER), new SkillCard(5, EXECUTIVE_ORDER), new SkillCard(5, LAUNCH_SCOUT));
         assertEquals(List.of(), cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)));
 
-        game.activeSkillCheck().playedBefore(4, List.of(new SkillCard(1, A_SECOND_CHANCE))).revealPlayedBefore();
+        game.activeSkillCheck().playedBefore(4, List.of(new SkillCard(1, A_SECOND_CHANCE)));
         assertEquals(1, cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)).size());
     }
 

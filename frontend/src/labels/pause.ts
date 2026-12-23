@@ -41,8 +41,6 @@ const PLACED_TOPICS = new Set(['MovementStepEvent']);
 const SECRET_TOPICS: Record<string, string> = {
   OpenInterruptWindowEvent: 'Someone may play an interrupt card or use an ability',
   MakeSkillCheckEvent: 'Someone may play cards before the skill check',
-  // once "Support the People" drew cards
-  ResolveCardsBeforeSkillCheckEvent: 'Someone may play more cards before the skill check',
   PickOwedDiscardsEvent: 'Players are picking the cards to discard',
   DiscardStepEvent: 'Players are discarding down to their hand limit',
 };

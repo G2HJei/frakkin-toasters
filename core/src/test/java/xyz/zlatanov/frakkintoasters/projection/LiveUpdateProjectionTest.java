@@ -600,8 +600,7 @@ class LiveUpdateProjectionTest {
     }
 
     // The cards played before a skill check lie face down until the reveal, which names them to everyone by who played
-    // them. The reveal after "Support the People"'s draws names only the cards played since, and the next check starts with
-    // none.
+    // them; the next check starts with none.
     @Test
     void theRevealNamesTheCardsPlayedBeforeTheCheck() {
         val revealed = new SkillCheckFact.PlayedBeforeRevealed();
@@ -610,8 +609,6 @@ class LiveUpdateProjectionTest {
                 new FactRecorded(1, new SkillCheckFact.SkillCheckStarted(SkillCheckType.ADMIRALS_QUARTERS)),
                 new FactRecorded(1, new SkillCheckFact.CardsPlayedBefore(2, List.of(EXECUTIVE))),
                 new FactRecorded(1, new SkillCheckFact.CardsPlayedBefore(1, List.of(CONSOLIDATE))),
-                new FactRecorded(1, revealed),
-                new FactRecorded(1, new SkillCheckFact.CardsPlayedBefore(1, List.of(EXECUTIVE))),
                 new FactRecorded(1, revealed),
                 new FactRecorded(1, new SkillCheckFact.SkillCheckEnded()),
                 new FactRecorded(1, new SkillCheckFact.SkillCheckStarted(SkillCheckType.ADMIRALS_QUARTERS)),
@@ -624,7 +621,6 @@ class LiveUpdateProjectionTest {
                     .toList();
             assertEquals(List.of(
                     List.of(new GameProjection.ShownCards(1, List.of(CONSOLIDATE)), new GameProjection.ShownCards(2, List.of(EXECUTIVE))),
-                    List.of(new GameProjection.ShownCards(1, List.of(EXECUTIVE))),
                     List.of()), shown, viewer.toString());
         }
         // before the reveal, the observer sees only how many

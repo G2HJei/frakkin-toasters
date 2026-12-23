@@ -379,8 +379,8 @@ function groupByPlayer(cards: PlayerCard[]): { player: number | null; cards: (Sk
 function PlayerGroups({ groups }: { groups: { player: number | null; cards: ReactNode }[] }) {
   return (
     <span className="by-player">
-      {groups.map((group, at) => (
-        <span key={`${group.player ?? 'nobody'}-${groups.slice(0, at).filter((before) => before.player === group.player).length}`} className="player-cards">
+      {groups.map((group) => (
+        <span key={group.player ?? 'nobody'} className="player-cards">
           {group.player !== null && <PlayerPortrait player={group.player} />}
           {group.cards}
         </span>
@@ -422,11 +422,7 @@ function SkillCheck() {
   const matching = check.matchingPile ?? [];
   const nonMatching = check.nonMatchingPile ?? [];
   const abilities = check.resolvedAbilities ?? [];
-  // the ones played after "Support the People"'s draws lie face down beside the first until they are revealed
-  const playedBefore = [
-    ...(check.playedBefore ?? []).map((played) => ({ ...played, faceUp: check.playedBeforeRevealed })),
-    ...(check.playedLater ?? []).map((played) => ({ ...played, faceUp: false })),
-  ];
+  const playedBefore = check.playedBefore ?? [];
   const stage = checkStage(table.game?.input, check);
   // once the cards are divided, the piles name who put a card in face up
   const divided = matching.length > 0 || nonMatching.length > 0;
@@ -454,13 +450,13 @@ function SkillCheck() {
               table,
               'check-before',
               SKILL_CHECK_POPOVERS.before,
-              playedBefore.map((played) => ({ player: played.player, ...handReveal(played.cards, played.faceUp, table.sandbox) })),
+              playedBefore.map((played) => ({ player: played.player, ...handReveal(played.cards, check.playedBeforeRevealed, table.sandbox) })),
             )}
           >
             {playedBefore.length === 0 ? (
               <NoneYet />
             ) : (
-              <PlayerGroups groups={playedBefore.map((played) => ({ player: played.player, cards: <Cards hand={played.cards} faceUp={played.faceUp} /> }))} />
+              <PlayerGroups groups={playedBefore.map((played) => ({ player: played.player, cards: <Cards hand={played.cards} faceUp={check.playedBeforeRevealed} /> }))} />
             )}
           </Frame>
         )}
@@ -702,15 +698,12 @@ export function PlayerPortrait({ player, title }: { player: number; title?: stri
 }
 
 // The stage of the check the game waits for cards in: the asked player's decision, or what the others know of it (the
-// cards before the check are secret, asked by MakeSkillCheckEvent, which also offers "Change of Plans" once decided, and
-// after "Support the People"'s draws by ResolveCardsBeforeSkillCheckEvent). A check the table still plays to where it
-// waits begins as one without a card does.
-const BEFORE_TOPICS = new Set(['MakeSkillCheckEvent', 'ResolveCardsBeforeSkillCheckEvent']);
-
+// cards before the check are secret, asked by MakeSkillCheckEvent, which also offers "Change of Plans" once decided). A
+// check the table still plays to where it waits begins as one without a card does.
 function checkStage(input: InputProjection | null | undefined, check: SkillCheckProjection): 'before' | 'into' | null {
   const action = input?.kind === 'Decide' || input?.kind === 'WaitingFor' ? input.action : null;
   const begins = !input && check.strength === null && !check.cards?.count && !check.shownCards?.length && !check.playedBefore?.length;
-  if (begins || action === 'PlayCardsBeforeSkillCheckEvent' || (input?.kind === 'Waiting' && BEFORE_TOPICS.has(input.topic?.event ?? '') && check.result === null)) {
+  if (begins || action === 'PlayCardsBeforeSkillCheckEvent' || (input?.kind === 'Waiting' && input.topic?.event === 'MakeSkillCheckEvent' && check.result === null)) {
     return 'before';
   }
   return action === 'PlayCardsIntoSkillCheckEvent' ? 'into' : null;

@@ -38,6 +38,10 @@ different answer changes only the code named. The Kobol and the Earth objective 
   the President himself. "Encourage Mutiny" and "Presidential Order" don't target a character in the "Brig".
 - The Arbitrator, like "Cylon Hatred" and "Friends in Low Places", is asked after "Political Prowess", for a check it
   didn't decide, and the Chief of Staff before any card goes into the check (the BoardGameGeek FAQ's sequence).
+- Nobody may play more cards before a skill check once "Support the People" drew. The BoardGameGeek FAQ's sequence allows
+  it ("eligible players receive two cards and then more interrupts can be played"), but we ignore that: the answer is
+  unofficial, the card and the rulebook don't say so, and it stopped the game once more in a third of the bots' games. A
+  card drawn there waits for the next check.
 - The Mission Specialist's two other cards go to the bottom in the order drawn.
 - "Popular Influence" played by someone who isn't President: "you" means its player. His "Resignation" gives the title to
   another character than his for good (the consensus of the BoardGameGeek FAQ) and discards no Quorum Cards, as the hand
