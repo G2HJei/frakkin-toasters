@@ -9,9 +9,10 @@ the state at that moment what follows.
   `ops.skillCheck().start(type)` and returns
   `FollowupUtils.beforeSkillCheckFollowups(game)`: "Mysterious Intuition" for a Crisis Card's check when Boomer can
   use it, the interrupt window of "Political Prowess" for a location check, then `MakeSkillCheckEvent`. That skips the
-  check when one of them decided it, and otherwise asks every human at once for the cards played before the check
-  (`FollowupUtils.playCardsBeforeSkillCheck`: a set of decisions from the player to the left of the current player, see
-  [Engine](engine.md#engine); revealed Cylons can't use Skill Cards' abilities, rule 6.1.2.3).
+  check when one of them decided it, and otherwise offers "Fast Learner", whose cards Dee may play next, and asks every
+  human at once for the cards played before the check (`FollowupUtils.playCardsBeforeSkillCheck`: a set of decisions from
+  the player to the left of the current player, see [Engine](engine.md#engine); revealed Cylons can't use Skill Cards'
+  abilities, rule 6.1.2.3).
   `PlayCardsBeforeSkillCheckEventProcessor.canPlay` offers a card only where it does something: not "Scientific
   Research" in a check that names Engineering, nor "At Any Cost" at the "Airlock". An answer only lays its cards face
   down, which lie by seat whoever answered first, and
@@ -27,7 +28,7 @@ the state at that moment what follows.
   the difficulty, and "Change of Plans" replaces the pass result and has each human draw 2 Skill Cards. The others see
   only that someone may play the card, and the card once the window closes, never a pass.
 - `RevealCardsBeforeSkillCheckEvent` (and a tiebreak), `ResolveCardsBeforeSkillCheckEvent` (Support the People, the
-  Chief of Staff, "Fast Learner", the Destiny cards, the cards played into the check, then "Blind Devotion"),
+  Chief of Staff, the Destiny cards, the cards played into the check, then "Blind Devotion"),
   `ShuffleAndDivideCardsEvent` ("Quick Fix" and "Human Delusion" once the cards are revealed, the abilities unless
   "Restore Order" was played, the "consequence" when a card with the ability icon was played in, a Reckless check's
   Treachery cards), `TotalSkillCheckStrengthEvent` (Declare Emergency), `DetermineSkillCheckResultEvent`, then the

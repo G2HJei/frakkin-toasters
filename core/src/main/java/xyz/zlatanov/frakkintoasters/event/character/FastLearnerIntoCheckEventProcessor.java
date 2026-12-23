@@ -24,9 +24,6 @@ public class FastLearnerIntoCheckEventProcessor extends EventProcessor<FastLearn
     @Override
     public Followup process() {
         ops.skillCheck().playCards(player.number(), event.cards());
-        if (game.activeSkillCheck().investigated()) {
-            ops.skillCheck().show(player.number(), event.cards()); // as the cards anyone plays in
-        }
         return NONE;
     }
 }

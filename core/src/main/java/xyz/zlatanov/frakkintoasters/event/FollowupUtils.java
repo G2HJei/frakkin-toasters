@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.event.character.MysteriousIntuitionEventProc
 import xyz.zlatanov.frakkintoasters.event.ship.DamageBattlestarEvent;
 import xyz.zlatanov.frakkintoasters.event.board.GainResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.board.LoseResourceEvent;
+import xyz.zlatanov.frakkintoasters.event.character.FastLearnerEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.RollDieEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -177,12 +178,14 @@ public class FollowupUtils {
     /**
      * @return every human's decision at once, from the left of the current player: the reveal settles what they played
      * between them (rule 13.3). Revealed Cylons can't use the abilities of Skill Cards (rules 6.1.2.3, 6.2.1).
+     * "Fast Learner" comes first, as Dee may play a card it gave her then (Tim Uren in the BoardGameGeek FAQ).
      */
     public static Followup playCardsBeforeSkillCheck(GameView game) {
         if (game.onMission()) {
             return single(new RevealCardsBeforeSkillCheckEvent()); // no card ability touches a mission (rule 9.9.3.1)
         }
-        return all(
+        return allOf(
+                FastLearnerEventProcessor.offer(game),
                 simultaneous(fromTheLeft(game, PlayCardsBeforeSkillCheckEvent.class, PlayerView::isHuman)),
                 single(new RevealCardsBeforeSkillCheckEvent()));
     }

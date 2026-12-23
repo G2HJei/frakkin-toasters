@@ -47,6 +47,7 @@ import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.MakeSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.EndTurnEvent;
@@ -191,6 +192,23 @@ class PegasusCharactersTest extends FaqHarness {
         choose(4, new FastLearnerIntoCheckEvent(4, List.of(card(1, LAUNCH_SCOUT), card(2, LAUNCH_SCOUT), card(3, STRATEGIC_PLANNING))));
 
         assertEquals(List.of(), player(4).skillCards().cards());
+    }
+
+    // "Can Dee use interrupts drawn from her Fast Learner ability?" "If any of those cards are playable before adding cards
+    // to a skill check, she would be able to use them on that same skill check."
+    @Test
+    void aCardOfFastLearnerMayBePlayedBeforeTheSameCheck() {
+        seat(4, ANASTASIA_DEE_DUALLA, COMMUNICATIONS);
+        setUp(ops -> ops.player(4).gainMiracleToken());
+        stack(TACTICS, card(1, LAUNCH_SCOUT), card(2, LAUNCH_SCOUT), card(3, GUTS_AND_INITIATIVE));
+
+        check(SkillCheckType.CRASH_LANDING);
+        passUntil(FastLearnerEvent.class);
+        choose(4, new FastLearnerEvent(4, SkillCardColor.TACTICS));
+        pass();
+
+        passUntil(PlayCardsBeforeSkillCheckEvent.class);
+        submit(4, new PlayCardsBeforeSkillCheckEvent(4, List.of(card(3, GUTS_AND_INITIATIVE))));
     }
 
     // "Can Cavil use his OPG to infiltrate Galactica and take actions as a human player?" "The actions Cavil gains by using

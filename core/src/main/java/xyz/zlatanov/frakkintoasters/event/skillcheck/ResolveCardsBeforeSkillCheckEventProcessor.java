@@ -5,7 +5,6 @@ import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.character.BlindDevotionEventProcessor;
-import xyz.zlatanov.frakkintoasters.event.character.FastLearnerEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
@@ -20,6 +19,7 @@ import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.eachPlayerFromTheLeft;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playersFrom;
 import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.ASSIGN_CHIEF_OF_STAFF;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.FAST_LEARNER;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.POLITICS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.GUTS_AND_INITIATIVE;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.SUPPORT_THE_PEOPLE;
@@ -28,6 +28,7 @@ public class ResolveCardsBeforeSkillCheckEventProcessor extends EventProcessor<R
 
     @Override
     public Followup process() {
+        showFastLearnersCards();
         val followUps = new ArrayList<Followup>();
         // "Each human player with 4 or less Skill Cards in hand may draw 2 Skill Cards."
         if (cardInPlay(SUPPORT_THE_PEOPLE)) {
@@ -46,8 +47,6 @@ public class ResolveCardsBeforeSkillCheckEventProcessor extends EventProcessor<R
                 .filter(holder -> UseChiefOfStaffEventProcessor.canUse(game))
                 .map(holder -> one(new UseChiefOfStaffEvent(holder), new NoOpEvent(holder)))
                 .ifPresent(followUps::add);
-        // "Fast Learner" comes before any card goes into the check.
-        followUps.add(FastLearnerEventProcessor.offer(game));
         if (!cardInPlay(GUTS_AND_INITIATIVE)) {
             followUps.add(single(new PlayFromDestinyDeckEvent()));
         }
@@ -58,6 +57,17 @@ public class ResolveCardsBeforeSkillCheckEventProcessor extends EventProcessor<R
         followUps.add(BlindDevotionEventProcessor.offer(game));
         followUps.add(single(new ShuffleAndDivideCardsEvent()));
         return allOf(followUps.toArray(Followup[]::new)); // the offers nobody can take are NONE
+    }
+
+    // They went in before the "Investigative Committee" was revealed, and lie face up as the cards anyone plays in.
+    private void showFastLearnersCards() {
+        val cards = game.activeSkillCheck().cards().cards();
+        if (game.activeSkillCheck().investigated() && !cards.isEmpty()) {
+            game.players().stream()
+                    .filter(player -> player.hasAbility(FAST_LEARNER))
+                    .findFirst()
+                    .ifPresent(dee -> ops.skillCheck().show(dee.number(), cards));
+        }
     }
 
     private boolean cardInPlay(SkillCardType skillCardType) {
