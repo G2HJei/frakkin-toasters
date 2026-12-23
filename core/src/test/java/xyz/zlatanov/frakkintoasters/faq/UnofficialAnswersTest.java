@@ -41,6 +41,7 @@ import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PickDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ReturnToResurrectionShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.DamageBasestarEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.DiscardStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.EndOfMovementStepEvent;
@@ -54,6 +55,8 @@ import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
+import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
+import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.ship.HumanFighter;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
@@ -176,6 +179,31 @@ class UnofficialAnswersTest extends FaqHarness {
 
     private static PickDiscardEvent pick(int playerNumber, SkillCard... cards) {
         return new PickDiscardEvent(playerNumber, List.of(cards), DISCARD_EXACTLY_2);
+    }
+
+    // "When playing with the Ionian Nebula option in the Exodus expansion, even if drawing a basestar damage token will destroy
+    // that basestar for sure (it already has 2 hits), you should still go through the motions to ensure the drawn damage token
+    // is not Collateral Damage nor Damage To Personnel, 2 damage tokens that have effects that extend beyond the destruction
+    // of the basestar."
+    @Test
+    void theTokenThatDestroysABasestarIsStillDrawn() {
+        newGame(3, ObjectiveCard.IONIAN_NEBULA);
+        seat(1, SAUL_TIGH, COMMAND);
+        seat(2, LOUANNE_KAT_KATRAINE, RESURRECTION_SHIP);
+        reveal(2, LoyaltyCard.CYLON_SEND_TO_BRIG);
+        pool(4, 0, 0);
+        val trauma = player(2).trauma().size();
+        stack(BASESTAR_DAMAGE, BasestarDamage.STRUCTURAL_DAMAGE, BasestarDamage.DISABLED_WEAPONS, BasestarDamage.DAMAGE_TO_PERSONNEL);
+        setUp(ops -> ops.galactica().placeBasestar(GALACTICA_SPACE_1));
+
+        for (int hit = 1; hit <= 3; hit++) {
+            assertEquals(1, ids(Basestar.class).size());
+            run(new DamageBasestarEvent(basestar()));
+        }
+
+        assertIdle();
+        assertEquals(List.of(), ids(Basestar.class));
+        assertEquals(trauma + 2, player(2).trauma().size());
     }
 
     // "If Helo is using his reroll ability and no Strategic Planning was played for the first roll, any human may play one
