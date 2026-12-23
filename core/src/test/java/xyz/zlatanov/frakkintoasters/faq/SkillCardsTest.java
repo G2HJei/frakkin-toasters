@@ -82,6 +82,14 @@ class SkillCardsTest extends FaqHarness {
         assertEquals(1, asked());
     }
 
+    // "How many skill cards does a player draw for 'Install Upgrades' if the check results in a partial pass?" "Zero."
+    @Test
+    void installUpgradesDrawsNothingOnAPartialPass() {
+        assertEquals(1, upgradesAt(card(2, EXECUTIVE_ORDER)));
+        assertEquals(0, upgradesAt(card(3, EXECUTIVE_ORDER)));
+        assertEquals(2, upgradesAt(card(3, EXECUTIVE_ORDER), card(5, EXECUTIVE_ORDER)));
+    }
+
     // "Elections Loom": 8, a partial pass from 5. The Destiny deck adds 2.
     private int upgradesAt(SkillCard... cards) {
         setUpGame();

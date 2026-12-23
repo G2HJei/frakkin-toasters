@@ -151,7 +151,9 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
 
     private Followup followup(SkillCheckResult result, int strength) {
         val followups = new ArrayList<Followup>();
-        if (abilityResolved(INSTALL_UPGRADES)) {
+        // "If this skill check passes ... If it fails": a partial pass is neither, and draws none (Zach Tewalthomas in the
+        // BoardGameGeek FAQ).
+        if (abilityResolved(INSTALL_UPGRADES) && result != PARTIAL_PASS) {
             followups.add(single(new InstallUpgradesEvent(result == PASS)));
         }
         val moraleLoss = moraleLostAtOrBelow(game);

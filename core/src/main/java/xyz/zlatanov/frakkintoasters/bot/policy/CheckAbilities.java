@@ -30,7 +30,7 @@ final class CheckAbilities {
     private static final int    IRON_WILL_MARGIN   = 4;
     // "Trust Instincts" adds the top 2 Destiny cards
     private static final int    TRUST_INSTINCTS    = 2;
-    // "Install Upgrades": the current player draws 2 Engineering cards on a pass, 1 otherwise, each a draw's worth
+    // "Install Upgrades": the current player draws 2 Engineering cards on a pass, 1 on a fail, each a draw's worth
     private static final double DRAW               = 0.3;
     // "Protect the Fleet": with 3 strength of Piloting cards in the check the current player activates an unmanned
     // viper, worth more where a viper has work (Board.vipersNeeded)
@@ -74,8 +74,8 @@ final class CheckAbilities {
                         .filter(card -> card.type().color() == SkillCardColor.ENGINEERING)
                         .mapToDouble(odds::strength).sum());
                 case INSTALL_UPGRADES -> {
-                    val pass = odds.odds(cards).pass();
-                    yield (2 * pass + (1 - pass)) * DRAW * trust(situation, outcomes);
+                    val result = odds.odds(cards);
+                    yield (2 * result.pass() + result.fail()) * DRAW * trust(situation, outcomes);
                 }
                 case PROTECT_THE_FLEET -> protectTheFleet(situation, outcomes, odds, cards);
                 case QUICK_THINKING -> QUICK_THINKING * trust(situation, outcomes);

@@ -50,7 +50,8 @@ the state at that moment what follows.
   queues itself after the pick, so an ability whose card was removed first doesn't resolve. Only the cards from the
   shuffle count, and Trust Instincts sends the cards it adds through the same loop. `ResolveSkillCheckAbilityEvent`
   records `AbilityResolved`, once per check. Iron Will, Install Upgrades, All Hands on Deck and Establish Network act
-  through that record.
+  through that record. "Install Upgrades" draws nothing on a partial pass, and "Red Tape" and "Quick Thinking" read the
+  strength printed on a card, not the one Establish Network doubled (FFG in the BoardGameGeek FAQ).
 - "Investigative Committee" is played before the check. `SkillCheckView.investigated()` is true once the revealed
   cards played before it hold one (they stay with the check until it ends). `PlayCardsIntoSkillCheckEventProcessor`
   then records `SkillCheckFact.CardsShown(playerNumber, cards)` after the cards go into the pile like any other, so
