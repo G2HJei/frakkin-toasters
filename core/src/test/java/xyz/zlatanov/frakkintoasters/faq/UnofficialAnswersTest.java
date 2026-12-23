@@ -221,6 +221,29 @@ class UnofficialAnswersTest extends FaqHarness {
         run(new UnorthodoxPlanEvent(2, card(3, UNORTHODOX_PLAN), COMMAND));
     }
 
+    // "If someone other than the President (or Ellen using her OPG) is playing Resignation, the person they give the
+    // Presidency to will stay the President."
+    @Test
+    void someoneElsesResignationGivesThePresidencyAway() {
+        president(2);
+        setUp(ops -> ops.player(4).gainMiracleToken());
+        quorum(FOOD_RATIONING);
+        stack(QUORUM, RESIGNATION, EULOGY, EULOGY, EULOGY);
+
+        run(new SkilledPoliticianEvent(4));
+        choose(4, new SkilledPoliticianChoiceEvent(4, RESIGNATION, List.of(EULOGY, EULOGY, EULOGY)));
+        assertRefused(4, new ResignationEvent(4, List.of(FOOD_RATIONING))); // the hand is the President's, not hers
+        submit(4, new ResignationEvent(4, List.of()));
+
+        assertFalse(options().contains(single(new MakePresidentEvent(LAURA_ROSLIN)))); // "another character"
+        choose(4, new MakePresidentEvent(SAUL_TIGH));
+        assertIdle();
+        assertEquals(SAUL_TIGH, game().president());
+        assertEquals(List.of(RESIGNATION), game().decks().<QuorumCard>deck(QUORUM).discardedCards());
+        run(new EndTurnEvent());
+        assertEquals(SAUL_TIGH, game().president());
+    }
+
     @Test
     void thePresidentOfEllensResignationStays() {
         seat(1, ELLEN_TIGH, PRESS_ROOM);
