@@ -41,6 +41,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEv
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.ActivateCylonShipsStepEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.MovementStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.PrepareForJumpStepEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
@@ -360,6 +361,29 @@ class GeneralRulesTest extends FaqHarness {
         passAll();
 
         assertEquals(List.of(), facts(ShipFact.ShipMoved.class));
+    }
+
+    // The "very rare situation": the current player is in the "Brig" and draws no Crisis Card of his own, but his Activate
+    // Cylon Ships step still comes, after a Cylon took "Caprica"'s action in his "State of Emergency".
+    @Test
+    void theShipIconOfCapricaDoesNotActivateInTheTurnOfAPrisoner() {
+        reveal(2, CYLON_REDUCE_MORALE);
+        president(3);
+        setUp(ops -> {
+            ops.player(1).sendTo(BRIG);
+            ops.player(2).moveTo(CAPRICA);
+            ops.galactica().placeRaider(GALACTICA_SPACE_1);
+            ops.galactica().placeCivilianShip(GALACTICA_SPACE_4);
+        });
+        stack(CRISIS, AMBUSHED_BY_THE_PRESS, AMBUSHED_BY_THE_PRESS);
+
+        run(new CapricaDrawAndResolveCrisisCardsEvent(2), new CrisisStepEvent(), new ActivateCylonShipsStepEvent());
+        choose(2, new ResolveCapricaCrisisCardEvent(2, AMBUSHED_BY_THE_PRESS, AMBUSHED_BY_THE_PRESS));
+        choose(3, new ChooseCrisisSectionEvent(3, AMBUSHED_BY_THE_PRESS, TOP));
+        passAll();
+
+        assertEquals(List.of(), facts(ShipFact.ShipMoved.class));
+        assertEquals(List.of(), game().turn().crisisCards());
     }
 
     // "If in the process of (a non-mutineer) playing a Mutiny card, you draw another, you are not sent to the Brig for

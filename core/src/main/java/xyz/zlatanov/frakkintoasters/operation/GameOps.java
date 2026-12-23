@@ -248,7 +248,10 @@ public class GameOps extends AbstractOps {
     }
 
     public void discardCrisisCards() {
-        val cards = game.turn().crisisCards();
+        discardCrisisCards(game.turn().crisisCards());
+    }
+
+    public void discardCrisisCards(List<CrisisCard> cards) {
         if (cards.isEmpty()) {
             return;
         }

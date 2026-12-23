@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.CAPRICA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.AARON_DORAL;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.DETENTE;
@@ -30,14 +31,14 @@ class ResolveCapricaCrisisCardEventProcessorTest extends EventTestHarness<Resolv
     void shouldResolveTheChosenCard() {
         execute(new ResolveCapricaCrisisCardEvent(1, FOOD_SHORTAGE, DETENTE));
 
-        assertFollowup(new ResolveCrisisCardEvent(FOOD_SHORTAGE));
+        assertFollowup(all(new ResolveCrisisCardEvent(FOOD_SHORTAGE), new EndCapricaCrisisEvent(0)));
     }
 
     // The card counts for Prepare for Jump even on a revealed Cylon's turn (rule 6.1.3.4).
     @Test
     void shouldPlayTheCardIntoTheTurn() {
         execute(new ResolveCapricaCrisisCardEvent(1, FOOD_SHORTAGE, DETENTE));
-        assertFollowup(new ResolveCrisisCardEvent(FOOD_SHORTAGE));
+        assertFollowup(all(new ResolveCrisisCardEvent(FOOD_SHORTAGE), new EndCapricaCrisisEvent(0)));
 
         assertEquals(List.of(FOOD_SHORTAGE), game.turn().crisisCards());
     }
@@ -45,7 +46,7 @@ class ResolveCapricaCrisisCardEventProcessorTest extends EventTestHarness<Resolv
     @Test
     void shouldPlaceTheOtherCardOnTheBottomOfTheDeck() {
         execute(new ResolveCapricaCrisisCardEvent(1, FOOD_SHORTAGE, DETENTE));
-        assertFollowup(new ResolveCrisisCardEvent(FOOD_SHORTAGE));
+        assertFollowup(all(new ResolveCrisisCardEvent(FOOD_SHORTAGE), new EndCapricaCrisisEvent(0)));
 
         assertEquals(DETENTE, crisisDeck.cards().getLast());
     }

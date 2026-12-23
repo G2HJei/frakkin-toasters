@@ -61,8 +61,8 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
   occupation forces icon, the occupation forces (`ActivateOccupationForcesEvent`, rule 8.6.1.2). "Fulfiller of Prophecy" sets
   `TurnView.returnsToCrisisStep()`: the step then also queues `CrisisStepEvent(again = true)`, which draws and resolves a
   new card and queues the Activate Cylon Ships step of that card. A Crisis step that is skipped queues none.
-- `PrepareForJumpStepEvent` happens only when a Crisis Card of the turn has the "prepare for jump" icon, because with
-  the Kobol objective the icon is all the step does, and not at all in a turn whose Crisis Card "Breeder's Canyon"
+- `PrepareForJumpStepEvent` happens only when a Crisis Card of the turn has the "prepare for jump" icon ("Caprica"'s
+  card resolved its own right after its effects, [crisis-cards.md](crisis-cards.md#crisis-cards)), because with the Kobol objective the icon is all the step does, and not at all in a turn whose Crisis Card "Breeder's Canyon"
   drew (`GameFact.PrepareForJumpSkipped`, [new-caprica.md](new-caprica.md#the-boards-actions)) or whose "Establish
   Sanitation" skipped it (`SkipPrepareForJumpStepEvent`, the same fact). The "Engine Room"
   (`BoardFact.EngineRoomActivated`) gives the icon to the next card `GameOps.playCrisisCard` brings into the turn

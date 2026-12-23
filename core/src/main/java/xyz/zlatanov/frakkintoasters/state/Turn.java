@@ -325,6 +325,9 @@ public class Turn implements TurnView {
     @Mutates
     public void removeCrisisCards(List<CrisisCard> cards) {
         cards.forEach(crisisCards::remove);
+        if (jumpIconGiven != null && cards.contains(jumpIconGiven)) {
+            jumpIconGiven = null; // gone with its card, not another copy's
+        }
     }
 
     @Mutates

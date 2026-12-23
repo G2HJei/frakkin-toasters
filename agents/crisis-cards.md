@@ -4,7 +4,9 @@
 
 `ResolveCrisisCardEvent(card)` resolves a Crisis Card. The Crisis step queues it for the card it draws, and so does
 `ResolveCapricaCrisisCardEvent` for the one a Cylon chooses at "Caprica", both through `CrisisCardReveals` (`drawn`:
-"Delusional Intuition" for the player who drew it, `revealed`: "Secret Destiny" before the card resolves). The deck has
+"Delusional Intuition" for the player who drew it, `revealed`: "Secret Destiny" before the card resolves).
+`EndCapricaCrisisEvent` then resolves the "prepare for jump" icon of "Caprica"'s card at once and discards the card, so no
+Activate Cylon Ships step finds it in the turn (Zach Tewalthomas in the BoardGameGeek FAQ). The deck has
 141 cards (the Cylon attack cards are left out, rule A2.7.2): the 136 different ones and the base game's extra copies of
 "Food Shortage" and "Water Shortage" (`DecksHolder`). Every one resolves: the Cylon Fleet crises, the base game,
 Pegasus, Exodus and Daybreak. The 30 New Caprica Crisis Cards replace them in the New Caprica phase

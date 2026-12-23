@@ -6,10 +6,12 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.OpsEvent;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
+import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.AttackCylonShipEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.LocationEvent;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.ResolveCapricaCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.AggressiveTacticsEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.BlindJumpEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.PrimacyEvent;
@@ -30,6 +32,7 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
+import xyz.zlatanov.frakkintoasters.event.location.cylon.CapricaDrawAndResolveCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.HumanFleetInfiltrateEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.ResurrectionShipEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.CommandEvent;
@@ -622,6 +625,24 @@ class PegasusCharactersTest extends FaqHarness {
         run(new PrepareForJumpStepEvent());
 
         assertEquals(1, facts(BoardFact.JumpPreparationIncreased.class).size());
+    }
+
+    // "Any limit of the Prepare for Jump Step if Cavil uses his once-per-game ability on Caprica": "When a crisis is played
+    // during a player's action step, resolve the prepare for jump after the other crisis effects" (Zach, January 23, 2016)
+    @Test
+    void theJumpIconOfACrisisPlayedInTheActionStepResolvesAfterTheCard() {
+        seat(1, CAVIL, CAPRICA);
+        setUp(ops -> {
+            ops.player(1).gainMiracleToken();
+        });
+        stack(CRISIS, CrisisCard.WATER_SABOTAGED, CrisisCard.WATER_SABOTAGED, CrisisCard.WATER_SABOTAGED, CrisisCard.WATER_SABOTAGED);
+
+        run(new AggressiveTacticsEvent(1));
+        submit(1, new CapricaDrawAndResolveCrisisCardsEvent(1));
+        choose(1, new ResolveCapricaCrisisCardEvent(1, CrisisCard.WATER_SABOTAGED, CrisisCard.WATER_SABOTAGED));
+        choose(1, new ChooseCrisisSectionEvent(1, CrisisCard.WATER_SABOTAGED, BOTTOM));
+        passUntil(ActionEvent.class);
+        assertEquals(JumpPreparation.POSITION_1, galactica().jumpPreparation());
     }
 
     // Player 1's character on New Caprica, every other one at the same place
