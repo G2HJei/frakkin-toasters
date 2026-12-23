@@ -441,6 +441,13 @@ final class GameProjector {
                         skillHand(cards, check.playedBeforeRevealed() || sees(player.number()))));
             }
         }
+        val playedLater = new ArrayList<PlayedBefore>();
+        for (val player : game.players()) {
+            val cards = check.playedLater(player.number());
+            if (!cards.isEmpty()) {
+                playedLater.add(new PlayedBefore(player.number(), skillHand(cards, sees(player.number()))));
+            }
+        }
         val shownCards = new ArrayList<ShownCards>();
         for (val player : game.players()) {
             val cards = check.shownCards(player.number());
@@ -462,6 +469,7 @@ final class GameProjector {
                 beforeKnown ? DetermineSkillCheckResultEventProcessor.miracleFrom(game) : null,
                 playedBefore,
                 check.playedBeforeRevealed(),
+                playedLater,
                 check.investigated(),
                 shownCards,
                 skillHand(faceDown(check), seesEverything()),

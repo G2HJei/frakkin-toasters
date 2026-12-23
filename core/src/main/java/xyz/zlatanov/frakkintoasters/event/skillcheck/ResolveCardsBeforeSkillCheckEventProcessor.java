@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.event.skillcheck;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.FollowupUtils;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.character.BlindDevotionEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
@@ -13,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
@@ -28,19 +30,37 @@ public class ResolveCardsBeforeSkillCheckEventProcessor extends EventProcessor<R
 
     @Override
     public Followup process() {
+        val draws = supportThePeople();
+        if (draws.isEmpty()) {
+            return intoTheCheck();
+        }
+        // More cards may be played before the check then (the BoardGameGeek FAQ's sequence), whose reveal brings the check
+        // back here.
+        draws.add(FollowupUtils.cardsBeforeSkillCheck(game));
+        draws.add(single(new RevealCardsBeforeSkillCheckEvent()));
+        return allOf(draws.toArray(Followup[]::new));
+    }
+
+    // "Each human player with 4 or less Skill Cards in hand may draw 2 Skill Cards."
+    private List<Followup> supportThePeople() {
+        val draws = new ArrayList<Followup>();
+        if (!cardInPlay(SUPPORT_THE_PEOPLE) || game.activeSkillCheck().timesRevealed() > 1) {
+            return draws;
+        }
+        playersFrom(game, game.turn().currentPlayerNumber()).stream()
+                .filter(PlayerView::isHuman)
+                .filter(p -> p.skillCards().size() <= 4)
+                .map(PlayerView::number)
+                .map(n -> one(
+                        new PlayerDecisionEvent<>(n, DrawSkillCardsEvent.class, EventConstraint.DRAW_EXACTLY_2),
+                        new NoOpEvent(n)))
+                .forEach(draws::add);
+        return draws;
+    }
+
+    private Followup intoTheCheck() {
         showFastLearnersCards();
         val followUps = new ArrayList<Followup>();
-        // "Each human player with 4 or less Skill Cards in hand may draw 2 Skill Cards."
-        if (cardInPlay(SUPPORT_THE_PEOPLE)) {
-            playersFrom(game, game.turn().currentPlayerNumber()).stream()
-                    .filter(PlayerView::isHuman)
-                    .filter(p -> p.skillCards().size() <= 4)
-                    .map(PlayerView::number)
-                    .map(n -> one(
-                            new PlayerDecisionEvent<>(n, DrawSkillCardsEvent.class, EventConstraint.DRAW_EXACTLY_2),
-                            new NoOpEvent(n)))
-                    .forEach(followUps::add);
-        }
         // The Chief of Staff may use the card before any card is added to the check, when Politics doesn't count
         // positive already.
         game.quorumCardHolder(ASSIGN_CHIEF_OF_STAFF)

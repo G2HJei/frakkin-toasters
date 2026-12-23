@@ -153,6 +153,8 @@ final class LiveUpdateProjector {
             case SkillCheckFact.SkillCheckStarted ignoredFact -> playedBefore.clear();
             case SkillCheckFact.CardsPlayedBefore f -> playedBefore.computeIfAbsent(f.playerNumber(), ignoredPlayer -> new ArrayList<>())
                     .addAll(f.cards());
+            // the cards played after "Support the People"'s draws have a reveal of their own
+            case SkillCheckFact.PlayedBeforeRevealed ignoredFact -> playedBefore.clear();
             case SkillCheckFact.SkillCheckEnded ignoredFact -> playedBefore.clear();
             default -> {
             }

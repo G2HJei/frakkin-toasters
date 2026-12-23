@@ -32,9 +32,23 @@ public interface SkillCheckView {
 
     boolean playedBeforeRevealed();
 
+    /**
+     * How often the cards played before the check were revealed: twice once more were played after "Support the People"'s
+     * draws.
+     */
+    int timesRevealed();
+
+    /**
+     * The cards played before the check, without those {@link #playedLater} holds until their reveal.
+     */
     List<SkillCard> playedBeforeSkillCheck();
 
     List<SkillCard> playedBeforeSkillCheck(int playerNumber);
+
+    /**
+     * The cards the player played before the check after "Support the People"'s draws, face down until they are revealed.
+     */
+    List<SkillCard> playedLater(int playerNumber);
 
     List<List<PlayedCard>> playedBeforeConflicts();
 

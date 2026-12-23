@@ -4890,6 +4890,7 @@ export interface SkillCheckProjection {
   miracleFrom: number | null;
   playedBefore: Array<PlayedBefore> | null;
   playedBeforeRevealed: boolean;
+  playedLater: Array<PlayedBefore> | null;
   investigated: boolean;
   shownCards: Array<ShownCards> | null;
   cards: SkillHand | null;

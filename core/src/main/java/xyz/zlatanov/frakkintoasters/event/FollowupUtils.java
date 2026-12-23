@@ -206,8 +206,12 @@ public class FollowupUtils {
                 CylonHatredEventProcessor.offer(game),
                 FriendsInLowPlacesEventProcessor.offer(game),
                 FastLearnerEventProcessor.offer(game),
-                simultaneous(fromTheLeft(game, PlayCardsBeforeSkillCheckEvent.class, PlayerView::isHuman)),
+                cardsBeforeSkillCheck(game),
                 single(new RevealCardsBeforeSkillCheckEvent()));
+    }
+
+    public static Followup cardsBeforeSkillCheck(GameView game) {
+        return simultaneous(fromTheLeft(game, PlayCardsBeforeSkillCheckEvent.class, PlayerView::isHuman));
     }
 
     /**

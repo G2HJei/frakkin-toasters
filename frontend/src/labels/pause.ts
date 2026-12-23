@@ -41,6 +41,8 @@ const PLACED_TOPICS = new Set(['MovementStepEvent']);
 const SECRET_TOPICS: Record<string, string> = {
   OpenInterruptWindowEvent: 'Someone may play an interrupt card or use an ability',
   MakeSkillCheckEvent: 'Someone may play cards before the skill check',
+  // once "Support the People" drew cards
+  ResolveCardsBeforeSkillCheckEvent: 'Someone may play more cards before the skill check',
 };
 
 // the interrupt windows of a skill check, which take one card each

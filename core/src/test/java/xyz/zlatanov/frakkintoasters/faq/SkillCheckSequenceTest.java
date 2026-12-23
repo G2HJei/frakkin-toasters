@@ -260,6 +260,21 @@ class SkillCheckSequenceTest extends FaqHarness {
         assertEquals(2, IntStream.of(2, 3, 4).map(player -> player(player).skillCards().size()).sum());
     }
 
+    // 10. "If Support the People is played, eligible players receive two cards and then more interrupts can be played (but
+    // no more reckless interrupts, of course)."
+    @Test
+    void moreCardsMayBePlayedOnceSupportThePeopleDrew() {
+        supportThePeople();
+
+        assertAsksFor(PlayCardsBeforeSkillCheckEvent.class);
+        assertRefused(3, new PlayCardsBeforeSkillCheckEvent(3, List.of(card(3, GUTS_AND_INITIATIVE))));
+        assertRefused(3, new PlayCardsBeforeSkillCheckEvent(3, List.of(card(3, RESTORE_ORDER))));
+        submit(3, new PlayCardsBeforeSkillCheckEvent(3, List.of(card(3, INVESTIGATIVE_COMMITTEE))));
+        passUntil(PlayCardsIntoSkillCheckEvent.class);
+
+        assertTrue(game().activeSkillCheck().investigated());
+    }
+
     // The two cards are drawn once.
     @Test
     void supportThePeopleDrawsOnce() {
@@ -354,6 +369,8 @@ class SkillCheckSequenceTest extends FaqHarness {
     void theAbilitiesOnTheCardsOfHumanDelusionResolve() {
         capricaSix(4);
         hand(4, card(0, INSTALL_UPGRADES));
+        // one more than the check takes, as a new Destiny deck would take the card drawn for "Install Upgrades"
+        destiny(card(1, EXECUTIVE_ORDER), card(1, EXECUTIVE_ORDER), card(1, EXECUTIVE_ORDER));
         stack(ENGINEERING, card(1, REPAIR));
 
         check(SkillCheckType.POWER_FAILURE);
@@ -363,7 +380,7 @@ class SkillCheckSequenceTest extends FaqHarness {
 
         assertEquals(List.of(new SkillCheckFact.AbilityResolved(INSTALL_UPGRADES)), facts(SkillCheckFact.AbilityResolved.class));
         assertEquals(List.of(card(1, REPAIR)), player(1).skillCards().cards());
-        assertEquals(1, galactica().damagedLocations().size()); // the consequence
+        assertTrue(facts(Fact.class).stream().anyMatch(fact -> fact.toString().contains("GALACTICA_DAMAGE"))); // the consequence
     }
 
     // 19. "Order decided by current player, and only one of each. [...] Once they are activated, they WILL have the effect

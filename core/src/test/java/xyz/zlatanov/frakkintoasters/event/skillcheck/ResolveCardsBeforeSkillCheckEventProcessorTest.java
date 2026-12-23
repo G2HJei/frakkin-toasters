@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -88,14 +89,31 @@ class ResolveCardsBeforeSkillCheckEventProcessorTest extends EventTestHarness<Re
 
         execute(new ResolveCardsBeforeSkillCheckEvent());
 
-        assertFollowup(
-                all(
-                        supportThePeople(2),
-                        single(new PlayFromDestinyDeckEvent()),
-                        playCardsInto(),
-                        shuffleAndDivide()
-                )
-        );
+        assertFollowup(all(supportThePeople(2), moreCardsBefore(), single(new RevealCardsBeforeSkillCheckEvent())));
+    }
+
+    // "Eligible players receive two cards and then more interrupts can be played" (the BoardGameGeek FAQ's sequence): the
+    // draws come once, and the check goes on after the second reveal.
+    @Test
+    void shouldLetThemDrawOnce() {
+        addPlayedBefore(1, SUPPORT_THE_PEOPLE);
+        ops.skillCheck().revealPlayedBefore();
+        ops.skillCheck().revealPlayedBefore();
+
+        execute(new ResolveCardsBeforeSkillCheckEvent());
+
+        assertFollowup(all(single(new PlayFromDestinyDeckEvent()), playCardsInto(), shuffleAndDivide()));
+    }
+
+    @Test
+    void shouldGoOnWhenNobodyMayDraw() {
+        addPlayedBefore(1, SUPPORT_THE_PEOPLE);
+        gainSkillCards(2, 5);
+        gainSkillCards(3, 5);
+
+        execute(new ResolveCardsBeforeSkillCheckEvent());
+
+        assertFollowup(all(single(new PlayFromDestinyDeckEvent()), playCardsInto(), shuffleAndDivide()));
     }
 
     @Test
@@ -105,17 +123,8 @@ class ResolveCardsBeforeSkillCheckEventProcessorTest extends EventTestHarness<Re
 
         execute(new ResolveCardsBeforeSkillCheckEvent());
 
-        assertFollowup(
-                all(
-                        supportThePeople(3),
-                        supportThePeople(2),
-                        single(new PlayFromDestinyDeckEvent()),
-                        all(new PlayerDecisionEvent<>(1, PlayCardsIntoSkillCheckEvent.class),
-                                new PlayerDecisionEvent<>(2, PlayCardsIntoSkillCheckEvent.class),
-                                new PlayerDecisionEvent<>(3, PlayCardsIntoSkillCheckEvent.class)),
-                        shuffleAndDivide()
-                )
-        );
+        assertFollowup(all(supportThePeople(3), supportThePeople(2), moreCardsBefore(),
+                single(new RevealCardsBeforeSkillCheckEvent())));
     }
 
     @Test
@@ -126,13 +135,13 @@ class ResolveCardsBeforeSkillCheckEventProcessorTest extends EventTestHarness<Re
 
         execute(new ResolveCardsBeforeSkillCheckEvent());
 
-        assertFollowup(
-                all(
-                        supportThePeople(2),
-                        playCardsInto(),
-                        shuffleAndDivide()
-                )
-        );
+        assertFollowup(all(supportThePeople(2), moreCardsBefore(), single(new RevealCardsBeforeSkillCheckEvent())));
+    }
+
+    private static Followup moreCardsBefore() {
+        return single(new SimultaneousDecisionsEvent(List.of(
+                new PlayerDecisionEvent<>(2, PlayCardsBeforeSkillCheckEvent.class),
+                new PlayerDecisionEvent<>(3, PlayCardsBeforeSkillCheckEvent.class))));
     }
 
     private static Followup playCardsInto() {

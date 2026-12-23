@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
+import xyz.zlatanov.frakkintoasters.state.view.SkillCheckView;
 
 import java.util.HashSet;
 
@@ -45,10 +46,11 @@ public class PlayCardsBeforeSkillCheckEventProcessor extends EventProcessor<Play
 
     /**
      * Whether a card is played before the active check: one of those cards, unless all it does is count a color
-     * positive that the check names already.
+     * positive that the check names already, or a card revealed before it stands in its way: after "Support the People"'s
+     * draws nobody plays a second one, nor another Reckless card or "Restore Order" (the BoardGameGeek FAQ's sequence).
      */
     public static boolean canPlay(GameView game, SkillCardType type) {
-        if (!type.playableBeforeSkillCheck()) {
+        if (!type.playableBeforeSkillCheck() || conflictsWithRevealed(game.activeSkillCheck(), type)) {
             return false;
         }
         return switch (type) {
@@ -58,6 +60,12 @@ public class PlayCardsBeforeSkillCheckEventProcessor extends EventProcessor<Play
             case AT_ANY_COST -> !names(game, TREACHERY);
             default -> true;
         };
+    }
+
+    private static boolean conflictsWithRevealed(SkillCheckView skillCheck, SkillCardType type) {
+        return skillCheck.playedBeforeRevealed() && skillCheck.playedBeforeSkillCheck().stream()
+                .map(SkillCard::type)
+                .anyMatch(revealed -> revealed == type || revealed.recklessOrRestoreOrder() && type.recklessOrRestoreOrder());
     }
 
     private static boolean names(GameView game, SkillCardColor color) {

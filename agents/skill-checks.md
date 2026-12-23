@@ -31,7 +31,9 @@ the state at that moment what follows.
   "Intolerant", which changes the same pass, its player keeps the card in play or takes it back, and the current player
   orders the two: the later one happens (`KeepChangeOfPlansEvent`, `TakeBackChangeOfPlansEvent`,
   `OrderChangeOfPlansEvent`, FFG in the BoardGameGeek FAQ).
-- `RevealCardsBeforeSkillCheckEvent` (and a tiebreak), `ResolveCardsBeforeSkillCheckEvent` (Support the People, the
+- `RevealCardsBeforeSkillCheckEvent` (and a tiebreak), `ResolveCardsBeforeSkillCheckEvent` (Support the People: once its
+  draws are done, every human may play more cards before the check, but no card the revealed ones conflict with, which a
+  second reveal shows, `SkillCheckView.playedLater`, `timesRevealed`; then the
   Chief of Staff, the Destiny cards, the cards played into the check, then "Blind Devotion"),
   `ShuffleAndDivideCardsEvent` ("Human Delusion", then "Quick Fix" once the cards are revealed, the abilities unless
   "Restore Order" was played, the "consequence" when a card with the ability icon was played in, a Reckless check's

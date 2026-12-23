@@ -812,7 +812,6 @@ function followCards(check: CheckStory, shown: Record<string, unknown>, revealed
   const pile = shown.pile === 'MATCHING' ? check.matching : shown.pile === 'NON_MATCHING' ? check.notMatching : null;
   switch (shown.kind) {
     case 'SkillCheckFact.PlayedBeforeRevealed':
-      check.before = [];
       for (const one of revealed ?? []) {
         addCards(check.before, one.player, one.cards ?? [], context);
       }
