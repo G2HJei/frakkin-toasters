@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.faq;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import xyz.zlatanov.frakkintoasters.engine.OpsEvent;
 import xyz.zlatanov.frakkintoasters.engine.RunEvent;
 import xyz.zlatanov.frakkintoasters.event.action.mutiny.PeacefulResistanceEvent;
 import xyz.zlatanov.frakkintoasters.event.action.mutiny.RuinedReputationEvent;
@@ -14,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.event.character.ModificationsEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.Discard1MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.location.demetrius.BridgeEvent;
+import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.EngineRoomEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
@@ -37,6 +39,7 @@ import xyz.zlatanov.frakkintoasters.state.damage.GalacticaDamage;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.List;
@@ -262,6 +265,20 @@ class MutinyAndDemetriusTest extends FaqHarness {
 
         assertEquals(3, asked());
         assertAsksFor(DrawSkillCardsEvent.class);
+    }
+
+    // "What happens if there are too few cards left when activating the Captain's Cabin?" "Start with the player who activated
+    // the location and proceed clockwise."
+    @Test
+    void theCaptainsCabinDealsFromThePlayerWhoActivatedIt() {
+        earth();
+        seat(3, KARL_HELO_AGATHON, CAPTAINS_CABIN);
+        piles(DeckId.LEADERSHIP, List.of(card(1, EXECUTIVE_ORDER), card(1, EXECUTIVE_ORDER)), List.of());
+        val before = cards();
+
+        run(new OpsEvent(ops -> ops.actingPlayer(3)), new CaptainsCabinEvent(3, SkillCardColor.LEADERSHIP));
+
+        assertEquals(List.of(before.get(0), before.get(1), before.get(2) + 1, before.get(3) + 1), cards());
     }
 
     private List<Integer> cards() {

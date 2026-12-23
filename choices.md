@@ -173,7 +173,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   "Religious Visions" keeps, one chosen at "Caprica"), not one only looked at ("Gas Cloud"). A card printed with the
   icon still has one. A card "Secret Destiny" discards takes the icon with it: the new one has only its own. An
   activation no card took ends with the turn (`PrepareForJumpStepEventProcessor`, `GameOps.playCrisisCard`).
-- "Captain's Cabin" deals from the current player clockwise, a card each while the deck has one, and may name Treachery.
+- "Captain's Cabin" deals from the player who activated it clockwise (FFG in the BoardGameGeek FAQ), a card each while the
+  deck has one, and may name Treachery.
   The "Bridge" is offered while the Mission deck or its discards hold a card.
 
 ## Character abilities

@@ -24,10 +24,11 @@ public class CaptainsCabinEventProcessor extends LocationActionProcessor<Captain
         return event.color() != null && game.decks().skillCardsLeft(event.color()) > 0;
     }
 
-    // From the current player clockwise, while the deck has a card left (rule 13.4).
+    // A card each while the deck has one, from "the player who activated the location" clockwise (Tim Uren in the
+    // BoardGameGeek FAQ), who isn't the current player with an "Executive Order".
     @Override
     protected Followup act() {
-        for (val drawer : playersFrom(game, game.turn().currentPlayerNumber())) {
+        for (val drawer : playersFrom(game, player.number())) {
             if (game.decks().skillCardsLeft(event.color()) > 0) {
                 ops.player(drawer.number()).drawSkillCards(event.color());
             }
