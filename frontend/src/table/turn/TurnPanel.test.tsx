@@ -104,7 +104,7 @@ describe('the cards played before a skill check', () => {
       playedBefore: [{ player: 2, cards: { count: 1, cards: [ORDER] } }],
       playedBeforeRevealed: true,
       playedLater: [{ player: 2, cards: { count: 1, cards: null } }],
-    } as unknown as SkillCheckProjection);
+    });
 
     const parts = [...frame('Played before').querySelectorAll('.player-cards')];
     expect(parts.map((part) => part.querySelectorAll('.hidden-cards').length)).toEqual([0, 1]);
