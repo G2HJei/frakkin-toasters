@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.faq;
 
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.engine.FillTraumaPoolEvent;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.OpsEvent;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput;
@@ -48,6 +49,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
+import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 import xyz.zlatanov.frakkintoasters.state.view.GalacticaBoardView;
 
 import java.util.Arrays;
@@ -64,7 +66,7 @@ import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 
 /**
- * The official answers of the BoardGameGeek FAQ (assets/Rules/Battlestar Galactica - BoardGameGeek FAQ.pdf), each played
+ * The answers of the BoardGameGeek FAQ (assets/Rules/Battlestar Galactica - BoardGameGeek FAQ.pdf), each played
  * through the engine. A game idles between what a test runs, so the test sets it up and looks at it in between, and the
  * die shows what the test stacked. Player 1 is the current player until a test says otherwise.
  */
@@ -179,6 +181,13 @@ abstract class FaqHarness {
 
     protected void quorum(QuorumCard... cards) {
         setUp(ops -> Arrays.stream(cards).forEach(card -> ops.titles().giveQuorumCardToPresident(card)));
+    }
+
+    // The trauma pool holds exactly these tokens.
+    protected void pool(int benevolent, int antagonistic, int disaster) {
+        val pool = game().trauma().pool();
+        run(new FillTraumaPoolEvent(benevolent - pool.get(TraumaToken.BENEVOLENT),
+                antagonistic - pool.get(TraumaToken.ANTAGONISTIC), disaster - pool.get(TraumaToken.DISASTER)));
     }
 
     protected void president(int playerNumber) {

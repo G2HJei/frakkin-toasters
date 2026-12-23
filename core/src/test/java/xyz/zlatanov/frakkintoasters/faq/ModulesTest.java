@@ -3,7 +3,6 @@ package xyz.zlatanov.frakkintoasters.faq;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import xyz.zlatanov.frakkintoasters.engine.FillTraumaPoolEvent;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.AllyFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.event.action.GrantEvent;
@@ -547,12 +546,6 @@ class ModulesTest extends FaqHarness {
     private void ionianNebula() {
         newGame(4, ObjectiveCard.IONIAN_NEBULA);
         seats();
-    }
-
-    private void pool(int benevolent, int antagonistic, int disaster) {
-        val pool = game().trauma().pool();
-        run(new FillTraumaPoolEvent(benevolent - pool.get(TraumaToken.BENEVOLENT),
-                antagonistic - pool.get(TraumaToken.ANTAGONISTIC), disaster - pool.get(TraumaToken.DISASTER)));
     }
 
     private void cylonAt(Location location) {
