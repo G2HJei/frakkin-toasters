@@ -276,6 +276,7 @@ const BY_KIND: Record<string, string> = {
   MoveToGalacticaEvent: '14.5',
   OrderGalacticaToLeaveEvent: '14.6',
   LeaveNewCapricaEvent: '14.6',
+  PlayQuorumCardWithoutTargetEvent: '4.4',
 };
 
 function ruleOfKind(kind: string | null | undefined): Rule | null {

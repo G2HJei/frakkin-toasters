@@ -326,7 +326,7 @@ class GalacticaAwayTest extends NewCapricaHarness {
     }
 
     private boolean canPlay(QuorumCard card) {
-        return QuorumCardPlays.canPlay(game, player(3), card);
+        return QuorumCardPlays.hasEffect(game, player(3), card);
     }
 
     private boolean hasPower(LoyaltyCard card) {

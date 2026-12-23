@@ -4,7 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.EstablishDogsvilleEvent;
-import xyz.zlatanov.frakkintoasters.event.action.skillcard.DiscardHeldQuorumCardEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.PlayQuorumCardWithoutTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 
 import java.util.List;
@@ -33,9 +33,9 @@ class SkilledPoliticianChoiceEventProcessorTest extends EventTestHarness<Skilled
 
     // "Eulogy" needs morale lost to an execution earlier in the game.
     @Test
-    void aCardThatCantBePlayedIsDiscarded() {
+    void aCardWithoutEffectIsPlayedToo() {
         execute(new SkilledPoliticianChoiceEvent(1, EULOGY, List.of()));
 
-        assertFollowup(new DiscardHeldQuorumCardEvent(1, EULOGY));
+        assertFollowup(new PlayQuorumCardWithoutTargetEvent(1, EULOGY));
     }
 }

@@ -167,7 +167,7 @@ judges a client's input.
   `AnytimeEvent`s a player may submit now, as the answers of a decision on `AnytimeEvent` itself.
 - `AnswerClasses`: the records that may answer an action (not a sandbox event, and an anytime event only for the action
   `AnytimeEvent`), each skipped when the
-  check the game asks before it offers one says no (`SkillCardPlays.canPlay`, `QuorumCardPlays`, `MutinyCardPlays`,
+  check the game asks before it offers one says no (`SkillCardPlays.canPlay`, `QuorumCardPlays.hasEffect`, `MutinyCardPlays`,
   `CharacterActions`, `CharacterMovements`, `LocationEvent.canAct`, `canActIgnoringDamage` with
   `ANYWHERE_EVEN_IF_DAMAGED`).
 - `Domains`: the values of a scalar component, by type and name: the asked player for `playerNumber`, every player

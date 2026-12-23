@@ -5,6 +5,7 @@ import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.EnactProductionQuotasEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.PlayQuorumCardWithoutTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 
 import java.util.List;
@@ -30,6 +31,15 @@ class TakeQuorumCardEventProcessorTest extends EventTestHarness<TakeQuorumCardEv
         val deck = quorumDeck.cards();
         assertEquals(List.of(INSPIRATIONAL_SPEECH, FOOD_RATIONING), deck.subList(deck.size() - 2, deck.size()));
         assertFollowup(new PlayerDecisionEvent<>(1, EnactProductionQuotasEvent.class));
+    }
+
+    @Test
+    void aCardWithoutALegalTargetIsPlayedToo() {
+        quorumDeck.addOnTop(EXECUTE_PRISONER);
+
+        execute(new TakeQuorumCardEvent(1, EXECUTE_PRISONER, List.of(FOOD_RATIONING, ENACT_PRODUCTION_QUOTAS)));
+
+        assertFollowup(new PlayQuorumCardWithoutTargetEvent(1, EXECUTE_PRISONER));
     }
 
     @Test

@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.event.action.quorum.FoodRationingEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ExecutiveOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.LaunchNukeEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.ConsiderQuorumCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.ally.TakeQuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.character.NecessaryStepsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
@@ -318,13 +319,14 @@ class GeneralRulesTest extends FaqHarness {
         assertEquals(List.of(WITCH_HUNT, RESISTANCE), game().decks().deck(CRISIS).cards());
     }
 
-    // Aaron Doral's Ally Card looks at the top 3 cards. "Eulogy" has nothing to do yet, so the other card is his only pick.
+    // Aaron Doral's Ally Card looks at the top 3 cards.
     @Test
     void aLookAtTheQuorumDeckReshufflesTheDeckItEmpties() {
         president(3);
         piles(QUORUM, List.of(EULOGY), List.of(FOOD_RATIONING));
 
         run(new ConsiderQuorumCardsEvent(1));
+        choose(1, new TakeQuorumCardEvent(1, FOOD_RATIONING, List.of(EULOGY)));
 
         assertAsksFor(FoodRationingEvent.class);
         assertEquals(List.of(EULOGY), game().decks().deck(QUORUM).cards());

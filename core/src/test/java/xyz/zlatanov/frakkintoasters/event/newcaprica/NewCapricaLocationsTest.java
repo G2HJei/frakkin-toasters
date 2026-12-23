@@ -234,12 +234,12 @@ class NewCapricaLocationsTest extends NewCapricaHarness {
     }
 
     @Test
-    void thePresidentHasNothingToPlay() {
+    void thePresidentMayPlayACardWithoutALegalTarget() {
         moveTo(OCCUPATION_AUTHORITY, GAIUS_BALTAR);
         quorumDeck.nextCard(EULOGY); // nobody was executed
 
-        assertEquals(NONE, run(new OccupationAuthorityEvent(3)));
-        assertEquals(1, presidentHand.size());
+        assertEquals(one(new PlayerDecisionEvent<>(3, QuorumCardEvent.class), new NoOpEvent(3)),
+                run(new OccupationAuthorityEvent(3)));
     }
 
     @Test

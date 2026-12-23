@@ -4,6 +4,7 @@ import lombok.SneakyThrows;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.EventCatalog;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.PlayQuorumCardWithoutTargetEvent;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 
 import java.util.EnumSet;
@@ -33,6 +34,7 @@ class QuorumCardEventsTest {
         return EventCatalog.types().stream()
                 .filter(QuorumCardEvent.class::isAssignableFrom)
                 .filter(type -> !type.isInterface())
+                .filter(type -> type != PlayQuorumCardWithoutTargetEvent.class)
                 .<Class<?>>map(type -> type)
                 .toList();
     }

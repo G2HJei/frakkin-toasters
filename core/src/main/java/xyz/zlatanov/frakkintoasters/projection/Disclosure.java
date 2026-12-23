@@ -86,6 +86,7 @@ public final class Disclosure {
             entry("DiscardHeldQuorumCardEvent.card", true), // the Quorum discard pile is face up
             entry("DiscardPlayedMutinyCardEvent.card", true), // the Mutiny discard pile is face up (rule A2.3.3)
             entry("DiscardPlayedQuorumCardEvent.card", true), // a played Quorum Card is face up
+            entry("PlayQuorumCardWithoutTargetEvent.card", true),
             entry("DiscardTraumaEvent.tokens", false), // face down into the pool
             entry("DiscardQuorumCardsEvent.cards", true),
             entry("DiscardSkillCardsEvent.cards", true),

@@ -23,6 +23,7 @@ import xyz.zlatanov.frakkintoasters.event.action.SkillCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.AttorneyEvent;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.ArrestOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.ExecutePrisonerEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.PlayQuorumCardWithoutTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.*;
 import xyz.zlatanov.frakkintoasters.event.action.title.CagPilotActionEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.LaunchNukeEvent;
@@ -1159,6 +1160,7 @@ final class ActionValues {
     private double quorum(QuorumCardEvent event) {
         return switch (event) {
             case ArrestOrderEvent ignored -> Double.NaN;
+            case PlayQuorumCardWithoutTargetEvent ignored -> Double.NEGATIVE_INFINITY;
             // only a known Cylon: a human executed is a character lost
             case ExecutePrisonerEvent execute -> outcomes.knownCylon(execute.targetPlayerNumber())
                     ? outcomes.value(Effect.of(Map.of(Measure.EXECUTED, 1)), execute.targetPlayerNumber()) - outcomes.value()

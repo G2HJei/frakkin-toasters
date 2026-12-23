@@ -100,6 +100,6 @@
   `GameView.cylonShipsHeld()` also holds while Galactica is away (rule 14.4.1).
 - While Galactica is away (rule 14.4, see [Combat](combat.md)) an action that does only what is ignored isn't offered:
   every location off New Caprica, from afar too ("Organized", "Resolute", "Unorthodox Plan", FAQ), "Combat Veteran", the nuke, the CAG's title, "Panic", "Scavenging for Parts", "Send a Message", "Unauthorized
-  Usage", "Authorization of Brutal Force", "Civilian Self Defense", "Primacy" and "Quarantine". "Repair" and "Resources
+  Usage", "Authorization of Brutal Force", "Civilian Self Defense" (the two Quorum Cards only as plays without a target), "Primacy" and "Quarantine". "Repair" and "Resources
   for Galactica" repair only vipers. A card with another effect keeps it: "Necessary Risk" gains its food, and its `area`
   is null then. The cards that risk a raptor stay (rule 14.4.5).

@@ -42,13 +42,16 @@ class QuorumChamberEventProcessorTest extends EventTestHarness<QuorumChamberEven
     }
 
     @Test
-    void noPlayWithoutACardThatCanBePlayed() {
+    void aCardWithoutALegalTargetMayBePlayed() {
         president(ROMO_LAMPKIN);
         quorumDeck.nextCard(EULOGY); // nobody was executed
 
         execute(new QuorumChamberEvent(1));
 
-        assertFollowup(one(new DrawQuorumCardEvent(), new NoOpEvent(1)));
+        assertFollowup(one(
+                new DrawQuorumCardEvent(),
+                new PlayerDecisionEvent<>(1, QuorumCardEvent.class),
+                new NoOpEvent(1)));
     }
 
     // Every card is in a hand, in play or out of the game.

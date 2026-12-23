@@ -21,6 +21,7 @@ import xyz.zlatanov.frakkintoasters.event.action.QuorumCardPlays;
 import xyz.zlatanov.frakkintoasters.event.action.SkillCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.SkillCardEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.action.SkillCardPlays;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.PlayQuorumCardWithoutTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
@@ -80,9 +81,10 @@ final class AnswerClasses {
             val cardType = ((SkillCardEventProcessor<?>) processor(type)).type();
             return new AnswerClass(type, asked -> SkillCardPlays.canPlay(asked.game(), asked.player(), cardType), cardType);
         }
-        if (QuorumCardEvent.class.isAssignableFrom(type)) {
+        // its processor judges the card, which its event names
+        if (QuorumCardEvent.class.isAssignableFrom(type) && type != PlayQuorumCardWithoutTargetEvent.class) {
             val card = ((QuorumCardEventProcessor<?>) processor(type)).card();
-            return new AnswerClass(type, asked -> QuorumCardPlays.canPlay(asked.game(), asked.player(), card), null);
+            return new AnswerClass(type, asked -> QuorumCardPlays.hasEffect(asked.game(), asked.player(), card), null);
         }
         if (MutinyCardEvent.class.isAssignableFrom(type)) {
             val card = ((MutinyCardEventProcessor<?>) processor(type)).card();

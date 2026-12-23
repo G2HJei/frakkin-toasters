@@ -21,7 +21,7 @@ public abstract class QuorumCardEventProcessor<T extends QuorumCardEvent> extend
     @Override
     protected final boolean isValid() {
         // Revealed Cylons can't use the actions of Quorum Cards (rule 6.1.2.3), and hold no title anyway.
-        return player.isHuman() && holdsCard() && isValidPlay();
+        return player.isHuman() && card() != null && holdsCard() && isValidPlay();
     }
 
     protected boolean isValidPlay() {

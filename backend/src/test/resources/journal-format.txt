@@ -600,6 +600,7 @@ record PlayCardsIntoSkillCheckEvent(playerNumber: int, skillCards: List<SkillCar
 record PlayCrossroadsTokenEvent(playerNumber: int, token: TraumaToken)
 record PlayFromDestinyDeckEvent()
 record PlayInterruptCardEvent(playerNumber: int, cards: List<SkillCard>, calculationsModifier: int?)
+record PlayQuorumCardWithoutTargetEvent(playerNumber: int, card: QuorumCard)
 record PlayedCard(playerNumber: int, skillCard: SkillCard)
 record PlayedInterruptCard(playerNumber: int, card: SkillCard, calculationsModifier: int?)
 record PlayerDecisionEvent(playerNumber: int, action: Class<Event>, eventConstraints: List<EventConstraint>)

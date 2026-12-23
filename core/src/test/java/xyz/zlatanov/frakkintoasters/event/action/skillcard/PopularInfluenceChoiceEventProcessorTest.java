@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.EnactProductionQuotasEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.PlayQuorumCardWithoutTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 
 import java.util.List;
@@ -36,9 +37,9 @@ class PopularInfluenceChoiceEventProcessorTest extends EventTestHarness<PopularI
 
     // Only the President has a title to give away.
     @Test
-    void aResignationCanOnlyBeDiscardedByAnotherPlayer() {
+    void aResignationOfAnotherPlayerHasNoTarget() {
         execute(new PopularInfluenceChoiceEvent(1, EULOGY, RESIGNATION));
 
-        assertFollowup(new DiscardHeldQuorumCardEvent(1, RESIGNATION));
+        assertFollowup(one(new PlayQuorumCardWithoutTargetEvent(1, RESIGNATION), new DiscardHeldQuorumCardEvent(1, RESIGNATION)));
     }
 }

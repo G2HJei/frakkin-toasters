@@ -13,6 +13,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_1;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_3;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_7_8;
 import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.CIVILIAN_SELF_DEFENSE;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLIN;
@@ -60,6 +61,26 @@ class CivilianSelfDefenseEventProcessorTest extends EventTestHarness<CivilianSel
         raiderAt(GALACTICA_SPACE_7_8);
 
         assertInvalid(new CivilianSelfDefenseEvent(1, civilianShip, RAIDER));
+    }
+
+    // The civilian ship is a legal target without a Cylon ship beside it, but not while another one has one ("You must
+    // choose a legal target if able", Corey Konieczka in the BoardGameGeek FAQ).
+    @Test
+    void onlyTheRollWithoutCylonShipsBesideAnyCivilianShip() {
+        civilianShipAt(GALACTICA_SPACE_3);
+        raiderAt(GALACTICA_SPACE_7_8);
+
+        execute(new CivilianSelfDefenseEvent(1, civilianShip, null));
+
+        assertFollowup(rollDie(1, CivilianSelfDefenseResultEventProcessor.ROLL_FOR, new CivilianSelfDefenseResultEvent(civilianShip)));
+    }
+
+    @Test
+    void notOnlyTheRollWithACylonShipBesideAnotherCivilianShip() {
+        civilianShipAt(GALACTICA_SPACE_3);
+        raiderAt(GALACTICA_SPACE_3);
+
+        assertInvalid(new CivilianSelfDefenseEvent(1, civilianShip, null));
     }
 
     @Test

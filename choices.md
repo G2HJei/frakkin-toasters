@@ -38,8 +38,13 @@ different answer changes only the code named. The Kobol and the Earth objective 
   the President himself. "Encourage Mutiny" and "Presidential Order" don't target a character in the "Brig".
 - The Arbitrator is asked before "Political Prowess", the Chief of Staff before any card goes into the check.
 - The Mission Specialist's two other cards go to the bottom in the order drawn.
-- "Popular Influence" played by someone who isn't President: "you" means its player, and "Resignation" can only be
-  discarded.
+- "Popular Influence" played by someone who isn't President: "you" means its player, and "Resignation" has no legal
+  target.
+- A Quorum Card without a legal target may be played, but not one that has one (Corey Konieczka in the BoardGameGeek FAQ).
+  What else the card does happens: the 2 Politics Cards of the "Assign" cards, the die of "Release Cylon Mugshots" and
+  "Authorization of Brutal Force". "Eulogy" and "Resources for Galactica" with nothing to do go the same way.
+  "Resignation" then exchanges no Quorum Cards. "Civilian Self Defense" takes any civilian ship while none has a raider or
+  a heavy raider beside it, and rolls for it.
 
 ## Titles and Mutiny Cards
 
@@ -282,9 +287,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   none either.
 - The "may" results are a choice with a decline. Lee "Apollo" Adama's upper result is one choice for all the unmanned
   vipers: they strike together, each destroying a raider in its area, or none does.
-- Aaron Doral's upper result keeps a card the player can play now and plays it at once through its event, as a card
-  "Popular Influence" hands him; the others go to the bottom in his order. With none he can play, all three go to the
-  bottom.
+- Aaron Doral's upper result keeps a card and plays it at once through its event, as a card "Popular Influence" hands
+  him, also without a legal target; the others go to the bottom in his order.
 - Kara "Starbuck" Thrace's upper result takes an unmanned viper in space, or launches one from the "Reserves" as its
   first activation. Chief Galen Tyrol's and Diana "Hardball" Seelix's repairs take the damaged vipers with the lowest
   ids first.
@@ -354,7 +358,7 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - Both stacks lie face down: everyone sees how many ships each holds, nobody which ones; the sandbox sees them. A ship
   destroyed off a stack shows its costs to everyone, and an evacuated one lies face down in space like any civilian ship.
 - While Galactica is away (rule 14.4) an effect that does only what is ignored isn't offered, so nobody wastes an action
-  on it: the nuke, "Panic", "Command". A larger effect goes on without the ignored part: "Necessary Risk" gains its food
+  on it: the nuke, "Panic", "Command". Only a Quorum Card is, as one without a legal target. A larger effect goes on without the ignored part: "Necessary Risk" gains its food
   and asks for no space area, "Clipped Wings" still needs a viper in space, leaves it there, repairs the damaged ones and
   draws its cards, "Negotiation" draws its card, and "damage 2 vipers" takes them from the "Reserves" alone.
 - The Cylon Fleet board and the Pursuit track stand still while Galactica is away. Rule 14.4 names only the space areas

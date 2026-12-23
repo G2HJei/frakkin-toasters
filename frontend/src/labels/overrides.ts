@@ -264,7 +264,6 @@ export const SEND_LABELS: Record<string, string> = {
  */
 export const CARD_LEFT_NOTES: Record<string, string> = {
   AbusePowerChoiceEvent: "can't be played now",
-  TakeQuorumCardEvent: "can't be played now",
 };
 
 // The word between a decision's name and the player all its answers are about, whose portrait follows it: "Give a Skill
@@ -286,6 +285,7 @@ export const TYPE_LABELS: Record<string, string> = {
   LocationEvent: 'Activate a location',
   MovementAbilityEvent: 'Use a Movement ability',
   QuorumCardEvent: 'Play a Quorum Card',
+  PlayQuorumCardWithoutTargetEvent: 'Play a Quorum Card without a target',
   MoveEvent: 'Move',
   BanCharacterEvent: 'Ban a character',
   SelectCharacterEvent: 'Choose a character',

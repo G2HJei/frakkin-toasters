@@ -232,7 +232,7 @@ option of a choice, and an option that asks a decision first into one per answer
   "Religious Visions", "Caprica", the destination, "Skilled Politician", "Abuse Power", "Popular Influence",
   Aaron Doral's Quorum Cards), lie as those cards (`CardChoice`): tiles across the panel in equal columns, one picked
   and sent by the button under them (`OneCardPicker`), under what is done with it (`CARD_CHOICE_TITLES`; the group's
-  name for a kind without one), and full size alike. The cards drawn that can't be picked ("Abuse Power" and Aaron Doral offer only those that can be
+  name for a kind without one), and full size alike. The cards drawn that can't be picked ("Abuse Power" offers only those that can be
   played) lie dimmed after them, with the reason (`cardsLeft`, `CARD_LEFT_NOTES`). The strip of what every option names
   above a choice (`choiceArt`) leaves all those cards and a part's damage tokens out (`choiceCardKeys`), and the ally the
   turn panel shows as the card being resolved (`activeAllyArt`): no card shows twice. Answers that differ in more than

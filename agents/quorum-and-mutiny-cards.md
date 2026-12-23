@@ -10,9 +10,12 @@ on its event.
   `QuorumCardEventProcessor`'s final `isValid()` checks that the player is human and holds the card (his own held card
   first, otherwise the President's hand), then `isValidPlay()`. Its final `process()` takes the card out of where it
   was, then `resolve()`.
-- `QuorumCardPlays.canPlay` is an exhaustive switch over `QuorumCard` that asks each processor's static `canPlay`: a
-  card is offered only when its effect can happen. `canPlayAny` covers the President's hand, and `eventClass(card)`
-  gives the event of a card, for a decision that takes only that card.
+- `QuorumCardPlays.hasEffect` is an exhaustive switch over `QuorumCard` that asks each processor's static `canPlay`: a
+  card's own event is offered only when its effect can happen. Otherwise `PlayQuorumCardWithoutTargetEvent(playerNumber,
+  card)` plays it, the one record that isn't its card: it does what else the card says and discards it, and is refused
+  while the card has a legal target (Corey Konieczka in the BoardGameGeek FAQ, choices.md). `canPlayAny` covers the
+  President's hand, any card of it, and `play(card)` gives the play of a held card: a decision on its event
+  (`eventClass`), or the play without a target.
 - Who plays: the President, as his action (rule 8.4) from his hand, also from the "Brig" and as a pilot; the President
   at the Quorum Chamber, which draws a card and then offers `one(DrawQuorumCardEvent, decision<QuorumCardEvent>,
   NoOpEvent)`; and the player of "Popular Influence" (see [Actions and Skill Cards](actions.md)).

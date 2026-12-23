@@ -14,10 +14,13 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.Comparator;
 import java.util.Optional;
+import java.util.Set;
 
+import static java.util.stream.Collectors.toSet;
 import static xyz.zlatanov.frakkintoasters.event.DestroyRaidersEventProcessor.destroyRaidersIn;
-import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.HEAVY_RAIDER;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.RAIDER;
@@ -26,13 +29,8 @@ public class CivilianSelfDefenseEventProcessor extends QuorumCardEventProcessor<
 
     private static final int RAIDERS = 3;
 
-    // A civilian ship with a raider or a heavy raider beside it: otherwise only the roll would happen.
     public static boolean canPlay(GameView game) {
-        val board = game.boards().galactica();
-        return !game.galacticaAway() && board.shipsInSpace().entrySet().stream() // rule 14.4
-                .filter(entry -> entry.getKey() instanceof CivilianShip)
-                .anyMatch(entry -> !board.shipsIn(entry.getValue(), Raider.class).isEmpty()
-                        || !board.shipsIn(entry.getValue(), HeavyRaider.class).isEmpty());
+        return !game.galacticaAway() && !civilianShipAreas(game).isEmpty(); // rule 14.4
     }
 
     @Override
@@ -43,22 +41,40 @@ public class CivilianSelfDefenseEventProcessor extends QuorumCardEventProcessor<
     @Override
     protected boolean isValidPlay() {
         val area = civilianShipArea(game, event.civilianShipId());
-        return canPlay(game) && area.isPresent()
-                && (event.target() == RAIDER || event.target() == HEAVY_RAIDER)
+        if (!canPlay(game) || area.isEmpty()) {
+            return false;
+        }
+        // "You must choose a legal target if able" (Corey Konieczka in the BoardGameGeek FAQ)
+        return event.target() == null
+                ? civilianShipAreas(game).stream().noneMatch(this::hasTarget)
+                : (event.target() == RAIDER || event.target() == HEAVY_RAIDER)
                 && !galacticaBoard.shipsIn(area.get(), event.target().shipClass()).isEmpty();
     }
 
     @Override
     protected Followup resolve() {
         val area = civilianShipArea(game, event.civilianShipId()).orElseThrow();
-        val destroy = event.target() == RAIDER
-                ? destroyRaidersIn(game, area, RAIDERS)
-                : single(new DestroyHeavyRaiderEvent(galacticaBoard.shipsIn(area, HeavyRaider.class).stream()
-                .map(Ship::id)
-                .min(Comparator.naturalOrder())
-                .orElseThrow()));
-        return all(destroy, rollDie(player.number(), CivilianSelfDefenseResultEventProcessor.ROLL_FOR,
+        val destroy = switch (event.target()) {
+            case null -> NONE;
+            case RAIDER -> destroyRaidersIn(game, area, RAIDERS);
+            default -> single(new DestroyHeavyRaiderEvent(galacticaBoard.shipsIn(area, HeavyRaider.class).stream()
+                    .map(Ship::id)
+                    .min(Comparator.naturalOrder())
+                    .orElseThrow()));
+        };
+        return allOf(destroy, rollDie(player.number(), CivilianSelfDefenseResultEventProcessor.ROLL_FOR,
                 new CivilianSelfDefenseResultEvent(event.civilianShipId())));
+    }
+
+    private boolean hasTarget(Location area) {
+        return !galacticaBoard.shipsIn(area, Raider.class).isEmpty() || !galacticaBoard.shipsIn(area, HeavyRaider.class).isEmpty();
+    }
+
+    private static Set<Location> civilianShipAreas(GameView game) {
+        return game.boards().galactica().shipsInSpace().entrySet().stream()
+                .filter(entry -> entry.getKey() instanceof CivilianShip)
+                .map(java.util.Map.Entry::getValue)
+                .collect(toSet());
     }
 
     static Optional<Location> civilianShipArea(GameView game, int shipId) {

@@ -1016,36 +1016,21 @@ describe('answers that each name a card', () => {
 
   describe('of the Quorum Cards Aaron Doral looks at', () => {
     const [speech, probation, food] = ['INSPIRATIONAL_SPEECH', 'PROBATION', 'FOOD_RATIONING'];
-    const take = (chosen: string | null, bottom: string[]) => ({ kind: 'Single', event: { kind: 'TakeQuorumCardEvent', playerNumber: 1, card: chosen, bottom } });
+    const take = (chosen: string, bottom: string[]) => ({ kind: 'Single', event: { kind: 'TakeQuorumCardEvent', playerNumber: 1, card: chosen, bottom } });
     const asked = (options: unknown[]) => game({ kind: 'Choose', player: 1, options, answers: [] });
     const keys = (projection: GameProjection) => choiceCardKeys(projection.input, tableContext(projection, false, 1)).size;
 
     it('show each once, whatever the order of the others', () => {
-      const projection = asked([take(speech, [probation, food]), take(speech, [food, probation]), take(probation, [speech, food]), take(probation, [food, speech])]);
-      const { container } = renderPanel(projection);
-
-      expect(container.querySelectorAll('button.choice-card')).toHaveLength(2);
-      expect(container.querySelector('.card-left')).toHaveTextContent(/^Food Rationing/);
-      expect(keys(projection)).toBe(3);
-    });
-
-    it('lie as cards also where only one can be played', () => {
-      const projection = asked([take(speech, [probation, food]), take(speech, [food, probation])]);
+      const orders = (chosen: string, a: string, b: string) => [take(chosen, [a, b]), take(chosen, [b, a])];
+      const projection = asked([...orders(speech, probation, food), ...orders(probation, speech, food), ...orders(food, speech, probation)]);
       const { container, onMove } = renderPanel(projection);
 
-      expect(container.querySelectorAll('.card-left')).toHaveLength(2);
+      expect(container.querySelectorAll('button.choice-card')).toHaveLength(3);
+      expect(container.querySelector('.card-left')).toBeNull();
       expect(keys(projection)).toBe(3);
       fireEvent.click(screen.getByRole('button', { name: 'Inspirational Speech' }));
       fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
       expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ option: 0 }), expect.objectContaining({ card: speech }));
-    });
-
-    it('go to the bottom where none can be played', () => {
-      const projection = asked([take(null, [speech, probation, food]), take(null, [probation, speech, food])]);
-      renderPanel(projection);
-
-      expect(screen.getByRole('button', { name: 'Put the Quorum Cards at the bottom' })).toBeInTheDocument();
-      expect(keys(projection)).toBe(0);
     });
   });
 

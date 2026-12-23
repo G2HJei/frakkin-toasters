@@ -1,7 +1,9 @@
 package xyz.zlatanov.frakkintoasters.event.action;
 
 import lombok.NoArgsConstructor;
+import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.*;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
@@ -9,13 +11,13 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 import static lombok.AccessLevel.PRIVATE;
 
 /**
- * Which Quorum Cards a player can play now. A card is offered only when its effect can happen, as a Skill Card is
- * ({@link SkillCardPlays}), so a decision to play one always has an answer.
+ * How a player can play a Quorum Card now: through its own event while its effect can happen, otherwise through
+ * {@link PlayQuorumCardWithoutTargetEvent}.
  */
 @NoArgsConstructor(access = PRIVATE)
 public final class QuorumCardPlays {
 
-    public static boolean canPlay(GameView game, PlayerView player, QuorumCard card) {
+    public static boolean hasEffect(GameView game, PlayerView player, QuorumCard card) {
         // Revealed Cylons can't use them (rule 6.1.2.3).
         if (!player.isHuman()) {
             return false;
@@ -45,7 +47,17 @@ public final class QuorumCardPlays {
     }
 
     /**
-     * @return the event that plays the card, for a decision that takes only that card, e.g. after "Popular Influence"
+     * @return the play of a card the player holds, e.g. after "Popular Influence": the decision of the card's own event,
+     * which takes no other card of a President's hand
+     */
+    public static Event play(GameView game, PlayerView player, QuorumCard card) {
+        return hasEffect(game, player, card)
+                ? new PlayerDecisionEvent<>(player.number(), eventClass(card))
+                : new PlayQuorumCardWithoutTargetEvent(player.number(), card);
+    }
+
+    /**
+     * @return the event that plays the card while its effect can happen
      */
     public static Class<? extends QuorumCardEvent> eventClass(QuorumCard card) {
         return switch (card) {
@@ -75,9 +87,11 @@ public final class QuorumCardPlays {
         };
     }
 
+    // Any card of the hand, one without a legal target too.
     public static boolean canPlayAny(GameView game, PlayerView player) {
         return player.character() != null
                 && player.character() == game.president()
-                && game.presidentHand().cards().stream().distinct().anyMatch(card -> canPlay(game, player, card));
+                && player.isHuman()
+                && !game.presidentHand().isEmpty();
     }
 }

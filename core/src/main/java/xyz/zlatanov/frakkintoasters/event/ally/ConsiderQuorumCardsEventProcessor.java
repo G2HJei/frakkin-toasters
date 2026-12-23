@@ -4,7 +4,6 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
-import xyz.zlatanov.frakkintoasters.event.action.QuorumCardPlays;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
@@ -29,8 +28,7 @@ public class ConsiderQuorumCardsEventProcessor extends EventProcessor<ConsiderQu
         return player.isHuman();
     }
 
-    // One option per card he can play and order of the others at the bottom; with none to play, every order of all of
-    // them at the bottom.
+    // One option per card and order of the others at the bottom.
     @Override
     public Followup process() {
         List<QuorumCard> top = ops.lookAtTop(QUORUM, CARDS);
@@ -39,14 +37,11 @@ public class ConsiderQuorumCardsEventProcessor extends EventProcessor<ConsiderQu
         }
         ops.player(player.number()).see(QUORUM, top);
         val options = new ArrayList<Event>();
-        top.stream().distinct().filter(card -> QuorumCardPlays.canPlay(game, player, card)).forEach(card -> {
+        top.stream().distinct().forEach(card -> {
             val rest = new ArrayList<>(top);
             rest.remove(card);
             orders(rest).forEach(order -> options.add(new TakeQuorumCardEvent(player.number(), card, order)));
         });
-        if (options.isEmpty()) {
-            orders(top).forEach(order -> options.add(new TakeQuorumCardEvent(player.number(), null, order)));
-        }
         return one(options.stream().distinct().toArray(Event[]::new));
     }
 

@@ -266,8 +266,8 @@ class DetentionTest extends NewCapricaHarness {
     @Test
     void theQuorumCardsOfAPresidentOnNewCaprica() {
         presidentHand.addOnTop(ARREST_ORDER, EXECUTE_PRISONER, PRESIDENTIAL_PARDON);
-        assertFalse(QuorumCardPlays.canPlay(game, player(3), EXECUTE_PRISONER));
-        assertFalse(QuorumCardPlays.canPlay(game, player(3), PRESIDENTIAL_PARDON));
+        assertFalse(QuorumCardPlays.hasEffect(game, player(3), EXECUTE_PRISONER));
+        assertFalse(QuorumCardPlays.hasEffect(game, player(3), PRESIDENTIAL_PARDON));
 
         play(new SendToBrigEvent(4));
 

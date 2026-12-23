@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.event.LocationEvent;
 import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.QuorumCardPlays;
 import xyz.zlatanov.frakkintoasters.event.action.character.SacrificeEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.PlayQuorumCardWithoutTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.NukeResultEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.DestroyShipsInAreaEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.UnmannedVipersStrikeEvent;
@@ -126,6 +127,7 @@ final class ScopeTrail {
             case ResolveDestinationCardEvent(var card) -> card;
             case ResolveFinalFiveCardEvent finalFive -> finalFive.card();
             case TraumaDisasterEvent ignored -> TraumaToken.DISASTER;
+            case PlayQuorumCardWithoutTargetEvent(var ignored, var card) -> card;
             case QuorumCardEvent played -> Arrays.stream(QuorumCard.values())
                     .filter(card -> QuorumCardPlays.eventClass(card) == played.getClass())
                     .findFirst().orElseThrow();
