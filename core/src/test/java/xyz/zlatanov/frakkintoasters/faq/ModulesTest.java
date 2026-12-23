@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ActivateCylonBasestarsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.CrossroadsTargetEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.BasestarBridgeAbility;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.BasestarBridgeAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.BasestarBridgeEvent;
@@ -52,6 +53,7 @@ import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
 import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
@@ -104,6 +106,22 @@ class ModulesTest extends FaqHarness {
         run(new PegasusCicEvent(1, basestar()));
 
         assertIdle();
+        assertEquals(List.of(BasestarDamage.STRUCTURAL_DAMAGE, BasestarDamage.DISABLED_WEAPONS), damageOfTheBasestar());
+    }
+
+    // "Hotshot" isn't a die roll, so the token adds nothing to it (as in PegasusCharactersTest).
+    @Test
+    void structuralDamageAddsNothingToAHotshotAtPegasusCic() {
+        seat(2, SAUL_TIGH, COMMAND);
+        seat(1, LOUANNE_KAT_KATRAINE, PEGASUS_CIC);
+        stack(BASESTAR_DAMAGE, BasestarDamage.STRUCTURAL_DAMAGE, BasestarDamage.DISABLED_WEAPONS, BasestarDamage.DISABLED_HANGAR_BAY);
+        setUp(ops -> ops.galactica().placeBasestar(GALACTICA_SPACE_1));
+        setUp(ops -> ops.ship(basestar()).damage());
+        hand(1, card(3, LAUNCH_SCOUT));
+
+        run(new PegasusCicEvent(1, basestar()));
+        submit(1, new UseRollAbilityEvent(1, CharacterAbility.HOTSHOT, card(3, LAUNCH_SCOUT), null)); // 5
+
         assertEquals(List.of(BasestarDamage.STRUCTURAL_DAMAGE, BasestarDamage.DISABLED_WEAPONS), damageOfTheBasestar());
     }
 

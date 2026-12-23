@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.event.action.mutiny.ViolentProtestEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.BuildNukeEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ModificationsEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.Discard1MutinyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.location.demetrius.BridgeEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.EngineRoomEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
@@ -29,6 +30,7 @@ import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.MissionOutcome;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CylonActivation;
 import xyz.zlatanov.frakkintoasters.state.damage.GalacticaDamage;
@@ -155,6 +157,26 @@ class MutinyAndDemetriusTest extends FaqHarness {
             assertAt(location, LAURA_ROSLIN);
             assertEquals(before + 2, player(1).skillCards().size());
         }
+    }
+
+    // "Can Kat use both her Hot shot ability and the bonus from "Send a Message"?" "No. The bonus on "Send a Message" only
+    // applies if she makes a die roll."
+    @Test
+    void hotshotTakesNoBonusFromSendAMessage() {
+        seat(1, LOUANNE_KAT_KATRAINE, RESEARCH_LAB);
+        mutiny(1, MutinyCard.SEND_A_MESSAGE);
+        hand(1, card(3, LAUNCH_SCOUT));
+        stack(DeckId.GALACTICA_DAMAGE, GalacticaDamage.FOOD);
+        setUp(ops -> ops.galactica().placeCenturion());
+        val centurion = galactica().boardingPartyTrack().keySet().iterator().next();
+
+        run(new SendAMessageEvent(1, centurion.id()));
+        choose(1, new DamageGalacticaEvent());
+        // its strength and 2 more, 5
+        submit(1, new UseRollAbilityEvent(1, CharacterAbility.HOTSHOT, card(3, LAUNCH_SCOUT), null));
+
+        assertIdle();
+        assertEquals(1, galactica().boardingPartyTrack().size());
     }
 
     @Test

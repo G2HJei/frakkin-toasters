@@ -15,7 +15,7 @@ public class SendAMessageResultEventProcessor extends EventProcessor<SendAMessag
     static final int BONUS                  = 2;
     static final int LOWEST_ROLL_TO_DESTROY = 7; // the attack table's row for a centurion, as at the "Armory"
 
-    public static final RollFor ROLL_FOR = RollFor.of(RollSource.SEND_A_MESSAGE, SendAMessageResultEventProcessor::destroys);
+    public static final RollFor ROLL_FOR = RollFor.of(RollSource.SEND_A_MESSAGE, result -> result + BONUS >= LOWEST_ROLL_TO_DESTROY);
 
     @Override
     protected boolean isValid() {
@@ -26,12 +26,11 @@ public class SendAMessageResultEventProcessor extends EventProcessor<SendAMessag
     public Followup process() {
         val onTrack = galacticaBoard.boardingPartyTrack().keySet().stream()
                 .anyMatch(centurion -> centurion.id() == event.centurionId());
-        return onTrack && destroys(game.turn().dieRoll().result())
+        val dieRoll = game.turn().dieRoll();
+        // "Hotshot" replaces the die roll, so it doesn't get the bonus (Tim Uren in the BoardGameGeek FAQ).
+        val result = dieRoll.result() + (dieRoll.fixed() ? 0 : BONUS);
+        return onTrack && result >= LOWEST_ROLL_TO_DESTROY
                 ? single(new DestroyCenturionEvent(event.centurionId()))
                 : NONE;
-    }
-
-    private static boolean destroys(int result) {
-        return result + BONUS >= LOWEST_ROLL_TO_DESTROY;
     }
 }
