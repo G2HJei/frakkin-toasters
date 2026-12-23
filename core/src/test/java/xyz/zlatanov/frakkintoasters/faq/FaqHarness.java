@@ -73,6 +73,7 @@ abstract class FaqHarness {
     protected GameEngine engine;
 
     private StackedDice dice;
+    private boolean     diceLost;
     private int         factsBefore;
 
     protected void newGame(int players) {
@@ -85,6 +86,7 @@ abstract class FaqHarness {
 
     protected void newGame(int players, ObjectiveCard objective, GameOptions options) {
         dice = new StackedDice();
+        diceLost = false;
         engine = TestEngines.start(players, dice, objective, options,
                 new ScriptEvent(single(new PlayerDecisionEvent<>(1, RunEvent.class))));
         setUp(ops -> {
@@ -229,6 +231,7 @@ abstract class FaqHarness {
     }
 
     protected void rolls(Integer... faces) {
+        assertFalse(diceLost, "The die is random after a refused event");
         dice.stack(List.of(faces));
     }
 
@@ -298,8 +301,10 @@ abstract class FaqHarness {
     }
 
     // A rule forbids the event: the engine reports a queued one like this.
+    // The rollback rebuilds the game with its own randomness, so a test stacks the die before what it refuses.
     protected void assertInvalid(Event event) {
         assertThrows(FrakCallTheAdmiralException.class, () -> run(event), event::toString);
+        diceLost = true;
     }
 
     protected Set<Followup> options() {

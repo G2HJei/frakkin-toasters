@@ -359,6 +359,7 @@ class ModulesTest extends FaqHarness {
             ops.allies().place(AllyCard.HELENA_CAIN, null);
             ops.trauma().placeOnAlly(AllyCard.HELENA_CAIN);
         });
+        stack(ALLY, AllyCard.BILLY_KEIKEYA); // her replacement
         val location = AllyCard.HELENA_CAIN.location();
         assertEquals(TraumaToken.BENEVOLENT, game().allies().ally(AllyCard.HELENA_CAIN).orElseThrow().token());
 

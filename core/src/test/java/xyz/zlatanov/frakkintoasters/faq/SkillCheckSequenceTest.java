@@ -338,7 +338,7 @@ class SkillCheckSequenceTest extends FaqHarness {
         passToTheEnd();
 
         val facts = facts(Fact.class);
-        val damage = index(facts, fact -> fact.getClass().getSimpleName().contains("Damage"));
+        val damage = index(facts, fact -> fact.toString().contains("GALACTICA_DAMAGE"));
         val treachery = index(facts, fact -> fact.toString().contains("BAIT"));
         assertTrue(damage < treachery, () -> damage + " and " + treachery);
     }

@@ -100,7 +100,6 @@ class MutinyAndDemetriusTest extends FaqHarness {
         mutiny(1, MutinyCard.UNAUTHORIZED_USAGE);
         setUp(ops -> ops.galactica().placeBasestar(GALACTICA_SPACE_2));
         hand(2, card(6, BUILD_NUKE));
-        assertInvalid(new UnauthorizedUsageEvent(1, CYLON_FLEET_SPACE_2));
         rolls(4);
 
         run(new UnauthorizedUsageEvent(1, GALACTICA_SPACE_2));
@@ -110,6 +109,9 @@ class MutinyAndDemetriusTest extends FaqHarness {
 
         run(new BuildNukeEvent(2, card(6, BUILD_NUKE)));
         assertEquals(1, game().nukes());
+
+        mutiny(1, MutinyCard.UNAUTHORIZED_USAGE);
+        assertInvalid(new UnauthorizedUsageEvent(1, CYLON_FLEET_SPACE_2));
     }
 
     // "Can a player play Peaceful Resistance while in the Brig, or while the Admiral is in the Brig?" "Yes to both, but in both
