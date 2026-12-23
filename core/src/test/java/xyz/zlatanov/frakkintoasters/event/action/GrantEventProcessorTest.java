@@ -96,13 +96,15 @@ class GrantEventProcessorTest extends EventTestHarness<GrantEvent> {
         assertEquals(List.of(), actingPlayerChanges());
     }
 
-    // An "Executive Order" stops when the current player is executed or revealed (A2.3.8.6).
+    // The target still acts once the player of the "Executive Order" was executed or revealed (BoardGameGeek FAQ).
     @Test
-    void anExecutiveOrderStopsWhenTheTurnEndedEarly() {
+    void anExecutiveOrderGoesOnWhenTheTurnEndedEarly() {
         roslinAtThePresidentsOffice();
         ops.endTurnEarly();
 
         execute(new GrantEvent(2, ACTION, GrantedBy.EXECUTIVE_ORDER));
+
+        assertFollowup(one(new PlayerDecisionEvent<>(2, ActionEvent.class), new NoOpEvent(2)));
     }
 
     // A "State of Emergency" resolves completely (A2.3.8.6).

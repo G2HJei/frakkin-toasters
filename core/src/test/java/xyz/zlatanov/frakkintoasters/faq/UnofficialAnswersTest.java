@@ -134,6 +134,57 @@ class UnofficialAnswersTest extends FaqHarness {
         assertEquals(1, facts(AllyFact.AllyEncountered.class).size());
     }
 
+    // "By extension, we may assume that if a player plays "Executive Order" and is executed (e.g., because he is in the Brig
+    // and gave an XO to the President who as his first action plays "Execute Prisoner"), the targeted player also gets to take
+    // his second action. However, in an Exodus game the turn would end before the Crisis step happens."
+    @Test
+    void anExecutiveOrderGoesOnAfterItsPlayerWasExecuted() {
+        president(2);
+        quorum(QuorumCard.EXECUTE_PRISONER);
+        setUp(ops -> ops.player(1).moveTo(BRIG));
+        hand(1, card(1, EXECUTIVE_ORDER));
+
+        run(new ExecutiveOrderEvent(1, card(1, EXECUTIVE_ORDER), 2));
+        choose(2, ACT_TWICE_2);
+        submit(2, new ExecutePrisonerEvent(2, 1));
+        submit(1, new SelectCharacterEvent(1, SHARON_BOOMER_VALERII));
+
+        assertEquals(2, asked(), () -> "It waits for " + pending());
+        assertAsksFor(ActionEvent.class);
+        pass();
+        run(new CrisisStepEvent());
+        assertEquals(List.of(), facts(GameFact.CrisisCardPlayed.class));
+    }
+
+    // "The same would hold, by the way, ... if player A manages to reveal as a Cylon on player B's first action (e.g., player A
+    // is Apollo and player B uses Command to launch a viper, which Apollo then boards with his AVP ability, after which he uses
+    // his bonus action to reveal)."
+    @Test
+    void anExecutiveOrderGoesOnAfterItsPlayerRevealed() {
+        seat(1, LEE_APOLLO_ADAMA, ARMORY);
+        seat(2, LOUANNE_KAT_KATRAINE, COMMAND);
+        deal(1, LoyaltyCard.CYLON_REDUCE_MORALE);
+        hand(1, card(1, EXECUTIVE_ORDER));
+
+        run(new ExecutiveOrderEvent(1, card(1, EXECUTIVE_ORDER), 2));
+        choose(2, ACT_TWICE_2);
+        submit(2, new CommandEvent(2));
+        submit(2, new ActivateViperEvent(2, ViperActivation.launch(VIPER, GALACTICA_SPACE_2)));
+        choose(1, new AlertViperPilotEvent(1, ids(HumanFighter.class).getFirst()));
+        submit(1, new RevealCylonEvent(1, LoyaltyCard.CYLON_REDUCE_MORALE));
+        while (asked() == 1) {
+            choose(1, options().iterator().next());
+        }
+
+        assertFalse(player(1).isHuman());
+        assertEquals(2, asked(), () -> "It waits for " + pending());
+        pass(); // the second viper of "Command"
+        assertEquals(2, asked(), () -> "It waits for " + pending());
+        assertAsksFor(ActionEvent.class);
+        pass();
+        assertIdle();
+    }
+
     // "What happens if Zarek (Political Leader) plays "Unorthodox Plan" to activate one of those locations with a character
     // occupying it?" "Consensus is Zarek cannot activate those such locations."
     @Test

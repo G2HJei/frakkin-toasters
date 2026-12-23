@@ -43,8 +43,9 @@
 - `GrantEvent(playerNumber, grant, grantedBy)` lets a player act later: `ACTION`, `MOVE` (a plain `MoveEvent`, no
   Movement abilities outside your own Movement step, rule 8.3.5) or `MOVE_OR_ACTION`. It is queued, never submitted,
   makes the player the acting player when it runs (so grants nest), and offers through `Actions`. `grantedBy` brings
-  its card's rules: an "Executive Order" grant does nothing for a Cylon player or once the turn ended early (A2.3.8.4,
-  A2.3.8.6), a "State of Emergency" one always resolves. `ResetActingPlayerEvent` ends the card.
+  its card's rules: an "Executive Order" grant does nothing for a Cylon player (A2.3.8.4), a "State of Emergency"
+  one always resolves. Both go on once the turn ended early, e.g. when the player of the card is executed (A2.3.8.6, and
+  the BoardGameGeek FAQ by extension). `ResetActingPlayerEvent` ends the card.
 - "Executive Order" targets another human who can move or act, his own "Executive Order" aside, as a turn takes one
   (`Actions.hasAnActionBesides`; two prisoners who each hold one would ask each other without end), and queues `one(all(MOVE, ACTION), all(ACTION,
   ACTION))` (the first only when he can move), which he chooses because the grants name him. "State of Emergency"

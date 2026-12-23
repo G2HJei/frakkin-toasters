@@ -18,10 +18,10 @@ public class GrantEventProcessor extends EventProcessor<GrantEvent> {
 
     @Override
     public Followup process() {
-        if (event.grantedBy() == EXECUTIVE_ORDER && (game.turn().endedEarly() || !player.isHuman())) {
+        if (event.grantedBy() == EXECUTIVE_ORDER && !player.isHuman()) {
             // A Cylon may not benefit from it: a target who revealed himself as his first action loses the second
-            // (A2.3.8.4). It stops when the current player is executed or revealed, unlike a "State of Emergency"
-            // (A2.3.8.6).
+            // (A2.3.8.4). The one who played it may be executed or revealed meanwhile, which ends his turn: the target still
+            // acts, as in a "State of Emergency" (A2.3.8.6, "by extension" in the BoardGameGeek FAQ).
             return NONE;
         }
         if ((event.grantedBy() == EXPERT_PILOT || event.grantedBy() == AGGRESSIVE_TACTICS
