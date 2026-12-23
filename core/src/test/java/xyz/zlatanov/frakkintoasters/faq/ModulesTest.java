@@ -24,6 +24,7 @@ import xyz.zlatanov.frakkintoasters.event.location.cylon.CylonFleetEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.HumanFleetInfiltrateEvent;
 import xyz.zlatanov.frakkintoasters.event.location.newcaprica.OccupationAuthorityCylonEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.MainBatteriesEvent;
+import xyz.zlatanov.frakkintoasters.event.location.pegasus.PegasusCicEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.MoveFromDetentionEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.NewCapricaPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEvent;
@@ -84,6 +85,22 @@ class ModulesTest extends FaqHarness {
         seat(3, KARL_HELO_AGATHON, HANGAR_DECK);
         seat(4, LAURA_ROSLIN, ADMIRALS_QUARTERS);
         destiny(card(1, EXECUTIVE_ORDER), card(1, EXECUTIVE_ORDER));
+    }
+
+    // "Does the "structural damage" token on a basestar affect shots made at it by Pegasus CIC?" "They affect die rolls and
+    // therefore affect CIC rolls against it."
+    @Test
+    void structuralDamageAddsToTheRollOfPegasusCic() {
+        seat(1, SAUL_TIGH, PEGASUS_CIC);
+        stack(BASESTAR_DAMAGE, BasestarDamage.STRUCTURAL_DAMAGE, BasestarDamage.DISABLED_WEAPONS);
+        setUp(ops -> ops.galactica().placeBasestar(GALACTICA_SPACE_1));
+        setUp(ops -> ops.ship(basestar()).damage());
+        rolls(2);
+
+        run(new PegasusCicEvent(1, basestar()));
+
+        assertIdle();
+        assertEquals(List.of(BasestarDamage.STRUCTURAL_DAMAGE, BasestarDamage.DISABLED_WEAPONS), damageOfTheBasestar());
     }
 
     private List<BasestarDamage> damageOfTheBasestar() {

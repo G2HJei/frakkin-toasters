@@ -72,8 +72,9 @@ public class AttackCylonShipResultEventProcessor extends EventProcessor<AttackCy
         return RollFor.of(kind, result -> hits(game, humanFighterId, target, result + bonusAgainst(target)));
     }
 
-    // "Structural Damage": "all attacks against the basestar gain +2 to their die rolls"
-    private static int bonusAgainst(Ship target) {
+    // "Structural Damage": "all attacks against the basestar gain +2 to their die rolls", "Pegasus CIC"'s too (Corey
+    // Konieczka in the BoardGameGeek FAQ)
+    public static int bonusAgainst(Ship target) {
         return target instanceof BasestarView basestar && basestar.damage().contains(STRUCTURAL_DAMAGE) ? STRUCTURAL_DAMAGE_BONUS : 0;
     }
 

@@ -278,8 +278,10 @@ public final class EffectTableGenerator extends TestHarness {
             case ARMORY -> new Rolled(ArmoryResultEventProcessor.ROLL_FOR, new ArmoryResultEvent(boarded()));
             case MAIN_BATTERIES -> new Rolled(MainBatteriesResultEventProcessor.ROLL_FOR,
                     new MainBatteriesResultEvent(GALACTICA_SPACE_1));
-            case PEGASUS_CIC -> new Rolled(PegasusCicResultEventProcessor.ROLL_FOR,
-                    new PegasusCicResultEvent(shipIn(GALACTICA_SPACE_1, Basestar.class)));
+            case PEGASUS_CIC -> {
+                val basestar = shipIn(GALACTICA_SPACE_1, Basestar.class);
+                yield new Rolled(PegasusCicResultEventProcessor.rollFor(game, basestar), new PegasusCicResultEvent(basestar));
+            }
             case BASESTAR_BRIDGE_JUMP_OR_PURSUIT -> bridge(BasestarBridgeAbility.JUMP_OR_PURSUIT);
             case BASESTAR_BRIDGE_GALACTICA_DAMAGE -> bridge(BasestarBridgeAbility.GALACTICA_DAMAGE);
             case NUKE, UNAUTHORIZED_USAGE -> new Rolled(NukeResultEventProcessor.rollFor(game, GALACTICA_SPACE_1, source),

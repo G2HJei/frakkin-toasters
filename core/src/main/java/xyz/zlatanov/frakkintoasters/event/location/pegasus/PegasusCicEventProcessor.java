@@ -20,7 +20,7 @@ public class PegasusCicEventProcessor extends LocationActionProcessor<PegasusCic
 
     @Override
     protected Followup act() {
-        return rollDie(player.number(), PegasusCicResultEventProcessor.ROLL_FOR, new PegasusCicResultEvent(event.basestarId()));
+        return rollDie(player.number(), PegasusCicResultEventProcessor.rollFor(game, event.basestarId()), new PegasusCicResultEvent(event.basestarId()));
     }
 
     public static boolean isBasestarInSpace(GameView game, int basestarId) {
