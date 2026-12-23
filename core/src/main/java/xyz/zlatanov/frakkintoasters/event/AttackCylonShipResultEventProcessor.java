@@ -48,7 +48,10 @@ public class AttackCylonShipResultEventProcessor extends EventProcessor<AttackCy
         if (dieRoll.cards().contains(BEST_OF_THE_BEST)) {
             return destroyRaidersIn(game, galacticaBoard.locate(target), dieRoll.result());
         }
-        if (!hits(game, event.humanFighterId(), target, dieRoll.result())) {
+        // "Hotshot" and "Longshot" are no die roll, so "Structural Damage" adds nothing to them (Corey Konieczka in the
+        // BoardGameGeek FAQ; rule A2.1.1.13).
+        val bonus = dieRoll.fixed() ? 0 : bonusAgainst(target);
+        if (!hits(game, event.humanFighterId(), target, dieRoll.result() + bonus)) {
             return NONE;
         }
         if (target instanceof BasestarView basestar) {
@@ -66,7 +69,12 @@ public class AttackCylonShipResultEventProcessor extends EventProcessor<AttackCy
             case BasestarView ignored -> RollKind.ATTACK_ON_BASESTAR;
             default -> throw new FrakCallTheAdmiralException("Not a Cylon ship: " + target);
         };
-        return RollFor.of(kind, result -> hits(game, humanFighterId, target, result));
+        return RollFor.of(kind, result -> hits(game, humanFighterId, target, result + bonusAgainst(target)));
+    }
+
+    // "Structural Damage": "all attacks against the basestar gain +2 to their die rolls"
+    private static int bonusAgainst(Ship target) {
+        return target instanceof BasestarView basestar && basestar.damage().contains(STRUCTURAL_DAMAGE) ? STRUCTURAL_DAMAGE_BONUS : 0;
     }
 
     // a hit destroys a raider or a heavy raider, and damages a basestar
@@ -74,9 +82,7 @@ public class AttackCylonShipResultEventProcessor extends EventProcessor<AttackCy
         return switch (target) {
             case Raider ignored -> result >= LOWEST_ROLL_TO_DESTROY_A_RAIDER;
             case HeavyRaider ignored -> result >= LOWEST_ROLL_TO_DESTROY_A_HEAVY_RAIDER;
-            // "Structural Damage": "all attacks against the basestar gain +2 to their die rolls"
-            case BasestarView basestar -> result + (basestar.damage().contains(STRUCTURAL_DAMAGE) ? STRUCTURAL_DAMAGE_BONUS : 0)
-                    >= fighter(game, humanFighterId)
+            case BasestarView ignored -> result >= fighter(game, humanFighterId)
                     .map(AttackCylonShipResultEventProcessor::lowestRollToDamage)
                     .orElse(LOWEST_ROLL_TO_DAMAGE_WITH_GALACTICA);
             default -> throw new FrakCallTheAdmiralException("Not a Cylon ship: " + target);

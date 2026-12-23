@@ -28,7 +28,7 @@ function it resolves the roll by (see [Interrupts](interrupts.md)).
 - `AttackCylonShipEvent(humanFighterId, cylonShipId, roller)`: a fighter, or Galactica with "Weapons Control" (`byGalactica`),
   attacks a raider, a heavy raider or a basestar. A piloted fighter's roll gets the "Best of the Best" window. A hit on
   a basestar is a `DamageBasestarEvent`, which destroys it at 3 damage (a critical hit counts 2) and opens the "Major
-  Victory" window. "Structural Damage" adds 2. The Ionian Nebula's two alternate tokens resolve first (see
+  Victory" window. "Structural Damage" adds 2 to a die's roll, not to a "Hotshot" or a "Longshot". The Ionian Nebula's two alternate tokens resolve first (see
   [ionian-nebula.md](ionian-nebula.md#basestar-damage)).
 - `ActivateViperEvent(playerNumber, ViperActivation)`: one option of rule 11.1.1. A pilot activates his own viper,
   anyone else an unmanned one. `ProtectTheFleetEvent` takes the same `ViperActivation`, for an unmanned viper, and both

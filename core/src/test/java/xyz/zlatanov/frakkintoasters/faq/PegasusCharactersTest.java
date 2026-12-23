@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.OpsEvent;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
+import xyz.zlatanov.frakkintoasters.event.AttackCylonShipEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.LocationEvent;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
@@ -396,6 +397,32 @@ class PegasusCharactersTest extends FaqHarness {
 
         run(new ExecuteEvent(4));
         assertAsksFor(SelectCharacterEvent.class);
+    }
+
+    // "If Kat uses her "Hot shot" ability to discard a skill card instead of rolling a die, when shooting at a basestar with
+    // structural damage, does the +2 from structural damage apply?" "No, because this is not a die roll."
+    @Test
+    void hotshotGetsNoBonusOfStructuralDamage() {
+        seat(2, SAUL_TIGH, COMMAND);
+        seat(1, LOUANNE_KAT_KATRAINE, ARMORY);
+        val viper = pilot(1, GALACTICA_SPACE_1);
+        stack(BASESTAR_DAMAGE, BasestarDamage.STRUCTURAL_DAMAGE);
+        setUp(ops -> {
+            ops.changeStep(GameStep.ACTION);
+            ops.galactica().placeBasestar(GALACTICA_SPACE_1);
+            ops.ship(basestar()).damage();
+        });
+        hand(1, card(4, LAUNCH_SCOUT));
+
+        run(new AttackCylonShipEvent(viper, basestar(), 1));
+        submit(1, new UseRollAbilityEvent(1, CharacterAbility.HOTSHOT, card(4, LAUNCH_SCOUT), null));
+        passAll();
+        assertEquals(List.of(BasestarDamage.STRUCTURAL_DAMAGE), damageOfTheBasestar());
+
+        rolls(6);
+        run(new AttackCylonShipEvent(viper, basestar(), 1));
+        passAll();
+        assertEquals(2, damageOfTheBasestar().size());
     }
 
     private List<BasestarDamage> damageOfTheBasestar() {
