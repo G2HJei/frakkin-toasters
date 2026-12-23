@@ -1,14 +1,15 @@
 import {useState} from 'react';
 import {Link} from 'react-router';
 import {type Participant, type Room, useMe} from '../api/queries';
-import {type GameOptions, sameOptions} from '../labels/gameOptions';
+import {ArtPreview} from '../art/Art';
+import {sameOptions} from '../labels/gameOptions';
 import {useChatOnScreen} from '../live/chatStore';
 import {type ConnectionState, isDown} from '../live/GameSocket';
 import {useRoomStore} from '../live/roomStore';
 import {ChatPanel} from '../table/chat/ChatPanel';
 import {BotMenu, BotVisor} from '../table/session/BotMenu';
 import {ConnectionLost} from './ConnectionLost';
-import {GameSettings} from './GameSettings';
+import {GameSettings, type GameType} from './GameSettings';
 
 const SEATS = [1, 2, 3, 4, 5, 6, 7];
 
@@ -30,7 +31,10 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
     const me = useMe();
     const act = useRoomStore((state) => state.act);
     const refused = useRoomStore((state) => state.refused);
-    const options = useOptionsDraft(room.options, refused, connection === 'open', (options) => act({type: 'options', options}));
+    const connected = connection === 'open';
+    const type = useDraft<GameType>(room, sameType, refused, connected, ({pace, minutesPerPlayer}) => act({type: 'pace', pace, minutesPerPlayer}));
+    const options = useDraft(room.options, sameOptions, refused, connected, (options) => act({type: 'options', options}));
+    const settingsRefusal = type.refusal ?? options.refusal;
     const myId = me.data?.id;
     const seated = room.players.some((player) => player.userId === myId);
     const observing = room.observers.some((observer) => observer.userId === myId);
@@ -94,24 +98,44 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
         ));
 
     return (
-        <main className="page room">
+        <main className="page wide room">
             <Link className="back-link" to="/play">
                 ← Play
             </Link>
             <header className="page-head">
                 <h1 className="label">{room.name}</h1>
+                <div className="page-actions">
+                    {(seated || observing) && !isHost && <button type="button" onClick={() => act({
+                        type: 'leave',
+                        toBot: false,
+                        preset: null
+                    })}>Leave</button>}
+                    {isHost && (
+                        <button type="button" className="primary"
+                                disabled={room.players.length < 3 || bots === room.players.length || away.length > 0
+                                    || room.optionsProblem !== null}
+                                onClick={() => act({type: 'start'})}>
+                            Start
+                            with {room.players.length} players{bots > 0 ? ` (${bots === 1 ? '1 bot' : `${bots} bots`})` : ''}
+                        </button>
+                    )}
+                    {isHost && (
+                        <button type="button" className="danger"
+                                onClick={() => window.confirm('Cancel this game for everyone?') && act({type: 'cancel'})}>
+                            Cancel the game
+                        </button>
+                    )}
+                </div>
             </header>
-            <GameSettings
-                room={room}
-                isHost={isHost}
-                options={options.shown}
-                refusal={options.refusal}
-                onObjective={(objective) => act({type: 'objective', objective})}
-                onPace={(pace, minutesPerPlayer) => act({type: 'pace', pace, minutesPerPlayer})}
-                onOptions={options.change}
-            />
+            {away.length > 0 && (
+                <p className="muted" role="status">
+                    A live game starts with everyone here. Away: {away.map((player) => player.name).join(', ')}
+                </p>
+            )}
+            {room.optionsProblem && <p className="error" role="status">{room.optionsProblem}</p>}
+            {refused && refused !== settingsRefusal && <p className="error">{refused}</p>}
             <div className="room-panels">
-                <section className="panel cf" aria-label="seats">
+                <section className="panel cf seats-panel" aria-label="seats">
                     <div className="seats-head">
                         <h2>Seats</h2>
                         {!seated && (
@@ -156,7 +180,7 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                             );
                         })}
                     </ol>
-                    <h2>Observers</h2>
+                    <h3>Observers</h3>
                     {room.observers.length === 0 ? (
                         <p className="muted">none</p>
                     ) : (
@@ -170,61 +194,49 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                         </ul>
                     )}
                 </section>
+                <GameSettings
+                    objective={room.objective}
+                    type={type.shown}
+                    practice={room.practice}
+                    options={options.shown}
+                    isHost={isHost}
+                    refusal={settingsRefusal}
+                    onObjective={(objective) => act({type: 'objective', objective})}
+                    onType={type.change}
+                    onOptions={options.change}
+                />
                 <RoomChat myId={myId} writes={seated || observing} onSay={onSay}/>
             </div>
-            <div className="page-actions">
-                {(seated || observing) && !isHost && <button type="button" onClick={() => act({
-                    type: 'leave',
-                    toBot: false,
-                    preset: null
-                })}>Leave</button>}
-                {isHost && (
-                    <button type="button" className="primary"
-                            disabled={room.players.length < 3 || bots === room.players.length || away.length > 0
-                                || room.optionsProblem !== null}
-                            onClick={() => act({type: 'start'})}>
-                        Start
-                        with {room.players.length} players{bots > 0 ? ` (${bots === 1 ? '1 bot' : `${bots} bots`})` : ''}
-                    </button>
-                )}
-                {isHost && (
-                    <button type="button" className="danger"
-                            onClick={() => window.confirm('Cancel this game for everyone?') && act({type: 'cancel'})}>
-                        Cancel the game
-                    </button>
-                )}
-            </div>
-            {away.length > 0 && (
-                <p className="muted" role="status">
-                    A live game starts with everyone here. Away: {away.map((player) => player.name).join(', ')}
-                </p>
-            )}
-            {room.optionsProblem && <p className="error" role="status">{room.optionsProblem}</p>}
-            {refused && refused !== options.refusal && <p className="error">{refused}</p>}
             {connection === 'reconnecting' && (
                 <p className="muted" role="status">
                     Reconnecting…
                 </p>
             )}
+            {/* the sheets of the characters to ban */}
+            <ArtPreview/>
             {isDown(connection) && <ConnectionLost connection={connection} onReconnect={onReconnect}/>}
         </main>
     );
 }
 
-// The host's options go out whole with every click, so what he clicked last shows until the room comes back with it: the
+function sameType(one: GameType, other: GameType): boolean {
+    return one.pace === other.pace && one.minutesPerPlayer === other.minutesPerPlayer;
+}
+
+// What the host sets goes out whole with every click, so what he clicked last shows until the room comes back with it: the
 // next click builds on it, not on a room that is still on its way. A click the connection lost never comes back: what the
 // server holds shows again.
-function useOptionsDraft(saved: GameOptions, refused: string | null, connected: boolean, send: (options: GameOptions) => void) {
-    const [draft, setDraft] = useState<GameOptions | null>(null);
+function useDraft<T>(saved: T, same: (one: T, other: T) => boolean, refused: string | null, connected: boolean, send: (value: T) => void) {
+    const [draft, setDraft] = useState<T | null>(null);
     const [refusal, setRefusal] = useState<string | null>(null);
-    if (draft && (refused !== null || !connected || sameOptions(draft, saved))) {
+    if (draft && (refused !== null || !connected || same(draft, saved))) {
         setDraft(null);
         setRefusal(refused);
     }
     return {
         shown: draft ?? saved,
         refusal: refused === refusal ? refusal : null,
-        change: (next: GameOptions) => {
+        change: (next: T) => {
             setRefusal(null);
             setDraft(next);
             send(next);

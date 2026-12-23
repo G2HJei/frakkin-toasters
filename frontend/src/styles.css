@@ -8147,7 +8147,7 @@ button.playable.picked .art {
 .site {
     --c: 14px;
     /* the content's width: the header's, the pages' and the home page's sections' */
-    --site-width: 1200px;
+    --site-width: 1440px;
     /* the header's height with its border: what of the screen it leaves the home page's first two screens */
     --site-header-height: 63px;
     min-height: 100dvh;
@@ -8506,11 +8506,11 @@ select:not([multiple]),
 }
 
 .site .page:not(.wide) > * {
-    max-width: 960px;
+    max-width: 1152px;
 }
 
 .site .page.narrow > * {
-    max-width: 640px;
+    max-width: 768px;
 }
 
 .site .page.about > * {
@@ -9387,8 +9387,9 @@ a.announcement-name:hover {
     color: var(--amber);
 }
 
-/* the lobby's game settings: what the host picks as cut tiles, amber once picked, their radios and checkboxes out of
-   sight. Everyone else has the same panel disabled: as bright, as they read it, but nothing answers the pointer */
+/* the lobby's game settings: what the host picks, amber once picked, the radios and checkboxes out of sight over their
+   whole button or row. Everyone else has the same panel disabled: as bright, as they read it, but nothing answers the
+   pointer */
 .site :is(.game-settings, .game-options) h3,
 .site .character-bans h4 {
     margin: 0 0 10px;
@@ -9398,14 +9399,27 @@ a.announcement-name:hover {
     text-transform: uppercase;
 }
 
-.settings-top {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-    gap: 22px 32px;
+.site :is(.settings-top h3 ~ h3, .settings-top + h3, .option-rows + h3) {
+    margin-top: 22px;
+}
+
+.site .settings-top h3:first-child {
+    margin-top: 16px;
+}
+
+.settings-top,
+.picks,
+.game-options {
     min-width: 0;
-    margin: 16px 0 26px;
+    margin: 0;
     padding: 0;
     border: 0;
+}
+
+.picks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
 }
 
 .site .pick {
@@ -9416,10 +9430,10 @@ a.announcement-name:hover {
     align-items: center;
     gap: 9px;
     min-width: 0;
-    min-height: 52px;
-    padding: 0 16px;
+    min-height: 44px;
+    padding: 0 14px;
     color: var(--steel-100);
-    font: 600 17px/1 var(--display);
+    font: 600 16px/1.1 var(--display);
     letter-spacing: 0.02em;
 }
 
@@ -9431,17 +9445,12 @@ a.announcement-name:hover {
     opacity: 1;
 }
 
-/* the tile's info shows on hover all the same: a disabled control would keep the pointer from it */
-.pick > input:disabled,
-.bans-each:disabled {
-    pointer-events: none;
-}
-
-/* over the whole tile */
-.pick > input {
+:is(.pick, .option-row) > input {
     position: absolute;
     inset: 0;
     z-index: 1;
+    width: 100%;
+    height: 100%;
     margin: 0;
     opacity: 0;
     cursor: inherit;
@@ -9460,292 +9469,335 @@ a.announcement-name:hover {
     color: var(--dradis-glow);
 }
 
-.site label.pick.option-tile.picked:has(input:enabled):hover {
-    filter: brightness(1.15);
-}
-
-.picks {
-    display: grid;
-    gap: 8px;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-/* the Objective Card, as printed 200 by 310, as high as the four rows */
-.objective-pick {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 170px;
-    gap: 14px;
-}
-
-.objective-card {
-    display: block;
-    width: 100%;
-    aspect-ratio: 200 / 310;
-    border-radius: 6px;
-    object-fit: cover;
-    box-shadow: 0 6px 18px #000b;
-}
-
-/* the card's picture behind its name */
-.objective-strip {
-    position: absolute;
-    inset: var(--bw) var(--bw) var(--bw) 30%;
-    z-index: -1;
-    background-position: 50% 27%;
-    background-size: 118% auto;
-    clip-path: var(--chamfer);
-    mask-image: linear-gradient(90deg, transparent, #000 55%);
-    opacity: 0.5;
-    transition: opacity 0.15s;
-}
-
-.pick:is(.picked, :has(input:enabled):hover) .objective-strip {
-    opacity: 1;
-}
-
-.pick:has(> .objective-strip) {
-    text-shadow: 0 0 6px #000, 0 1px 2px #000;
-}
-
-@media (max-width: 640px) {
-    .objective-pick {
-        grid-template-columns: minmax(0, 1fr) 120px;
-    }
-}
-
-.site .game-type-text {
-    margin: 14px 0 0;
-    color: var(--steel-300);
-    text-wrap: pretty;
-}
-
-.player-time {
+.game-type-text {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    min-width: 0;
-    margin: 18px 0 0;
-    padding: 0;
-    border: 0;
-}
-
-.player-time-title {
-    width: 100%;
-    margin-bottom: 2px;
+    align-items: center;
+    gap: 8px 12px;
+    min-height: 32px;
+    margin-top: 10px;
     color: var(--steel-300);
-    font: 600 12px/1 var(--display);
-    letter-spacing: 0.06em;
 }
 
-.site .player-time .pick {
+.site .game-type-text p {
+    margin: 0;
+}
+
+/* a button that turns over its values: how much time a player has, how many characters each bans */
+.site .cycle:not(.link) {
+    --c: 6px;
+    gap: 6px;
     min-height: 32px;
     padding: 0 11px;
-    font-size: 12px;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-}
-
-/* the options, in the lobby and a new sandbox's form: a poster for each, its art cut off by the tile */
-.game-options {
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-.option-tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
-    gap: 12px;
-    margin-bottom: 26px;
-}
-
-.option-slot {
-    position: relative;
-}
-
-.site .option-tile {
-    height: 148px;
-}
-
-.option-name {
-    position: absolute;
-    top: 16px;
-    left: 16px;
-    width: 104px;
-    font-size: 18px;
-    line-height: 1.15;
-    letter-spacing: 0.01em;
-}
-
-.option-art {
-    position: absolute;
-    inset: var(--bw) var(--bw) var(--bw) auto;
-    width: 200px;
-    /* the tile's right corners, with room at the left for the cards that reach over it */
-    clip-path: polygon(-100px 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, -100px 100%);
-    transition: filter 0.15s;
-}
-
-.option-tile:not(.picked) .option-art {
-    filter: grayscale(0.75) brightness(0.6);
-}
-
-.option-tile:not(.picked):is(:has(input:enabled):hover, :has(input:focus-visible)) .option-art {
-    filter: grayscale(0.2) brightness(0.85);
-}
-
-.option-art.fanned img {
-    position: absolute;
-    bottom: var(--lift);
-    left: 50%;
-    width: var(--w);
-    margin-left: calc(var(--w) / -2);
-    border-radius: 6px;
-    box-shadow: 0 2px 8px #000a;
-    transform-origin: 50% 140%;
-    rotate: calc(var(--k) * var(--turn, 0deg));
-}
-
-.option-art.personalGoals {
-    --w: 84px;
-    --lift: -22px;
-    --turn: 7deg;
-}
-
-.option-art.finalFive {
-    --w: 90px;
-    --lift: -26px;
-    --turn: 10deg;
-}
-
-.option-art.balancedMotives {
-    --w: 88px;
-    --lift: -24px;
-    --turn: 14deg;
-}
-
-.option-art.balancedMotives img {
-    translate: calc(var(--k) * 64%);
-}
-
-.option-art.cylonHandicap {
-    --w: 112px;
-    --lift: -52px;
-}
-
-.option-art.cylonHandicap img {
-    rotate: -4deg;
-}
-
-.option-art.trulyBlindJump {
-    --w: 112px;
-    --lift: -22px;
-}
-
-/* the standees overlap, each but the last seen by its left half */
-.option-art.bansPerPlayer {
-    display: flex;
-    justify-content: flex-end;
-    align-items: flex-end;
-    padding: 0 12px 16px 0;
-}
-
-.option-art .ban-face {
-    flex: none;
-    width: 58px;
-}
-
-.option-art .ban-face + .ban-face {
-    margin-left: -24px;
-}
-
-.option-art .ban-portrait {
-    width: 100%;
-}
-
-.option-art .ban-face.banned:not(:last-child) .ban-portrait::after {
-    left: 30%;
-}
-
-.option-art .ban-face.banned .ban-portrait::after {
-    width: 52%;
-}
-
-.site .bans-each:not(.link) {
-    position: absolute;
-    bottom: 14px;
-    left: 14px;
-    min-width: 72px;
-    height: 34px;
-    padding: 0 10px;
-    gap: 5px;
-    letter-spacing: 0.04em;
+    font-size: 13px;
+    letter-spacing: 0.03em;
     text-transform: none;
 }
 
-.bans-each b {
+.cycle b {
     font-size: 17px;
     font-variant-numeric: tabular-nums;
 }
 
-/* the resources in one row with the bans' button, which goes under them on a narrow screen */
-.start-row {
+.cycle .glyph {
+    width: 14px;
+    height: 14px;
+    opacity: 0.75;
+}
+
+:is(.cycle, .bans-open):disabled .glyph {
+    display: none;
+}
+
+.site .objectives .pick {
+    gap: 12px;
+    padding-left: 0;
+}
+
+/* the Objective Card's picture alone, cut out of the card, which is printed 200 by 310 */
+.objective-picture {
+    align-self: stretch;
+    width: 76px;
+    margin: var(--bw) 0 var(--bw) var(--bw);
+    background-position: 50% 25%;
+    background-size: 118% auto;
+    clip-path: polygon(6px 0, 100% 0, calc(100% - 12px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+    transition: filter 0.15s;
+}
+
+.pick:not(.picked) .objective-picture {
+    filter: grayscale(0.75) brightness(0.65);
+}
+
+.pick:has(input:enabled):hover .objective-picture {
+    filter: none;
+}
+
+.objectives .pick::after {
+    content: '';
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin-left: auto;
+    rotate: 45deg;
+    border: 1.5px solid var(--steel-500);
+}
+
+.objectives .pick.picked::after {
+    border-color: var(--amber);
+    background: var(--amber);
+    box-shadow: 0 0 8px #f2b44199;
+}
+
+/* the options, in the lobby and a new sandbox's form: a row for each, with what it does and a switch */
+.option-rows {
+    border-top: 1px solid #ffffff14;
+}
+
+.option-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr) 46px;
+    align-items: center;
+    gap: 14px;
+    padding: 9px 8px 9px 0;
+    border-bottom: 1px solid #ffffff14;
+}
+
+.option-row:has(> input:enabled) {
+    cursor: pointer;
+}
+
+.option-row:has(> input:enabled):hover {
+    background: #16263a88;
+}
+
+.option-row:has(> input:focus-visible) {
+    outline: 1px solid var(--dradis-glow);
+}
+
+.site .option-row p {
+    margin: 0;
+    color: var(--steel-300);
+    font-size: 13px;
+    line-height: 1.38;
+    text-wrap: pretty;
+}
+
+.option-name {
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px 16px;
+    align-items: center;
+    gap: 10px;
+    font: 600 16px/1.2 var(--display);
+    letter-spacing: 0.02em;
+}
+
+.option-row.on .option-name {
+    color: var(--amber);
+}
+
+/* over the row's own checkbox */
+.site .option-row .cycle:not(.link) {
+    z-index: 2;
+    min-height: 28px;
+}
+
+/* the cards' pictures alone, cut out of the cards: each size and position is a crop for the box's proportions */
+.option-picture {
+    --c: 7px;
+    position: relative;
+    display: flex;
+    aspect-ratio: 74 / 50;
+    background: #0b1220;
+    clip-path: var(--chamfer);
+    transition: filter 0.15s;
+}
+
+.option-row:not(.on) .option-picture {
+    filter: grayscale(0.85) brightness(0.55);
+}
+
+.option-row:has(> input:enabled):hover .option-picture {
+    filter: none;
+}
+
+.option-picture > span {
+    flex: 1 1 0;
+    background-repeat: no-repeat;
+}
+
+.option-picture.personalGoals > span {
+    background-position: 40.6% 17.9%;
+    background-size: 151% auto;
+}
+
+.option-picture.finalFive > span {
+    background-position: 50% 17.9%;
+    background-size: 151% auto;
+}
+
+.option-picture.balancedMotives > span {
+    background-position: 63.5% 22.7%;
+    background-size: 191% auto;
+}
+
+.option-picture.balancedMotives > span + span {
+    background-position-x: 51.5%;
+}
+
+.option-picture.cylonHandicap > span {
+    background-position: 50% 25%;
+    background-size: 112.4% auto;
+}
+
+.option-picture.trulyBlindJump > span {
+    background-position: 50% 14.3%;
+    background-size: 100% auto;
+}
+
+.option-picture.bansPerPlayer > span {
+    background-position: 50% 0;
+    background-size: auto 100%;
+}
+
+.option-switch {
+    --c: 5px;
+    position: relative;
+    width: 46px;
+    height: 24px;
+    background: var(--steel-500);
+    clip-path: var(--chamfer);
+}
+
+.option-switch::before {
+    content: '';
+    position: absolute;
+    inset: 1.5px;
+    background: #0b1220;
+    clip-path: var(--chamfer);
+}
+
+.option-switch::after {
+    --c: 3px;
+    content: '';
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    width: 15px;
+    height: 14px;
+    background: var(--steel-500);
+    clip-path: var(--chamfer);
+    transition: translate 0.15s;
+}
+
+.option-row.on .option-switch {
+    background: var(--amber);
+}
+
+.option-row.on .option-switch::before {
+    background: #3b2d10;
+}
+
+.option-row.on .option-switch::after {
+    background: var(--amber);
+    translate: 21px 0;
 }
 
 .resource-tiles {
-    flex: 999 1 564px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.site :is(.resource-tile, .bans-open):not(.link) {
+    justify-content: flex-start;
     gap: 12px;
-    min-width: 0;
+    padding: 0 14px;
+    font-size: 16px;
+    letter-spacing: 0.02em;
+    text-align: left;
+    text-transform: none;
 }
 
 .site .resource-tile:not(.link) {
-    justify-content: flex-start;
-    gap: 12px;
-    height: 68px;
-    padding: 0 14px;
-    letter-spacing: 0;
+    height: 58px;
 }
 
 .resource-tile img {
     flex: none;
-    width: 34px;
-    height: 30px;
+    width: 28px;
+    height: 26px;
     object-fit: contain;
 }
 
+.resource-name {
+    display: grid;
+    gap: 8px;
+}
+
+.modifier-scale {
+    display: flex;
+    gap: 3px;
+}
+
+.modifier-scale > span {
+    width: 12px;
+    height: 4px;
+    background: #ffffff1f;
+}
+
+.modifier-scale > .zero {
+    background: #ffffff4d;
+}
+
+.modifier-scale > .lit {
+    background: var(--steel-100);
+}
+
+.modifier-scale > .more {
+    background: #7fdc8d;
+}
+
+.modifier-scale > .less {
+    background: #ff7a70;
+}
+
+/* the modifier before the level, which keeps its place at the tile's right edge */
 .resource-tile .resource-level {
+    flex-direction: row-reverse;
     gap: 7px;
+    margin-left: auto;
 }
 
 .resource-tile .resource-level b {
-    font-size: 32px;
+    font-size: 28px;
 }
 
 .resource-tile .resource-level span {
-    font-size: 20px;
+    font-size: 17px;
 }
 
 .site .bans-open:not(.link) {
-    flex: 1 1 auto;
-    height: 68px;
+    display: flex;
+    width: 100%;
+    height: 50px;
+    margin-top: 12px;
 }
 
-.site .bans-open .badge {
-    min-width: 24px;
-    margin: 0;
-    padding: 5px 7px;
-    font-size: 13px;
+.bans-summary {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--steel-300);
+    font: 13px/1.3 'Segoe UI', system-ui, sans-serif;
     letter-spacing: 0;
-    text-align: center;
+}
+
+.bans-open .glyph {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
 }
 
 .resource-level {
@@ -9773,23 +9825,27 @@ a.announcement-name:hover {
     color: #ff7a70;
 }
 
+/* two types to a row, and the host's buttons in the place the fifth leaves; one where seven faces would get too small */
 .character-bans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 300px), 40%), 1fr));
+    gap: 16px 24px;
     margin-top: 18px;
-    padding-top: 18px;
+    padding-top: 16px;
     border-top: 1px solid #ffffff14;
 }
 
 .ban-tools {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 18px;
+    gap: 8px;
+    align-self: end;
 }
 
-.ban-pools {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
-    gap: 18px 24px;
+/* both in one line of a phone or of half the panel */
+.site .ban-tools button:not(.link) {
+    padding: 9px 10px;
+    letter-spacing: 0.05em;
 }
 
 .ban-faces {
@@ -9816,15 +9872,13 @@ label.ban-face:has(input:enabled) {
 
 /* the seven of a type in one row */
 .character-bans .ban-faces {
-    gap: 8px 5px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 64px));
+    gap: 5px;
 }
 
 .character-bans .ban-face {
-    width: 57px;
-}
-
-.character-bans .ban-portrait {
-    width: 50px;
+    width: auto;
 }
 
 .ban-face input {
@@ -9842,6 +9896,21 @@ label.ban-face:has(input:enabled) {
     width: 60px;
 }
 
+/* the sheet's hover, over the checkbox */
+.character-bans .ban-portrait {
+    z-index: 2;
+    width: 100%;
+    aspect-ratio: 5 / 7;
+}
+
+/* a sheet that fits beside the pointer, or else above or below it (900x602): over the portrait, it would take the click
+   that bans him */
+@media (hover: hover) {
+    main:has(.character-bans) .art-preview-images img {
+        max-width: max(50vw - 40px, (50vh - 40px) * 1.495);
+    }
+}
+
 .ban-name small {
     display: block;
     color: var(--muted);
@@ -9857,7 +9926,7 @@ label.ban-face:has(input:enabled) {
         width: 60px;
     }
 
-    .ban-portrait {
+    .option-list .ban-portrait {
         width: 54px;
     }
 }
@@ -9869,6 +9938,12 @@ label.ban-face:has(input:enabled) {
     box-shadow: 0 4px 12px #0009;
 }
 
+.character-bans .ban-portrait img {
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 12%;
+}
+
 .ban-name {
     color: var(--steel-300);
     font-size: 11px;
@@ -9876,22 +9951,50 @@ label.ban-face:has(input:enabled) {
     text-align: center;
 }
 
-label.ban-face:has(input:enabled):hover .ban-name,
-label.ban-face:has(input:focus-visible) .ban-name {
-    color: var(--dradis-glow);
+label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-portrait {
+    outline: 2px solid var(--dradis-glow);
+    border-radius: 5px;
 }
 
-label.ban-face:has(input:focus-visible) .ban-portrait {
-    outline: 1px solid var(--dradis-glow);
-    outline-offset: 2px;
+/* a tapped face's sheet, as wide as the phone, and the button that bans him */
+.sheet-dialog {
+    max-width: calc(100vw - 16px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    outline: 0;
 }
 
-.ban-face.banned img {
+.sheet-dialog[open] {
+    display: grid;
+    gap: 10px;
+}
+
+.sheet-dialog::backdrop {
+    background: #050a10c0;
+}
+
+.sheet-dialog img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100dvh - 90px);
+    margin: auto;
+}
+
+.site .sheet-dialog button:not(.link) {
+    min-height: 50px;
+    font-size: 15px;
+}
+
+.ban-face.banned img,
+.option-picture.bansPerPlayer > span:nth-child(2) {
     filter: grayscale(1) brightness(0.5);
 }
 
 /* the ban: a red circle with a stroke through it, as on the roadmap */
-.ban-face.banned .ban-portrait::after {
+.ban-face.banned .ban-portrait::after,
+.option-picture.bansPerPlayer::after {
     content: '';
     position: absolute;
     top: 50%;
@@ -9902,6 +10005,13 @@ label.ban-face:has(input:focus-visible) .ban-portrait {
     border: 3px solid var(--alert);
     border-radius: 50%;
     background: linear-gradient(45deg, transparent calc(50% - 1.5px), var(--alert) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px));
+}
+
+/* over the middle one of the three, on his face */
+.option-picture.bansPerPlayer::after {
+    top: 42%;
+    width: 30%;
+    border-width: 2px;
 }
 
 /* the options as the table's settings list them */
@@ -9942,17 +10052,59 @@ label.ban-face:has(input:focus-visible) .ban-portrait {
     cursor: pointer;
 }
 
-/* the seats and the game's chat side by side, half and half: the seats decide the height, and the chat's lines scroll
-   in what they leave (its size contained, so they don't stretch the row). One column on a narrow screen */
+/* the seats over the game's chat, the settings beside both: the settings decide the height, and the chat's lines scroll
+   in what they leave under the seats (its size contained, so they don't stretch it), up to a height that still reads as
+   a chat beside the open portraits. One column on a narrow screen */
 .room-panels {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template:
+        'seats settings' auto
+        'chat settings' 1fr / minmax(0, 5fr) minmax(0, 8fr);
     gap: 16px;
     margin-bottom: 16px;
 }
 
 .site .room-panels > .panel {
     margin: 0;
+}
+
+.seats-panel {
+    grid-area: seats;
+}
+
+.game-settings {
+    grid-area: settings;
+}
+
+.site .seats-panel h3 {
+    margin: 0 0 4px;
+    font: 600 15px/1.2 var(--display);
+}
+
+.room .host-tools {
+    margin-left: auto;
+}
+
+.room .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+}
+
+.site .room h1.label {
+    margin: 0 auto 0 0;
+}
+
+.room .page-actions {
+    margin: 0;
+}
+
+/* as high as the game's name beside them */
+.site .room .page-actions button {
+    min-height: 46px;
+    padding: 0 26px;
+    font-size: 15px;
 }
 
 /* "Take a seat" and the host's "Add a bot…" at the right of the seats' heading, which keeps the button's height once a
@@ -9970,9 +10122,11 @@ label.ban-face:has(input:focus-visible) .ban-portrait {
 }
 
 .room .chat {
+    grid-area: chat;
     display: flex;
     flex-direction: column;
     min-height: 22rem;
+    max-height: 46rem;
     contain: size;
 }
 
@@ -10383,7 +10537,7 @@ label.ban-face:has(input:focus-visible) .ban-portrait {
     align-items: center;
     justify-content: space-between;
     gap: 18px 32px;
-    width: min(100% - 48px, 980px);
+    width: min(100% - 48px, 1176px);
     margin: -84px auto 0;
     padding: 28px 36px;
 }
@@ -10479,7 +10633,7 @@ label.ban-face:has(input:focus-visible) .ban-portrait {
     --bw: 2px;
     --fill: var(--space-950);
     display: block;
-    width: min(100%, 980px, (100svh - var(--site-header-height) - 80px) * 16 / 9);
+    width: min(100%, 1176px, (100svh - var(--site-header-height) - 80px) * 16 / 9);
     aspect-ratio: 16 / 9;
     padding: var(--bw);
     line-height: 0;
@@ -11971,8 +12125,11 @@ label.ban-face:has(input:focus-visible) .ban-portrait {
 /* a narrow screen: one column, the header in two rows */
 
 @media (max-width: 900px) {
+    .room-panels {
+        grid-template: 'seats' 'settings' 'chat' / minmax(0, 1fr);
+    }
+
     .play-grid,
-    .room-panels,
     .showcase-row,
     .showcase-row:nth-child(odd of :not(.galactica)) {
         grid-template-columns: minmax(0, 1fr);
@@ -11988,6 +12145,70 @@ label.ban-face:has(input:focus-visible) .ban-portrait {
 
     .showcase {
         gap: 56px;
+    }
+}
+
+@media (max-width: 640px) {
+    .objectives {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* the time beside its text, which wraps instead */
+    .game-type-text:has(> .cycle) {
+        flex-wrap: nowrap;
+    }
+
+    .option-row {
+        grid-template-columns: 56px minmax(0, 1fr) 46px;
+        gap: 11px;
+        padding-right: 0;
+    }
+
+    .site .resource-tile:not(.link) {
+        gap: 8px;
+        padding: 0 8px;
+        font-size: 14px;
+        letter-spacing: 0;
+    }
+
+    .resource-tile img {
+        width: 21px;
+        height: 20px;
+    }
+
+    .modifier-scale {
+        gap: 2px;
+    }
+
+    .modifier-scale > span {
+        width: 6px;
+    }
+
+    .resource-tile .resource-level b {
+        font-size: 21px;
+    }
+
+    /* over the level: beside it, "Population" would leave it no room */
+    .resource-tile .resource-level span {
+        position: absolute;
+        top: 5px;
+        right: 8px;
+        font-size: 13px;
+    }
+
+    .site .ban-tools button {
+        flex: 1 1 auto;
+        min-height: 44px;
+    }
+
+    .room .page-actions {
+        width: 100%;
+    }
+
+    .site .room .page-actions button {
+        flex: 1 1 auto;
+        min-height: 50px;
+        padding: 0 14px;
     }
 }
 
@@ -12064,7 +12285,7 @@ label.ban-face:has(input:focus-visible) .ban-portrait {
     }
 
     .site .cta {
-        width: min(100% - 32px, 980px);
+        width: min(100% - 32px, 1176px);
         padding: 22px 22px;
     }
 

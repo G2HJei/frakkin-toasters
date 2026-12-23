@@ -14,6 +14,10 @@ const GLYPHS = {
   FLIP:
     '<path d="M4 11a8 8 0 0 1 14-4.9"/><path d="M18.5 2.5v4h-4"/>' +
     '<path d="M20 13a8 8 0 0 1-14 4.9"/><path d="M5.5 21.5v-4h4"/>',
+  // an arrow going round: a button that turns over its values
+  CYCLE: '<path d="M20.2 12a8.2 8.2 0 1 1-2.5-6"/><path d="M18.7 1.5v5.1h-5.2"/>',
+  // a chevron: more opens under it
+  EXPAND: '<path d="M5 9l7 7 7-7"/>',
   // a trophy: a seat that won the game
   WINNER:
     '<path d="M7.5 3.5h9V9a4.5 4.5 0 0 1-9 0z"/>' +

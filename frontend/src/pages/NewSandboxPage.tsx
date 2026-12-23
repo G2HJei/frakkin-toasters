@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useCreateSandbox, useImportSandbox, useMe } from '../api/queries';
+import { ArtPreview } from '../art/Art';
 import { constantLabel } from '../labels/describe';
 import { DEFAULT_OPTIONS } from '../labels/gameOptions';
 import { sandboxName } from '../labels/sandboxName';
@@ -87,6 +88,8 @@ export function NewSandboxPage() {
         </label>
         {importJournal.error && <p className="error">{importJournal.error.message}</p>}
       </div>
+      {/* the sheets of the characters to ban */}
+      <ArtPreview />
     </main>
   );
 }

@@ -5,6 +5,7 @@ import { playerTime } from '../labels/clock';
 import { constantLabel } from '../labels/describe';
 import type { GameOptions } from '../labels/gameOptions';
 import { ObjectiveCard_VALUES, type ObjectiveCard, type Pace } from '../wire/types';
+import { CycleButton } from './CycleButton';
 import { GameOptionsPicker } from './GameOptionsPicker';
 
 // the server's Lobby.MINUTES_PER_PLAYER
@@ -17,37 +18,34 @@ const PACE_TEXT: Record<Pace, string> = {
   LIVE: 'Each player has a limited amount of time.',
 };
 
+export type GameType = Pick<Room, 'pace' | 'minutesPerPlayer'>;
+
 export interface GameSettingsProps {
-  room: Room;
-  isHost: boolean;
+  objective: ObjectiveCard;
+  type: GameType;
+  practice: boolean;
   options: GameOptions;
-  // why the server refused the last options
+  isHost: boolean;
+  // why the server refused the last type or options
   refusal: string | null;
   onObjective: (objective: ObjectiveCard) => void;
-  onPace: (pace: Pace, minutesPerPlayer: number) => void;
+  onType: (type: GameType) => void;
   onOptions: (options: GameOptions) => void;
 }
 
 /**
- * What the host picks before the start: the objective, the game type and the options. Each pick goes to the room, which
+ * What the host picks before the start: the game type, the objective and the options. Each pick goes to the room, which
  * everyone gets. The others see the same panel, disabled.
  */
-export function GameSettings({ room, isHost, options, refusal, onObjective, onPace, onOptions }: GameSettingsProps) {
+export function GameSettings({ objective, type, practice, options, isHost, refusal, onObjective, onType, onOptions }: GameSettingsProps) {
   return (
     <section className="panel cf game-settings" aria-label="game settings">
       <h2>Game settings</h2>
       <fieldset className="settings-top" disabled={!isHost}>
-        <div>
-          <h3>Objective</h3>
-          <div className="objective-pick">
-            <ObjectiveRows picked={room.objective} onPick={onObjective} />
-            <img className="objective-card" src={cardArt('ObjectiveCard', room.objective)?.url} alt={`${constantLabel('ObjectiveCard', room.objective)} Objective Card`} />
-          </div>
-        </div>
-        <div>
-          <h3>Game type</h3>
-          <GameType room={room} onPick={onPace} />
-        </div>
+        <h3>Game type</h3>
+        <GameTypePicker type={type} practice={practice} onPick={onType} />
+        <h3>Objective</h3>
+        <ObjectivePicker picked={objective} onPick={onObjective} />
       </fieldset>
       <h3>Options</h3>
       <GameOptionsPicker options={options} onChange={onOptions} disabled={!isHost} />
@@ -60,67 +58,55 @@ export function GameSettings({ room, isHost, options, refusal, onObjective, onPa
   );
 }
 
-function ObjectiveRows({ picked, onPick }: { picked: ObjectiveCard; onPick: (objective: ObjectiveCard) => void }) {
-  const name = useId();
-  return (
-    <fieldset className="picks" role="radiogroup" aria-label="Objective">
-      {ObjectiveCard_VALUES.map((objective) => (
-        <label key={objective} className={objective === picked ? 'pick cf picked' : 'pick cf'}>
-          <input type="radio" name={name} value={objective} checked={objective === picked} onChange={() => onPick(objective)} />
-          <ObjectiveName objective={objective} />
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
-function ObjectiveName({ objective }: { objective: ObjectiveCard }) {
-  const art = cardArt('ObjectiveCard', objective);
-  return (
-    <>
-      {art && <span className="objective-strip" style={{ backgroundImage: `url(${art.url})` }} aria-hidden />}
-      {constantLabel('ObjectiveCard', objective)}
-    </>
-  );
-}
-
 // a practice game is always by email
-function GameType({ room, onPick }: { room: Room; onPick: (pace: Pace, minutesPerPlayer: number) => void }) {
-  const type = useId();
-  const time = useId();
-  const live = room.pace === 'LIVE';
+function GameTypePicker({ type, practice, onPick }: { type: GameType; practice: boolean; onPick: (type: GameType) => void }) {
+  const name = useId();
+  const { pace, minutesPerPlayer } = type;
+  const nextMinutes = MINUTES_PER_PLAYER[(MINUTES_PER_PLAYER.indexOf(minutesPerPlayer) + 1) % MINUTES_PER_PLAYER.length];
+  const [count, unit] = playerTime(minutesPerPlayer).split(' ');
   return (
     <>
-      <fieldset className="picks" role="radiogroup" aria-label="Game type" disabled={room.practice}>
-        {(room.practice ? [room.pace] : PACES).map((pace) => (
-          <label key={pace} className={pace === room.pace ? 'pick cf picked' : 'pick cf'}>
-            <input type="radio" name={type} value={pace} checked={pace === room.pace} onChange={() => onPick(pace, room.minutesPerPlayer)} />
-            <PaceName pace={pace} />
+      <fieldset className="picks" role="radiogroup" aria-label="Game type" disabled={practice}>
+        {(practice ? [pace] : PACES).map((each) => (
+          <label key={each} className={each === pace ? 'pick cf picked' : 'pick cf'}>
+            <input type="radio" name={name} value={each} checked={each === pace} onChange={() => onPick({ pace: each, minutesPerPlayer })} />
+            {each === 'LIVE' && <span className="presence online" aria-hidden />}
+            {PACE_NAME[each]}
           </label>
         ))}
       </fieldset>
-      <p className="game-type-text">{PACE_TEXT[room.pace]}</p>
-      {room.practice && <p className="muted">A practice game is always played by email.</p>}
-      {live && (
-        <fieldset className="player-time" role="radiogroup" aria-label="Time per player">
-          <span className="player-time-title">Time per player</span>
-          {MINUTES_PER_PLAYER.map((minutes) => (
-            <label key={minutes} className={minutes === room.minutesPerPlayer ? 'pick cf picked' : 'pick cf'}>
-              <input type="radio" name={time} value={minutes} checked={minutes === room.minutesPerPlayer} onChange={() => onPick('LIVE', minutes)} />
-              {playerTime(minutes)}
-            </label>
-          ))}
-        </fieldset>
-      )}
+      <div className="game-type-text">
+        <p>{PACE_TEXT[pace]}</p>
+        {pace === 'LIVE' && (
+          <CycleButton
+            label="Time per player"
+            value={playerTime(minutesPerPlayer)}
+            next={playerTime(nextMinutes)}
+            onClick={() => onPick({ pace, minutesPerPlayer: nextMinutes })}
+          >
+            <b>{count}</b> {unit}
+          </CycleButton>
+        )}
+        {practice && <p>A practice game is always played by email.</p>}
+      </div>
     </>
   );
 }
 
-function PaceName({ pace }: { pace: Pace }) {
+function ObjectivePicker({ picked, onPick }: { picked: ObjectiveCard; onPick: (objective: ObjectiveCard) => void }) {
+  const name = useId();
   return (
-    <>
-      {pace === 'LIVE' && <span className="presence online" aria-hidden />}
-      {PACE_NAME[pace]}
-    </>
+    <fieldset className="picks objectives" role="radiogroup" aria-label="Objective">
+      {ObjectiveCard_VALUES.map((objective) => {
+        const art = cardArt('ObjectiveCard', objective);
+        return (
+          <label key={objective} className={objective === picked ? 'pick cf picked' : 'pick cf'}>
+            <input type="radio" name={name} value={objective} checked={objective === picked} onChange={() => onPick(objective)} />
+            <span className="objective-picture" style={art ? { backgroundImage: `url(${art.url})` } : undefined} aria-hidden />
+            {constantLabel('ObjectiveCard', objective)}
+          </label>
+        );
+      })}
+    </fieldset>
   );
 }

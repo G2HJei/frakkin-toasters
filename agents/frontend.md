@@ -84,11 +84,11 @@ needs it), any other record is a civilian ship.
   `TablePage`; `roomStore` the room (`room` messages; none until the
   first, which is the first message in a lobby, after the game at the table) and the last `refused` command of the
   room, until the next: its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective`
-  (the host's pick in `GameSettings`, a row per Objective Card beside the picked one's card, every constant of
+  (the host's pick in `GameSettings`, a button per Objective Card with its picture, every constant of
   `ObjectiveCard`, as `NewSandboxPage` lists them; everyone else has the same panel disabled), `options` (the game options, sent whole with each
   click: `GameOptionsPicker`, a sandbox's form too, and `GameOptionsList` for the settings at the
   table, worded in `labels/gameOptions.ts`; the page shows a click before the room comes back with it), `pace` (the game type, picked
-  there alike), `closeSeats`, `takeSeat`, `vote`, `withdrawVote`,
+  there alike, and shown before the room comes back too), `closeSeats`, `takeSeat`, `vote`, `withdrawVote`,
   `rematch`) over the socket, whose answer is the room everyone gets; `clockStore` a live game's clock: what the last
   `clock` message said each seat has left, which the page runs down until the next. `paying` says whose time runs, by the
   live game's input as the viewer sees it: the asked player's in public, in a secret wait all the others' and the
@@ -418,22 +418,29 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   in the users, the play page's chat and who is online, hosts and players waited for, and a game's lobby,
   `SettingsPage` (`/settings`: the name, and the email read only, with the [notifications](#notifications) under them
   (`#notifications`, which a notification mail links to and the page scrolls to), beside the auto-pass defaults, above
-  them on a narrow screen; a hover layer of its own, `ArtPreview`, which the site has nowhere else), `NewSandboxPage` (players, objective, seed, options; a sandbox started, restarted or imported is named "Boyan's Greasy
+  them on a narrow screen; a hover layer of its own, `ArtPreview`, which the site has only here, in the lobby and in the new sandbox), `NewSandboxPage` (players, objective, seed, options; a sandbox started, restarted or imported is named "Boyan's Greasy
   Toaster", `labels/sandboxName.ts`), and in a game's page `RoomPage` (the
-  lobby, on the game's socket: one panel of the game's settings (`GameSettings`: the objective, the game type ("Play by
-  email" or "Live", with the picked one's text and a live game's time per player under it; a practice game shows that it is
-  always by email) and the options (`GameOptionsPicker`): a tile per option with its name and its cards or standees, whose
-  text `useInfoTip` shows on hover, on or off; the players' bans have a button on their tile that counts them from 1 to 5
-  and again, and strikes out as many standees; a tile per resource with the level it starts with anyway and what a click
-  adds, from +1 to +3, then from -3 back to nothing; "Character bans" opens the portraits, which stay open until "Clear the
-  bans"; everyone but the host has it all in a disabled `fieldset`, with the portraits open while anyone is banned and without
-  the buttons over them), what holds up the start (said beside it), seats ("Take a seat" at the right of their heading) and observers with a
+  lobby, on the game's socket, in two columns: the seats over the chat, and the game's settings beside both; one column
+  on a narrow screen: seats, settings, chat. The settings (`GameSettings`) are the game type ("Play by email" or "Live",
+  with the picked one's text under it and a live game's time per player on a button beside the text; a practice game shows
+  that it is always by email), the objective (two buttons to a row, one on a phone) and the options (`GameOptionsPicker`): a
+  row per option with a picture cut out of its card or standees in CSS (the players' bans' with one struck out), its name, what it does and a switch, all of it one
+  checkbox; the players' bans per player on a button beside their name, from 1 to 5 and again; a tile per resource, two to
+  a row, with the level it starts with anyway and what a click adds, from +1 to +3, then from -3 back to nothing, which a
+  scale under its name shows as well; "Character bans", over the whole row, names up to three banned characters and counts
+  more, and opens the portraits, which stay open until "Clear the bans": the faces alone, two types to a row, one on a phone. A
+  face shows its character sheet, which names it, on hover and bans on a click; a tap opens the sheet in a dialog with
+  the ban's button under it (`CharacterSheetDialog`). A mouse's sheet is capped to fit beside the pointer, as one over
+  the portrait would take the click (`closeOnClick.ts`). A button that turns over its values is a
+  `CycleButton`. Everyone but the host has it all in a disabled `fieldset`, with the portraits open while anyone is banned
+  and without the buttons over them. At the right of the game's name are leave, start and cancel, and under them what
+  holds up the start. The page also has the seats ("Take a seat" at the right of their heading) and observers with a
   dot for who has the game open, a bot with a "bot" chip instead, leave (a player's seat, to observe; an observer's the game), start (no "Observe":
   opening it made the visitor an observer; "Start with n players (k bots)", never with bots alone, nor a live game while
   a seated player is away, whom a line names); the host removes or
   bans a user, seats a bot of a preset in the first open seat ("Add a bot…", `table/session/BotMenu`) and removes one,
   closes seats to cap the game ("Close" on the last open seat, "Open" on the first closed one: the closed seats are the
-  highest free ones, hatched, 3 seats at least; "Take a seat" is disabled while none is open), and cancels the game; beside the seats, half and half, the game's chat, the
+  highest free ones, hatched, 3 seats at least; "Take a seat" is disabled while none is open), and cancels the game; and the game's chat, the
   table's `ChatPanel`, where a line names only its writer: anyone with the lobby open reads it, its players and observers
   write, and it goes on at the table, where what the viewer read in the lobby stays read, and the "new" mark stays where it was). A seat line
   shows as the site's own, as an admin line does, worded by `labels/seatChange.ts`: a running game's by the seat's

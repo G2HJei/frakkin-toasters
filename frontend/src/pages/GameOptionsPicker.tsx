@@ -1,7 +1,11 @@
-import { useState, type CSSProperties } from 'react';
+import { useId, useRef, useState } from 'react';
+import { previewHandlers } from '../art/Art';
+import { isTap } from '../art/closeOnClick';
+import { Glyph } from '../art/Glyph';
 import { cardArt, characterArt, resourceIconArt, type ArtRef } from '../art/images';
 import { constantLabel, signed } from '../labels/describe';
 import {
+  bansSummary,
   CHARACTER_TYPES,
   charactersOf,
   DEFAULT_OPTIONS,
@@ -20,8 +24,9 @@ import {
   type GameOptions,
 } from '../labels/gameOptions';
 import { startingResources } from '../wire/schema';
-import { LoyaltyCard_VALUES, Resource_VALUES, type Character, type Resource } from '../wire/types';
-import { useInfoTip } from './InfoTip';
+import { Resource_VALUES, type Character, type Resource } from '../wire/types';
+import { CharacterSheetDialog } from './CharacterSheetDialog';
+import { CycleButton } from './CycleButton';
 
 export interface GameOptionsPickerProps {
   options: GameOptions;
@@ -39,22 +44,21 @@ export function GameOptionsPicker({ options, onChange, disabled = false }: GameO
   const bansOpen = disabled ? anyBanned : opened;
   return (
     <fieldset className="game-options" disabled={disabled}>
-      <div className="option-tiles" role="group" aria-label="Options">
+      <div className="option-rows" role="group" aria-label="Options">
         {GAME_OPTIONS.map(({ option, name }) => (
-          <OptionTile key={option} option={option} name={name} options={options} onChange={onChange} />
+          <OptionRow key={option} option={option} name={name} options={options} onChange={onChange} />
         ))}
       </div>
       <h3>Starting resources</h3>
-      <div className="start-row">
-        <div className="resource-tiles" role="group" aria-label="Starting resources">
-          {Resource_VALUES.map((resource) => (
-            <ResourceTile key={resource} resource={resource} options={options} onChange={onChange} />
-          ))}
-        </div>
-        <button type="button" className="bans-open" aria-expanded={bansOpen} onClick={() => setOpened(true)}>
-          Character bans <span className="badge">{options.bannedCharacters.length}</span>
-        </button>
+      <div className="resource-tiles" role="group" aria-label="Starting resources">
+        {Resource_VALUES.map((resource) => (
+          <ResourceTile key={resource} resource={resource} options={options} onChange={onChange} />
+        ))}
       </div>
+      <button type="button" className="bans-open" aria-expanded={bansOpen} onClick={() => setOpened(true)}>
+        Character bans <span className="bans-summary">{bansSummary(options.bannedCharacters)}</span>
+        {!bansOpen && <Glyph name="EXPAND" />}
+      </button>
       {bansOpen && (
         <CharacterBans
           options={options}
@@ -70,84 +74,78 @@ export function GameOptionsPicker({ options, onChange, disabled = false }: GameO
   );
 }
 
-function OptionTile({ option, name, options, onChange }: GameOptionsPickerProps & { option: GameOption; name: string }) {
-  const { anchor, tip } = useInfoTip<HTMLDivElement>(optionText(option, options));
-  const { 'aria-describedby': described, ...hovered } = anchor;
+function OptionRow({ option, name, options, onChange }: GameOptionsPickerProps & { option: GameOption; name: string }) {
+  const text = useId();
   const on = isOn(options, option);
   const { bansPerPlayer } = options;
   return (
-    <div className="option-slot" {...hovered}>
-      <label className={on ? 'pick cf option-tile picked' : 'pick cf option-tile'}>
-        <input type="checkbox" checked={on} aria-label={name} aria-describedby={described} onChange={() => onChange(toggled(options, option))} />
-        <span className="option-name">{name}</span>
-        <OptionArt option={option} bans={Math.max(1, bansPerPlayer)} />
-      </label>
-      {option === 'bansPerPlayer' && on && (
-        <button
-          type="button"
-          className="primary bans-each"
-          aria-label={`Bans per player: ${bansPerPlayer}. Click for ${nextBans(bansPerPlayer)}`}
-          onClick={() => onChange({ ...options, bansPerPlayer: nextBans(bansPerPlayer) })}
-        >
-          <b>{bansPerPlayer}</b> each
-        </button>
-      )}
-      {tip}
+    <div className={on ? 'option-row on' : 'option-row'}>
+      <input type="checkbox" checked={on} aria-label={name} aria-describedby={text} onChange={() => onChange(toggled(options, option))} />
+      <span className={`option-picture ${option}`} aria-hidden>
+        {OPTION_PICTURES[option]().map((art) => art && <span key={art.key} style={{ backgroundImage: `url(${art.url})` }} />)}
+      </span>
+      <div>
+        <div className="option-name">
+          {name}
+          {option === 'bansPerPlayer' && on && (
+            <CycleButton
+              label="Bans per player"
+              value={bansPerPlayer}
+              next={nextBans(bansPerPlayer)}
+              onClick={() => onChange({ ...options, bansPerPlayer: nextBans(bansPerPlayer) })}
+            >
+              <b>{bansPerPlayer}</b> each
+            </CycleButton>
+          )}
+        </div>
+        <p id={text}>{optionText(option, options)}</p>
+      </div>
+      <span className="option-switch" aria-hidden />
     </div>
   );
 }
 
-const loyaltyCards = (kind: string) => LoyaltyCard_VALUES.filter((card) => card.startsWith(kind)).map((card) => cardArt('LoyaltyCard', card));
-
-const OPTION_CARDS: Record<Exclude<GameOption, 'bansPerPlayer'>, () => (ArtRef | null)[]> = {
-  personalGoals: () => loyaltyCards('NOT_CYLON_'),
-  finalFive: () => loyaltyCards('FINAL_FIVE_'),
+const OPTION_PICTURES: Record<GameOption, () => (ArtRef | null)[]> = {
+  personalGoals: () => [cardArt('LoyaltyCard', 'NOT_CYLON_SELFISH')],
+  finalFive: () => [cardArt('LoyaltyCard', 'FINAL_FIVE_YOU_ARE_EXECUTED')],
   balancedMotives: () => [cardArt('MotiveCard', 'SAVOR_THEIR_DEMISE'), cardArt('MotiveCard', 'IMPROVE_EFFICIENCY')],
   cylonHandicap: () => [cardArt('LoyaltyCard', 'CYLON_DRAW_TREACHERY_CARDS')],
   trulyBlindJump: () => [characterArt('HELENA_CAIN')],
+  bansPerPlayer: () => [characterArt('KARA_STARBUCK_THRACE'), characterArt('GAIUS_BALTAR'), characterArt('WILLIAM_ADAMA')],
 };
-
-const TO_BAN: Character[] = ['KARA_STARBUCK_THRACE', 'GAIUS_BALTAR', 'WILLIAM_ADAMA', 'LAURA_ROSLIN', 'SAUL_TIGH'];
-
-// the cards fanned out, --k their place from the middle one; as many standees struck out as each player bans
-function OptionArt({ option, bans }: { option: GameOption; bans: number }) {
-  if (option === 'bansPerPlayer') {
-    return (
-      <span className="option-art bansPerPlayer" aria-hidden>
-        {TO_BAN.map((character, index) => (
-          <span key={character} className={index < bans ? 'ban-face banned' : 'ban-face'}>
-            <span className="ban-portrait">
-              <img src={characterArt(character)?.url} alt="" />
-            </span>
-          </span>
-        ))}
-      </span>
-    );
-  }
-  const cards = OPTION_CARDS[option]().flatMap((card) => card ?? []);
-  return (
-    <span className={`option-art fanned ${option}`} aria-hidden>
-      {cards.map((card, index) => (
-        <img key={card.key} src={card.url} alt="" style={{ '--k': index - (cards.length - 1) / 2 } as CSSProperties} />
-      ))}
-    </span>
-  );
-}
 
 function ResourceTile({ resource, options, onChange }: GameOptionsPickerProps & { resource: Resource }) {
   const modifier = modifierOf(options, resource);
-  const starts = `${constantLabel('Resource', resource)} starts at ${startingResources(resource).level}`;
+  const name = constantLabel('Resource', resource);
+  const starts = `${name} starts at ${startingResources(resource).level}`;
   return (
     <button
       type="button"
       className="resource-tile"
       aria-label={modifier === 0 ? starts : `${starts}, ${signed(modifier)}`}
-      title={constantLabel('Resource', resource)}
       onClick={() => onChange(withNextModifier(options, resource))}
     >
       <img src={resourceIconArt(resource)?.url} alt="" />
+      <span className="resource-name">
+        {name}
+        <ModifierScale resource={resource} modifier={modifier} />
+      </span>
       <ResourceLevel resource={resource} options={options} />
     </button>
+  );
+}
+
+// a mark per modifier the clicks go through, from the least to the most, the current one lit
+function ModifierScale({ resource, modifier }: { resource: Resource; modifier: number }) {
+  const { lowest, highest } = startingResources(resource);
+  const marks = Array.from({ length: highest - lowest + 1 }, (_, index) => lowest + index);
+  const lit = modifier > 0 ? 'more' : modifier < 0 ? 'less' : 'lit';
+  return (
+    <span className="modifier-scale" aria-hidden>
+      {marks.map((mark) => (
+        <span key={mark} className={mark === modifier ? lit : mark === 0 ? 'zero' : undefined} />
+      ))}
+    </span>
   );
 }
 
@@ -161,15 +159,36 @@ function ResourceLevel({ resource, options }: { resource: Resource; options: Gam
   );
 }
 
+// their faces alone: the sheet that a hover or a tap opens names them
 function CharacterBans({ options, onChange, onClear, disabled }: GameOptionsPickerProps & { onClear: () => void; disabled: boolean }) {
+  const [tapped, setTapped] = useState<Character | null>(null);
   const banned = options.bannedCharacters;
   const leaders = charactersOf('CYLON_LEADER');
   const allLeaders = leaders.every((leader) => banned.includes(leader));
+  const ban = (characters: Character[], on: boolean) => onChange(withBans(options, characters, on));
   return (
     <section className="character-bans" aria-label="Character bans">
+      {CHARACTER_TYPES.map((type) => (
+        <div key={type} className="ban-pool" role="group" aria-label={constantLabel('CharacterType', type)}>
+          <h4>{constantLabel('CharacterType', type)}</h4>
+          <div className="ban-faces">
+            {charactersOf(type).map((character) => (
+              <label key={character} className={banned.includes(character) ? 'ban-face banned' : 'ban-face'}>
+                <input
+                  type="checkbox"
+                  checked={banned.includes(character)}
+                  aria-label={`Ban ${constantLabel('Character', character)}`}
+                  onChange={(event) => ban([character], event.target.checked)}
+                />
+                <SheetPortrait character={character} onTap={() => setTapped(character)} />
+              </label>
+            ))}
+          </div>
+        </div>
+      ))}
       {!disabled && (
         <div className="ban-tools">
-          <button type="button" onClick={() => onChange(withBans(options, leaders, !allLeaders))}>
+          <button type="button" onClick={() => ban(leaders, !allLeaders)}>
             {allLeaders ? 'Unban all Cylon Leaders' : 'Ban all Cylon Leaders'}
           </button>
           <button type="button" onClick={onClear}>
@@ -177,27 +196,38 @@ function CharacterBans({ options, onChange, onClear, disabled }: GameOptionsPick
           </button>
         </div>
       )}
-      <div className="ban-pools">
-        {CHARACTER_TYPES.map((type) => (
-          <div key={type} className="ban-pool" role="group" aria-label={constantLabel('CharacterType', type)}>
-            <h4>{constantLabel('CharacterType', type)}</h4>
-            <div className="ban-faces">
-              {charactersOf(type).map((character) => (
-                <label key={character} className={banned.includes(character) ? 'ban-face banned' : 'ban-face'}>
-                  <input
-                    type="checkbox"
-                    checked={banned.includes(character)}
-                    aria-label={`Ban ${constantLabel('Character', character)}`}
-                    onChange={(event) => onChange(withBans(options, [character], event.target.checked))}
-                  />
-                  <CharacterFace character={character} />
-                </label>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+      {tapped && (
+        <CharacterSheetDialog
+          character={tapped}
+          banned={banned.includes(tapped)}
+          onBan={disabled ? undefined : () => ban([tapped], !banned.includes(tapped))}
+          onClose={() => setTapped(null)}
+        />
+      )}
     </section>
+  );
+}
+
+// Over his checkbox: a mouse hovers it for his sheet and clicks it to ban him. A tap, which can't do both, opens the
+// sheet with the ban's button.
+function SheetPortrait({ character, onTap }: { character: Character; onTap: () => void }) {
+  const byTap = useRef(false);
+  const art = characterArt(character);
+  return (
+    <span
+      className="ban-portrait"
+      {...(art ? previewHandlers(art) : {})}
+      onPointerUp={undefined}
+      onPointerDown={(event) => (byTap.current = isTap(event))}
+      onClick={(event) => {
+        if (byTap.current) {
+          event.preventDefault();
+          onTap();
+        }
+      }}
+    >
+      {art && <img src={art.url} alt="" loading="lazy" draggable={false} />}
+    </span>
   );
 }
 

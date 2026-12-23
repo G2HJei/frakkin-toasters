@@ -55,7 +55,6 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   await expect(host.page.getByRole('radio', { name: 'New Caprica' })).toBeChecked();
   for (const seat of [second, observer]) {
     const settings = seat.page.getByRole('region', { name: 'game settings' });
-    await expect(settings.getByRole('img', { name: 'New Caprica Objective Card' })).toBeVisible();
     await expect(settings.getByRole('radio', { name: 'New Caprica' })).toBeChecked();
     await expect(settings.getByRole('radio', { name: 'New Caprica' })).toBeDisabled();
   }

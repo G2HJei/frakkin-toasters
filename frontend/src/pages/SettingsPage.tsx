@@ -80,7 +80,7 @@ export function SettingsPage() {
                 </div>
                 <AutoPassDefaults/>
             </div>
-            {/* the site has no hover layer of its own: the toggles' names show their cards and sheets */}
+            {/* a page of the site has no hover layer unless it draws one: the toggles' names show their cards and sheets */}
             <ArtPreview/>
         </main>
     );

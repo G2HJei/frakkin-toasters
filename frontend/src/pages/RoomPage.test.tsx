@@ -11,6 +11,13 @@ import { RoomPage } from './RoomPage';
 
 const host: Participant = { userId: 'host', name: 'Adama', playerNumber: 1 };
 
+// jsdom's pointer events carry no pointer type
+function pointer(element: Element, type: string, pointerType: string) {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'pointerType', { value: pointerType });
+  fireEvent(element, event);
+}
+
 const room = (changes: Partial<Room> = {}): Room => ({
   id: 'g1',
   name: 'Galactica',
@@ -102,7 +109,7 @@ describe("the game's options", () => {
     }
 
     expect(options().map(({ resources }) => resources.population)).toEqual([1, 2, 3, -3, -2, -1, 0]);
-    expect(await resource('Population')).toHaveTextContent(/^12$/);
+    expect(await resource('Population')).toHaveTextContent(/^Population12$/);
   });
 
   it('count the bans of each player on one button, from 1 to 5 and again', async () => {
@@ -114,7 +121,7 @@ describe("the game's options", () => {
     expect(screen.queryByRole('button', { name: /^Bans per player/ })).toBeNull();
     fireEvent.click(ban);
     for (const count of [1, 2, 3, 4, 5]) {
-      expect(ban.closest('label')!.querySelectorAll('.banned')).toHaveLength(count);
+      expect(ban).toHaveAccessibleDescription(new RegExp(`until each has banned ${count === 1 ? 'one' : count}\\.$`));
       fireEvent.click(bans(count));
     }
     fireEvent.click(ban);
@@ -123,11 +130,12 @@ describe("the game's options", () => {
     expect(screen.queryByRole('button', { name: /^Bans per player/ })).toBeNull();
   });
 
-  it('say what they do as they are hovered, those that are off too', async () => {
+  it('say what they do, those that are off too', async () => {
     renderRoom('host', room({ options: { ...DEFAULT_OPTIONS, finalFive: true } }));
 
     const described = async (name: string) => (await within(await region()).findByRole('checkbox', { name }));
     expect(await described('The Final Five')).toHaveAccessibleDescription('Add the 5 Final Five cards to the "You Are Not a Cylon" cards.');
+    expect(screen.getByText('Add the 5 Final Five cards to the "You Are Not a Cylon" cards.')).toBeVisible();
     expect(await described('Personal Goals')).toHaveAccessibleDescription('Add the 8 Personal Goals to the "You Are Not a Cylon" cards.');
     expect(await described('Player bans')).toHaveAccessibleDescription(/until each has banned as many as you set, up to 5\.$/);
   });
@@ -135,18 +143,56 @@ describe("the game's options", () => {
   it('open the character bans, which stay open until they are cleared', async () => {
     const options = sent();
     renderRoom('host', room());
-    const opener = await within(await region()).findByRole('button', { name: 'Character bans 0' });
+    const opener = await within(await region()).findByRole('button', { name: 'Character bans Nobody is banned' });
     expect(screen.queryByRole('region', { name: 'Character bans' })).toBeNull();
 
     fireEvent.click(opener);
     fireEvent.click(opener);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Ban Cavil' }));
-    expect(opener).toHaveAccessibleName('Character bans 1');
+    expect(opener).toHaveAccessibleName('Character bans Cavil');
     fireEvent.click(screen.getByRole('button', { name: 'Clear the bans' }));
 
     expect(options().map(({ bannedCharacters }) => bannedCharacters)).toEqual([['CAVIL'], []]);
     expect(screen.queryByRole('region', { name: 'Character bans' })).toBeNull();
-    expect(opener).toHaveAccessibleName('Character bans 0');
+    expect(opener).toHaveAccessibleName('Character bans Nobody is banned');
+  });
+
+  it('name the banned on the button, by their version where there are two, until they are too many', async () => {
+    renderRoom('host', room({ options: { ...DEFAULT_OPTIONS, bannedCharacters: ['CAVIL', 'GAIUS_BALTAR', 'HELENA_CAIN'] } }));
+    const opener = await within(await region()).findByRole('button', { name: /^Character bans/ });
+    expect(opener).toHaveAccessibleName('Character bans Cavil, Gaius Baltar (Political Leader), Helena Cain');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ban Romo Lampkin' }));
+    expect(opener).toHaveAccessibleName('Character bans 4 banned');
+  });
+
+  it('show the sheet of a portrait, which a mouse still clicks to ban, and a tap opens it with the button that does', async () => {
+    const options = sent();
+    renderRoom('host', room({ options: { ...DEFAULT_OPTIONS, bannedCharacters: ['SAUL_TIGH'] } }));
+    const cavil = await within(await region()).findByRole('checkbox', { name: 'Ban Cavil' });
+    const portrait = cavil.parentElement!.querySelector('.ban-portrait')!;
+    const sheet = () => document.querySelector('.hover-pop img')?.getAttribute('src');
+
+    fireEvent.pointerEnter(portrait);
+    expect(sheet()).toMatch(/Character\/card\/CAVIL/);
+    // beside the sheet, which has no size here
+    pointer(portrait, 'pointerdown', 'mouse');
+    fireEvent.click(portrait, { detail: 1, clientX: 40 });
+    expect(cavil).toBeChecked();
+    fireEvent.pointerLeave(portrait);
+    expect(sheet()).toBeUndefined();
+
+    pointer(portrait, 'pointerdown', 'touch');
+    pointer(portrait, 'pointerup', 'touch');
+    fireEvent.click(portrait, { detail: 1 });
+    expect(sheet()).toBeUndefined();
+    expect(cavil).toBeChecked();
+    const dialog = screen.getByRole('dialog', { name: 'Cavil' });
+    expect(within(dialog).getByRole('img').getAttribute('src')).toMatch(/Character\/card\/CAVIL/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Unban Cavil' }));
+    expect(cavil).not.toBeChecked();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(options()).toHaveLength(2);
   });
 
   it('ban characters one by one, and all Cylon Leaders with one click', async () => {
@@ -207,7 +253,16 @@ describe("the game's options", () => {
     expect(await resource('Fuel')).toHaveTextContent('8−2');
     expect(panel.getByRole('button', { name: /^Bans per player: 2/ })).toBeVisible();
     // the bans are open for him, as he can't open them
-    expect(panel.getByRole('checkbox', { name: 'Ban Cavil' })).toBeChecked();
+    const cavil = panel.getByRole('checkbox', { name: 'Ban Cavil' });
+    expect(cavil).toBeChecked();
+    fireEvent.pointerEnter(cavil.parentElement!.querySelector('.ban-portrait')!);
+    expect(document.querySelector('.hover-pop img')).toHaveAttribute('src', expect.stringContaining('Character/card/CAVIL'));
+    pointer(cavil.parentElement!.querySelector('.ban-portrait')!, 'pointerdown', 'touch');
+    fireEvent.click(cavil.parentElement!.querySelector('.ban-portrait')!, { detail: 1, clientX: 40 });
+    const sheet = within(screen.getByRole('dialog', { name: 'Cavil' }));
+    expect(sheet.queryByRole('button')).toBeNull();
+    fireEvent.click(sheet.getByRole('img'));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(panel.queryByRole('button', { name: 'Ban all Cylon Leaders' })).toBeNull();
     expect(panel.queryByRole('button', { name: 'Clear the bans' })).toBeNull();
     const controls = [...panel.getAllByRole('checkbox'), ...panel.getAllByRole('radio'), ...panel.getAllByRole('button')];
@@ -226,7 +281,7 @@ describe("the game's options", () => {
 });
 
 describe('the room', () => {
-  it('lets the host pick any of the four objectives by its card', async () => {
+  it('lets the host pick any of the four objectives', async () => {
     const sender = vi.fn(() => true);
     useRoomStore.getState().setSender(sender);
     renderRoom('host', room());
@@ -235,7 +290,6 @@ describe('the room', () => {
     const earth = within(objective).getByRole('radio', { name: 'Earth' });
     expect(within(objective).getAllByRole('radio')).toHaveLength(4);
     expect(within(objective).getByRole('radio', { name: 'Kobol' })).toBeChecked();
-    expect(screen.getByRole('img', { name: 'Kobol Objective Card' })).toBeVisible();
 
     fireEvent.click(earth);
     expect(sender).toHaveBeenCalledWith({ type: 'objective', objective: 'EARTH' });
@@ -252,11 +306,11 @@ describe('the room', () => {
     expect(objective.getAllByRole('radio')).toHaveLength(4);
     expect(objective.getByRole('radio', { name: 'Earth' })).toBeChecked();
     expect(objective.getByRole('radio', { name: 'Kobol' })).toBeDisabled();
-    expect(screen.getByRole('img', { name: 'Earth Objective Card' })).toBeVisible();
   });
 
   describe('the game type', () => {
     const panel = () => within(screen.getByRole('region', { name: 'game settings' }));
+    const time = (each: string) => panel().getByRole('button', { name: new RegExp(`^Time per player: ${each}\\.`) });
 
     it('is the host\'s to pick, with the time per player of a live game', async () => {
       const sender = vi.fn(() => true);
@@ -268,26 +322,50 @@ describe('the room', () => {
       // the text of the picked one alone
       expect(panel().getByText(/^No time limit\./)).toBeVisible();
       expect(panel().queryByText(/^Each player has a limited/)).toBeNull();
-      expect(panel().queryByRole('radiogroup', { name: 'Time per player' })).toBeNull();
+      expect(panel().queryByRole('button', { name: /^Time per player/ })).toBeNull();
       fireEvent.click(live);
       expect(sender).toHaveBeenLastCalledWith({ type: 'pace', pace: 'LIVE', minutesPerPlayer: 60 });
 
-      cleanup();
+      // the pick shows before the room comes back
+      expect(panel().getByText(/^Each player has a limited/)).toBeVisible();
+      expect(time('1 hour')).toBeVisible();
+    });
+
+    it('turns over the time per player on one button, each click on top of the one before', async () => {
+      const sender = vi.fn((_message: unknown) => true);
+      useRoomStore.getState().setSender(sender);
+      renderRoom('host', room({ pace: 'LIVE', minutesPerPlayer: 30 }));
+
+      await screen.findByRole('button', { name: /^Start/ });
+      for (const each of ['30 minutes', '1 hour', '2 hours', '3 hours']) {
+        expect(time(each)).toHaveTextContent(each);
+        fireEvent.click(time(each));
+      }
+      expect(time('30 minutes')).toBeVisible();
+      expect(sender.mock.calls.map(([message]) => message)).toEqual(
+        [60, 120, 180, 30].map((minutesPerPlayer) => ({ type: 'pace', pace: 'LIVE', minutesPerPlayer })),
+      );
+    });
+
+    it('goes back to the room when the server refuses it, and says why', async () => {
+      useRoomStore.getState().setSender(() => true);
       renderRoom('host', room({ pace: 'LIVE' }));
-      await panel().findByRole('radiogroup', { name: 'Time per player' });
-      const times = within(panel().getByRole('radiogroup', { name: 'Time per player' }));
-      expect(times.getAllByRole('radio').map((radio) => radio.closest('label')!.textContent)).toEqual(['30 minutes', '1 hour', '2 hours', '3 hours']);
-      expect(times.getByRole('radio', { name: '1 hour' })).toBeChecked();
-      fireEvent.click(times.getByRole('radio', { name: '3 hours' }));
-      expect(sender).toHaveBeenLastCalledWith({ type: 'pace', pace: 'LIVE', minutesPerPlayer: 180 });
+      await screen.findByRole('button', { name: /^Start/ });
+      fireEvent.click(time('1 hour'));
+      expect(time('2 hours')).toBeVisible();
+
+      act(() => useRoomStore.getState().receive({ type: 'refused', message: 'The game has started' }));
+
+      expect(time('1 hour')).toBeVisible();
+      expect(screen.getAllByText('The game has started')).toEqual([panel().getByRole('alert')]);
     });
 
     it("shows everyone else the host's pick and the time per player, disabled", async () => {
       renderRoom('dee', room({ pace: 'LIVE', minutesPerPlayer: 120, observers: [{ userId: 'dee', name: 'Dualla', playerNumber: null }] }));
 
       expect(panel().getByRole('radio', { name: 'Live' })).toBeChecked();
-      expect(panel().getByRole('radio', { name: '2 hours' })).toBeChecked();
-      for (const name of ['Live', 'Play by email', '2 hours', '3 hours']) {
+      expect(time('2 hours')).toBeDisabled();
+      for (const name of ['Live', 'Play by email']) {
         expect(panel().getByRole('radio', { name })).toBeDisabled();
       }
     });

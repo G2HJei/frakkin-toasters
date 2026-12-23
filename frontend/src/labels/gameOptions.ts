@@ -116,6 +116,24 @@ export function versionLabel(character: Character): string | null {
   return twice ? constantLabel('CharacterType', characterType(character)) : null;
 }
 
+// named only while their names fit on the button that opens the bans
+const NAMED_BANS = 3;
+
+export function bansSummary(banned: Character[]): string {
+  if (banned.length === 0) {
+    return 'Nobody is banned';
+  }
+  if (banned.length > NAMED_BANS) {
+    return `${banned.length} banned`;
+  }
+  return banned
+    .map((character) => {
+      const version = versionLabel(character);
+      return `${constantLabel('Character', character)}${version ? ` (${version})` : ''}`;
+    })
+    .join(', ');
+}
+
 export function charactersOf(type: string): Character[] {
   return Character_VALUES.filter((character) => characterType(character) === type);
 }

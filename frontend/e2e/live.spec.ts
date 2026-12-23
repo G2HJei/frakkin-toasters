@@ -31,10 +31,11 @@ test('a live game: a start with everyone here, a clock that runs for whoever is 
     await joiner.getByRole('button', { name: 'Take a seat' }).click();
   }
   await host.getByRole('radio', { name: 'Live' }).click();
-  await host.getByRole('radio', { name: '30 minutes' }).click();
-  await expect(host.getByRole('radio', { name: '30 minutes' })).toBeChecked();
-  await expect(roslin.getByRole('radio', { name: '30 minutes' })).toBeChecked();
-  await expect(roslin.getByRole('radio', { name: '30 minutes' })).toBeDisabled();
+  for (const each of ['1 hour', '2 hours', '3 hours']) {
+    await host.getByRole('button', { name: `Time per player: ${each}.` }).click();
+  }
+  await expect(host.getByRole('button', { name: 'Time per player: 30 minutes.' })).toBeEnabled();
+  await expect(roslin.getByRole('button', { name: 'Time per player: 30 minutes.' })).toBeDisabled();
 
   // the start waits for whoever is away
   const start = host.getByRole('button', { name: 'Start with 3 players' });
