@@ -34,9 +34,11 @@ the state at that moment what follows.
   Chief of Staff, the Destiny cards, the cards played into the check, then "Blind Devotion"),
   `ShuffleAndDivideCardsEvent` ("Quick Fix" and "Human Delusion" once the cards are revealed, the abilities unless
   "Restore Order" was played, the "consequence" when a card with the ability icon was played in, a Reckless check's
-  Treachery cards), `TotalSkillCheckStrengthEvent` (Declare Emergency), `DetermineSkillCheckResultEvent`, then the
-  result, `OfferCommandAuthorityEvent` (queued only when someone has "Command Authority" and its token), and
-  `EndSkillCheckEvent` last. The character abilities in a check are under [Character Abilities](character-abilities.md).
+  Treachery cards), `TotalSkillCheckStrengthEvent` (Declare Emergency), `DetermineSkillCheckResultEvent`, "A Second
+  Chance"'s miracle token, the "Change of Plans" window, the result, "Install Upgrades"' draw,
+  `OfferCommandAuthorityEvent` (queued only when someone has "Command Authority" and its token), and
+  `EndSkillCheckEvent` last. It is the BoardGameGeek FAQ's sequence (`SkillCheckSequenceTest`) but for a Reckless check's
+  Treachery cards, which come after the "consequence" (rule 10.3.1 step 5). The character abilities in a check are under [Character Abilities](character-abilities.md).
 - A card put into the check goes face down onto its pile of cards, even an empty one ("Guts and Initiative" skips the
   Destiny cards), until `ShuffleAndDivideCardsEvent` records `SkillCheckFact.CardsDivided`
   (`SkillCheckView.cardsDivided()`). A card added after that goes face up onto its pile, e.g. "Force Their Hand".

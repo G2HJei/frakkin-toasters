@@ -394,6 +394,9 @@ class SkillCardsTest extends FaqHarness {
         hand(3, cards);
         val before = player(1).skillCards().size();
         checkWith(SkillCheckType.ELECTIONS_LOOM, List.of(card(0, INSTALL_UPGRADES)), List.of(cards));
+        while (asksFor(DiscardSkillCardsEvent.class)) { // the President's, before the draw
+            submit(4, new DiscardSkillCardsEvent(4, player(4).skillCards().cards()));
+        }
         return player(1).skillCards().size() - before;
     }
 

@@ -340,6 +340,38 @@ class SkillCheckSequenceTest extends FaqHarness {
         assertEquals(1, facts(SkillCheckFact.PassResultReplaced.class).size());
     }
 
+    // 25. "Receive Miracle token from A Second Chance (if the current player is eligible for that)", 26. "Change of Plans"
+    @Test
+    void theMiracleTokenOfASecondChanceComesBeforeChangeOfPlans() {
+        setUp(ops -> ops.player(1).loseMiracleTokens());
+        hand(2, card(5, A_SECOND_CHANCE), card(5, LAUNCH_SCOUT), card(5, STRATEGIC_PLANNING), card(3, LAUNCH_SCOUT));
+        hand(3, card(3, CHANGE_OF_PLANS));
+
+        check(SkillCheckType.CRASH_LANDING);
+        submit(2, new PlayCardsBeforeSkillCheckEvent(2, List.of(card(5, A_SECOND_CHANCE))));
+        passUntil(PlayCardsIntoSkillCheckEvent.class);
+        playIn(2);
+        passUntil(PlayInterruptCardEvent.class);
+
+        assertEquals(1, player(1).miracleTokens());
+    }
+
+    // 27. the outcome, 28. "Process Install Upgrades": the cards the fail result takes aren't those it draws
+    @Test
+    void installUpgradesDrawsAfterTheOutcome() {
+        destiny(card(0, INSTALL_UPGRADES), card(1, EXECUTIVE_ORDER));
+        hand(1, card(1, LAUNCH_SCOUT), card(2, LAUNCH_SCOUT));
+        stack(ENGINEERING, card(2, REPAIR));
+
+        check(SkillCheckType.LOSS_OF_A_FRIEND);
+        passUntil(DiscardSkillCardsEvent.class);
+        assertEquals(2, player(1).skillCards().size());
+        submit(1, new DiscardSkillCardsEvent(1, player(1).skillCards().cards()));
+        passToTheEnd();
+
+        assertEquals(List.of(card(2, REPAIR)), player(1).skillCards().cards());
+    }
+
     // 28. "Install Upgrades", 29. "Command Authority", 30. the cards are discarded
     @Test
     void commandAuthorityComesAfterInstallUpgradesAndBeforeTheDiscard() {

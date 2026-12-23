@@ -148,8 +148,7 @@ class DetermineSkillCheckResultEventProcessorTest extends EventTestHarness<Deter
 
         execute(new DetermineSkillCheckResultEvent());
 
-        assertFollowup(all(single(new InstallUpgradesEvent(true)), changeOfPlans(),
-                resolve(), end()));
+        assertFollowup(all(changeOfPlans(), resolve(), single(new InstallUpgradesEvent(true)), end()));
     }
 
     @Test
@@ -159,7 +158,7 @@ class DetermineSkillCheckResultEventProcessorTest extends EventTestHarness<Deter
 
         execute(new DetermineSkillCheckResultEvent());
 
-        assertFollowup(all(new InstallUpgradesEvent(false), new ResolveSkillCheckResultEvent(), new EndSkillCheckEvent()));
+        assertFollowup(all(new ResolveSkillCheckResultEvent(), new InstallUpgradesEvent(false), new EndSkillCheckEvent()));
     }
 
     @Test
@@ -169,8 +168,7 @@ class DetermineSkillCheckResultEventProcessorTest extends EventTestHarness<Deter
 
         execute(new DetermineSkillCheckResultEvent());
 
-        assertFollowup(all(changeOfPlans(), resolve(),
-                single(new ASecondChanceEvent()), end()));
+        assertFollowup(all(single(new ASecondChanceEvent()), changeOfPlans(), resolve(), end()));
     }
 
     @Test

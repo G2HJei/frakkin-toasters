@@ -151,23 +151,24 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
 
     private Followup followup(SkillCheckResult result, int strength) {
         val followups = new ArrayList<Followup>();
-        // "If this skill check passes ... If it fails": a partial pass is neither, and draws none (Zach Tewalthomas in the
-        // BoardGameGeek FAQ).
-        if (abilityResolved(INSTALL_UPGRADES) && result != PARTIAL_PASS) {
-            followups.add(single(new InstallUpgradesEvent(result == PASS)));
-        }
         val moraleLoss = moraleLostAtOrBelow(game);
         if (moraleLoss != null && strength <= moraleLoss) {
             followups.add(single(new IronWillEvent()));
+        }
+        // before "Change of Plans" and the result, which may give the current player another character (BoardGameGeek FAQ)
+        val miracle = miracleFrom(game);
+        if (miracle != null && strength >= miracle) {
+            followups.add(single(new ASecondChanceEvent()));
         }
         if (result == PASS && !game.onMission()) { // "Change of Plans" can't replace a mission's pass
             followups.add(single(new OpenInterruptWindowEvent(new AfterSkillCheckPassed())));
         }
         // after "Change of Plans", which may replace the pass result
         followups.add(single(new ResolveSkillCheckResultEvent()));
-        val miracle = miracleFrom(game);
-        if (miracle != null && strength >= miracle) {
-            followups.add(single(new ASecondChanceEvent()));
+        // After the result, which may discard cards (BoardGameGeek FAQ). "If this skill check passes ... If it fails": a
+        // partial pass is neither, and draws none (Zach Tewalthomas in the BoardGameGeek FAQ).
+        if (abilityResolved(INSTALL_UPGRADES) && result != PARTIAL_PASS) {
+            followups.add(single(new InstallUpgradesEvent(result == PASS)));
         }
         // "Command Authority" takes the cards once the result is resolved, when someone may have it.
         if (CommandAuthorityEventProcessor.mayBeOffered(game)) {
