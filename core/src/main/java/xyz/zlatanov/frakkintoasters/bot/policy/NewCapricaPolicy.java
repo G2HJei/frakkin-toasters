@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.OrderGalacticaToLeaveEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.ActivateOccupationForceEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.DestroyOccupationForceEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.EvacuateCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.MoveFromDetentionEvent;
@@ -110,6 +111,12 @@ public final class NewCapricaPolicy implements Policy {
             val outcomes = new Outcomes(situation);
             val values = new ActionValues(situation, outcomes);
             return pick(situation, outcomes, events, values::of, "the ship's best way off the planet");
+        }
+        if (events.stream().allMatch(ActivateOccupationForceEvent.class::isInstance)) {
+            val outcomes = new Outcomes(situation);
+            return pick(situation, outcomes, events,
+                    event -> -RevealedCylonPolicy.occupationAuthority(outcomes, ((ActivateOccupationForceEvent) event).location()),
+                    "the occupation force that costs the fleet most");
         }
         if (events.stream().allMatch(DestroyOccupationForceEvent.class::isInstance)) {
             val outcomes = new Outcomes(situation);

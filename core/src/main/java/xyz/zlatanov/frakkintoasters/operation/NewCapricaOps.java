@@ -129,18 +129,27 @@ public class NewCapricaOps extends AbstractOps {
      * @return how many left the board from the last space, each of which destroys a ship
      */
     public int advanceOccupationForces() {
-        val track = NewCapricaBoardView.OCCUPATION_TRACK;
-        val leaving = board().occupationForces(track.getLast());
-        for (int i = 0; i < leaving; i++) {
-            record(new OccupationForceLeft(track.getLast()));
-        }
-        for (int at = track.size() - 2; at >= 0; at--) {
-            val tokens = board().occupationForces(track.get(at));
+        val leaving = board().occupationForces(NewCapricaBoardView.OCCUPATION_TRACK.getLast());
+        for (val location : NewCapricaBoardView.OCCUPATION_TRACK.reversed()) {
+            val tokens = board().occupationForces(location);
             for (int i = 0; i < tokens; i++) {
-                record(new OccupationForceMoved(track.get(at), track.get(at + 1)));
+                advanceOccupationForce(location);
             }
         }
         return leaving;
+    }
+
+    /**
+     * @return whether the token left the board, which destroys a ship
+     */
+    public boolean advanceOccupationForce(Location location) {
+        val track = NewCapricaBoardView.OCCUPATION_TRACK;
+        if (location == track.getLast()) {
+            record(new OccupationForceLeft(location));
+            return true;
+        }
+        record(new OccupationForceMoved(location, track.get(track.indexOf(location) + 1)));
+        return false;
     }
 
     private NewCapricaBoardView board() {

@@ -476,7 +476,7 @@ The objective's goal: its 7 distance, then Galactica's return, then the ships an
   off the planet is worth what being left behind would cost, and a move back costs it. The order to leave isn't
   weighed: `NewCapricaPolicy` gives it.
 - `RevealedCylonPolicy` moves to the board's locations too, by their "Cylon Actions": "Occupation Authority"'s
-  activation (each token a step, those leaving the "Shipyard" destroying a Locked ship, then one more placed), "Breeder's
+  activation (one token a step, one leaving the "Shipyard" destroying a Locked ship, then one more placed), "Breeder's
   Canyon"'s Crisis Card and the Prepare for Jump step it skips while Galactica is away, the "Shipyard"'s look, and the
   detain of a human where a token stands (3 in 8 "Detention", as good as the "Brig" on a Cylon, 4 in 8 the "Medical
   Center"). `TargetPolicy` weighs a New Caprica Crisis Card's send to "Detention" as the "Brig" and to the "Medical

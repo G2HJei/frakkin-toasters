@@ -25,6 +25,7 @@ import xyz.zlatanov.frakkintoasters.event.location.cylon.HumanFleetInfiltrateEve
 import xyz.zlatanov.frakkintoasters.event.location.newcaprica.OccupationAuthorityCylonEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.MainBatteriesEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.PegasusCicEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.ActivateOccupationForceEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.MoveFromDetentionEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.NewCapricaPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEvent;
@@ -216,6 +217,30 @@ class ModulesTest extends FaqHarness {
 
         assertIdle();
         assertEquals(List.of(2, 0, 0), OCCUPATION.stream().map(this::forces).toList());
+    }
+
+    // "The board overrides the rulebook here, and only 1 force is activated. One additional force is then placed on the
+    // Occupation Authority square."
+    @Test
+    void occupationAuthorityActivatesOneForce() {
+        newCaprica(CAVIL);
+        setUp(ops -> {
+            ops.newCaprica().placeOccupationForce(OCCUPATION_AUTHORITY);
+            ops.newCaprica().placeOccupationForce(SHIPYARD);
+        });
+        val before = OCCUPATION.stream().map(this::forces).toList();
+        assertEquals(List.of(1, 0, 1), before);
+        val locked = engine.view().boards().newCaprica().lockedShips().size();
+
+        run(new OccupationAuthorityCylonEvent(1));
+        choose(1, new ActivateOccupationForceEvent(1, OCCUPATION_AUTHORITY));
+        assertEquals(List.of(1, 1, 1), OCCUPATION.stream().map(this::forces).toList());
+        assertEquals(locked, engine.view().boards().newCaprica().lockedShips().size());
+
+        run(new OccupationAuthorityCylonEvent(1));
+        choose(1, new ActivateOccupationForceEvent(1, SHIPYARD));
+        assertEquals(List.of(2, 1, 0), OCCUPATION.stream().map(this::forces).toList());
+        assertEquals(locked - 1, engine.view().boards().newCaprica().lockedShips().size());
     }
 
     private static final List<Location> OCCUPATION = List.of(OCCUPATION_AUTHORITY, BREEDERS_CANYON, SHIPYARD);

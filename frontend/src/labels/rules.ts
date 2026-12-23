@@ -252,6 +252,7 @@ const BY_KIND: Record<string, string> = {
   ResistanceHqEvent: '9.8',
   OccupationAuthorityEvent: '9.8',
   OccupationAuthorityCylonEvent: '9.8',
+  ActivateOccupationForceEvent: '9.8',
   BreedersCanyonEvent: '9.8',
   BreedersCanyonCylonEvent: '9.8',
   ShipyardEvent: '9.8',

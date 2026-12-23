@@ -387,7 +387,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - "Detention"'s pass moves the player who took the action to a New Caprica location that isn't hazardous: the "Medical
   Center" is no place he chose to go. If someone freed him during the check, the pass does nothing.
 - An activation of the occupation forces places a token only on a board that has none when it begins, not on one its
-  moves emptied. "Occupation Authority"'s Cylon Action on an empty board so leaves 2 tokens there.
+  moves emptied. "Occupation Authority"'s Cylon Action on an empty board so leaves 2 tokens there, and with tokens on it
+  activates one of them, its player's pick, not all as rule 8.6.1.2 says (FFG in the BoardGameGeek FAQ).
 - "Breeder's Canyon"'s Cylon Action draws the turn's Crisis Card, whoever's turn it is: in a Cylon player's turn, which
   has no Activate Cylon Ships step, its icon activates all the same, and no turn has a Prepare for Jump step after it.
   The "Human Action" is for while Galactica is away, as the jump track is.

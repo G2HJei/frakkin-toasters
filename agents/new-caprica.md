@@ -73,8 +73,9 @@ cards and rules are silent are in `choices.md` ("New Caprica"). The BSG Campaign
   Both checks are triggered by a location (`LOCATION_SKILL_CHECKS`): the window before them opens, "Political Prowess"
   plays on them.
 - "Occupation Authority": the President draws a Quorum Card, while any are left, then may play one
-  (`OccupationAuthorityEvent`, the "Quorum Chamber"'s pattern); the Cylon Action activates the occupation forces, then
-  places one there (`OccupationAuthorityCylonEvent`).
+  (`OccupationAuthorityEvent`, the "Quorum Chamber"'s pattern); the Cylon Action activates one occupation force, as
+  the board says, its player's pick (`ActivateOccupationForceEvent`), then places one there
+  (`OccupationAuthorityCylonEvent`).
 - "Breeder's Canyon": the highest resource −1, the current player picking among tied ones, then the jump track
   advances, only while Galactica is away (`BreedersCanyonEvent`). The Cylon Action draws a Crisis Card that resolves as
   "Caprica"'s does and is the turn's Crisis Card (`BreedersCanyonCylonEvent`): `GameFact.PrepareForJumpSkipped` leaves
@@ -103,8 +104,8 @@ cards and rules are silent are in `choices.md` ("New Caprica"). The BSG Campaign
 - `ActivateOccupationForcesEvent` (rule 8.6.1.2): on a board without a token when it begins it places one on
   "Occupation Authority" and nothing moves; otherwise `advanceOccupationForces` moves each token a step, those on the
   "Shipyard" leaving first (`OccupationForceLeft`), and each that left queues `DestroyStackedShipEvent`. A Crisis Card's
-  occupation forces icon activates them in the Activate Cylon Ships step, after the ships, also after the return (choices.md), and so does
-  "Occupation Authority"'s Cylon Action.
+  occupation forces icon activates them in the Activate Cylon Ships step, after the ships, also after the return
+  (choices.md).
 - `PlaceOccupationForceEvent(location)` takes one from the supply, nothing when it is empty;
   `DestroyOccupationForceEvent(player, location)` destroys one (`OccupationForceDestroyed`). The Crisis Cards
   queue them, a destruction through `OfferOccupationForceDestructionEvent`, whose player picks the location.

@@ -16,6 +16,8 @@ import xyz.zlatanov.frakkintoasters.event.character.FriendsInLowPlacesEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.CrisisCardFollowups;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.newcaprica.*;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.ActivateOccupationForceEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.PlaceOccupationForceEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.SkillCheckResultFollowups;
@@ -251,15 +253,20 @@ class NewCapricaLocationsTest extends NewCapricaHarness {
 
     // "Activate 1 occupation force, then place 1 on this location": the activation of an empty board places one too.
     @Test
-    void theCylonActivatesTheForcesAndPlacesOne() {
+    void theCylonActivatesAForceAndPlacesOne() {
         moveTo(OCCUPATION_AUTHORITY, WILLIAM_ADAMA);
 
         play(new OccupationAuthorityCylonEvent(CYLON));
         assertEquals(2, board().occupationForces(OCCUPATION_AUTHORITY));
 
         play(new OccupationAuthorityCylonEvent(CYLON));
-        assertEquals(1, board().occupationForces(OCCUPATION_AUTHORITY));
-        assertEquals(2, board().occupationForces(BREEDERS_CANYON));
+        assertEquals(2, board().occupationForces(OCCUPATION_AUTHORITY));
+        assertEquals(1, board().occupationForces(BREEDERS_CANYON));
+
+        assertEquals(all(one(new ActivateOccupationForceEvent(CYLON, OCCUPATION_AUTHORITY),
+                                new ActivateOccupationForceEvent(CYLON, BREEDERS_CANYON)),
+                        single(new PlaceOccupationForceEvent(OCCUPATION_AUTHORITY))),
+                run(new OccupationAuthorityCylonEvent(CYLON)));
     }
 
     /* "Breeder's Canyon" */

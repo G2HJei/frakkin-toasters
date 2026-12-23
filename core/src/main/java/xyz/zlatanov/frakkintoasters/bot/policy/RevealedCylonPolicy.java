@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * A revealed Cylon's turn (agents/bots.md, "Policies"): he goes to the Cylon location whose action hurts the humans most and
@@ -171,34 +172,59 @@ public final class RevealedCylonPolicy implements Policy {
         };
     }
 
-    // "Occupation Authority" (rule 8.6.1.2, choices.md): an activation, each token a step toward the "Shipyard", those
-    // leaving it destroying a ship each, the Locked ones first, or one token placed on a board without any; then one
-    // more placed there from the supply.
+    // "Occupation Authority": one token activated, the one that harms the humans most, or one placed on a board without
+    // any; then one more placed there.
     static double occupationAuthority(Outcomes outcomes) {
         val occupation = outcomes.position().occupation();
         if (occupation == null) {
             return 0;
         }
+        if (occupation.authority() + occupation.canyon() + occupation.shipyard() == 0) {
+            return -outcomes.gain(occupation.withForces(2, 0, 0), Effect.NONE);
+        }
+        return Stream.of(Location.OCCUPATION_AUTHORITY, Location.BREEDERS_CANYON, Location.SHIPYARD)
+                .mapToDouble(location -> occupationAuthority(outcomes, location))
+                .filter(harm -> !Double.isNaN(harm))
+                .max().orElse(0);
+    }
+
+    /**
+     * What the location does with the token of a space activated (rule 8.6.1.2): it goes a step toward the "Shipyard", or
+     * leaves it and destroys a ship, a Locked one first; then one more is placed from the supply. NaN without a token.
+     */
+    static double occupationAuthority(Outcomes outcomes, Location activated) {
+        val occupation = outcomes.position().occupation();
         int authority = occupation.authority();
         int canyon = occupation.canyon();
         int shipyard = occupation.shipyard();
-        var destroyed = 0;
-        if (authority + canyon + shipyard == 0) {
-            authority = 1;
-        } else {
-            destroyed = shipyard;
-            shipyard = canyon;
-            canyon = authority;
-            authority = 0;
+        int locked = occupation.locked();
+        int prepared = occupation.prepared();
+        switch (activated) {
+            case OCCUPATION_AUTHORITY -> {
+                authority--;
+                canyon++;
+            }
+            case BREEDERS_CANYON -> {
+                canyon--;
+                shipyard++;
+            }
+            default -> {
+                shipyard--;
+                if (locked > 0) {
+                    locked--;
+                } else if (prepared > 0) {
+                    prepared--;
+                }
+            }
+        }
+        if (authority < 0 || canyon < 0 || shipyard < 0) {
+            return Double.NaN;
         }
         if (authority + canyon + shipyard < FORCES) {
             authority++;
         }
-        val fromLocked = Math.min(destroyed, occupation.locked());
-        val fromPrepared = Math.min(destroyed - fromLocked, occupation.prepared());
-        val changed = occupation.withForces(authority, canyon, shipyard)
-                .withShips(occupation.locked() - fromLocked, occupation.prepared() - fromPrepared);
-        return -outcomes.gain(changed, PositionValue.CARGO.times(fromLocked + fromPrepared));
+        val lost = occupation.locked() - locked + occupation.prepared() - prepared;
+        return -outcomes.gain(occupation.withForces(authority, canyon, shipyard).withShips(locked, prepared), PositionValue.CARGO.times(lost));
     }
 
     // "Breeder's Canyon": a Crisis Card resolved as "Caprica"'s, and the Prepare for Jump step skipped.
