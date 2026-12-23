@@ -44,7 +44,8 @@ instruction.
   the number and the effect, so the card text stays in one place.
 - Where a title holder picks a player (`ChooseCrisisTargetEvent`: a miracle token, a Mutiny Card, Interrogation, "The
   Circle", "Requested Resignation"), `ChooseCrisisTargetEventProcessor.legalTargets` lists the answers, `null` being the
-  card's other instruction. Nobody is asked when there is no legal answer. The answer names its card, which has to be
+  card's other instruction ("Requested Resignation" sends the President to the "Brig" also when he is there already).
+  Nobody is asked when there is no legal answer. The answer names its card, which has to be
   the one being resolved: the last one played into the turn.
 - "Keep this card in play" (`KeepCrisisCardInPlayEvent`) records the skill check in `GameView.crisisCardsInPlay()`, and
   `EndTurnEvent` leaves that card out of the discard pile. "Detector Sabotage" stops the looks at Loyalty Cards in

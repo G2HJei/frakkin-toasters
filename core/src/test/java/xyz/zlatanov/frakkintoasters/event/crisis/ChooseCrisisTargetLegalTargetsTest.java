@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.event.crisis;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.TestHarness;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 
 import java.util.Arrays;
 import java.util.List;
@@ -93,6 +94,9 @@ class ChooseCrisisTargetLegalTargetsTest extends TestHarness {
 
     @Test
     void shouldOfferTheAdmiralTheTitleOrTheBrig() {
+        assertEquals(Arrays.asList(ADMIRAL, null), legalTargets(REQUESTED_RESIGNATION));
+
+        moveTo(Location.BRIG, LAURA_ROSLIN); // where she may send herself all the same
         assertEquals(Arrays.asList(ADMIRAL, null), legalTargets(REQUESTED_RESIGNATION));
     }
 

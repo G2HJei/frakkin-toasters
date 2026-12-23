@@ -109,9 +109,9 @@ public class ChooseCrisisTargetEventProcessor extends EventProcessor<ChooseCrisi
                 if (canBecomePresident(game, game.admiral())) {
                     targets.add(game.playerNumber(game.admiral()));
                 }
-                if (canBeSentToBrig(game, chooser)) {
-                    targets.add(null);
-                }
+                // Himself, also when he is there already: a "specific character" may be sent where he is (Zach
+                // Tewalthomas in the BoardGameGeek FAQ), unlike one the card lets a player choose (rule 9.2.3).
+                targets.add(null);
             }
             default -> throw new FrakCallTheAdmiralException();
         }

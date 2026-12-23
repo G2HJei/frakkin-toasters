@@ -4,12 +4,17 @@ import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisTargetEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.HeavyRaiderBoardsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.LaunchShipsEvent;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.ship.HeavyRaider;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
@@ -23,6 +28,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
@@ -195,6 +201,25 @@ class CrisisCardsTest extends FaqHarness {
         assertEquals(1, raiders().size());
         assertEquals(List.of(CYLON_FLEET_SPACE_2), cylonFleetHeavyRaiders());
         assertEquals(1, pursuit());
+    }
+
+    // "Is it legal to choose to send the character to Brig or Sickbay, if that character is already there?" "Yes, if the
+    // effect requires sending the specific character, as opposed to "choose a human/player."" (Zach)
+    @Test
+    void aPresidentInTheBrigMayStillChooseToGoThereForRequestedResignation() {
+        setUp(ops -> {
+            ops.player(4).sendTo(BRIG);
+            ops.playCrisisCard(CrisisCard.REQUESTED_RESIGNATION);
+        });
+
+        run(new ResolveCrisisCardEvent(CrisisCard.REQUESTED_RESIGNATION));
+        choose(1, new ChooseCrisisSectionEvent(1, CrisisCard.REQUESTED_RESIGNATION, BOTTOM));
+        choose(3, new ResolveCrisisSectionEvent(CrisisCard.REQUESTED_RESIGNATION, BOTTOM)); // Helo leaves it
+        submit(4, new ChooseCrisisTargetEvent(4, CrisisCard.REQUESTED_RESIGNATION, null));
+
+        assertIdle();
+        assertAt(BRIG, TOM_ZAREK);
+        assertEquals(TOM_ZAREK, game().president());
     }
 
     // One heavy raider in each area, and none left in the supply
