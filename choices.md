@@ -399,8 +399,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - "Resolute" takes a New Caprica location's "Human Action" or its "Cylon Action" (FAQ), from afar or where Athena
   stands; without it she takes her side's. After an evacuation it offers the move to Galactica only to a human on New
   Caprica: a Cylon player isn't let on board, and one elsewhere has nowhere to come from.
-- "Maximum Firepower" rerolls only its player's own attack on the occupation forces, once as any reroll, in the window
-  after the roll, and the cards played on the roll stay on the new one (rule 8.4.2). No auto-pass toggle passes it.
+- "Maximum Firepower" rerolls only its player's own attack on the occupation forces, in the window after the roll, which
+  opens again on the new roll for another copy (FFG in the BoardGameGeek FAQ), and the cards played on the roll stay on
+  the new one (rule 8.4.2). No auto-pass toggle passes it.
 - A Cylon player detains a human only where both stand with a token; 4 to 7 sends him to the "Medical Center" (FAQ
   errata), whatever the "Sickbay" text of an older printing says.
 - The New Caprica Crisis deck replaces the Crisis deck, it doesn't join it (rule 14.2 step 6): the old draw and discard
