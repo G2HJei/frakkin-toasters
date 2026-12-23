@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.location.cylon;
 
+import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
@@ -21,18 +22,18 @@ class BasestarBridgeEventProcessorTest extends EventTestHarness<BasestarBridgeEv
     }
 
     // "he chooses two of the four listed abilities to resolve, one at a time. Note that he may only resolve each ability
-    // once per activation of the location." (rule 9.7)
+    // once per activation of the location." (rule 9.7) He picks both before he resolves one (BoardGameGeek FAQ).
     @Test
-    void shouldResolveTheFirstAbilityThenOfferTheOthers() {
+    void shouldOfferTheSecondAbilityBeforeTheFirstResolves() {
         assertTrue(LocationEvent.canAct(game, player(1)));
 
         execute(new BasestarBridgeEvent(1, JUMP_OR_PURSUIT));
 
-        assertFollowup(all(
-                single(new BasestarBridgeAbilityEvent(1, JUMP_OR_PURSUIT)),
-                one(new BasestarBridgeAbilityEvent(1, CAG_PLACES_CIVILIAN_SHIP),
-                        new BasestarBridgeAbilityEvent(1, BASESTAR_OR_RAIDERS),
-                        new BasestarBridgeAbilityEvent(1, GALACTICA_DAMAGE))));
+        val first = new BasestarBridgeAbilityEvent(1, JUMP_OR_PURSUIT);
+        assertFollowup(one(
+                all(first, new BasestarBridgeAbilityEvent(1, CAG_PLACES_CIVILIAN_SHIP)),
+                all(first, new BasestarBridgeAbilityEvent(1, BASESTAR_OR_RAIDERS)),
+                all(first, new BasestarBridgeAbilityEvent(1, GALACTICA_DAMAGE))));
     }
 
     @Test

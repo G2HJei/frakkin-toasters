@@ -1,7 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.location.cylon;
 
 import lombok.val;
-import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.location.LocationActionProcessor;
 
@@ -17,15 +16,15 @@ public class BasestarBridgeEventProcessor extends LocationActionProcessor<Basest
     }
 
     // "he chooses two of the four listed abilities to resolve, one at a time. Note that he may only resolve each ability
-    // once per activation of the location." (rule 9.7)
+    // once per activation of the location." (rule 9.7) "You choose both actions at the same time and then resolve them one
+    // at a time" (Tim Uren in the BoardGameGeek FAQ), so he picks the second before the first resolves.
     @Override
     protected Followup act() {
         val playerNumber = player.number();
         val first = event.firstAbility();
-        val second = one(Arrays.stream(BasestarBridgeAbility.values())
-                .filter(ability -> ability != first)
-                .map(ability -> (Event) new BasestarBridgeAbilityEvent(playerNumber, ability))
-                .toArray(Event[]::new));
-        return all(single(new BasestarBridgeAbilityEvent(playerNumber, first)), second);
+        return one(Arrays.stream(BasestarBridgeAbility.values())
+                .filter(second -> second != first)
+                .map(second -> all(new BasestarBridgeAbilityEvent(playerNumber, first), new BasestarBridgeAbilityEvent(playerNumber, second)))
+                .toArray(Followup[]::new));
     }
 }

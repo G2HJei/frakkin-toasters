@@ -1305,7 +1305,7 @@ export function optionLabel(option: Followup | null | undefined, context: LabelC
 }
 
 // "Take an action" after "then"; a name, e.g. a character's, stays as it is
-const LOWER_AFTER_THEN = new Set(['Take', 'Move', 'Pass', 'Choose', 'Play', 'Draw', 'Discard', 'Let', 'Put', 'Keep', 'Resolve', 'Activate', 'Launch', 'Attack', 'Escort', 'The', 'A', 'An', 'Nothing']);
+const LOWER_AFTER_THEN = new Set(['Take', 'Move', 'Pass', 'Choose', 'Play', 'Draw', 'Discard', 'Let', 'Put', 'Keep', 'Resolve', 'Activate', 'Launch', 'Attack', 'Roll', 'Have', 'Place', 'Escort', 'The', 'A', 'An', 'Nothing']);
 
 function lowerFirst(text: string): string {
   return LOWER_AFTER_THEN.has(text.split(' ')[0]) ? text.charAt(0).toLowerCase() + text.substring(1) : text;

@@ -19,6 +19,8 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.CrossroadsTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.BasestarBridgeAbility;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.BasestarBridgeAbilityEvent;
+import xyz.zlatanov.frakkintoasters.event.location.cylon.BasestarBridgeEvent;
+import xyz.zlatanov.frakkintoasters.event.location.cylon.BasestarBridgeShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.CapricaPlaySuperCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.CylonFleetEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.HumanFleetInfiltrateEvent;
@@ -67,6 +69,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
@@ -461,6 +464,23 @@ class ModulesTest extends FaqHarness {
         assertIdle();
         assertTrue(raiders().isEmpty());
         assertEquals(Pursuit.START, engine.view().boards().cylonFleet().pursuitTrack());
+    }
+
+    // "You choose both actions at the same time and then resolve them one at a time."
+    @Test
+    void bothAbilitiesOfTheBasestarBridgeAreChosenFirst() {
+        cylonAt(BASESTAR_BRIDGE);
+        rolls(8);
+        val jumpOrPursuit = new BasestarBridgeAbilityEvent(1, BasestarBridgeAbility.JUMP_OR_PURSUIT);
+        val ships = new BasestarBridgeAbilityEvent(1, BasestarBridgeAbility.BASESTAR_OR_RAIDERS);
+
+        run(new BasestarBridgeEvent(1, BasestarBridgeAbility.JUMP_OR_PURSUIT));
+        assertEquals(1, rollsLeft());
+        choose(1, all(jumpOrPursuit, ships));
+
+        assertEquals(0, rollsLeft());
+        submit(2, new PlaceCivilianShipEvent(2, GALACTICA_SPACE_3)); // the pursuit track's
+        assertAsksFor(BasestarBridgeShipsEvent.class);
     }
 
     // "If activating raiders (or heavy raiders) and there are none on the main board and none in supply (i.e., all are on the
