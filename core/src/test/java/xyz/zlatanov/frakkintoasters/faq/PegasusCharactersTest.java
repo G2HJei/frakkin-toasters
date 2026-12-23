@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.OpsEvent;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.LocationEvent;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
@@ -24,10 +25,12 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
+import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.HumanFleetInfiltrateEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.ResurrectionShipEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.CommandEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.CommunicationsEvent;
+import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.EngineRoomEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.AttackOccupationForcesEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.NewCapricaPhaseEvent;
@@ -397,6 +400,29 @@ class PegasusCharactersTest extends FaqHarness {
 
     private List<BasestarDamage> damageOfTheBasestar() {
         return galactica().shipInSpace(basestar(), BasestarView.class).damage();
+    }
+
+    // "Kat can use her Hot shot ability when someone else activates FTL on an XO by her": "for FTL activation the current
+    // player rolls the die."
+    @Test
+    void theCurrentPlayerRollsForFtlControl() {
+        seat(1, LOUANNE_KAT_KATRAINE, ARMORY);
+        seat(2, SAUL_TIGH, FTL_CONTROL);
+        setUp(ops -> {
+            ops.changeStep(GameStep.ACTION);
+            ops.galactica().increaseJumpPreparation();
+            ops.galactica().increaseJumpPreparation();
+            ops.galactica().increaseJumpPreparation();
+            ops.actingPlayer(2);
+        });
+        hand(1, card(5, LAUNCH_SCOUT));
+
+        run(new FTLControlEvent(2));
+
+        assertEquals(1, asked());
+        submit(1, new UseRollAbilityEvent(1, CharacterAbility.HOTSHOT, card(5, LAUNCH_SCOUT), null));
+        passUntil(ChooseDestinationEvent.class);
+        assertEquals(List.of(), facts(GameFact.DieRolled.class));
     }
 
     // "Basically, this means that if Kat gives a player an Executive order, she cannot use her Hot shot ability"

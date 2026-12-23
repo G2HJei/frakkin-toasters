@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.location.galactica;
 
+import lombok.val;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.location.LocationActionProcessor;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
@@ -22,9 +23,12 @@ public class FTLControlEventProcessor extends LocationActionProcessor<FTLControl
         return OUT_OF_THE_RED_ZONE.contains(game.boards().galactica().jumpPreparation()) && !game.galacticaInOrbit();
     }
 
+    // "The current player rolls the die" (rule 12.2), also for the target of his "Executive Order" (Corey Konieczka in the
+    // BoardGameGeek FAQ), unlike at any other location.
     @Override
     protected Followup act() {
-        return rollDie(new BeforeDieRoll(FTLControlResultEventProcessor.ROLL_FOR, player.number()), new AfterFtlControlRoll(),
+        val roller = game.turn().currentPlayerNumber();
+        return rollDie(new BeforeDieRoll(FTLControlResultEventProcessor.ROLL_FOR, roller), new AfterFtlControlRoll(),
                 new FTLControlResultEvent()); // "FTL Operator" may reroll it
     }
 }
