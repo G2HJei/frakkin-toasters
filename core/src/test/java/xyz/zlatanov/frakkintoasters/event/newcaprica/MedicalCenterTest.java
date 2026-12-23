@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.LocationEvent;
 import xyz.zlatanov.frakkintoasters.event.character.CharacterMoves;
-import xyz.zlatanov.frakkintoasters.event.loyalty.CylonPowerSendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.FinishCylonRevealEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -58,7 +57,7 @@ class MedicalCenterTest extends NewCapricaHarness {
         play(new ViolentOutburstsEvent());
         assertAt(MEDICAL_CENTER, KARA_STARBUCK_THRACE);
 
-        play(new CylonPowerSendToSickbayEvent(1, 3));
+        play(new SendToSickbayEvent(3));
         assertAt(MEDICAL_CENTER, LAURA_ROSLIN);
         assertTrue(RevealPersonalGoalEventProcessor.canReveal(game, player(3), NOT_CYLON_SELF_DESTRUCTION)); // choices.md
     }

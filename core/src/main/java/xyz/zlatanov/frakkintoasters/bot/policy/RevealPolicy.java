@@ -27,6 +27,7 @@ import xyz.zlatanov.frakkintoasters.event.ship.ChooseBattlestarDamageTokensEvent
 import xyz.zlatanov.frakkintoasters.event.ship.ChooseGalacticaDamageTokensEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.DeckProjection;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.damage.GalacticaDamage;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
@@ -308,7 +309,8 @@ public final class RevealPolicy implements Policy {
                 .sum();
         double harm = 0;
         for (val player : situation.projection().players()) {
-            if (player.number() == situation.seat() || player.revealedCylon() || player.location() == Location.BRIG
+            if (player.number() == situation.seat() || player.revealedCylon() || player.location() == null
+                    || player.location().area() != LocationsArea.GALACTICA || player.location() == Location.BRIG
                     || player.location() == Location.SICKBAY || outcomes.knownCylon(player.number())) {
                 continue;
             }

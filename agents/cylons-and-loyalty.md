@@ -19,7 +19,7 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
   `isHuman()`. With no such human left the cards stay where they are.
 - `CylonRevealPowers.power` gives each card's power as concrete `CylonPower...Event`s that name the revealer, in a
   `one(..., NoOpEvent)` for the "may" ones (all but "Draw Treachery Cards"). "Send to Brig" and "Send to Sickbay" target a
-  character on a Galactica or a New Caprica location (`CylonRevealPowers.isWithinReach`, choices.md). "Damage Galactica" draws up to 5 tokens and
+  character on a Galactica location, never on New Caprica or Pegasus (`CylonRevealPowers.isOnGalactica`). "Damage Galactica" draws up to 5 tokens and
   offers every pair as a `ChooseGalacticaDamageTokensEvent` (resolved, returned). While Pegasus is in play the current
   player first picks how many come from Pegasus' pile (`CylonPowerDamagePilesEvent`, FAQ), and a pair holding a
   Pegasus token is a `ChooseBattlestarDamageTokensEvent`, which destroys a wrecked Pegasus.

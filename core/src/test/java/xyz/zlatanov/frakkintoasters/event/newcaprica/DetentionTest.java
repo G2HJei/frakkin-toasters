@@ -26,6 +26,8 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakeAdmiralEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.Discard1MutinyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.CylonPowerSendToSickbayEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.CylonRevealPowers;
 import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
@@ -83,8 +85,7 @@ class DetentionTest extends NewCapricaHarness {
     static Stream<Event> sends() {
         return Stream.of(
                 new SendToBrigEvent(2),
-                new ChooseCharacterForBrigEvent(1, 2),
-                new CylonPowerSendToBrigEvent(1, 2));
+                new ChooseCharacterForBrigEvent(1, 2));
     }
 
     // "Any effect that would send a character on a New Caprica location to the "Brig" sends them to "Detention" instead."
@@ -96,6 +97,15 @@ class DetentionTest extends NewCapricaHarness {
 
         assertAt(DETENTION, WILLIAM_ADAMA);
         assertRefused(new ChooseCharacterForBrigEvent(1, 2)); // he is there already
+    }
+
+    // The "You Are a Cylon" powers choose "a character on Galactica".
+    @Test
+    void theRevealPowersDontReachNewCaprica() {
+        assertRefused(new CylonPowerSendToBrigEvent(1, 2));
+        assertRefused(new CylonPowerSendToSickbayEvent(1, 2));
+        assertEquals(NONE, CylonRevealPowers.power(game, 1, CYLON_SEND_TO_BRIG));
+        assertEquals(NONE, CylonRevealPowers.power(game, 1, CYLON_SEND_TO_SICKBAY));
     }
 
     // "If the Admiral or CAG is sent to "Detention," they retain their Title Cards." (rule 9.8.2)

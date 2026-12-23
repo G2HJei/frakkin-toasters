@@ -15,11 +15,10 @@ public class CylonPowerSendToSickbayEventProcessor extends EventProcessor<CylonP
 
     static final int CARDS_DISCARDED = 5;
 
-    // A human on Galactica, or on New Caprica (choices.md). One in "Sickbay" or the "Brig" still discards, and stays where
-    // he is.
+    // A human on Galactica. One in "Sickbay" or the "Brig" still discards, and stays where he is.
     public static boolean canTarget(GameView game, int targetPlayerNumber) {
         val target = game.player(targetPlayerNumber);
-        return target.isHuman() && CylonRevealPowers.isWithinReach(game, target);
+        return target.isHuman() && CylonRevealPowers.isOnGalactica(game, target);
     }
 
     @Override

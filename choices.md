@@ -363,8 +363,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - The Locked and the Prepared ships are neither the pile nor in space, so "draw and destroy a civilian ship" finds none
   while Galactica is away.
 - The "Brig" is "Detention" for a character on New Caprica (rule 9.8.2) and "Sickbay" the "Medical Center" (FAQ errata),
-  for every effect that sends him there, also for the two "You Are a Cylon" powers whose text says "a character on
-  Galactica". What else names the "Brig" or "Sickbay" reads the two as well: "Make an Ally", "Political Intrigue",
+  for every effect that sends him there. The two "You Are a Cylon" powers that send someone there reach only "a character
+  on Galactica", as their text says, and nobody on New Caprica (Corey Konieczka in the BoardGameGeek FAQ). What else names the "Brig" or "Sickbay" reads the two as well: "Make an Ally", "Political Intrigue",
   "Self Destruction", "Convicted Criminal", "Spiritual Crisis", "Assume Command".
 - A prisoner of "Detention" draws a Crisis Card in his turn and keeps his titles: the rules take these from the "Brig"'s
   prisoners alone.

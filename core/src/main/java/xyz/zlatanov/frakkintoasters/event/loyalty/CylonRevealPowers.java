@@ -50,11 +50,9 @@ public final class CylonRevealPowers {
         };
     }
 
-    // "A character on Galactica", or one on New Caprica, whom the "Brig" and "Sickbay" reach there as "Detention" and the
-    // "Medical Center" (rule 9.8.2, choices.md).
-    public static boolean isWithinReach(GameView game, PlayerView player) {
-        return game.onNewCaprica(player)
-                || game.locate(player.character()).filter(LocationsArea.GALACTICA.locations()::contains).isPresent();
+    // "The card says someone on Galactica", and New Caprica and Pegasus aren't (Corey Konieczka in the BoardGameGeek FAQ).
+    static boolean isOnGalactica(GameView game, PlayerView player) {
+        return game.locate(player.character()).filter(LocationsArea.GALACTICA.locations()::contains).isPresent();
     }
 
     private static Followup targets(GameView game, int revealer, IntPredicate canTarget, IntFunction<Event> event) {
