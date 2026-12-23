@@ -333,6 +333,39 @@ class SkillCheckSequenceTest extends FaqHarness {
         assertFalse(game().activeSkillCheck().cardsDivided());
     }
 
+    // 15. Shuffle, 16. Reveal, 17. "Human Delusion", 18. "Quick Fix", which may discard one of Caprica Six's cards then
+    @Test
+    void quickFixFollowsHumanDelusion() {
+        gifted(1, CALLANDRA_CALLY_TYROL);
+        capricaSix(4);
+        hand(4, card(4, REPAIR));
+
+        check(SkillCheckType.CRASH_LANDING);
+        passUntil(HumanDelusionEvent.class);
+        assertTrue(game().activeSkillCheck().cardsDivided());
+        submit(4, new HumanDelusionEvent(4, List.of(card(4, REPAIR))));
+        choose(1, new QuickFixEvent(1, card(4, REPAIR)));
+
+        assertEquals(-2, totalStrength());
+    }
+
+    // 17. "Human Delusion", 19. the skill check abilities, those on her cards too, and 21. the consequences they trigger
+    @Test
+    void theAbilitiesOnTheCardsOfHumanDelusionResolve() {
+        capricaSix(4);
+        hand(4, card(0, INSTALL_UPGRADES));
+        stack(ENGINEERING, card(1, REPAIR));
+
+        check(SkillCheckType.POWER_FAILURE);
+        passUntil(HumanDelusionEvent.class);
+        submit(4, new HumanDelusionEvent(4, List.of(card(0, INSTALL_UPGRADES))));
+        passToTheEnd();
+
+        assertEquals(List.of(new SkillCheckFact.AbilityResolved(INSTALL_UPGRADES)), facts(SkillCheckFact.AbilityResolved.class));
+        assertEquals(List.of(card(1, REPAIR)), player(1).skillCards().cards());
+        assertEquals(1, galactica().damagedLocations().size()); // the consequence
+    }
+
     // 19. "Order decided by current player, and only one of each. [...] Once they are activated, they WILL have the effect
     // later, even if they are removed from the check by another skill check ability"
     @Test

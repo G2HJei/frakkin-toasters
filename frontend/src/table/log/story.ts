@@ -216,6 +216,7 @@ const TOLD = new Set([
   'PlayFromDestinyDeckEvent',
   'RevealCardsBeforeSkillCheckEvent',
   'ResolveCardsBeforeSkillCheckEvent',
+  'ResolveRevealedCardsEvent',
   'ResolveConsequencesEvent',
   'TotalSkillCheckStrengthEvent',
   'DetermineSkillCheckResultEvent',

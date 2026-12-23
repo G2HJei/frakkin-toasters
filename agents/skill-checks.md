@@ -33,7 +33,7 @@ the state at that moment what follows.
   `OrderChangeOfPlansEvent`, FFG in the BoardGameGeek FAQ).
 - `RevealCardsBeforeSkillCheckEvent` (and a tiebreak), `ResolveCardsBeforeSkillCheckEvent` (Support the People, the
   Chief of Staff, the Destiny cards, the cards played into the check, then "Blind Devotion"),
-  `ShuffleAndDivideCardsEvent` ("Quick Fix" and "Human Delusion" once the cards are revealed, the abilities unless
+  `ShuffleAndDivideCardsEvent` ("Human Delusion", then "Quick Fix" once the cards are revealed, the abilities unless
   "Restore Order" was played, the "consequence" when a card with the ability icon was played in, a Reckless check's
   Treachery cards), `TotalSkillCheckStrengthEvent` (Declare Emergency), `DetermineSkillCheckResultEvent`, "A Second
   Chance"'s miracle token, the "Change of Plans" window, the result, "Install Upgrades"' draw,
@@ -53,8 +53,8 @@ the state at that moment what follows.
   `CardRemoved` and `CardsPlaced`, under the cards there (the log says it "moves to the matching pile").
 - The current player resolves the abilities one at a time, in his order (rule 10.4.2).
   `DetermineSkillCheckAbilitiesOrderEvent` offers the ones left as a `OneOf` of `ResolveSkillCheckAbilityEvent`s and
-  queues itself after the pick, so an ability whose card was removed first doesn't resolve. Only the cards from the
-  shuffle count, and Trust Instincts sends the cards it adds through the same loop. `ResolveSkillCheckAbilityEvent`
+  queues itself after the pick, so an ability whose card was removed first doesn't resolve. The cards from the
+  shuffle and "Human Delusion"'s count (`ResolveRevealedCardsEvent`), and Trust Instincts sends the cards it adds through the same loop. `ResolveSkillCheckAbilityEvent`
   records `AbilityResolved`, once per check. Iron Will, Install Upgrades, All Hands on Deck and Establish Network act
   through that record. "Install Upgrades" draws nothing on a partial pass, and "Red Tape" and "Quick Thinking" read the
   strength printed on a card, not the one Establish Network doubled (FFG in the BoardGameGeek FAQ).

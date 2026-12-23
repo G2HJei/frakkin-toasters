@@ -43,7 +43,6 @@ public class HumanDelusionEventProcessor extends EventProcessor<HumanDelusionEve
     @Override
     public Followup process() {
         ops.player(player.number()).useAbility(HUMAN_DELUSION);
-        // They come after the reveal: they count for the strength, but their abilities aren't resolved.
         ops.skillCheck().addRevealedCards(player.number(), event.cards());
         return NONE;
     }

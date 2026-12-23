@@ -212,7 +212,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   then finds them done.
 - "Cult Leader"'s "a player in the same location" is another player, as "Intimate"'s and "Treatment"'s "a player" are
   after their errata (A2.1.1.2, A2.1.1.16).
-- "Human Delusion"'s cards count for the strength, but their abilities don't resolve. "Logic-Bound" isn't optional.
+- "Human Delusion"'s cards are part of the check: "Quick Fix" may discard one, and their abilities resolve and trigger the
+  "consequence" (the BoardGameGeek FAQ's sequence). "Logic-Bound" isn't optional.
   "Vanity", "Impulsive", "Misguided" and "Headstrong" don't bind a Super Crisis Card's check (rule 6.1.2.5).
 - "Moral Compass" and "Choose a Different Path" act on the choice of a section, not on the targets a card asks for.
   "Moral Compass" may follow "Choose a Different Path" (FAQ), to the section Helo picks of the two.

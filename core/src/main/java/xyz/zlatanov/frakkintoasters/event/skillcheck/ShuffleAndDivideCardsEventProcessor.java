@@ -10,22 +10,28 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.ArrayList;
 
-import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
+import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.RESTORE_ORDER;
 
 public class ShuffleAndDivideCardsEventProcessor extends EventProcessor<ShuffleAndDivideCardsEvent> {
 
     @Override
     public Followup process() {
-        val cardsWithAbilities = ops.skillCheck().shuffleAndDivideCards().stream()
+        ops.skillCheck().shuffleAndDivideCards();
+        // "Human Delusion" adds its cards before "Quick Fix" discards one and before the abilities, which resolve on them
+        // too (the BoardGameGeek FAQ's sequence).
+        val delusion = HumanDelusionEventProcessor.offer(game);
+        return delusion == NONE ? resolveCards(game) : allOf(delusion, single(new ResolveRevealedCardsEvent()));
+    }
+
+    static Followup resolveCards(GameView game) {
+        val cardsWithAbilities = game.activeSkillCheck().dividedCards().stream()
                 .filter(SkillCard::hasSkillCheckAbility)
                 .toList();
         val followups = new ArrayList<Followup>();
-        // Once the cards are revealed, before the abilities: "Quick Fix" may discard one, then "Human Delusion" may add
-        // some.
         followups.add(QuickFixEventProcessor.offer(game));
-        followups.add(HumanDelusionEventProcessor.offer(game));
         if (!cardsWithAbilities.isEmpty() && !abilitiesNotResolved(game)) {
             followups.add(single(new DetermineSkillCheckAbilitiesOrderEvent(game.turn().currentPlayerNumber(), cardsWithAbilities)));
         }

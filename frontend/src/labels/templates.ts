@@ -186,6 +186,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   DetermineSkillCheckAbilitiesOrderEvent: '{playerNumber} picks the next ability to resolve',
   ResolveSkillCheckAbilityEvent: '{type} takes effect',
   ResolveConsequencesEvent: 'The consequence takes effect',
+  ResolveRevealedCardsEvent: 'The revealed cards take effect',
   TotalSkillCheckStrengthEvent: 'The strength of the skill check is totaled',
   DetermineSkillCheckResultEvent: 'The result of the skill check is decided',
   ResolveSkillCheckResultEvent: 'The result of the skill check takes effect',

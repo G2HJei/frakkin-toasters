@@ -104,7 +104,7 @@ character pauses where it did.
     "Blind Devotion" (`BlindDevotionEvent`, `SkillCheckFact.StrengthZeroed`: the color counts 0 in
     `SkillCheck.cardValue`), "Quick Fix" (`QuickFixEvent`: Cally discards a revealed card on her turn), "Human Delusion"
     (a decision on `HumanDelusionEvent`: cards from her hand face up into their piles, `SkillCheckOps.addRevealedCards`,
-    for the strength only, their abilities don't resolve) and "Command Authority" (`CommandAuthorityEvent`:
+    before "Quick Fix" and the abilities, which `ResolveRevealedCardsEvent` then queues) and "Command Authority" (`CommandAuthorityEvent`:
     `SkillCheckOps.takeRevealedCard` for each revealed card).
   - Location checks: "Insubordinate" (-3 when Starbuck is chosen) and "Cylon Hatred" (`CylonHatredEvent`, -3) at the
     "Admiral's Quarters", "Friends in Low Places" (`FriendsInLowPlacesEvent`, ±2) at the "Brig", or at "Detention" while
