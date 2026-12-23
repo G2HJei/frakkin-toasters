@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeReroll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -18,6 +19,7 @@ import java.util.Optional;
 
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.MAJOR_VICTORY;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.PASS;
 import static xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEventProcessor.declareEmergencyChangesOutcome;
 
@@ -57,6 +59,9 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
             return false; // revealed Cylons can't use the abilities of Skill Cards (rule 6.1.2.3)
         }
         return switch (type) {
+            // "Limit of 1 "Strategic Planning" card used per die roll", which a reroll doesn't change.
+            case STRATEGIC_PLANNING -> !(window instanceof BeforeReroll)
+                    || !game.turn().dieRoll().cards().contains(STRATEGIC_PLANNING);
             // "Only 1 "Calculations" card may be used per die roll", which a reroll doesn't change, and only while +1 or
             // -1 changes what the roll does. A reroll opens the window again on the new roll, where it may then.
             case CALCULATIONS -> !game.turn().dieRoll().cards().contains(CALCULATIONS)

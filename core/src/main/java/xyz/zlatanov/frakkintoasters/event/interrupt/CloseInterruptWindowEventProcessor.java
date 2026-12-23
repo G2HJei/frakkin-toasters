@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEvent;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterViperAttacked;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeReroll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.interrupt.UsedRollAbility;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
@@ -175,7 +176,7 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
 
     private Followup resolve(InterruptWindow window, UsedRollAbility used) {
         return switch (used.ability()) {
-            case ECO_OFFICER, FTL_OPERATOR -> all(new RollDieEvent(), new OpenInterruptWindowEvent(window));
+            case ECO_OFFICER, FTL_OPERATOR -> reroll(window);
             case LONGSHOT -> {
                 ops.replaceDieRoll(used.result(), true);
                 yield NONE;
@@ -200,13 +201,18 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
         // from, so it is subtracted once.
         val subtracted = game.turn().dieRoll().cards().contains(EVASIVE_MANOEUVRES);
         ops.playOnDieRoll(EVASIVE_MANOEUVRES, piloted && !subtracted ? EVASIVE_MANOEUVRES_PENALTY : 0);
-        return all(new RollDieEvent(), new OpenInterruptWindowEvent(window)); // the window opens again on the new roll
+        return reroll(window);
     }
 
     // The cards played on the roll stay on the new one, e.g. a "Strategic Planning" (rule 8.4.2).
     private Followup rerollOccupationForcesAttack(InterruptWindow window) {
         ops.playOnDieRoll(MAXIMUM_FIREPOWER, 0);
-        return all(new RollDieEvent(), new OpenInterruptWindowEvent(window));
+        return reroll(window);
+    }
+
+    // The window opens again on the new roll.
+    private static Followup reroll(InterruptWindow window) {
+        return all(new OpenInterruptWindowEvent(new BeforeReroll()), new RollDieEvent(), new OpenInterruptWindowEvent(window));
     }
 
     // "Instead of resolving the "pass" result, each human player draws 2 Skill Cards."

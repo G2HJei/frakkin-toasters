@@ -73,6 +73,16 @@ public sealed interface InterruptWindow {
         }
     }
 
+    // The die is about to be rolled again. "If Helo is using his reroll ability and no Strategic Planning was played for
+    // the first roll, any human may play one before the second roll." (Corey Konieczka in the BoardGameGeek FAQ)
+    record BeforeReroll() implements InterruptWindow {
+
+        @Override
+        public Set<SkillCardType> cards() {
+            return Set.of(STRATEGIC_PLANNING);
+        }
+    }
+
     // "Calculations": "Play after a die is rolled to add or subtract 1 from the result."
     record AfterDieRoll() implements InterruptWindow {
 

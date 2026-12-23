@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.event.ActivateUnmannedViperEvent;
 import xyz.zlatanov.frakkintoasters.event.ActivateViperEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.ViperActivation;
 import xyz.zlatanov.frakkintoasters.event.action.GrantEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ExecutiveOrderEvent;
@@ -18,6 +19,8 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveSuperCrisisCardEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.CommandEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.SleeperAgentPhaseEvent;
@@ -25,6 +28,7 @@ import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.ship.HumanFighter;
@@ -33,10 +37,12 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.*;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.*;
@@ -154,5 +160,39 @@ class BaseCharactersTest extends FaqHarness {
         submit(3, new ChooseCrisisTargetEvent(3, REQUESTED_RESIGNATION, null));
         assertIdle();
         assertAt(BRIG, TOM_ZAREK);
+    }
+
+    // "If Helo is using his reroll ability and no Strategic Planning was played for the first roll, any human may play
+    // one before the second roll."
+    @Test
+    void aStrategicPlanningMayBePlayedOnTheRerollOfEcoOfficer() {
+        seat(1, KARL_HELO_AGATHON, COMMAND);
+        hand(2, card(1, STRATEGIC_PLANNING));
+        rolls(1, 4);
+
+        run(rollDie(1, RollFor.OTHER, new NoOpEvent(1)));
+        submit(2, PlayInterruptCardEvent.pass(2));
+        submit(1, new UseRollAbilityEvent(1, ECO_OFFICER, null, null));
+
+        assertAsksFor(PlayInterruptCardEvent.class);
+        assertEquals(1, rollsLeft());
+        submit(2, PlayInterruptCardEvent.play(2, card(1, STRATEGIC_PLANNING)));
+        assertIdle();
+        assertEquals(6, game().turn().dieRoll().result());
+    }
+
+    // Not a second one: "Limit of 1 "Strategic Planning" card used per die roll."
+    @Test
+    void theRerollKeepsTheStrategicPlanningOfTheFirstRoll() {
+        seat(1, KARL_HELO_AGATHON, COMMAND);
+        hand(2, card(1, STRATEGIC_PLANNING), card(2, STRATEGIC_PLANNING));
+        rolls(1, 4);
+
+        run(rollDie(1, RollFor.OTHER, new NoOpEvent(1)));
+        submit(2, PlayInterruptCardEvent.play(2, card(1, STRATEGIC_PLANNING)));
+        submit(1, new UseRollAbilityEvent(1, ECO_OFFICER, null, null));
+
+        assertIdle();
+        assertEquals(6, game().turn().dieRoll().result());
     }
 }

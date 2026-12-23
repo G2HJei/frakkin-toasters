@@ -154,7 +154,8 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
-        assertFollowup(all(new RollDieEvent(), new OpenInterruptWindowEvent(window)));
+        assertFollowup(all(new OpenInterruptWindowEvent(new BeforeReroll()), new RollDieEvent(),
+                new OpenInterruptWindowEvent(window)));
         assertEquals(-2, game.turn().dieRoll().modifier());
     }
 
@@ -168,7 +169,8 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
-        assertFollowup(all(new RollDieEvent(), new OpenInterruptWindowEvent(new AfterViperAttacked(viper.id()))));
+        assertFollowup(all(new OpenInterruptWindowEvent(new BeforeReroll()), new RollDieEvent(),
+                new OpenInterruptWindowEvent(new AfterViperAttacked(viper.id()))));
         assertEquals(-2, game.turn().dieRoll().modifier());
         assertEquals(List.of(EVASIVE_MANOEUVRES, EVASIVE_MANOEUVRES), game.turn().dieRoll().cards());
     }
@@ -181,7 +183,8 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
-        assertFollowup(all(new RollDieEvent(), new OpenInterruptWindowEvent(new AfterViperAttacked(viper.id()))));
+        assertFollowup(all(new OpenInterruptWindowEvent(new BeforeReroll()), new RollDieEvent(),
+                new OpenInterruptWindowEvent(new AfterViperAttacked(viper.id()))));
         assertEquals(0, game.turn().dieRoll().modifier());
     }
 
@@ -262,7 +265,8 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
-        assertFollowup(all(new RollDieEvent(), new OpenInterruptWindowEvent(new AfterDieRoll())));
+        assertFollowup(all(new OpenInterruptWindowEvent(new BeforeReroll()), new RollDieEvent(),
+                new OpenInterruptWindowEvent(new AfterDieRoll())));
         assertEquals(List.of(ECO_OFFICER), game.turn().dieRoll().abilities());
         assertTrue(game.turn().hasUsed(1, ECO_OFFICER));
         assertEquals(List.of(), game.turn().windowAbilities());
@@ -279,7 +283,8 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
-        assertFollowup(all(new RollDieEvent(), new OpenInterruptWindowEvent(new AfterViperAttacked(viper.id()))));
+        assertFollowup(all(new OpenInterruptWindowEvent(new BeforeReroll()), new RollDieEvent(),
+                new OpenInterruptWindowEvent(new AfterViperAttacked(viper.id()))));
         assertEquals(List.of(), game.turn().dieRoll().abilities());
         assertFalse(game.turn().hasUsed(1, ECO_OFFICER));
         assertEquals(List.of(), game.turn().windowAbilities());

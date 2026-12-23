@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 79,
+  "formatVersion" : 80,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -1341,6 +1341,12 @@
       } ]
     },
     "BeforeRaidersActivate" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "InterruptWindow" ],
+      "components" : [ ]
+    },
+    "BeforeReroll" : {
       "kind" : "record",
       "tagged" : true,
       "interfaces" : [ "InterruptWindow" ],
@@ -8944,7 +8950,7 @@
     "InterruptWindow" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "AfterBasestarOrCenturionDestroyed", "AfterDieRoll", "AfterFtlControlRoll", "AfterOccupationForcesAttacked", "AfterSkillCheckPassed", "AfterStrengthTotaled", "AfterViperAttacked", "BeforeDieRoll", "BeforePilotedViperAttack", "BeforeRaidersActivate", "BeforeSkillCheckMade" ]
+      "members" : [ "AfterBasestarOrCenturionDestroyed", "AfterDieRoll", "AfterFtlControlRoll", "AfterOccupationForcesAttacked", "AfterSkillCheckPassed", "AfterStrengthTotaled", "AfterViperAttacked", "BeforeDieRoll", "BeforePilotedViperAttack", "BeforeRaidersActivate", "BeforeReroll", "BeforeSkillCheckMade" ]
     },
     "IntimateEvent" : {
       "kind" : "record",

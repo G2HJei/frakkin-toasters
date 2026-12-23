@@ -343,6 +343,7 @@ export function skillCardLabel(card: SkillCardLike | null | undefined): string {
 // An interrupt window, as the words after "Interrupt cards may be played".
 const WINDOWS: Record<string, string> = {
   BeforeDieRoll: 'before the die roll',
+  BeforeReroll: 'before the die is rolled again',
   AfterDieRoll: 'after the die roll',
   AfterFtlControlRoll: 'after the FTL Control roll',
   AfterViperAttacked: 'after a viper is attacked',
@@ -360,7 +361,7 @@ export function windowLabel(kind: string | null | undefined): string {
 }
 
 // the windows whose words name no roll of their own ("after the FTL Control roll" does), which then say what it is for
-const ROLL_WINDOWS = new Set(['BeforeDieRoll', 'AfterDieRoll']);
+const ROLL_WINDOWS = new Set(['BeforeDieRoll', 'BeforeReroll', 'AfterDieRoll']);
 
 // an interrupt window as the projection sends it: the one before a roll carries the roll
 export interface WindowWords {

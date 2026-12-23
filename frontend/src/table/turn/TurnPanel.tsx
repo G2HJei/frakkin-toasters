@@ -234,8 +234,9 @@ function EncounterMarks({ encounter }: { encounter: AllyEncounter }) {
   );
 }
 
-// the windows about a die roll (InterruptWindow's startsDieRoll and followsDieRoll), whose cards lie in its frame
-const ROLL_WINDOWS: string[] = ['BeforeDieRoll', 'BeforePilotedViperAttack', 'AfterDieRoll', 'AfterFtlControlRoll'];
+// the windows about a die roll (InterruptWindow's startsDieRoll and followsDieRoll, and the one before a reroll), whose
+// cards lie in its frame
+const ROLL_WINDOWS: string[] = ['BeforeDieRoll', 'BeforePilotedViperAttack', 'BeforeReroll', 'AfterDieRoll', 'AfterFtlControlRoll'];
 
 // The roll, the cards that changed it, and the cards played into a window about it.
 function DieRoll({ withWindow }: { withWindow: boolean }) {

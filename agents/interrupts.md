@@ -7,10 +7,10 @@ New Caprica's occupation forces, and in a skill check "Political Prowess", "Decl
 windows, in `event/interrupt/`.
 
 - `InterruptWindow` (`state/interrupt/`) is a sealed set of records, one per window, and `cards()` lists the card types
-  each takes: before a die roll, before a piloted viper's attack roll, after a die roll, after the "FTL Control" roll
-  (`AfterFtlControlRoll`, for "FTL Operator"), after an attack on the occupation forces
-(`AfterOccupationForcesAttacked`), after a viper is attacked, before raiders activate, after a basestar or
-  centurion is destroyed, before a location's skill check is made (`BeforeSkillCheckMade`), once a check's strength is
+  each takes: before a die roll, before a piloted viper's attack roll, before a reroll (`BeforeReroll`), after a die
+  roll, after the "FTL Control" roll (`AfterFtlControlRoll`, for "FTL Operator"), after an attack on the
+  occupation forces (`AfterOccupationForcesAttacked`), after a viper is attacked, before raiders activate, after a
+  basestar or centurion is destroyed, before a location's skill check is made (`BeforeSkillCheckMade`), once a check's strength is
   totaled (`AfterStrengthTotaled`) and after it passes (`AfterSkillCheckPassed`). `startsDieRoll()` and
   `followsDieRoll()` say where it stands to its roll.
 - `OpenInterruptWindowEvent(window)` is an ordinary queued event. Its processor asks, as the hands are at that moment,
@@ -69,6 +69,8 @@ windows, in `event/interrupt/`.
   (`DieRollView.abilities()`).
 - A processor that rolls queues the roll, and a `XxxResultEvent` in its package does what the roll decides, e.g.
   `ArmoryEvent` and `ArmoryResultEvent`.
+- A reroll, whatever rolls it, opens `BeforeReroll` first: a "Strategic Planning" may be played on the new roll while
+  none is on the old one, which it would keep (Corey Konieczka in the BoardGameGeek FAQ).
 - Card effects: "Strategic Planning" +2, "Calculations" +1 or -1 once per roll. "Evasive Maneuvers" queues a reroll and
   the same window again, -2 once for a piloted viper. "Maximum Firepower", the attacker's own and while the die may be
   rerolled, rerolls the attack on the occupation forces with the cards on the roll kept ("Strategic Planning"'s +2,

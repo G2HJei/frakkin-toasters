@@ -162,8 +162,8 @@ public final class InterruptPolicy implements Policy {
         val turn = situation.projection().turn();
         val roll = turn.dieRoll();
         return switch (card.type()) {
-            case STRATEGIC_PLANNING -> roll == null ? 0 : shift(roll, values(situation, outcomes, roll), STRATEGIC_PLANNING);
-            case CALCULATIONS -> roll == null || modifier == null ? 0
+            case STRATEGIC_PLANNING -> roll == null ? 0 : shiftBefore(roll, values(situation, outcomes, roll), STRATEGIC_PLANNING);
+            case CALCULATIONS -> roll == null || roll.value() == null || modifier == null ? 0
                     : shift(roll, values(situation, outcomes, roll), modifier);
             case EVASIVE_MANOEUVRES -> evasive(situation, roll);
             case RUN_INTERFERENCE -> interference(situation);
@@ -194,12 +194,16 @@ public final class InterruptPolicy implements Policy {
         return chosen - Outcomes.expected(odds.get().odds(), results);
     }
 
-    // What adding the modifier to the roll gains the humans, before it (on the average of the faces) or after it.
+    // What adding the modifier gains the humans before the roll, on the average of the faces: before a reroll too, whose
+    // die still shows the face it takes back.
+    private static double shiftBefore(DieRollProjection roll, double[] values, int modifier) {
+        val steps = roll.steps();
+        return Dice.expected(steps, values, roll.modifier() + modifier) - Dice.expected(steps, values, roll.modifier());
+    }
+
+    // What adding the modifier gains the humans after the roll.
     private static double shift(DieRollProjection roll, double[] values, int modifier) {
         val steps = roll.steps();
-        if (roll.value() == null) {
-            return Dice.expected(steps, values, roll.modifier() + modifier) - Dice.expected(steps, values, roll.modifier());
-        }
         val result = roll.value() + roll.modifier();
         return values[Dice.outcome(steps, result + modifier)] - values[Dice.outcome(steps, result)];
     }

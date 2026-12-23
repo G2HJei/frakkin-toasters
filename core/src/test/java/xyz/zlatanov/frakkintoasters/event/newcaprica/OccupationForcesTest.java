@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterDieRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterOccupationForcesAttacked;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeReroll;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
@@ -170,7 +171,8 @@ class OccupationForcesTest extends NewCapricaHarness {
         ops.interrupts().openWindow(window);
 
         play(new PlayInterruptCardEvent(1, List.of(card), null));
-        assertEquals(all(new RollDieEvent(), new OpenInterruptWindowEvent(window)), run(new CloseInterruptWindowEvent()));
+        assertEquals(all(new OpenInterruptWindowEvent(new BeforeReroll()), new RollDieEvent(),
+                new OpenInterruptWindowEvent(window)), run(new CloseInterruptWindowEvent()));
         nextRoll(3);
         play(new RollDieEvent());
 
