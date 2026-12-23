@@ -23,6 +23,7 @@ import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEventProcessor;
+import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.damage.GalacticaDamage;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
@@ -128,6 +129,7 @@ class CrisisCardResolutionTest extends TestHarness {
     @Test
     void shouldSendTheTurnBackToTheCrisisStep() {
         draw(CURRENT, 2);
+        ops.changeStep(GameStep.CRISIS);
         resolve(FULFILLER_OF_PROPHECY, BOTTOM);
         assertEquals(1, player(CURRENT).skillCards().size());
         assertTrue(game.turn().returnsToCrisisStep());

@@ -5,13 +5,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact;
+import xyz.zlatanov.frakkintoasters.event.ResolveCapricaCrisisCardEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ReligiousVisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.PlaceBattleShipsEvent;
+import xyz.zlatanov.frakkintoasters.event.location.cylon.CapricaDrawAndResolveCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.GalacticaReturnsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
@@ -42,6 +46,7 @@ import xyz.zlatanov.frakkintoasters.state.track.BoardingParty;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -392,12 +397,76 @@ class CrisisCardsTest extends FaqHarness {
         assertEquals(JumpPreparation.START, galactica().jumpPreparation());
     }
 
+    // "The second choice on Fulfiller of Prophecy restarts the whole "draw a crisis and resolve it" process, so both their
+    // abilities activate again"
+    @Test
+    void fulfillerOfProphecyGivesRoslinTwoNewCrisisCards() {
+        seat(1, LAURA_ROSLIN, COMMAND);
+        setUp(ops -> ops.galactica().placeBasestar(GALACTICA_SPACE_1));
+        stack(CRISIS, CrisisCard.FULFILLER_OF_PROPHECY, CrisisCard.THE_CIRCLE, CrisisCard.AMBUSHED_BY_THE_PRESS, CrisisCard.FOOD_SHORTAGE);
+
+        run(new CrisisStepEvent(), new ActivateCylonShipsStepEvent());
+        choose(1, new ReligiousVisionsEvent(1, CrisisCard.FULFILLER_OF_PROPHECY, CrisisCard.THE_CIRCLE));
+        fulfillsTheProphecy();
+        passUntil(ReligiousVisionsEvent.class);
+
+        assertEquals(Set.of(single(new ReligiousVisionsEvent(1, CrisisCard.AMBUSHED_BY_THE_PRESS, CrisisCard.FOOD_SHORTAGE)),
+                single(new ReligiousVisionsEvent(1, CrisisCard.FOOD_SHORTAGE, CrisisCard.AMBUSHED_BY_THE_PRESS))), options());
+    }
+
+    @Test
+    void fulfillerOfProphecyGivesBaltarDelusionalIntuitionAgain() {
+        seat(1, GAIUS_BALTAR, COMMAND);
+        setUp(ops -> ops.galactica().placeBasestar(GALACTICA_SPACE_1));
+        stack(CRISIS, CrisisCard.FULFILLER_OF_PROPHECY, CrisisCard.AMBUSHED_BY_THE_PRESS);
+
+        run(new CrisisStepEvent(), new ActivateCylonShipsStepEvent());
+        submit(1, new DrawSkillCardsEvent(1, Map.of(SkillCardColor.POLITICS, 1)));
+        fulfillsTheProphecy();
+        passUntil(DrawSkillCardsEvent.class);
+
+        submit(1, new DrawSkillCardsEvent(1, Map.of(SkillCardColor.POLITICS, 1)));
+    }
+
     // The current player picks the second option, and discards his only card. The basestar misses.
     private void fulfillsTheProphecy() {
         rolls(1);
         choose(1, new ChooseCrisisSectionEvent(1, CrisisCard.FULFILLER_OF_PROPHECY, BOTTOM));
         passUntil(DiscardSkillCardsEvent.class);
         submit(1, new DiscardSkillCardsEvent(1, player(1).skillCards().cards()));
+    }
+
+    // "Since this step doesn't exist, no additional crisis cards are drawn." (Zach)
+    @Test
+    void fulfillerOfProphecyAtCapricaDrawsNoOtherCard() {
+        reveal(1, CYLON_REDUCE_MORALE);
+        setUp(ops -> ops.player(1).moveTo(CAPRICA));
+        stack(CRISIS, CrisisCard.FULFILLER_OF_PROPHECY, CrisisCard.THE_CIRCLE, CrisisCard.AMBUSHED_BY_THE_PRESS);
+
+        run(new CapricaDrawAndResolveCrisisCardsEvent(1), new CrisisStepEvent(), new ActivateCylonShipsStepEvent());
+        choose(1, new ResolveCapricaCrisisCardEvent(1, CrisisCard.FULFILLER_OF_PROPHECY, CrisisCard.THE_CIRCLE));
+        choose(1, new ChooseCrisisSectionEvent(1, CrisisCard.FULFILLER_OF_PROPHECY, BOTTOM));
+        passAll();
+
+        assertEquals(CrisisCard.AMBUSHED_BY_THE_PRESS, game().decks().deck(CRISIS).cards().getFirst());
+    }
+
+    // The same from "Caprica" in a human's turn (a "State of Emergency"), which has an Activate Cylon Ships step of its own
+    @Test
+    void fulfillerOfProphecyAtCapricaDoesNotSendAHumansTurnBack() {
+        reveal(2, CYLON_REDUCE_MORALE);
+        setUp(ops -> ops.player(2).moveTo(CAPRICA));
+        setUp(ops -> ops.galactica().placeBasestar(GALACTICA_SPACE_1));
+        stack(CRISIS, CrisisCard.FULFILLER_OF_PROPHECY, CrisisCard.THE_CIRCLE, CrisisCard.AMBUSHED_BY_THE_PRESS, CrisisCard.FOOD_SHORTAGE);
+
+        run(new CapricaDrawAndResolveCrisisCardsEvent(2), new CrisisStepEvent(), new ActivateCylonShipsStepEvent());
+        choose(2, new ResolveCapricaCrisisCardEvent(2, CrisisCard.FULFILLER_OF_PROPHECY, CrisisCard.THE_CIRCLE));
+        fulfillsTheProphecy();
+        passUntil(ChooseCrisisSectionEvent.class); // of the turn's own Crisis Card
+        choose(4, new ChooseCrisisSectionEvent(4, CrisisCard.AMBUSHED_BY_THE_PRESS, TOP));
+        passAll();
+
+        assertEquals(CrisisCard.FOOD_SHORTAGE, game().decks().deck(CRISIS).cards().getFirst());
     }
 
     // One heavy raider in each area, and none left in the supply

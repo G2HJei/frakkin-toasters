@@ -50,7 +50,8 @@ instruction.
 - "Keep this card in play" (`KeepCrisisCardInPlayEvent`) records the skill check in `GameView.crisisCardsInPlay()`, and
   `EndTurnEvent` leaves that card out of the discard pile. "Detector Sabotage" stops the looks at Loyalty Cards in
   `LookAtLoyaltyCardEventProcessor`, and "Legendary Discovery" counts as 1 distance (see [Jump and Kobol](jump-and-endgame.md#jump-and-kobol)).
-- "Fulfiller of Prophecy" returns to the Crisis step after the Activate Cylon Ships step (see [Turn Loop](turn-loop.md)).
+- "Fulfiller of Prophecy" returns to the Crisis step after the Activate Cylon Ships step (see [Turn Loop](turn-loop.md)),
+  but not when it was resolved at "Caprica", which has neither step.
 - The Activate Cylon Ships step activates the icon of the card drawn last. The Cylon ships go through the same events
   as the skill check crises, e.g. `ActivateRaidersEvent`, in `CrisisCardFollowups.activation`.
 
