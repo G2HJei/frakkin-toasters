@@ -4,19 +4,24 @@ import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
-import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.PlaceBattleShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.GalacticaReturnsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.HeavyRaiderBoardsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.LaunchShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.ActivateCylonShipsStepEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.DiscardStepEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.PrepareForJumpStepEvent;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
@@ -46,6 +51,7 @@ import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
@@ -56,7 +62,7 @@ class CrisisCardsTest extends FaqHarness {
         newGame(4);
         seat(1, SAUL_TIGH, COMMAND);
         seat(2, LOUANNE_KAT_KATRAINE, RESEARCH_LAB);
-        seat(3, KARL_HELO_AGATHON, HANGAR_DECK);
+        seat(3, CHIEF_GALEN_TYROL, HANGAR_DECK);
         seat(4, TOM_ZAREK, ADMIRALS_QUARTERS);
         president(4);
         admiral(1);
@@ -228,7 +234,6 @@ class CrisisCardsTest extends FaqHarness {
 
         run(new ResolveCrisisCardEvent(CrisisCard.REQUESTED_RESIGNATION));
         choose(1, new ChooseCrisisSectionEvent(1, CrisisCard.REQUESTED_RESIGNATION, BOTTOM));
-        choose(3, new ResolveCrisisSectionEvent(CrisisCard.REQUESTED_RESIGNATION, BOTTOM)); // Helo leaves it
         submit(4, new ChooseCrisisTargetEvent(4, CrisisCard.REQUESTED_RESIGNATION, null));
 
         assertIdle();
@@ -354,6 +359,45 @@ class CrisisCardsTest extends FaqHarness {
         }
         submit(1, new PlayCardsIntoSkillCheckEvent(1, List.of(card(5, LAUNCH_SCOUT), card(5, LAUNCH_SCOUT), card(5, LAUNCH_SCOUT), card(5, LAUNCH_SCOUT))));
         passAll();
+    }
+
+    // "The turn ends immediately, i.e., before Cylon Ships are activated, before the Jump icon gets processed, and before
+    // Boomer's Reconnaissance." (the rulebook)
+    @Test
+    void aBoomerChosenAfterTheExecutionHasNoReconnaissance() {
+        deal(1, NOT_CYLON);
+        executedByTheCircle();
+        submit(1, new SelectCharacterEvent(1, SHARON_BOOMER_VALERII));
+
+        assertNoIcons();
+    }
+
+    private void executedByTheCircle() {
+        setUp(ops -> {
+            ops.galactica().placeRaider(GALACTICA_SPACE_1);
+            ops.galactica().placeCivilianShip(GALACTICA_SPACE_4);
+        });
+        stack(CRISIS, CrisisCard.THE_CIRCLE);
+        assertTrue(CrisisCard.THE_CIRCLE.prepareForJump());
+
+        run(new CrisisStepEvent(), new ActivateCylonShipsStepEvent(), new PrepareForJumpStepEvent(), new DiscardStepEvent());
+        choose(4, new ChooseCrisisSectionEvent(4, CrisisCard.THE_CIRCLE, TOP));
+        passUntil(ChooseCrisisTargetEvent.class);
+        submit(4, new ChooseCrisisTargetEvent(4, CrisisCard.THE_CIRCLE, null));
+    }
+
+    private void assertNoIcons() {
+        assertIdle();
+        assertEquals(List.of(), facts(ShipFact.ShipMoved.class));
+        assertEquals(JumpPreparation.START, galactica().jumpPreparation());
+    }
+
+    // The current player picks the second option, and discards his only card. The basestar misses.
+    private void fulfillsTheProphecy() {
+        rolls(1);
+        choose(1, new ChooseCrisisSectionEvent(1, CrisisCard.FULFILLER_OF_PROPHECY, BOTTOM));
+        passUntil(DiscardSkillCardsEvent.class);
+        submit(1, new DiscardSkillCardsEvent(1, player(1).skillCards().cards()));
     }
 
     // One heavy raider in each area, and none left in the supply

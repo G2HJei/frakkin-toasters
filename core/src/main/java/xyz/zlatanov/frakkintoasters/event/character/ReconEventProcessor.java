@@ -15,8 +15,10 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.CRISIS;
 
 public class ReconEventProcessor extends EventProcessor<ReconEvent> {
 
+    // Not by a new Boomer whose player's execution ended the turn: it "ends immediately, i.e., ... before Boomer's
+    // Reconnaissance" (the BoardGameGeek FAQ on rule 7.1).
     public static boolean canUse(GameView game, PlayerView player) {
-        return player.hasAbility(RECON) && game.decks().crisisCardsLeft() > 0;
+        return player.hasAbility(RECON) && !game.turn().endedEarly() && game.decks().crisisCardsLeft() > 0;
     }
 
     public static Followup offer(GameView game) {

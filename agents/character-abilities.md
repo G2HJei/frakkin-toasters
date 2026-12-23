@@ -90,7 +90,7 @@ character pauses where it did.
     Different Path", to either section (`ResolveDifferentPathEvent` lets the path stand; FAQ).
   - "Mysterious Intuition" (`MysteriousIntuitionEvent`, a pass, a fail or nothing) before a Crisis Card's check;
     "Modifications" (`ModificationsEvent`, one per `CylonActivation`) instead of the card's icon at the start of an
-    Activate Cylon Ships step, also one without a Crisis Card (`offerWithoutCard`); "Recon" (`ReconEvent`, then `LookAtTopCardEvent`) last in the Discard step.
+    Activate Cylon Ships step, also one without a Crisis Card (`offerWithoutCard`); "Recon" (`ReconEvent`, then `LookAtTopCardEvent`) last in the Discard step, not in a turn that ended early.
   - Where the alternative is to go on, the option to go on is the plain event that follows (e.g.
     `one(SecretDestinyEvent, ResolveCrisisCardEvent)`): it names nobody, so the chooser is the ability's player.
 - The skill check abilities, none of which affects a Super Crisis Card's or a Mission Card's check (`canAffectSkillCheck`;

@@ -40,6 +40,15 @@ class ReconEventProcessorTest extends EventTestHarness<ReconEvent> {
     }
 
     @Test
+    void notAfterAnExecutionEndedTheTurn() {
+        player(1).character(SHARON_BOOMER_VALERII);
+        ops.endTurnEarly();
+
+        assertEquals(NONE, ReconEventProcessor.offer(game));
+        assertInvalid(new ReconEvent(1));
+    }
+
+    @Test
     void notWithAnEmptyCrisisDeck() {
         player(1).character(SHARON_BOOMER_VALERII);
         crisisDeck.clear();
