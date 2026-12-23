@@ -25,6 +25,7 @@ import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
+import xyz.zlatanov.frakkintoasters.state.deck.Deck;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
@@ -174,6 +175,22 @@ public class GameOps extends AbstractOps {
     }
 
     // "Hybrid Tank": the order is the first on top.
+    /**
+     * A look at the top cards empties the draw pile as a draw does, and an emptied one takes its discard pile in (the
+     * BoardGameGeek FAQ): the cards then go back on top as they lay.
+     *
+     * @return the cards, fewer when both piles hold fewer
+     */
+    public <T> List<T> lookAtTop(DeckId id, int count) {
+        Deck<T> deck = game.decks().deck(id);
+        if (deck.size() > count || deck.discardSize() == 0) {
+            return deck.top(Math.min(count, deck.size()));
+        }
+        List<T> cards = draw(id, Math.min(count, deck.size() + deck.discardSize()));
+        record(new DeckFact.CardsAddedOnTop(id, cards));
+        return cards;
+    }
+
     public void reorderTopCrisisCards(List<CrisisCard> order) {
         if (!order.isEmpty()) {
             record(new DeckFact.CardsDrawn(DeckId.CRISIS, List.copyOf(game.decks().deck(DeckId.CRISIS).cards().subList(0, order.size()))));

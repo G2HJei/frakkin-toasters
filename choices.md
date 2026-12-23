@@ -151,7 +151,7 @@ different answer changes only the code named. The Kobol and the Earth objective 
   so the event needs no pick of types.
 - "Datastream" may name Treachery, as "Consolidate Power" and "Consult the Hybrid" may draw it. A card it takes from
   the deck's discard pile is a copy the discard pile holds, since equal cards are alike.
-- "Hybrid Tank" with fewer than 5 Crisis Cards left shows and reorders those.
+- "Hybrid Tank" with fewer than 5 Crisis Cards left in both piles shows and reorders those.
 - A Mission Card's check keeps the limits on how many cards a player puts in ("Vanity", "Calculating", "Misguided",
   "Impulsive", the "Brig", a Cylon player, an Infiltrating Cylon Leader) and drops every other ability that touches a
   check. No Skill Card is played before it: each of them acts on the check, and rule 9.9.3.1 names three. The audit is in

@@ -4,15 +4,20 @@ import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact;
 import xyz.zlatanov.frakkintoasters.event.AttackCylonShipEvent;
 import xyz.zlatanov.frakkintoasters.event.JumpingTheFleetEvent;
 import xyz.zlatanov.frakkintoasters.event.ResolveCapricaCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.GrantEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.InfluentialEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.ReorderTopQuorumCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.action.mutiny.SelfishActEvent;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.ConsultTheOracleEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.FoodRationingEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ExecutiveOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.LaunchNukeEvent;
+import xyz.zlatanov.frakkintoasters.event.ally.ConsiderQuorumCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.character.NecessaryStepsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
@@ -23,6 +28,8 @@ import xyz.zlatanov.frakkintoasters.event.jump.RiskShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.CapricaDrawAndResolveCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.BrigEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.HybridTankEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.ReorderTopCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
@@ -38,6 +45,7 @@ import xyz.zlatanov.frakkintoasters.event.turn.MovementStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.PrepareForJumpStepEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
+import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
@@ -53,6 +61,7 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.DestinationCard.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.card.MutinyCard.*;
+import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.*;
 import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
@@ -276,6 +285,48 @@ class GeneralRulesTest extends FaqHarness {
 
         choose(3, new NecessaryStepsEvent(3, 1, PANIC, BLACKMAIL, false));
         assertEquals(List.of(PANIC), player(1).mutinyCards().cards());
+    }
+
+    @Test
+    void influentialReshufflesTheDeckItEmpties() {
+        seat(3, TORY_FOSTER, ADMINISTRATION);
+        piles(QUORUM, List.of(EULOGY, PROBATION), List.of(RESIGNATION, ACCEPT_PROPHECY));
+
+        run(new InfluentialEvent(3));
+
+        assertEquals(4, facts(PlayerFact.CardsSeen.class).getLast().cards().size());
+        assertRefused(3, new ReorderTopQuorumCardsEvent(3, List.of(PROBATION, EULOGY)));
+        submit(3, new ReorderTopQuorumCardsEvent(3, List.of(RESIGNATION, PROBATION, ACCEPT_PROPHECY, EULOGY)));
+        assertEquals(List.of(RESIGNATION, PROBATION, ACCEPT_PROPHECY, EULOGY), game().decks().deck(QUORUM).cards());
+        assertEquals(0, game().decks().deck(QUORUM).discardSize());
+    }
+
+    @Test
+    void hybridTankReshufflesTheDeckItEmpties() {
+        newGame(3, EARTH);
+        seat(1, SAUL_TIGH, HYBRID_TANK);
+        setUp(ops -> {
+            ops.placeRebelBasestar(Allegiance.HUMAN);
+            ops.player(1).gainMiracleToken();
+        });
+        piles(CRISIS, List.of(RESISTANCE), List.of(WITCH_HUNT));
+
+        run(new HybridTankEvent(1, null));
+
+        submit(1, new ReorderTopCrisisCardsEvent(1, List.of(WITCH_HUNT, RESISTANCE)));
+        assertEquals(List.of(WITCH_HUNT, RESISTANCE), game().decks().deck(CRISIS).cards());
+    }
+
+    // Aaron Doral's Ally Card looks at the top 3 cards. "Eulogy" has nothing to do yet, so the other card is his only pick.
+    @Test
+    void aLookAtTheQuorumDeckReshufflesTheDeckItEmpties() {
+        president(3);
+        piles(QUORUM, List.of(EULOGY), List.of(FOOD_RATIONING));
+
+        run(new ConsiderQuorumCardsEvent(1));
+
+        assertAsksFor(FoodRationingEvent.class);
+        assertEquals(List.of(EULOGY), game().decks().deck(QUORUM).cards());
     }
 
     // "This doesn't apply when looking at "the entire deck" (such as with "Consult the Oracle".)"

@@ -33,7 +33,7 @@ public class ConsiderQuorumCardsEventProcessor extends EventProcessor<ConsiderQu
     // them at the bottom.
     @Override
     public Followup process() {
-        val top = top(game);
+        List<QuorumCard> top = ops.lookAtTop(QUORUM, CARDS);
         if (top.isEmpty()) {
             return NONE;
         }

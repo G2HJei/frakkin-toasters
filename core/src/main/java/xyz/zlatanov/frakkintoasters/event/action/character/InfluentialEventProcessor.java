@@ -22,14 +22,13 @@ public class InfluentialEventProcessor extends CharacterActionEventProcessor<Inf
 
     static final int CARDS = 5;
 
-    // The draw pile only: she looks at the deck as it is.
     public static boolean canUse(GameView game, PlayerView player) {
-        return !game.decks().deck(DeckId.QUORUM).isEmpty();
+        return game.decks().quorumCardsLeft() > 0;
     }
 
     @Override
     protected Followup resolve() {
-        ops.player(event.playerNumber()).see(DeckId.QUORUM, top(game));
+        ops.player(event.playerNumber()).see(DeckId.QUORUM, ops.lookAtTop(DeckId.QUORUM, CARDS));
         return single(new PlayerDecisionEvent<>(event.playerNumber(), ReorderTopQuorumCardsEvent.class));
     }
 

@@ -17,7 +17,7 @@ public class HybridTankEventProcessor extends LocationActionProcessor<HybridTank
     static final int CARDS = 5;
 
     public static boolean canAct(GameView game, PlayerView player) {
-        return RebelBasestarCost.canPay(player) && !top(game).isEmpty();
+        return RebelBasestarCost.canPay(player) && game.decks().crisisCardsLeft() > 0;
     }
 
     // The top 5 Crisis Cards, or fewer when the deck holds fewer.
@@ -34,7 +34,7 @@ public class HybridTankEventProcessor extends LocationActionProcessor<HybridTank
     @Override
     protected Followup act() {
         RebelBasestarCost.pay(ops, player, event.superCrisisCard());
-        ops.player(player.number()).see(DeckId.CRISIS, top(game));
+        ops.player(player.number()).see(DeckId.CRISIS, ops.lookAtTop(DeckId.CRISIS, CARDS));
         return single(new PlayerDecisionEvent<>(player.number(), ReorderTopCrisisCardsEvent.class));
     }
 }
