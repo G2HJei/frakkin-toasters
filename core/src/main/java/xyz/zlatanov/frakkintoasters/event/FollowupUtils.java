@@ -6,7 +6,9 @@ import xyz.zlatanov.frakkintoasters.event.character.MysteriousIntuitionEventProc
 import xyz.zlatanov.frakkintoasters.event.ship.DamageBattlestarEvent;
 import xyz.zlatanov.frakkintoasters.event.board.GainResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.board.LoseResourceEvent;
+import xyz.zlatanov.frakkintoasters.event.character.CylonHatredEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.character.FastLearnerEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.character.FriendsInLowPlacesEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.RollDieEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -18,6 +20,7 @@ import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.MakeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.RevealCardsBeforeSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.UseArbitratorEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.*;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
@@ -191,13 +194,17 @@ public class FollowupUtils {
     /**
      * @return every human's decision at once, from the left of the current player: the reveal settles what they played
      * between them (rule 13.3). Revealed Cylons can't use the abilities of Skill Cards (rules 6.1.2.3, 6.2.1).
-     * "Fast Learner" comes first, as Dee may play a card it gave her then (Tim Uren in the BoardGameGeek FAQ).
+     * "Fast Learner" comes before them, as Dee may play a card it gave her then (Tim Uren in the BoardGameGeek FAQ), and
+     * so does what changes the difficulty, only for a check "Political Prowess" didn't decide (the same FAQ's sequence).
      */
     public static Followup playCardsBeforeSkillCheck(GameView game) {
         if (game.onMission()) {
             return single(new RevealCardsBeforeSkillCheckEvent()); // no card ability touches a mission (rule 9.9.3.1)
         }
         return allOf(
+                UseArbitratorEventProcessor.offer(game),
+                CylonHatredEventProcessor.offer(game),
+                FriendsInLowPlacesEventProcessor.offer(game),
                 FastLearnerEventProcessor.offer(game),
                 simultaneous(fromTheLeft(game, PlayCardsBeforeSkillCheckEvent.class, PlayerView::isHuman)),
                 single(new RevealCardsBeforeSkillCheckEvent()));

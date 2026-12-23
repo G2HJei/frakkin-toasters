@@ -9,7 +9,8 @@ the state at that moment what follows.
   `ops.skillCheck().start(type)` and returns
   `FollowupUtils.beforeSkillCheckFollowups(game)`: "Mysterious Intuition" for a Crisis Card's check when Boomer can
   use it, the interrupt window of "Political Prowess" for a location check, then `MakeSkillCheckEvent`. That skips the
-  check when one of them decided it, and otherwise offers "Fast Learner", whose cards Dee may play next, and asks every
+  check when one of them decided it, and otherwise offers what changes the difficulty (the Arbitrator, "Cylon Hatred",
+  "Friends in Low Places") and "Fast Learner", whose cards Dee may play next, and asks every
   human at once for the cards played before the check (`FollowupUtils.playCardsBeforeSkillCheck`: a set of decisions from
   the player to the left of the current player, see [Engine](engine.md#engine); revealed Cylons can't use Skill Cards'
   abilities, rule 6.1.2.3).
@@ -89,8 +90,8 @@ the state at that moment what follows.
   `GameView.oneStrengthCountsPositive()` ("Inspirational Leader", from the start of the check),
   `SkillCheckView.zeroStrengthAddsOne()` (All Hands on Deck) and `engineeringDoubled()` (Establish Network). What
   comes from the cards played before the check (the miracle, the first four effects) shows once they are revealed.
-- The Quorum Cards in play act in a check (see [Quorum Cards](quorum-and-mutiny-cards.md#quorum-cards)): "Accept Prophecy" and the Arbitrator
-  (`UseArbitratorEvent`) as the "Admiral's Quarters" is activated, the Chief of Staff (`UseChiefOfStaffEvent`,
+- The Quorum Cards in play act in a check (see [Quorum Cards](quorum-and-mutiny-cards.md#quorum-cards)): "Accept Prophecy" as the
+  "Admiral's Quarters" is activated, the Arbitrator (`UseArbitratorEvent`) after "Political Prowess", the Chief of Staff (`UseChiefOfStaffEvent`,
   `SkillCheckView.politicsCountPositive()`) before any card goes in, and "Probation" (`UseProbationEvent`, a
   `CardsLookedAt` only the President sees) after its holder put cards in, which are then the top of the pile. It
   isn't offered when they all go in face up: in an investigated check, or the single card "Logic-Bound" shows.

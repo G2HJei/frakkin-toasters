@@ -108,7 +108,8 @@ character pauses where it did.
     `SkillCheckOps.takeRevealedCard` for each revealed card).
   - Location checks: "Insubordinate" (-3 when Starbuck is chosen) and "Cylon Hatred" (`CylonHatredEvent`, -3) at the
     "Admiral's Quarters", "Friends in Low Places" (`FriendsInLowPlacesEvent`, ±2) at the "Brig", or at "Detention" while
-    Zarek is on New Caprica (rule A2.1.1.17), through `SkillCheckFact.DifficultyAdjusted`, and "Intolerant"
+    Zarek is on New Caprica (rule A2.1.1.17), through `SkillCheckFact.DifficultyAdjusted`, both asked by
+    `MakeSkillCheckEvent`, for a check "Political Prowess" didn't decide, and "Intolerant"
     (`IntolerantEvent` beside the `SendToBrigEvent` of an "Admiral's Quarters" pass of 10 or more,
     `SkillCheckResultFollowups`).
 - The other triggers, queued only in games with their character, each offered only when it can be used:

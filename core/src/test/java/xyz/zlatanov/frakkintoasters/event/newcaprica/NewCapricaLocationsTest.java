@@ -12,7 +12,6 @@ import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.RemoteActions;
 import xyz.zlatanov.frakkintoasters.event.board.IncreaseJumpPreparationEvent;
-import xyz.zlatanov.frakkintoasters.event.character.FriendsInLowPlacesEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.CrisisCardFollowups;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.newcaprica.*;
@@ -181,8 +180,7 @@ class NewCapricaLocationsTest extends NewCapricaHarness {
 
     /* "Detention" */
 
-    // "Pass this skill check to move to any New Caprica location" (rule A2.2.6.1), and Tom Zarek on New Caprica may change
-    // the check (rule A2.1.1.17).
+    // "Pass this skill check to move to any New Caprica location" (rule A2.2.6.1)
     @Test
     void detentionsCheckFreesHim() {
         moveTo(DETENTION, CHIEF_GALEN_TYROL);
@@ -190,9 +188,7 @@ class NewCapricaLocationsTest extends NewCapricaHarness {
         val followup = run(new DetentionEvent(HUMAN));
 
         assertEquals(SkillCheckType.DETENTION, game.activeSkillCheck().type());
-        assertEquals(all(
-                one(new FriendsInLowPlacesEvent(4, -2), new FriendsInLowPlacesEvent(4, 2), new NoOpEvent(4)),
-                beforeSkillCheckFollowups(game)), followup);
+        assertEquals(beforeSkillCheckFollowups(game), followup);
         assertEquals(single(new PlayerDecisionEvent<>(HUMAN, MoveFromDetentionEvent.class)), result(SkillCheckResult.PASS));
 
         assertRefused(new MoveFromDetentionEvent(HUMAN, DETENTION));

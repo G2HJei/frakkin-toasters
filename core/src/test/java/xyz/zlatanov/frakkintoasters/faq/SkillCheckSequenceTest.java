@@ -157,6 +157,48 @@ class SkillCheckSequenceTest extends FaqHarness {
         assertAsksFor(PlayCardsBeforeSkillCheckEvent.class);
     }
 
+    // 9. "Political Prowess", 10. the Arbitrator and "Cylon Hatred"
+    @Test
+    void politicalProwessComesBeforeTheArbitratorAndCylonHatred() {
+        setUp(ops -> ops.titles().putInPlay(QuorumCard.ASSIGN_ARBITRATOR, 3));
+        hand(2, card(4, POLITICAL_PROWESS));
+
+        run(new AdmiralsQuartersEvent(1, 4));
+        assertFalse(asksFor(UseArbitratorEvent.class));
+        assertAsksFor(PlayInterruptCardEvent.class);
+        pass();
+        assertAsksFor(UseArbitratorEvent.class);
+        pass();
+        assertAsksFor(CylonHatredEvent.class);
+    }
+
+    @Test
+    void politicalProwessLeavesTheArbitratorHisCard() {
+        setUp(ops -> ops.titles().putInPlay(QuorumCard.ASSIGN_ARBITRATOR, 3));
+        hand(2, card(4, POLITICAL_PROWESS));
+
+        run(new AdmiralsQuartersEvent(1, 4));
+        submit(2, PlayInterruptCardEvent.play(2, card(4, POLITICAL_PROWESS)));
+        choose(2, new PoliticalProwessEvent(2, true));
+        passToTheEnd();
+
+        assertAt(BRIG, SAMUEL_T_ANDERS);
+        assertTrue(game().inPlay(QuorumCard.ASSIGN_ARBITRATOR));
+    }
+
+    // 9. "Political Prowess", 10. "Friends in Low Places"
+    @Test
+    void politicalProwessComesBeforeFriendsInLowPlaces() {
+        seat(1, SAUL_TIGH, BRIG);
+        gifted(3, TOM_ZAREK);
+        hand(2, card(4, POLITICAL_PROWESS));
+
+        run(new BrigEvent(1));
+        assertAsksFor(PlayInterruptCardEvent.class);
+        pass();
+        assertAsksFor(FriendsInLowPlacesEvent.class);
+    }
+
     // "Naturally, Step 9 (Political Prowess) is only used for location activations."
     @Test
     void politicalProwessIsNotAskedInACrisis() {

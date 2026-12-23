@@ -1,17 +1,10 @@
 package xyz.zlatanov.frakkintoasters.event.location.galactica;
 
-import static xyz.zlatanov.frakkintoasters.state.board.Location.COMMAND;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.HANGAR_DECK;
-import static xyz.zlatanov.frakkintoasters.state.character.Character.SAUL_TIGH;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARA_STARBUCK_THRACE;
-import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
-import xyz.zlatanov.frakkintoasters.event.character.CylonHatredEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
-import xyz.zlatanov.frakkintoasters.event.FollowupUtils;
-import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
-import xyz.zlatanov.frakkintoasters.event.skillcheck.UseArbitratorEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 
@@ -19,7 +12,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.ADMIRALS_QUARTERS;
@@ -72,18 +64,6 @@ class AdmiralsQuartersEventProcessorTest extends EventTestHarness<AdmiralsQuarte
         assertSkillCheckTriggered(ADMIRALS_QUARTERS);
     }
 
-    // The Arbitrator is asked as the location is activated, before the check.
-    @Test
-    void theArbitratorMayChangeTheDifficulty() {
-        ops.titles().putInPlay(QuorumCard.ASSIGN_ARBITRATOR, 3);
-
-        execute(new AdmiralsQuartersEvent(1, 3));
-
-        assertFollowup(FollowupUtils.allOf(
-                one(new UseArbitratorEvent(3, 3), new UseArbitratorEvent(3, -3), new NoOpEvent(3)),
-                FollowupUtils.beforeSkillCheckFollowups(game)));
-    }
-
     @Test
     void shouldNotChooseACharacterAlreadyInTheBrig() {
         moveTo(BRIG, GAIUS_BALTAR);
@@ -111,16 +91,5 @@ class AdmiralsQuartersEventProcessorTest extends EventTestHarness<AdmiralsQuarte
 
         assertEquals(-3, game.activeSkillCheck().difficultyAdjustment());
         assertSkillCheckTriggered(ADMIRALS_QUARTERS);
-    }
-
-    // "Cylon Hatred": Saul Tigh is asked as the location is activated.
-    @Test
-    void cylonHatredIsOffered() {
-        player(2).character(SAUL_TIGH);
-        moveTo(COMMAND, SAUL_TIGH);
-
-        execute(new AdmiralsQuartersEvent(1, 3));
-
-        assertFollowup(allOf(one(new CylonHatredEvent(2), new NoOpEvent(2)), FollowupUtils.beforeSkillCheckFollowups(game)));
     }
 }

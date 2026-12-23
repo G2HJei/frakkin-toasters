@@ -36,7 +36,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   (rule 6.1.1).
 - Role holders are human players, Infiltrating Cylon Leaders included but not as Vice President. "Probation" may go to
   the President himself. "Encourage Mutiny" and "Presidential Order" don't target a character in the "Brig".
-- The Arbitrator is asked before "Political Prowess", the Chief of Staff before any card goes into the check.
+- The Arbitrator, like "Cylon Hatred" and "Friends in Low Places", is asked after "Political Prowess", for a check it
+  didn't decide, and the Chief of Staff before any card goes into the check (the BoardGameGeek FAQ's sequence).
 - The Mission Specialist's two other cards go to the bottom in the order drawn.
 - "Popular Influence" played by someone who isn't President: "you" means its player, and "Resignation" has no legal
   target.
