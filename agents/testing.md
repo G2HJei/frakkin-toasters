@@ -72,6 +72,7 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `RollAbilitiesTest` | a reroll, a card and an ability from one player in a secret window, the two while another holder is asked, "Longshot", "FTL Operator" on a scripted "FTL Control" roll, "Hotshot" in a real Action step, and with the "Best of the Best" Kat plays on another player's attack |
 | `SkillCardActionsTest` | Skill Cards for their "Action:" and "Movement:", a script starting at the step that offers them |
 | `QuorumCardActionsTest`, `MutinyCardActionsTest` | Quorum and Mutiny Card plays |
+| `faq/` (`FaqHarness`) | the official answers of the BoardGameGeek FAQ (`assets/Rules/`), one test class per section and each test under the answer it quotes; an answer that names an FFG designer is official, a thread's isn't |
 | `CharacterActionsTest` | "Action:" abilities ("Organized"'s three locations, with "Dutiful" inside it, "Skilled Politician", "Abuse Power") |
 | `CharacterMovementTest` | "Movement:" abilities and the ones that act on moving or at the end of a step, in 4-player games (a Cylon Leader needs more than 3) |
 | `SuperCrisisCardTest` | a revealed Cylon plays Super Crisis Cards at "Caprica" |
