@@ -190,7 +190,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   Card and an ally, whoever acts. While a Crossroads Card resolves, its player rolls the current player's dice.
 - Kat's "Hotshot" on an attack goes back to her hand when another player's "Best of the Best" takes the roll.
 - "Resolute" takes any undamaged location with an action, Cylon locations included; "Organized" 3 different ones, no
-  Cylon location, never the "Brig". "Treatment" gives its 2 cards as fixed pairs, of colors in the target's skill set.
+  Cylon location. Both may take the check of the "Brig" or "Detention" from outside, whose pass then moves him within
+  that board (Tim Uren of Hoshi, in the BoardGameGeek FAQ). "Treatment" gives its 2 cards as fixed pairs, of colors in the target's skill set.
 - "Blind Jump": the Admiral draws 1 Destination Card and the Mission Specialist keeps his card, also as a game option's
   "truly blind jump".
 - "Alert Viper Pilot" during a skill check (a viper "Protect the Fleet" launched): Lee "Apollo" Adama boards it but
@@ -223,8 +224,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   Destroyed" does: only the return action discards (rule 6.2.3.5). "Primacy" places its basestar from
   the Cylon Fleet board when the supply is out (rule 11.4.2), and may take one off the main board only then.
 - "Dutiful" follows an activation from anywhere, inside "Organized" too: "Organized"'s "same location more than once"
-  limits only its own 3 locations. "Organized" stops once he is in the "Brig", e.g. after a Treachery Card he discarded
-  for "Dutiful" drew him a Mutiny Card. "Modifications" is asked in every Activate Cylon Ships step, one without a
+  limits only its own 3 locations. "Organized" goes on once he is in the "Brig", e.g. after a Treachery Card he
+  discarded for "Dutiful" drew him a Mutiny Card (BoardGameGeek FAQ). "Modifications" is asked in every Activate Cylon Ships step, one without a
   Crisis Card too. "Alert Viper Pilot" is offered when "Launch Reserves" places its vipers, before it activates them.
   "Clouded" forbids the return to an occupied "Resurrection Ship". "Efficient" always shows every civilian ship.
 - "Kleptomania"'s "Brig" comes at the end of the turn, after the discards. "Manipulative" gives a title its previous

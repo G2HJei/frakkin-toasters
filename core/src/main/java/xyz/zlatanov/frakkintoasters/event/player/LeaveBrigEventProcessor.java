@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.event.player;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.action.character.RemoteActions;
 import xyz.zlatanov.frakkintoasters.event.character.CharacterMoves;
 import xyz.zlatanov.frakkintoasters.event.officials.BrigTitles;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
@@ -14,14 +15,14 @@ public class LeaveBrigEventProcessor extends EventProcessor<LeaveBrigEvent> {
 
     @Override
     protected boolean isValid() {
-        return galacticaBoard.charactersIn(BRIG).contains(player.character())
+        return (galacticaBoard.charactersIn(BRIG).contains(player.character()) || RemoteActions.actsAt(game, player.number(), BRIG))
                 && isEligibleDestination()
                 && meetsDestinationLimit();
     }
 
     @Override
     public Followup process() {
-        ops.player(player.number()).moveTo(event.destination());
+        ops.player(player.number()).sendTo(event.destination()); // out of a viper too, through "Resolute"
         return BrigTitles.afterLeaving(game);
     }
 

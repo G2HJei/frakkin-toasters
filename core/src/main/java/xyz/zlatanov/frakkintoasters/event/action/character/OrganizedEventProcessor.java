@@ -33,13 +33,12 @@ public class OrganizedEventProcessor extends CharacterActionEventProcessor<Organ
     }
 
     /**
-     * @return the choice of the next location, one he hasn't used, or nothing once he used 3, none is left or he is in
-     * the "Brig" or "Detention"
+     * @return the choice of the next location, one he hasn't used, or nothing once he used 3 or none is left. He goes on
+     * when the last one sent him to the "Brig" ("Common sense says yes", BoardGameGeek FAQ)
      */
     // After the ability spent its miracle token.
     static Followup next(GameView game, int playerNumber, List<Location> used) {
-        // A Treachery Card he discarded for "Dutiful" may have drawn him the Mutiny Card that sent him to the "Brig".
-        if (used.size() >= LOCATIONS || game.imprisoned(game.player(playerNumber))) {
+        if (used.size() >= LOCATIONS) {
             return NONE;
         }
         return one(RemoteActions.locations(game, game.player(playerNumber), false, 0).stream()

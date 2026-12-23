@@ -31,7 +31,7 @@ class OrganizedEventProcessorTest extends EventTestHarness<OrganizedEvent> {
         execute(new OrganizedEvent(1));
 
         val locations = RemoteActions.locations(game, player(1), false, 0);
-        assertFalse(locations.contains(BRIG));
+        assertTrue(locations.contains(BRIG)); // its check, from outside (BoardGameGeek FAQ)
         assertFalse(locations.contains(CAPRICA));
         assertEquals(0, player(1).miracleTokens());
         assertFollowup(OrganizedEventProcessor.next(game, 1, List.of()));

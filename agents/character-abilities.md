@@ -37,7 +37,8 @@ character pauses where it did.
   location)` lets that player take the location's action from wherever he is, through the location's own decision
   (`TurnView.remoteActionLocation`, which `LocationActionProcessor` honours: only that location then), and
   `EndRemoteActionEvent` ends it. `RemoteActions.locations` lists those he could act at: in play, undamaged, with an
-  action, not the "Brig" or "Detention", and only New Caprica's while Galactica is away. On New Caprica's board
+  action, and only New Caprica's while Galactica is away. A human takes the check of the "Brig" or "Detention" from
+  outside (`actsAt`), and its pass moves him from where he is. On New Caprica's board
   "Resolute" takes the "Human Action" or the "Cylon Action" (FAQ), "Organized" only the human one (`eitherSide` of
   `LocationEvent.canAct`, `ActionSide.actsByResolute`). Both abilities spend a miracle token first, so a check made
   before that (`spentTokens`) offers a Rebel Basestar location only when its cost is still there after it: a second
@@ -133,7 +134,7 @@ character pauses where it did.
     `DrawMutinyCardEventProcessor.afterDrawing` then applies the "Brig" rules), "Dutiful" (`OfferDutifulEvent` after
     "Command", "Communications" and "Weapons Control", wherever he activated them from, a remote action again from
     elsewhere, inside "Organized" too; `DutifulAgainEvent` offers the action once the discard is done, which may
-    have sent him to the "Brig", where "Organized" stops), "Alert Viper Pilot" (after an unmanned launch from the
+    have sent him to the "Brig"), "Alert Viper Pilot" (after an unmanned launch from the
     "Reserves", when "Launch Reserves" or "Raider Bay" places its vipers, before it activates them, and when the Ionian
     Nebula's battle is set up, before the fleet marker's reset, `GrantEvent(ACTION, ALERT_VIPER_PILOT)`), "Forward Thinker"
     (`OfferForwardThinkerEvent` after an "Executive Order", a decision on any `LocationEvent`), "Maintenance Engineer"

@@ -27,6 +27,7 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
 import java.util.stream.Stream;
@@ -333,8 +334,9 @@ class NewCapricaLocationsTest extends NewCapricaHarness {
             ops.player(4).infiltrateGalactica(BREEDERS_CANYON);
         }
         assertRefused(infiltrating ? new BreedersCanyonCylonEvent(4) : new BreedersCanyonEvent(4));
-        assertEquals(List.of(RESISTANCE_HQ, OCCUPATION_AUTHORITY, BREEDERS_CANYON, SHIPYARD),
-                RemoteActions.locations(game, player(4), true, 0));
+        val locations = new ArrayList<>(RemoteActions.locations(game, player(4), true, 0));
+        assertEquals(infiltrating, locations.remove(DETENTION)); // its pass would move a Cylon among the humans
+        assertEquals(List.of(RESISTANCE_HQ, OCCUPATION_AUTHORITY, BREEDERS_CANYON, SHIPYARD), locations);
 
         ops.allowRemoteAction(4, BREEDERS_CANYON);
 

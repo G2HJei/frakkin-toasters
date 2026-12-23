@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.event.newcaprica;
 
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.action.character.RemoteActions;
 import xyz.zlatanov.frakkintoasters.event.character.CharacterMoves;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
@@ -19,14 +20,14 @@ public class MoveFromDetentionEventProcessor extends EventProcessor<MoveFromDete
 
     @Override
     protected boolean isValid() {
-        return inDetention(game, player)
+        return (inDetention(game, player) || RemoteActions.actsAt(game, player.number(), DETENTION))
                 && isValidDestination(DETENTION, event.destination())
                 && !CharacterMoves.cloudedBlocks(game, player, event.destination());
     }
 
     @Override
     public Followup process() {
-        ops.player(player.number()).moveTo(event.destination());
+        ops.player(player.number()).sendTo(event.destination()); // out of a viper too, through "Resolute"
         return Followup.NONE;
     }
 }

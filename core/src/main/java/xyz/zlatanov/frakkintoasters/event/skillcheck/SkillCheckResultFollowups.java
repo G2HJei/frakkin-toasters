@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.character.IntolerantEvent;
 import xyz.zlatanov.frakkintoasters.event.character.IntolerantEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.RemoteActions;
 import xyz.zlatanov.frakkintoasters.event.board.DecreaseJumpPreparationEvent;
 import xyz.zlatanov.frakkintoasters.event.board.IncreaseJumpPreparationEvent;
 import xyz.zlatanov.frakkintoasters.event.board.PlaceCenturionsEvent;
@@ -99,13 +100,13 @@ public class SkillCheckResultFollowups {
             case ADMIRALS_QUARTERS -> intolerant(sendTo(Location.BRIG, target()));
             case AIRLOCK -> single(new ExecuteEvent(target()));
             // "Pass this skill check to move to any location", on Galactica only (rule 9.2.4)
-            case BRIG -> inBrig(game.player(target()))
+            case BRIG -> inBrig(game.player(target())) || RemoteActions.actsAt(game, target(), Location.BRIG)
                     ? single(new PlayerDecisionEvent<>(target(), LeaveBrigEvent.class, DESTINATION_GALACTICA))
                     : NONE;
             // "a character on New Caprica, human or Cylon": a Cylon player too, as at "Resistance Bombing"
             // (rule A2.3.11.1)
             case RESISTANCE_HQ -> single(new ExecuteEvent(target(), false, false, true));
-            case DETENTION -> inDetention(game, game.player(target()))
+            case DETENTION -> inDetention(game, game.player(target())) || RemoteActions.actsAt(game, target(), Location.DETENTION)
                     ? single(new PlayerDecisionEvent<>(target(), MoveFromDetentionEvent.class))
                     : NONE;
             case COLONIAL_DAY, IN_THE_RING, JOES_BAR -> single(gain(MORALE, 1));

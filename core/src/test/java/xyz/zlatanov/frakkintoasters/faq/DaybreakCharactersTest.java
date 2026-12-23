@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.event.action.character.AttorneyEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.MeticulousEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.OrganizedEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.OrganizedLocationEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.OrganizedNextEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.ResoluteEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.VisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.CriticalSituationEvent;
@@ -30,15 +31,20 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.location.colonialone.PresidentsOfficeEvent;
+import xyz.zlatanov.frakkintoasters.event.location.galactica.BrigEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.CommandEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.ResearchLabEvent;
+import xyz.zlatanov.frakkintoasters.event.location.newcaprica.DetentionEvent;
 import xyz.zlatanov.frakkintoasters.event.location.newcaprica.OccupationAuthorityCylonEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.GalacticaReturnsEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.MoveFromDetentionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
+import xyz.zlatanov.frakkintoasters.event.player.LeaveBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.PersonalVicesEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.DiscardStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.StartTurnEvent;
@@ -126,6 +132,70 @@ class DaybreakCharactersTest extends FaqHarness {
         organized(RESEARCH_LAB, PRESIDENTS_OFFICE);
         submit(1, new ResearchLabEvent(1, SkillCardColor.TACTICS));
         assertFalse(options().contains(single(new NoOpEvent(1))));
+    }
+
+    // "He can choose Brig/Detention if not there; if he does, run the check as normal. If the check is passed, Hoshi moves to
+    // any location on Galactica (NC for Detention)"
+    @Test
+    void hoshiPassesTheCheckOfTheBrigFromOutside() {
+        hoshi();
+        destiny(card(5, SkillCardType.INVESTIGATIVE_COMMITTEE), card(5, SkillCardType.INVESTIGATIVE_COMMITTEE));
+
+        run(new OrganizedEvent(1));
+        organized(BRIG);
+        submit(1, new BrigEvent(1));
+        passUntil(LeaveBrigEvent.class);
+        submit(1, new LeaveBrigEvent(1, ARMORY));
+
+        assertAt(ARMORY, LOUIS_HOSHI);
+        assertAsksFor(OrganizedLocationEvent.class);
+        assertFalse(options().contains(single(new OrganizedLocationEvent(1, BRIG, List.of(BRIG)))));
+    }
+
+    // "if the check is failed nothing happens."
+    @Test
+    void hoshiFailsTheCheckOfTheBrigFromOutside() {
+        hoshi();
+        destiny(card(1, REPAIR), card(1, REPAIR));
+
+        run(new OrganizedEvent(1));
+        organized(BRIG);
+        submit(1, new BrigEvent(1));
+        passUntil(OrganizedLocationEvent.class);
+
+        assertAt(COMMUNICATIONS, LOUIS_HOSHI);
+    }
+
+    @Test
+    void hoshiPassesTheCheckOfDetentionFromOutside() {
+        newCaprica(LOUIS_HOSHI);
+        setUp(ops -> ops.player(1).gainMiracleToken());
+        destiny(card(5, SkillCardType.INVESTIGATIVE_COMMITTEE), card(5, SkillCardType.INVESTIGATIVE_COMMITTEE));
+
+        run(new OrganizedEvent(1));
+        organized(DETENTION);
+        submit(1, new DetentionEvent(1));
+        passUntil(MoveFromDetentionEvent.class);
+        submit(1, new MoveFromDetentionEvent(1, SHIPYARD));
+
+        assertAt(SHIPYARD, LOUIS_HOSHI);
+    }
+
+    // "if he lands in the Brig during the process he can continue using it (and perhaps activate the Brig itself as one of his
+    // activations)."
+    @Test
+    void organizedGoesOnInTheBrig() {
+        hoshi();
+        destiny(card(5, SkillCardType.INVESTIGATIVE_COMMITTEE), card(5, SkillCardType.INVESTIGATIVE_COMMITTEE));
+
+        run(oneAfterTheOther(new SendToBrigEvent(1), new OrganizedNextEvent(1, List.of(COMMAND))));
+        organized(BRIG, COMMAND);
+        submit(1, new BrigEvent(1));
+        passUntil(LeaveBrigEvent.class);
+        submit(1, new LeaveBrigEvent(1, ARMORY));
+
+        assertAt(ARMORY, LOUIS_HOSHI);
+        assertAsksFor(OrganizedLocationEvent.class);
     }
 
     // "When he draws the Mutiny Card required by his "Disreputable" ability, he draws two Mutiny Cards, keeps one, and places

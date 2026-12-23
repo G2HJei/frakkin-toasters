@@ -227,8 +227,8 @@ class NewCapricaAbilitiesTest extends NewCapricaHarness {
         ops.newCaprica().lockCivilianShips();
 
         assertTrue(OrganizedEventProcessor.canUse(game, player(1)));
-        assertEquals(List.of(RESISTANCE_HQ, BREEDERS_CANYON, SHIPYARD), RemoteActions.locations(game, player(1), false, 0));
-        assertEquals(List.of(RESISTANCE_HQ, OCCUPATION_AUTHORITY, BREEDERS_CANYON, SHIPYARD),
+        assertEquals(List.of(RESISTANCE_HQ, DETENTION, BREEDERS_CANYON, SHIPYARD), RemoteActions.locations(game, player(1), false, 0));
+        assertEquals(List.of(RESISTANCE_HQ, DETENTION, OCCUPATION_AUTHORITY, BREEDERS_CANYON, SHIPYARD),
                 RemoteActions.locations(game, player(1), true, 0));
 
         moveTo(DETENTION, LOUIS_HOSHI);
