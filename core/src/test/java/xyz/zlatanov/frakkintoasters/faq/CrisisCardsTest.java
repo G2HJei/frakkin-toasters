@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.event.ResolveCapricaCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.AggressiveTacticsEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.DeclareMartialLawEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.MeticulousEvent;
+import xyz.zlatanov.frakkintoasters.event.character.QuickFixEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ReligiousVisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
@@ -22,10 +23,15 @@ import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.ReorderTopCrisi
 import xyz.zlatanov.frakkintoasters.event.newcaprica.GalacticaReturnsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ReturnToResurrectionShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.DamageBattlestarEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.DamageChosenViperEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.DamageGalacticaEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.DamagePegasusEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.HeavyRaiderBoardsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.LaunchShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
@@ -39,6 +45,7 @@ import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
+import xyz.zlatanov.frakkintoasters.state.crisis.CylonActivation;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.ship.HeavyRaider;
@@ -46,6 +53,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.HumanFighter;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
 import xyz.zlatanov.frakkintoasters.state.ship.Viper;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
@@ -374,6 +382,48 @@ class CrisisCardsTest extends FaqHarness {
         passAll();
     }
 
+    // "Cylon players (including non-infiltrating Cylon leaders) always skip this step." (Corey)
+    @Test
+    void cylonPlayersSkipTheActivateCylonShipsStep() {
+        setUp(ops -> {
+            ops.galactica().placeRaider(GALACTICA_SPACE_1);
+            ops.galactica().placeCivilianShip(GALACTICA_SPACE_4);
+            ops.playCrisisCard(CrisisCard.THE_CIRCLE);
+        });
+        assertEquals(CylonActivation.ACTIVATE_RAIDERS, CrisisCard.THE_CIRCLE.activation());
+
+        reveal(1, CYLON_REDUCE_MORALE);
+        run(new ActivateCylonShipsStepEvent());
+        assertEquals(List.of(), facts(ShipFact.ShipMoved.class));
+
+        seat(1, CAVIL, CYLON_FLEET);
+        run(new ActivateCylonShipsStepEvent());
+        assertEquals(List.of(), facts(ShipFact.ShipMoved.class));
+
+        setUp(ops -> ops.player(1).infiltrateGalactica(COMMAND));
+        run(new ActivateCylonShipsStepEvent());
+        assertEquals(1, facts(ShipFact.ShipMoved.class).size()); // an Infiltrating leader has the step
+    }
+
+    // "The turn ends immediately and the rest of the symbols on the card are ignored." (Corey)
+    @Test
+    void theIconsAreIgnoredOnceACrisisExecutesTheCurrentPlayer() {
+        deal(1, CYLON_REDUCE_MORALE);
+        executedByTheCircle();
+
+        assertFalse(player(1).isHuman());
+        assertNoIcons();
+    }
+
+    @Test
+    void theIconsAreIgnoredOnceACrisisExecutesAnInfiltratingLeader() {
+        seat(1, CAVIL, CYLON_FLEET);
+        setUp(ops -> ops.player(1).infiltrateGalactica(COMMAND));
+        executedByTheCircle();
+
+        assertNoIcons();
+    }
+
     // "The turn ends immediately, i.e., before Cylon Ships are activated, before the Jump icon gets processed, and before
     // Boomer's Reconnaissance." (the rulebook)
     @Test
@@ -403,6 +453,26 @@ class CrisisCardsTest extends FaqHarness {
         assertIdle();
         assertEquals(List.of(), facts(ShipFact.ShipMoved.class));
         assertEquals(JumpPreparation.START, galactica().jumpPreparation());
+    }
+
+    // "Players are allowed to add and subtract the revealed strengths on Skill Cards before proceeding to the "Total
+    // Strength" step." (Tim)
+    @Test
+    void callySeesTheRevealedStrengthsBeforeQuickFix() {
+        seat(1, CALLANDRA_CALLY_TYROL, ARMORY);
+        hand(2, card(4, MAXIMUM_FIREPOWER));
+
+        check(SkillCheckType.UNSETTLING_STORIES);
+        passUntil(PlayCardsIntoSkillCheckEvent.class);
+        while (asked() != 2) {
+            pass();
+        }
+        submit(2, new PlayCardsIntoSkillCheckEvent(2, List.of(card(4, MAXIMUM_FIREPOWER))));
+        passUntil(QuickFixEvent.class);
+
+        assertNull(game().activeSkillCheck().totalStrength());
+        assertEquals(List.of(1, 1, 4), game().activeSkillCheck().dividedCards().stream().map(SkillCard::value).sorted().toList());
+        choose(1, new QuickFixEvent(1, card(4, MAXIMUM_FIREPOWER)));
     }
 
     // "The second choice on Fulfiller of Prophecy restarts the whole "draw a crisis and resolve it" process, so both their
@@ -475,6 +545,81 @@ class CrisisCardsTest extends FaqHarness {
         passAll();
 
         assertEquals(CrisisCard.FOOD_SHORTAGE, game().decks().deck(CRISIS).cards().getFirst());
+    }
+
+    // "The current player makes the choice of which 3 vipers to damage. You can mix and match from any vipers on the board or
+    // in the reserves." (Corey)
+    @Test
+    void trainingSnafuDamagesThreeVipersOfAnyPlaces() {
+        val launched = viperIn(GALACTICA_SPACE_1);
+
+        check(SkillCheckType.TRAINING_SNAFU);
+        passUntil(DamageChosenViperEvent.class);
+        assertEquals(1, asked());
+        choose(1, new DamageChosenViperEvent(1, launched));
+        choose(1, options().iterator().next());
+        choose(1, options().iterator().next());
+
+        assertIdle();
+        assertEquals(List.of(ShipZone.GALACTICA_SPACE, ShipZone.RESERVES, ShipZone.RESERVES),
+                facts(ShipFact.ShipMoved.class).stream().filter(moved -> moved.to() == ShipZone.DAMAGED).map(ShipFact.ShipMoved::from).toList());
+    }
+
+    // "Can the current player choose to damage Pegasus?" "Yes, and he can choose and resolve each token before choosing the
+    // next." (Corey)
+    @Test
+    void eachOfTwoDamageTokensIsChosenAndResolvedInTurn() {
+        admiral(3);
+
+        run(new DamageBattlestarEvent(), new DamageBattlestarEvent());
+        assertEquals(1, asked());
+        assertEquals(Set.of(single(new DamageGalacticaEvent()), single(new DamagePegasusEvent())), options());
+        choose(1, new DamagePegasusEvent());
+        assertEquals(1, game().boards().pegasus().damagedLocations().size());
+        assertAsksFor(DamageGalacticaEvent.class);
+        choose(1, new DamageGalacticaEvent());
+        assertIdle();
+    }
+
+    // "If players are using the Cylon Fleet option, the CAG places them according to the usual rules for ship placement."
+    @Test
+    void theCagPlacesTheShipsOfMedalOfDistinction() {
+        viperIn(GALACTICA_SPACE_4);
+        setUp(ops -> {
+            ops.galactica().placeBasestar(GALACTICA_SPACE_3);
+            ops.playCrisisCard(CrisisCard.MEDAL_OF_DISTINCTION);
+        });
+
+        run(new ResolveCrisisCardEvent(CrisisCard.MEDAL_OF_DISTINCTION));
+        choose(1, new ChooseCrisisSectionEvent(1, CrisisCard.MEDAL_OF_DISTINCTION, TOP));
+        passUntil(PlaceCivilianShipEvent.class);
+        assertEquals(2, asked());
+        submit(2, new PlaceCivilianShipEvent(2, GALACTICA_SPACE_1));
+        assertEquals(2, asked());
+        assertRefused(2, new PlaceCivilianShipEvent(2, GALACTICA_SPACE_1)); // another area has none yet
+        submit(2, new PlaceCivilianShipEvent(2, GALACTICA_SPACE_4));
+    }
+
+    // "Can pilots in the Brig launch if the top option of "Return to Duty" is selected?" "No. You cannot escape the Brig
+    // this way." (Tim)
+    @Test
+    void returnToDutyLeavesAPilotInTheBrig() {
+        seat(3, LEE_APOLLO_ADAMA, HANGAR_DECK);
+        setUp(ops -> {
+            ops.player(2).sendTo(BRIG);
+            ops.galactica().placeBasestar(GALACTICA_SPACE_3);
+            ops.playCrisisCard(CrisisCard.RETURN_TO_DUTY);
+        });
+        cag(3);
+
+        run(new ResolveCrisisCardEvent(CrisisCard.RETURN_TO_DUTY));
+        choose(3, new ChooseCrisisSectionEvent(3, CrisisCard.RETURN_TO_DUTY, TOP));
+        passUntil(LaunchViperEvent.class);
+        assertEquals(3, asked());
+        pass();
+
+        assertIdle();
+        assertAt(BRIG, LOUANNE_KAT_KATRAINE);
     }
 
     // "Human players can no longer use their miracle abilities. Cylon leaders can still use their miracle abilities when they
