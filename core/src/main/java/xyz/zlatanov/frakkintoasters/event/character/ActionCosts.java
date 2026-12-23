@@ -16,12 +16,13 @@ import java.util.List;
 
 import static lombok.AccessLevel.PRIVATE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
+import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.CYLON_FLEET;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.*;
 
 /**
- * A negative ability's cost is paid first, then the action follows. A cost is a choice he makes, so "For Love" and
- * "Headstrong" don't touch it.
+ * A negative ability's cost is paid first, then the action follows. A cost is a choice he makes, so "Headstrong" doesn't
+ * touch it. He has to hold all of it, whatever "For Love" may leave him then.
  */
 @NoArgsConstructor(access = PRIVATE)
 public final class ActionCosts {
@@ -59,7 +60,13 @@ public final class ActionCosts {
      * @return "Reluctant"'s discard: a choice of the cards in his hand, but one copy of the card he plays, so he can't
      * discard the card he means to play
      */
-    public static Followup skillCardDiscard(PlayerView player, SkillCard played) {
+    public static Followup skillCardDiscard(GameView game, PlayerView player, SkillCard played) {
+        return ForLoveEventProcessor.mayBeOffered(game, player.number())
+                ? single(new ReluctantDiscardEvent(player.number(), played, false))
+                : otherCards(player, played);
+    }
+
+    static Followup otherCards(PlayerView player, SkillCard played) {
         val others = new ArrayList<>(player.skillCards().cards());
         others.remove(played);
         return one(others.stream()

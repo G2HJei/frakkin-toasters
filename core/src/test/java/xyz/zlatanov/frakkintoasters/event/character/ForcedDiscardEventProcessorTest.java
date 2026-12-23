@@ -82,8 +82,7 @@ class ForcedDiscardEventProcessorTest extends EventTestHarness<ForcedDiscardEven
         assertFollowup(FollowupUtils.discard(1, 2));
     }
 
-    // "For Love" may reduce any discard (FAQ): a discard down to 3 and a cost too, but not one that resolves the
-    // discarder's own sheet's ability.
+    // "For Love" may reduce any discard (FAQ): a discard down to 3 and a cost too.
     @Test
     void theFaqsDiscardsWithAthena() {
         player(1).character(LAURA_ROSLIN);
@@ -93,7 +92,6 @@ class ForcedDiscardEventProcessorTest extends EventTestHarness<ForcedDiscardEven
 
         assertEquals(new ForcedDiscardEvent(1, DOWN_TO, 3, false), ForcedDiscards.downTo(game, 1, 3));
         assertEquals(new ForcedDiscardEvent(1, CHOSEN, 3, false), ForcedDiscards.cost(game, 1, 3));
-        assertEquals(FollowupUtils.discard(1, 2), ForcedDiscards.ownSheet(game, 1, CHOSEN, 2));
         execute(new ForcedDiscardEvent(1, DOWN_TO, 3, false));
         assertFollowup(one(new ForLoveEvent(2, 1, DOWN_TO, 3), new ForcedDiscardEvent(1, DOWN_TO, 3, true)));
     }

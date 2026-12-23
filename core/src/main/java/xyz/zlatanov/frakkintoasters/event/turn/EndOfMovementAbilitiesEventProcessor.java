@@ -41,8 +41,7 @@ public class EndOfMovementAbilitiesEventProcessor extends EventProcessor<EndOfMo
         if (kleptomaniaActs(game, current)) {
             ops.player(current.number()).useAbility(KLEPTOMANIA);
             if (current.skillCards().size() >= KLEPTOMANIA_DISCARDS) {
-                // his own sheet's ability, which "For Love" can't make smaller (FAQ)
-                return single(ForcedDiscards.ownSheet(game, current.number(), CHOSEN, KLEPTOMANIA_DISCARDS));
+                return single(ForcedDiscards.discard(game, current.number(), CHOSEN, KLEPTOMANIA_DISCARDS));
             }
             ops.sendToBrigAtEndOfTurn(current.number()); // he can't discard 2
         }

@@ -25,6 +25,7 @@ import xyz.zlatanov.frakkintoasters.event.character.ModificationsEvent;
 import xyz.zlatanov.frakkintoasters.event.character.MoralCompassEvent;
 import xyz.zlatanov.frakkintoasters.event.character.MysteriousIntuitionEvent;
 import xyz.zlatanov.frakkintoasters.event.character.NecessaryStepsEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ReluctantDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.character.SecretDestinyEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateCylonBasestarsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
@@ -69,7 +70,7 @@ public final class AbilityPolicy implements Policy {
     private static final Set<Class<? extends Event>> BASELINES = Set.of(NoOpEvent.class, ResolveCrisisCardEvent.class,
             ResolveCrisisSectionEvent.class, ChooseCrisisSectionEvent.class, ForcedDiscardEvent.class,
             ActivateRaidersEvent.class, ActivateHeavyRaidersAndCenturionsEvent.class, ActivateCylonBasestarsEvent.class,
-            LaunchRaidersEvent.class);
+            LaunchRaidersEvent.class, ReluctantDiscardEvent.class);
     // choices among events that aren't abilities but come with them
     private static final Set<Class<? extends Event>> OTHERS = Set.of(ResolveSkillCheckAbilityEvent.class,
             SendToSickbayEvent.class, PopularInfluenceChoiceEvent.class, LoseResourceEvent.class,
@@ -220,6 +221,7 @@ public final class AbilityPolicy implements Policy {
             case ResolveCrisisSectionEvent ignored -> 0;
             case ChooseCrisisSectionEvent ignored -> 0;
             case ForcedDiscardEvent ignored -> 0;
+            case ReluctantDiscardEvent ignored -> 0;
             // the order the abilities resolve in seldom matters: the noise picks
             case ResolveSkillCheckAbilityEvent ignored -> 0;
             case ActivateRaidersEvent ignored -> -RevealedCylonPolicy.fleet(outcomes, ShipType.RAIDER);

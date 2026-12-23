@@ -26,8 +26,10 @@ import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.RANDOM;
 
 /**
  * The Skill Card discards Sharon "Athena" Agathon's "For Love" can make smaller ({@link ForLoveEventProcessor}): every
- * discard, for any reason, but the discard down to the hand limit, a Super Crisis Card's and one that resolves an ability
- * on the discarder's own character sheet (FAQ). A cost the player chooses to pay is one too.
+ * discard, for any reason, but the discard down to the hand limit, a Super Crisis Card's and one that uses a positive
+ * ability of the discarder's own character sheet, e.g. "Hotshot" (FAQ): "For Love can be used to counter Tigh's
+ * Alcoholic, Roslin's Terminal Illness, and Hoshi's Reluctant" (BoardGameGeek FAQ). A cost the player chooses to pay is
+ * one too.
  */
 @NoArgsConstructor(access = PRIVATE)
 public final class ForcedDiscards {
@@ -51,12 +53,6 @@ public final class ForcedDiscards {
     // The reveal's and the return action's discard down to 3, which isn't one of "Headstrong"'s.
     public static Event downTo(GameView game, int playerNumber, int keep) {
         return forced(game, playerNumber, DOWN_TO, keep);
-    }
-
-    // A discard that resolves an ability on the discarder's own sheet, e.g. "Kleptomania", which "For Love" can't
-    // reduce (FAQ).
-    public static Event ownSheet(GameView game, int playerNumber, DiscardKind kind, int count) {
-        return plain(playerNumber, CharacterPenalties.discardKind(game, playerNumber, kind), count);
     }
 
     // A cost the player pays in cards of his choice, e.g. "Hub Destroyed"'s: chosen, so never random for "Headstrong".

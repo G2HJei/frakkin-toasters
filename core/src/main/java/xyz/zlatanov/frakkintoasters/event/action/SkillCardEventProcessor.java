@@ -42,7 +42,7 @@ public abstract class SkillCardEventProcessor<T extends SkillCardEvent> extends 
             }
         } else if (ActionCosts.skillCardCost(player, type()) > 0) {
             ops.payActionCost(playerNumber);
-            return allOf(ActionCosts.skillCardDiscard(player, event.card()), single(event));
+            return allOf(ActionCosts.skillCardDiscard(game, player, event.card()), single(event));
         }
         ops.player(playerNumber).play(event.card());
         return resolve();

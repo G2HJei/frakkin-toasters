@@ -362,6 +362,7 @@ const ASKS = new Set([
   'ResolveFinalFiveCardsEvent',
   'ForcedDiscardEvent',
   'PaidDiscardEvent',
+  'ReluctantDiscardEvent',
 ]);
 
 // The facts that change the table, told before the rest, which is mechanics (cards drawn and discarded, decks

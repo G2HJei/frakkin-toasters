@@ -125,9 +125,9 @@ character pauses where it did.
     (`ForcedDiscards.cost`, or `pay` from a processor that discards itself, e.g. the move to another ship), which asks
     her with `ForLoveOnPaidDiscardEvent`: he keeps 1 of the cards he named, picked among `DiscardSkillCardsEvent`s; an
     execution's hand is asked about before the execution goes on (`ExecuteEvent.handDiscarded`). The FAQ's exceptions
-    don't: the hand limit, a Super Crisis Card, and a discard that resolves the discarder's own sheet
-    (`ForcedDiscards.ownSheet`: "Kleptomania", "Alcoholic", "Moral Dilemma", "Lies and Secrets"; the costs of
-    `ActionCosts`, "Hotshot", "Dutiful", "Star Player").
+    don't: the hand limit, a Super Crisis Card, and a discard that uses a positive ability of the discarder's own sheet
+    ("Hotshot", "Dutiful", "Star Player"). The negative ones and the costs of `ActionCosts` do;
+    `ReluctantDiscardEvent` asks her before Hoshi names the card he pays with.
   - Where they happen: "Escort" (`EscortEventProcessor.offer` in `DestroyCivilianShipEvent`, unless `escortOffered`),
     "Necessary Steps" (`NecessaryStepsEventProcessor.drawFor` in `DrawMutinyCardEvent` and the "Press Room";
     `DrawMutinyCardEventProcessor.afterDrawing` then applies the "Brig" rules), "Dutiful" (`OfferDutifulEvent` after

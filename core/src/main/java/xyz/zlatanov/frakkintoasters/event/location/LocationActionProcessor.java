@@ -6,10 +6,10 @@ import xyz.zlatanov.frakkintoasters.event.AnywhereLocationEvent;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.LocationEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ActionCosts;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscards;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
-import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.discard;
 
 /**
  * A player whose ability puts a cost on activating a location ({@link ActionCosts#locationCost}) pays it first: the
@@ -35,7 +35,7 @@ public abstract class LocationActionProcessor<T extends LocationEvent> extends E
         val cost = ActionCosts.locationCost(player, event.location());
         if (cost > 0) {
             ops.payActionCost(playerNumber);
-            return all(discard(playerNumber, cost), event);
+            return all(ForcedDiscards.cost(game, playerNumber, cost), event);
         }
         return act();
     }

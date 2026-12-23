@@ -489,6 +489,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   DeceitfulEvent: '{playerNumber} discards 1 card fewer',
   ForcedDiscardEvent: '{discarderPlayerNumber} has to discard',
   PaidDiscardEvent: '{discarderPlayerNumber} pays {cards}',
+  ReluctantDiscardEvent: '{discarderPlayerNumber} has to discard a card to play {played}',
   ForLoveEvent: '{playerNumber} draws a {SkillCardColor:TREACHERY} card so that {discarderPlayerNumber} discards 1 fewer',
   ForLoveOnPaidDiscardEvent: '{playerNumber} draws a {SkillCardColor:TREACHERY} card so that {discarderPlayerNumber} keeps 1 of {cards}',
   OfferMementoEvent: '{playerNumber} may draw {SkillCardColor:PILOTING} cards',
@@ -648,6 +649,7 @@ export const OPTION_TEMPLATES: Record<string, string> = {
   // "Athena"'s "For Love" declined
   ForcedDiscardEvent: 'Let {discarderPlayerNumber} discard as asked',
   PaidDiscardEvent: 'Let {discarderPlayerNumber} pay {cards}',
+  ReluctantDiscardEvent: 'Let {discarderPlayerNumber} discard as asked',
   // the basestar it takes off the board ends its clause, as two of them read "Basestar · Space 1"
   PrimacyEvent: '[Remove {removedBasestarId}|Place a basestar in front of Galactica][{!placeRaidersAndCivilianShip}, then place 3 raiders in front and a civilian ship behind]',
   CylonFleetEvent:
@@ -701,6 +703,7 @@ export const CHOSEN_TEMPLATES: Record<string, string> = {
   MakeCagEvent: 'makes {character} {Title:CAG}',
   ForcedDiscardEvent: 'lets {discarderPlayerNumber} discard as asked',
   PaidDiscardEvent: 'lets {discarderPlayerNumber} pay {cards}',
+  ReluctantDiscardEvent: 'lets {discarderPlayerNumber} discard as asked',
   QuickThinkingEvent: 'takes {cardToRemove} out of the skill check',
 };
 

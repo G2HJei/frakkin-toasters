@@ -16,12 +16,15 @@ import xyz.zlatanov.frakkintoasters.event.action.character.ResoluteEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.VisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.CriticalSituationEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.PreventivePolicyEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.RepairEvent;
 import xyz.zlatanov.frakkintoasters.event.board.LoseResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ChooseADifferentPathEvent;
 import xyz.zlatanov.frakkintoasters.event.character.DutifulEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ForLoveEvent;
 import xyz.zlatanov.frakkintoasters.event.character.MementoEvent;
 import xyz.zlatanov.frakkintoasters.event.character.MoralCompassEvent;
 import xyz.zlatanov.frakkintoasters.event.character.NoOneGetsLeftBehindEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ReluctantDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
@@ -38,6 +41,7 @@ import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.PersonalVicesEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.DiscardStepEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.StartTurnEvent;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
@@ -164,6 +168,33 @@ class DaybreakCharactersTest extends FaqHarness {
         assertAsksFor(MementoEvent.class);
     }
 
+    // "... the restrictions being limited to 'positive abilities', i.e., For Love can be used to counter Tigh's Alcoholic,
+    // Roslin's Terminal Illness, and Hoshi's Reluctant."
+    @Test
+    void forLoveCountersAlcoholic() {
+        athenaWith(SAUL_TIGH, COMMAND);
+        hand(1, CARD);
+
+        run(new StartTurnEvent());
+        passUntil(ForLoveEvent.class);
+        assertEquals(2, asked());
+        choose(2, option(ForLoveEvent.class));
+
+        assertEquals(List.of(CARD), player(1).skillCards().cards());
+    }
+
+    @Test
+    void forLoveCountersTerminalIllness() {
+        athenaWith(LAURA_ROSLIN, PRESIDENTS_OFFICE);
+        hand(1, CARD, CARD);
+
+        run(new PresidentsOfficeEvent(1));
+        choose(2, option(ForLoveEvent.class));
+        submit(1, new DiscardSkillCardsEvent(1, List.of(CARD)));
+
+        assertEquals(3, player(1).skillCards().size()); // the other card and the 2 drawn
+    }
+
     // A cost he can't pay in full is none "For Love" makes payable: "You can't try to move without a card and hope that Athena
     // will love you."
     @Test
@@ -172,6 +203,38 @@ class DaybreakCharactersTest extends FaqHarness {
         hand(1, CARD);
 
         assertInvalid(new PresidentsOfficeEvent(1));
+    }
+
+    @Test
+    void forLoveCountersReluctant() {
+        athenaWith(LOUIS_HOSHI, COMMUNICATIONS);
+        val repair = card(2, REPAIR);
+        hand(1, repair, CARD);
+        setUp(ops -> {
+            ops.player(1).moveTo(ARMORY);
+            ops.sandbox().damage(ARMORY);
+        });
+
+        run(new RepairEvent(1, repair, List.of()));
+        choose(2, option(ForLoveEvent.class));
+
+        assertEquals(List.of(CARD), player(1).skillCards().cards());
+        assertFalse(galactica().isDamaged(ARMORY));
+    }
+
+    // "Let Louis Hoshi discard": he pays as without her.
+    @Test
+    void reluctantIsPaidWhenAthenaPasses() {
+        athenaWith(LOUIS_HOSHI, ARMORY);
+        val repair = card(2, REPAIR);
+        hand(1, repair, CARD);
+        setUp(ops -> ops.sandbox().damage(ARMORY));
+
+        run(new RepairEvent(1, repair, List.of()));
+        choose(2, new ReluctantDiscardEvent(1, repair, true));
+
+        assertEquals(List.of(), player(1).skillCards().cards());
+        assertFalse(galactica().isDamaged(ARMORY));
     }
 
     // "Exceptions: ... This includes discards caused by Kat's "Hot shot" ability, Hoshi's "Dutiful" ability, and Anders's

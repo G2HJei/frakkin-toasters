@@ -209,8 +209,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - "Deceitful" reduces Romo Lampkin's first discard of a card's effects, "Choose a Different Path"'s discard included
   (it is the card's result); a whole hand becomes "keep 1".
 - "For Love" reduces any Skill Card discard but the FAQ's three: the hand limit, a Super Crisis Card, and a discard that
-  resolves the discarder's own sheet ("Hotshot", "Dutiful", "Star Player", the costs of "Terminal Illness",
-  "Conflicted Loyalties" and "Reluctant", "Kleptomania", "Alcoholic", "Moral Dilemma", "Lies and Secrets"). Costs a
+  uses the discarder's own sheet ("Hotshot", "Dutiful", "Star Player"). Only positive abilities count for the third, as
+  the BoardGameGeek FAQ says of "Alcoholic", "Terminal Illness" and "Reluctant", so it reduces "Conflicted Loyalties",
+  "Kleptomania", "Moral Dilemma" and "Lies and Secrets" too. He still has to hold the whole cost. Costs a
   player chooses are reduced too (moving to another ship, the "Engine Room", "Hub Destroyed", "Assume Command",
   "Impeachment", "Selfish"): he then keeps 1 of the cards he named, of his choice, so a cost of any size, e.g. 9 cards
   for "Selfish"'s 20 strength, stays a choice among those cards. A discard down to 3 becomes one down to 4, an

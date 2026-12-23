@@ -1,11 +1,12 @@
 package xyz.zlatanov.frakkintoasters.event.turn;
 
-import xyz.zlatanov.frakkintoasters.event.FollowupUtils;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.character.PoliticallyAdroitEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DiscardKind;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
@@ -117,9 +118,9 @@ class EndOfMovementAbilitiesEventProcessorTest extends EventTestHarness<EndOfMov
         assertEquals(Set.of(), game.turn().sentToBrigAtEndOfTurn());
     }
 
-    // The discard resolves an ability on his own sheet, so Sharon "Athena" Agathon's "For Love" can't make it smaller (FAQ).
+    // A negative ability's discard, which Sharon "Athena" Agathon's "For Love" may make smaller (BoardGameGeek FAQ).
     @Test
-    void romosDiscardIsNoneForLoveCanReduce() {
+    void forLoveMayReduceRomosDiscard() {
         player(1).character(ROMO_LAMPKIN);
         player(2).character(TOM_ZAREK);
         player(3).character(SHARON_ATHENA_AGATHON);
@@ -129,6 +130,6 @@ class EndOfMovementAbilitiesEventProcessorTest extends EventTestHarness<EndOfMov
 
         execute(new EndOfMovementAbilitiesEvent());
 
-        assertFollowup(FollowupUtils.discard(1, 2));
+        assertFollowup(new ForcedDiscardEvent(1, DiscardKind.CHOSEN, 2, false));
     }
 }

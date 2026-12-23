@@ -132,6 +132,7 @@ public final class Disclosure {
             entry("RepairEvent.card", true),
             entry("ReligiousVisionsEvent.crisisCardToPlay", true),
             entry("ReligiousVisionsEvent.crisisCardToPutAtBottom", false), // only Laura Roslin saw it
+            entry("ReluctantDiscardEvent.played", true), // he plays it once he has paid
             entry("RemoveMutinyCardFromGameEvent.card", true),
             entry("ResignationEvent.discards", true), // the Quorum discard pile is face up
             entry("ResolveCapricaCrisisCardEvent.crisisCardToPlay", true),

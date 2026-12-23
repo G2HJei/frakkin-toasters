@@ -62,7 +62,7 @@ class ActionCostsTest extends TestHarness {
         player(1).gainSkillCards(other, played);
         assertTrue(ActionCosts.canPaySkillCardCost(game, player(1), CONSOLIDATE_POWER));
         assertEquals(one(new DiscardSkillCardsEvent(1, List.of(other)), new DiscardSkillCardsEvent(1, List.of(played))),
-                ActionCosts.skillCardDiscard(player(1), played));
+                ActionCosts.skillCardDiscard(game, player(1), played));
     }
 
     @Test
