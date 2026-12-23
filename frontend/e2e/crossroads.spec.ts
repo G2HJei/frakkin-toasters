@@ -36,8 +36,15 @@ test('a sandbox at 7 distance goes into the Crossroads phase and plays it throug
   await expect(crossroadsButton(page)).toHaveCount(0);
 
   await reach(page, 'DESOLATE_MOON', 10);
-  // the battle's ships land on the board, and the Crossroads board takes its place by itself as the cards are dealt
+  // the battle's ships land on the board, the current player placing the last ones where too few are left for both areas
+  // (rule 13.4), and the Crossroads board takes its place by itself as the cards are dealt
   const board = crossroads(page);
+  const places = input(page).getByRole('button', { name: /arrive: / }).first();
+  await expect(board.or(places)).toBeVisible();
+  while (await places.isVisible()) {
+    await step(page, () => places.click());
+    await expect(input(page)).toHaveAttribute('aria-busy', 'false');
+  }
   await expect(board).toBeVisible();
   await expect(page.locator('svg.board-svg')).toBeHidden();
   await expect(board.locator('.cr-seat')).toHaveCount(4);

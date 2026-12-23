@@ -75,8 +75,10 @@ test('a sandbox settles on New Caprica, Galactica returns, and the Admiral order
   const order = input(page).locator('button[data-kind="OrderGalacticaToLeaveEvent"]');
   const takeAction = input(page).getByRole('button', { name: /^Take an action/ });
   const back = input(page).getByRole('button', { name: 'Back to the answers' });
-  for (let pauses = 0; (await order.count()) === 0; pauses++) {
+  for (let pauses = 0; ; pauses++) {
     expect(pauses).toBeLessThan(MAX_PAUSES);
+    // while an answer is on its way, the panel still shows the last game's order
+    await expect(input(page)).toHaveAttribute('aria-busy', 'false');
     // a picker a random answer opened hides the other answers; the Action step's answers start closed
     if (await back.isVisible()) {
       await back.click();
@@ -84,9 +86,10 @@ test('a sandbox settles on New Caprica, Galactica returns, and the Admiral order
     if ((await takeAction.count()) > 0 && (await takeAction.first().getAttribute('aria-expanded')) === 'false') {
       await takeAction.first().click();
     }
-    if ((await order.count()) === 0) {
-      await step(page, () => answer(page, random));
+    if ((await order.count()) > 0) {
+      break;
     }
+    await step(page, () => answer(page, random));
   }
   await expect(order).toHaveAttribute('aria-label', /leaves (\d+ ships?|no one)( and \d+ humans?)? on New Caprica$/);
   await order.click();
