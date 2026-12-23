@@ -35,8 +35,11 @@ instruction.
   serves one card, and gets Romo Lampkin's discards from `DeceitfulDiscards` ("Deceitful": his first is 1 card
   smaller, a `DeceitfulEvent`), as `SkillCheckResultFollowups` does for a Crisis Card's check. Every discard it gives
   is a forced one, which "For Love" may make smaller (`ForcedDiscards`, see [Character Abilities](character-abilities.md)).
-- An effect on the current player goes through `onCurrentPlayer`, because a revealed Cylon resolving the card at
-  "Caprica" ignores it (rule 6.1.2.1). So does "each player", for the humans (`eachHuman`).
+- A discard of the current player goes through `currentPlayerDiscards`, and "each player"'s through `eachPlayer` with
+  `FollowupUtils.ignorableDiscard`: a revealed Cylon (at "Caprica", or any of "each player") "may choose to apply any
+  negative effect" (rule 6.1.2.1, FFG in the BoardGameGeek FAQ), so he is asked, and he draws the Treachery Cards that
+  come with it. What else would hit the current player goes through `onCurrentPlayer`, which a revealed Cylon ignores
+  without a question (choices.md). "Each human player" is `eachHuman`.
 - "Roll a die. On a 4 or lower, ..." queues `rollDie(new ResolveCrisisRollEvent(card, section))`, and `rollResult` holds
   the number and the effect, so the card text stays in one place.
 - Where a title holder picks a player (`ChooseCrisisTargetEvent`: a miracle token, a Mutiny Card, Interrogation, "The

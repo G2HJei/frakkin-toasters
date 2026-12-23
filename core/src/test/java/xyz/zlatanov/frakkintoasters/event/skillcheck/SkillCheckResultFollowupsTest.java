@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.*;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
@@ -27,6 +28,9 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.discard;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.optional;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.treachery;
 import static xyz.zlatanov.frakkintoasters.state.card.MissionOutcome.FAILED;
 import static xyz.zlatanov.frakkintoasters.state.card.MissionOutcome.PASSED;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.*;
@@ -36,6 +40,7 @@ import static xyz.zlatanov.frakkintoasters.state.card.MutinyCard.WEAPONS_ARMED;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TREACHERY;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.*;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.REPAIR;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.*;
 
 class SkillCheckResultFollowupsTest extends TestHarness {
@@ -270,20 +275,26 @@ class SkillCheckResultFollowupsTest extends TestHarness {
         assertEquals(single(new DiscardAllSkillCardsEvent(ADMIRAL)), failRest(UNEXPECTED_REUNION));
     }
 
-    // "Each player discards 1 Skill Card": the humans do.
+    // "Each player discards 1 Skill Card": a revealed Cylon may ignore it, and nobody asks him without a card. He draws
+    // the Treachery Card of "each player discards 1 Skill Card and draws 1 Treachery Card".
     @Test
-    void shouldOnlyLetTheHumansDiscardWhenEachPlayerDoes() {
+    void shouldLetARevealedCylonIgnoreTheDiscardOfEachPlayer() {
         revealCylon(OTHER);
 
         assertEquals(all(discard1(ADMIRAL), discard1(PRESIDENT)), failRest(RELIGIOUS_TURMOIL));
-        assertEquals(all(new DiscardRandomSkillCardsEvent(ADMIRAL, 1), new DiscardRandomSkillCardsEvent(PRESIDENT, 1)),
-                followup(HAUNTED_BY_THE_PAST, FAIL));
-        assertEquals(all(discardAndDrawTreachery(ADMIRAL), discardAndDrawTreachery(PRESIDENT)),
+        assertEquals(all(discardAndDrawTreachery(ADMIRAL), discardAndDrawTreachery(PRESIDENT), single(treachery(OTHER, 1))),
                 failRest(UNSETTLING_STORIES));
     }
 
     private void revealCylon(int playerNumber) {
         player(playerNumber).loyaltyCards()
+
+        player(OTHER).skillCards().addOnTop(new SkillCard(1, REPAIR));
+        assertEquals(all(discard1(ADMIRAL), discard1(PRESIDENT), optional(OTHER, discard(OTHER, 1))), failRest(RELIGIOUS_TURMOIL));
+        assertEquals(all(single(new DiscardRandomSkillCardsEvent(ADMIRAL, 1)), single(new DiscardRandomSkillCardsEvent(PRESIDENT, 1)),
+                optional(OTHER, new DiscardRandomSkillCardsEvent(OTHER, 1))), followup(HAUNTED_BY_THE_PAST, FAIL));
+        assertEquals(all(discardAndDrawTreachery(ADMIRAL), discardAndDrawTreachery(PRESIDENT),
+                all(optional(OTHER, discard(OTHER, 1)), single(treachery(OTHER, 1)))), failRest(UNSETTLING_STORIES));
                 .addOnTop(CYLON_SEND_TO_BRIG)
                 .reveal(CYLON_SEND_TO_BRIG);
     }

@@ -49,6 +49,7 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
 import java.util.function.IntFunction;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import static xyz.zlatanov.frakkintoasters.event.ActivateViperEventProcessor.canActivateUnmanned;
@@ -110,7 +111,7 @@ public class CrisisCardFollowups {
      * @return "Choose a Different Path"'s result: "the current player discards 5 Skill Cards"
      */
     public Followup differentPath() {
-        return onCurrentPlayer(discard(currentPlayer(), 5));
+        return currentPlayerDiscards(discard(currentPlayer(), 5));
     }
 
     /**
@@ -191,7 +192,7 @@ public class CrisisCardFollowups {
             case A_VERDICT_OF_GUILTY -> allOf(onCurrentPlayer(new ExecuteEvent(currentPlayer())), single(discard(admiral(), 3)));
             case ASSASSINATION_PLOT -> assassinationPlot();
             case CIVILIAN_SHIP_NUKED -> allOf(single(new DrawAndDestroyCivilianShipsEvent(1)),
-                    eachHuman(player -> all(discard(player, 1), treachery(player, 1))));
+                    eachPlayer(player -> discardForTreachery(player, 1)));
             case FOOD_HOARDING_IN_THE_FLEET -> allOf(single(lose(MORALE, 1)), roll(card, TOP));
             case PRESSURE_THE_SUPPLY_SHIPS -> allOf(all(gain(FOOD, 1), lose(MORALE, 1)), then(card, TOP));
             case SUSPICIOUS_ELECTION_RESULTS -> single(new DetermineNextPresidentEvent(president()));
@@ -255,18 +256,17 @@ public class CrisisCardFollowups {
             case REQUESTED_RESIGNATION -> chooseTarget(card);
             case A_DESPERATE_PACT -> allOf(single(discard(president(), 3)),
                     onCurrentPlayer(new DrawMutinyCardEvent(currentPlayer())));
-            case A_TRAITOR_ACCUSED -> onCurrentPlayer(discard(currentPlayer(), 5));
-            case KEEP_TABS_ON_VISITOR -> onCurrentPlayer(discardRandom(currentPlayer(), 4));
-            case REUNITE_THE_FLEET -> onCurrentPlayer(all(discardRandom(currentPlayer(), 2),
-                    treachery(currentPlayer(), 2)));
+            case A_TRAITOR_ACCUSED -> currentPlayerDiscards(discard(currentPlayer(), 5));
+            case KEEP_TABS_ON_VISITOR -> currentPlayerDiscards(discardRandom(currentPlayer(), 4));
+            case REUNITE_THE_FLEET, PLAYING_WITH_EMOTIONS -> allOf(currentPlayerDiscards(discardRandom(currentPlayer(), 2)),
+                    single(treachery(currentPlayer(), 2)));
             case FULFILLER_OF_PROPHECY ->
-                    allOf(onCurrentPlayer(discard(currentPlayer(), 1)), single(new ReturnToCrisisStepEvent()));
+                    allOf(currentPlayerDiscards(discard(currentPlayer(), 1)), single(new ReturnToCrisisStepEvent()));
             case REQUISITION_FOR_DEMETRIUS -> all(new DrawMutinyCardEvent(admiral()), treachery(admiral(), 2));
             case SUSPICIOUS_ELECTION_RESULTS -> all(discardRandom(admiral(), 1), treachery(admiral(), 1));
-            case CYLON_SCREENINGS -> eachHuman(player -> single(discard(player, 2)));
-            case CODE_BLUE -> eachHuman(player -> all(discard(player, 2), treachery(player, 2)));
-            case THE_BLACK_MARKET -> allOf(single(lose(FOOD, 1)),
-                    eachHuman(player -> all(discard(player, 1), treachery(player, 1))));
+            case CYLON_SCREENINGS -> eachPlayer(player -> ignorableDiscard(game, player, discard(player, 2)));
+            case CODE_BLUE, ARRESTS_AT_NIGHT, NCP_RECRUITMENT -> eachPlayer(player -> discardForTreachery(player, 2));
+            case THE_BLACK_MARKET -> allOf(single(lose(FOOD, 1)), eachPlayer(player -> discardForTreachery(player, 1)));
             case FORCED_WATER_MINING -> allOf(all(gain(FOOD, 1), lose(MORALE, 1)), then(card, BOTTOM));
             case ASSASSINATION_PLOT -> single(new ExecuteEvent(admiral()));
             case DISHONEST_TACTICS -> all(lose(FUEL, 1), new DrawQuorumCardEvent(), new DrawQuorumCardEvent());
@@ -283,12 +283,8 @@ public class CrisisCardFollowups {
             case EXECUTION_LIST, NCP_GRADUATION, CONTACT_INFORMANT -> single(lose(POPULATION, 1));
             case KEEPING_HERA_HIDDEN -> sendHumanOnNewCaprica(president(), DETENTION);
             case MARINE_REINFORCEMENTS -> sendHumanOnNewCaprica(admiral(), DETENTION);
-            // "each player" is each human (choices.md, "New Caprica")
-            case ARRESTS_AT_NIGHT, NCP_RECRUITMENT -> eachHuman(player -> all(discard(player, 2), treachery(player, 2)));
             case BRUTAL_TREATMENT, HIDING_UNDERGROUND -> sendHumanOnNewCaprica(currentPlayer(), DETENTION);
-            case HELD_FOR_QUESTIONING -> onCurrentPlayer(discardRandom(currentPlayer(), 3));
-            case PLAYING_WITH_EMOTIONS -> onCurrentPlayer(all(discardRandom(currentPlayer(), 2),
-                    treachery(currentPlayer(), 2)));
+            case HELD_FOR_QUESTIONING -> currentPlayerDiscards(discardRandom(currentPlayer(), 3));
             case PREPARE_FOR_A_FIGHT -> sendHumanOnNewCaprica(currentPlayer(), MEDICAL_CENTER);
             // a roll that may let the current player send a human on New Caprica to "Detention"
             case RESCUE_DETAINEES -> roll(card, BOTTOM);
@@ -312,9 +308,9 @@ public class CrisisCardFollowups {
             case UNWELCOME_FACES -> chooseCharacterForBrig(admiral());
             case DECLARE_MARTIAL_LAW -> admiralBecomesPresident();
             case PRESSURE_THE_SUPPLY_SHIPS -> all(discard(admiral(), 2), treachery(admiral(), 2));
-            case DANGEROUS_PLOTS -> onCurrentPlayer(discard(currentPlayer(), 3));
+            case DANGEROUS_PLOTS -> currentPlayerDiscards(discard(currentPlayer(), 3));
             case BUILD_CYLON_DETECTOR -> single(discard(admiral(), 2));
-            case FORCED_WATER_MINING -> eachHuman(player -> single(discardRandom(player, 1)));
+            case FORCED_WATER_MINING -> eachPlayer(player -> ignorableDiscard(game, player, discardRandom(player, 1)));
             case ONE_LAST_COCKTAIL -> single(new SendToSickbayEvent(president()));
             default -> throw new FrakCallTheAdmiralException("No second part in the " + section + " of " + card);
         };
@@ -371,7 +367,7 @@ public class CrisisCardFollowups {
             case THE_PASSAGE -> roll <= 6 ? onCurrentPlayer(new SendToSickbayEvent(currentPlayer())) : NONE;
             case SET_A_TRAP -> roll <= 4 ? single(new PlaceCenturionsEvent(1)) : NONE;
             case ANALYZE_ENEMY_FIGHTER ->
-                    roll <= 4 ? allOf(single(lose(POPULATION, 1)), onCurrentPlayer(discard(currentPlayer(), 2))) : NONE;
+                    roll <= 4 ? allOf(single(lose(POPULATION, 1)), currentPlayerDiscards(discard(currentPlayer(), 2))) : NONE;
             case BOMB_THREAT -> roll <= 4 ? all(lose(MORALE, 1), new DrawAndDestroyCivilianShipsEvent(1)) : NONE;
             case CRIPPLED_RAIDER -> roll <= 4 ? single(new PlaceShipsEvent(0, 3, 1)) : NONE;
             case INFORMING_THE_PUBLIC -> roll <= 4 ? all(lose(MORALE, 1), lose(POPULATION, 1)) : NONE;
@@ -411,12 +407,31 @@ public class CrisisCardFollowups {
         return game.playerNumber(game.cag());
     }
 
-    // Every human, clockwise from the current player. A revealed Cylon ignores what a crisis does to him (rule 6.1.2.1).
+    // "Each human player", clockwise from the current player.
     private Followup eachHuman(IntFunction<Followup> followup) {
-        return all(playersFrom(game, currentPlayer()).stream()
-                .filter(PlayerView::isHuman)
+        return each(PlayerView::isHuman, followup);
+    }
+
+    // "Each player", the revealed Cylons too: "each player discards and draws in turn starting with the current player and
+    // proceeding clockwise" (Tim Uren in the BoardGameGeek FAQ).
+    private Followup eachPlayer(IntFunction<Followup> followup) {
+        return each(player -> true, followup);
+    }
+
+    private Followup each(Predicate<PlayerView> filter, IntFunction<Followup> followup) {
+        return allOf(playersFrom(game, currentPlayer()).stream()
+                .filter(filter)
                 .map(player -> followup.apply(player.number()))
                 .toArray(Followup[]::new));
+    }
+
+    // The discard is a Cylon's to ignore, and the Treachery Cards are no negative effect for him: he draws them.
+    private Followup discardForTreachery(int playerNumber, int count) {
+        return allOf(ignorableDiscard(game, playerNumber, discard(playerNumber, count)), single(treachery(playerNumber, count)));
+    }
+
+    private Followup currentPlayerDiscards(Event discard) {
+        return ignorableDiscard(game, currentPlayer(), discard);
     }
 
     private Event discard(int playerNumber, int count) {
@@ -431,14 +446,11 @@ public class CrisisCardFollowups {
         return deceitful.discardAll(playerNumber);
     }
 
-    // A revealed Cylon ignores what a crisis does to them (rule 6.1.2.1). Only the current player can be one, when
-    // resolving a card at "Caprica": nobody who holds a title is a revealed Cylon.
+    // A revealed Cylon ignores a "Sickbay", a Mutiny Card or an execution (rule 6.1.2.1, choices.md), and is asked about a
+    // discard (currentPlayerDiscards). Of the players a card names he can only be the current one, when resolving it at
+    // "Caprica": nobody who holds a title is a revealed Cylon.
     private Followup onCurrentPlayer(Event effect) {
-        return onCurrentPlayer(single(effect));
-    }
-
-    private Followup onCurrentPlayer(Followup effect) {
-        return game.currentPlayer().isHuman() ? effect : NONE;
+        return game.currentPlayer().isHuman() ? single(effect) : NONE;
     }
 
     private Followup onCurrentPlayerToTheBrig() {
@@ -468,7 +480,7 @@ public class CrisisCardFollowups {
         if (holder == currentPlayer()) {
             return single(discard(holder, holderCards + 3));
         }
-        return allOf(single(discard(holder, holderCards)), onCurrentPlayer(discard(currentPlayer(), 3)));
+        return allOf(single(discard(holder, holderCards)), currentPlayerDiscards(discard(currentPlayer(), 3)));
     }
 
     // An Admiral who is also the current player discards 6, then draws 6, as a President who is the current player
@@ -478,8 +490,7 @@ public class CrisisCardFollowups {
         if (admiral == currentPlayer()) {
             return all(discard(admiral, 6), treachery(admiral, 6));
         }
-        return allOf(all(discard(admiral, 3), treachery(admiral, 3)),
-                onCurrentPlayer(all(discard(currentPlayer(), 3), treachery(currentPlayer(), 3))));
+        return allOf(all(discard(admiral, 3), treachery(admiral, 3)), discardForTreachery(currentPlayer(), 3));
     }
 
     private Followup chooseTarget(CrisisCard card) {

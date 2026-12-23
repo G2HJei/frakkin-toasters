@@ -45,7 +45,8 @@ public class DeceitfulDiscards {
         }
         // A Super Crisis Card's check is immune to the character abilities (rule 6.1.2.5), "For Love" included.
         val superCrisis = game.activeSkillCheck() != null && game.activeSkillCheck().type().isSuperCrisis();
-        return superCrisis
+        // A Cylon player's discard isn't forced on him: he may ignore it (FollowupUtils.ignorableDiscard).
+        return superCrisis || !game.player(playerNumber).isHuman()
                 ? ForcedDiscards.plain(playerNumber, kind, count)
                 : ForcedDiscards.discard(game, playerNumber, kind, count);
     }

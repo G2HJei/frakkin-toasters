@@ -198,7 +198,7 @@ public class SkillCheckResultFollowups {
             case HANGAR_ACCIDENT, PRISONER_REVOLT, THE_OLYMPIC_CARRIER -> single(lose(POPULATION, 1));
             case RESISTANCE, THE_FARM -> single(lose(FOOD, 1));
             case GIVE_IN_TO_DESPAIR -> all(lose(FOOD, 1), treachery(currentPlayer(), 3));
-            case LOSS_OF_A_FRIEND, HYBRID_IN_PANIC -> onCurrentPlayer(discard(currentPlayer(), 2));
+            case LOSS_OF_A_FRIEND, HYBRID_IN_PANIC -> currentPlayerDiscards(discard(currentPlayer(), 2));
             case REVIEW_GALACTICAS_LOG -> single(discard(admiral(), 3));
             case AN_OFFER_OF_PEACE, INCITEMENT_TO_MUTINY -> single(new ShuffleTreacheryIntoDestinyDeckEvent(2));
             case CYLON_INTRUDERS -> single(new PlaceCenturionsEvent(1));
@@ -252,13 +252,13 @@ public class SkillCheckResultFollowups {
                     allOf(sendCharactersIn(SICKBAY, RESEARCH_LAB), single(new KeepCrisisCardInPlayEvent(type)));
             case BOMB_ON_COLONIAL_1 -> thenRest(lose(MORALE, 2));
             case CONSULT_THE_PRISONER ->
-                    allOf(eachHuman(p -> single(discard(p, 1))), single(sendTo(Location.BRIG, currentPlayer())));
+                    allOf(eachPlayer(p -> ignorableDiscard(game, p, discard(p, 1))), single(sendTo(Location.BRIG, currentPlayer())));
             case MYSTERIOUS_GUIDE ->
-                    allOf(single(lose(FUEL, 1)), onCurrentPlayer(discardAll(currentPlayer())));
+                    allOf(single(lose(FUEL, 1)), currentPlayerDiscards(discardAll(currentPlayer())));
             case UNFAIR_BIAS -> allOf(single(new DamageBattlestarEvent()),
-                    onCurrentPlayer(discardAll(currentPlayer())));
-            case GUILTY_CONSCIENCE -> onCurrentPlayer(discardRandom(currentPlayer(), 3));
-            case HAUNTED_BY_THE_PAST -> eachHuman(p -> single(discardRandom(p, 1)));
+                    currentPlayerDiscards(discardAll(currentPlayer())));
+            case GUILTY_CONSCIENCE -> currentPlayerDiscards(discardRandom(currentPlayer(), 3));
+            case HAUNTED_BY_THE_PAST -> eachPlayer(p -> ignorableDiscard(game, p, discardRandom(p, 1)));
             case QUORUM_IN_UPROAR ->
                     all(new QuorumInUproarFailEvent(), discardRandom(president(), 2));
             case RALLYING_SUPPORT ->
@@ -312,7 +312,7 @@ public class SkillCheckResultFollowups {
             case RECOVER_LAUNCH_KEYS ->
                     allOf(single(lose(POPULATION, 1)), currentPlayerOnNewCapricaTo(Location.DETENTION));
             case BETRAYED_FROM_WITHIN -> onCurrentPlayer(new ExecuteEvent(currentPlayer()));
-            case CONTACT_RAPTOR -> allOf(single(lose(MORALE, 1)), onCurrentPlayer(discard(currentPlayer(), 2)));
+            case CONTACT_RAPTOR -> allOf(single(lose(MORALE, 1)), currentPlayerDiscards(discard(currentPlayer(), 2)));
             case DECODE_CYLON_MAPS -> all(lose(MORALE, 1), new PlaceOccupationForceEvent(OCCUPATION_AUTHORITY));
             case PREPARE_THE_CIVILIANS -> all(lose(FOOD, 1), new PlaceOccupationForceEvent(OCCUPATION_AUTHORITY));
             // "Galactica is damaged if it is in orbit": no damage while it is away (rule 14.4.4)
@@ -366,11 +366,11 @@ public class SkillCheckResultFollowups {
                     single(new KeepCrisisCardInPlayEvent(type)));
             case ADMIRAL_GRILLED -> single(discard(admiral(), 2));
             case ELECTIONS_LOOM -> single(discard(president(), 4));
-            case LOSS_OF_A_FRIEND -> onCurrentPlayer(discard(currentPlayer(), 2));
+            case LOSS_OF_A_FRIEND -> currentPlayerDiscards(discard(currentPlayer(), 2));
             case REVIEW_GALACTICAS_LOG -> single(discard(admiral(), 5));
-            case RELIGIOUS_TURMOIL -> eachHuman(p -> single(discard(p, 1)));
+            case RELIGIOUS_TURMOIL -> eachPlayer(p -> ignorableDiscard(game, p, discard(p, 1)));
             case MEDICAL_BREAKTHROUGH, REUNITE_THE_FLEET, UNSETTLING_STORIES -> eachPlayerDiscardsAndDrawsTreachery();
-            case UNEXPECTED_REUNION -> onCurrentPlayer(discardAll(currentPlayer()));
+            case UNEXPECTED_REUNION -> currentPlayerDiscards(discardAll(currentPlayer()));
             case FAMILIAR_FACE -> single(discardAll(admiral()));
             case INSUBORDINATE_CREW -> each(p -> p.mutinyCards().isEmpty(), p -> single(new DrawMutinyCardEvent(p)));
             case CYLON_SCREENINGS -> lookAtLoyaltyCardOfPresidentOrAdmiral();
@@ -425,13 +425,13 @@ public class SkillCheckResultFollowups {
         return each(p -> true, followup);
     }
 
-    // A revealed Cylon ignores the penalties of a skill check (rule 6.1.2.1), e.g. "each player discards 1 Skill Card".
+    // "Each human player"
     private Followup eachHuman(IntFunction<Followup> followup) {
         return each(PlayerView::isHuman, followup);
     }
 
     private Followup each(Predicate<PlayerView> filter, IntFunction<Followup> followup) {
-        return all(playersFromCurrent().stream()
+        return allOf(playersFromCurrent().stream()
                 .filter(filter)
                 .map(p -> followup.apply(p.number()))
                 .toArray(Followup[]::new));
@@ -449,8 +449,12 @@ public class SkillCheckResultFollowups {
         return deceitful.discardAll(playerNumber);
     }
 
-    // A revealed Cylon ignores the penalties of a skill check (rule 6.1.2.1). Only the current player can be one, when he
-    // resolves a Crisis Card at "Caprica".
+    // A revealed Cylon can be the current player of a check when he resolves a Crisis Card at "Caprica".
+    private Followup currentPlayerDiscards(Event discard) {
+        return ignorableDiscard(game, currentPlayer(), discard);
+    }
+
+    // He ignores an execution (rule 6.1.2.1).
     private Followup onCurrentPlayer(Event penalty) {
         return game.currentPlayer().isHuman() ? single(penalty) : NONE;
     }
@@ -526,8 +530,10 @@ public class SkillCheckResultFollowups {
         return one(options.toArray(Event[]::new));
     }
 
+    // Each in turn, a Cylon player too: the discard is his to ignore, and he draws the Treachery Card (Tim Uren in the
+    // BoardGameGeek FAQ).
     private Followup eachPlayerDiscardsAndDrawsTreachery() {
-        return eachHuman(p -> all(discard(p, 1), treachery(p, 1)));
+        return eachPlayer(p -> allOf(ignorableDiscard(game, p, discard(p, 1)), single(treachery(p, 1))));
     }
 
     private Followup lookAtLoyaltyCardOfPresidentOrAdmiral() {

@@ -82,9 +82,12 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - A hidden Cylon may reveal a Personal Goal, a revealed one can't. "Selfish" takes at least 20 strength. "Sacrifice"
   counts the damaged vipers and the destroyed vipers and assault raptors, the Mark VIIs that start damaged included.
 - "Each revealed Cylon" on a card includes a Cylon Leader who isn't Infiltrating (rule 6.2.1): "Footage Transmitted"
-  and "Psychological Warfare". On "Psychological Warfare"'s first section a Cylon player ignores the discard, the
-  negative half (rule 6.1.2.1), and still draws the 2 Treachery. "Footage Transmitted" draws no Super Crisis Card when
-  none is left.
+  and "Psychological Warfare". "Footage Transmitted" draws no Super Crisis Card when none is left.
+- Where "each player", or the current player at "Caprica", discards Skill Cards on a Crisis Card, a Cylon player chooses
+  whether he does (rule 6.1.2.1, FFG in the BoardGameGeek FAQ: "The Cylon may choose to apply any negative effect he
+  desires"), while he has a card, and draws the Treachery that comes with it either way: "each human player" is other
+  cards' wording. He isn't asked about "Sickbay", the "Brig", a Mutiny Card or an execution, which he always ignores:
+  only humans are ever there, and only they hold Mutiny Cards.
 - "Hub Destroyed"'s action needs only the 3 Skill Cards to discard: with no Super Crisis Card left, the player still
   discards them and moves to the "Cylon Fleet". "Heretic" keeps to the literal "Resurrection Ship", as D'Anna Biers'
   sheet says, though rule 9.5.1 reads every other "Resurrection Ship" as "Hub Destroyed" once the overlay is flipped.
@@ -422,7 +425,6 @@ different answer changes only the code named. The Kobol and the Earth objective 
   (or in the "Medical Center", for a send there); with none, nobody is asked. "If the current player is on New
   Caprica" reads where he is as the effect resolves, and a revealed Cylon as current player ignores it (rule 6.1.2.1).
   "A Cylon Ally"'s first section isn't offered while the current player is elsewhere: its card says so.
-- "Each player" on these cards means each human, as on every Crisis Card.
 - "Resistance Bombings"' pass lets the Admiral pay 1 morale to execute any player who isn't human, a Cylon Leader too
   (rule 6.2 treats Leaders as revealed Cylons), wherever he is, or to destroy 2 occupation forces, or neither. The
   second destruction is picked after the first, and with one token on the board the destruction takes only that one; with

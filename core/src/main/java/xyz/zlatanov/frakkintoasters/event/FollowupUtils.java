@@ -119,6 +119,19 @@ public class FollowupUtils {
     }
 
     /**
+     * @return a discard that a Crisis Card or a skill check forces on the player. "A Cylon player may always ignore the
+     * negative effects" (rule 6.1.2.1), and "may choose to apply any negative effect he desires, for whatever reason"
+     * (Corey Konieczka in the BoardGameGeek FAQ), so he is asked while he has a card
+     */
+    public static Followup ignorableDiscard(GameView game, int playerNumber, Event discard) {
+        val player = game.player(playerNumber);
+        if (player.isHuman()) {
+            return single(discard);
+        }
+        return player.skillCards().isEmpty() ? NONE : optional(playerNumber, discard);
+    }
+
+    /**
      * @return the CAG's placements of civilian ships, one at a time (rule 4.4.3.1). Only for the ships that are left, so
      * each decision has an answer
      */
