@@ -329,6 +329,40 @@ class PegasusCharactersTest extends FaqHarness {
         assertAt(BRIG, GAIUS_BALTAR);
     }
 
+    // "If Dee is chosen as a character after execution, and morale is already 2 or less, what happens?" "She is immediately
+    // executed."
+    @Test
+    void aDeeChosenAtAMoraleOf2IsExecutedAtOnce() {
+        setUp(ops -> ops.galactica().decreaseMorale(game().boards().galactica().morale() - 2));
+
+        run(new ExecuteEvent(4));
+        submit(4, new SelectCharacterEvent(4, ANASTASIA_DEE_DUALLA));
+
+        assertTrue(game().removedComponents().contains(ANASTASIA_DEE_DUALLA));
+        submit(4, new SelectCharacterEvent(4, GAIUS_BALTAR));
+        assertIdle();
+        assertAt(RESEARCH_LAB, GAIUS_BALTAR);
+    }
+
+    // "If morale is reduced to 2 by means of a human's execution, fully resolve that execution first, then resolve Dee's
+    // execution."
+    @Test
+    void anExecutionIsResolvedInFullBeforeDees() {
+        seat(3, ANASTASIA_DEE_DUALLA, COMMUNICATIONS);
+        stack(LOYALTY, NOT_CYLON, NOT_CYLON, NOT_CYLON, NOT_CYLON);
+        setUp(ops -> ops.galactica().decreaseMorale(game().boards().galactica().morale() - 3));
+
+        run(new ExecuteEvent(4));
+        assertEquals(4, asked());
+        submit(4, new SelectCharacterEvent(4, GAIUS_BALTAR));
+
+        assertEquals(2, player(4).loyaltyCards().size());
+        assertEquals(3, asked());
+        submit(3, new SelectCharacterEvent(3, SHARON_BOOMER_VALERII));
+        assertIdle();
+        assertEquals(2, galactica().morale()); // "do not lose 1 morale"
+    }
+
     // "When Ellen Tigh draws her extra cards from her movement ability, do they have to come from her skill set?" "Yes."
     // "Could Ellen draw 2 treachery?" "Skill set ONLY includes type for this, not number."
     @Test

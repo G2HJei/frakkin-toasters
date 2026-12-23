@@ -37,7 +37,8 @@ class EmotionallyFragileEventProcessorTest extends EventTestHarness<EmotionallyF
 
         assertEquals(Map.of(), game.turn().triggeredAbilities());
         assertEquals(NONE, AbilityTriggers.check(game));
-        assertInvalid(new EmotionallyFragileEvent(1));
+        execute(new EmotionallyFragileEvent(2)); // someone else's
+        assertFollowup(NONE);
     }
 
     // A revealed Cylon's abilities are ignored.
@@ -48,6 +49,7 @@ class EmotionallyFragileEventProcessorTest extends EventTestHarness<EmotionallyF
         ops.galactica().decreaseMorale(8);
 
         assertEquals(Map.of(), game.turn().triggeredAbilities());
-        assertInvalid(new EmotionallyFragileEvent(1));
+        execute(new EmotionallyFragileEvent(1));
+        assertFollowup(NONE);
     }
 }

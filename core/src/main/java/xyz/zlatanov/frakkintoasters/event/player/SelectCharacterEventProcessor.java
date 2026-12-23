@@ -4,6 +4,8 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.character.EmotionallyFragileEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
@@ -75,6 +77,14 @@ public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacte
     @Override
     public Followup process() {
         ops.player(player.number()).selectCharacter(selectedCharacter);
+        if (game.turn().number() > 0 && EmotionallyFragileEventProcessor.executesAtOnce(game, selectedCharacter)) {
+            // "In effect there is no effect except to pick another new character so nothing really changes": the execution
+            // under way finishes for that one.
+            ops.player(player.number()).removeCharacter();
+            return Arrays.stream(Character.values()).noneMatch(character -> canBeSelected(game, character))
+                    ? single(new CylonsWinEvent()) // rule 7.2
+                    : single(new PlayerDecisionEvent<>(player.number(), SelectCharacterEvent.class));
+        }
         // Tom Zarek (alt.)'s "Disreputable": he starts the game holding a Mutiny Card, and draws it at once when he
         // replaces an executed character (rule A2.1.1.18).
         val mutinyCard = player.hasAbility(DISREPUTABLE) ? single(new DrawMutinyCardEvent(player.number())) : NONE;

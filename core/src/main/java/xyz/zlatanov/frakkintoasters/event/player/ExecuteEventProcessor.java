@@ -7,6 +7,8 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.character.EmotionallyFragileEvent;
+import xyz.zlatanov.frakkintoasters.event.character.EmotionallyFragileEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonOnExecutionEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -26,6 +28,7 @@ import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playersFrom;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.HAND;
 import static xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEventProcessor.canBeSelected;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.EMOTIONALLY_FRAGILE;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterType.CYLON_LEADER;
 
 public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
@@ -112,6 +115,7 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
         if (!event.withoutMoraleLoss() && ops.galactica().decreaseMorale(1) > 0) {
             ops.moraleLostToExecution(); // unless a "Preventative Policy" took the loss
         }
+        val fragile = event.leftBehind() ? List.<Integer>of() : fragilePlayers();
         playerOps.removeCharacter();
         // A Final Five card the execution reveals resolves, then leaves the game (rule 5.4.1.2).
         playerOps.removeLoyaltyCardsFromGame(finalFive);
@@ -132,7 +136,19 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
             followups.add(new PlayerDecisionEvent<>(playerNumber, SelectCharacterEvent.class));
             followups.add(new FinishExecutionEvent(playerNumber, character, onNewCaprica));
         }
+        fragile.forEach(dee -> followups.add(new EmotionallyFragileEvent(dee)));
         return followups.isEmpty() ? NONE : all(followups.toArray(Event[]::new));
+    }
+
+    // "If morale is reduced to 2 by means of a human's execution, fully resolve that execution first, then resolve Dee's
+    // execution." (Tim Uren in the BoardGameGeek FAQ)
+    private List<Integer> fragilePlayers() {
+        val fragile = game.players().stream()
+                .map(PlayerView::number)
+                .filter(number -> EmotionallyFragileEventProcessor.isTriggered(game, number))
+                .toList();
+        fragile.forEach(number -> ops.player(number).clearAbilityTrigger(EMOTIONALLY_FRAGILE));
+        return fragile.stream().filter(number -> number != player.number()).toList();
     }
 
     // Each Final Five card revealed by an execution makes every player discard 2 Skill Cards, but the revealed Cylons

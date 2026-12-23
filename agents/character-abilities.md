@@ -115,7 +115,9 @@ character pauses where it did.
     which clears it (`AbilityTriggerCleared`). It queues one offer at a time: the check after that offer queues the
     next trigger, so no offer is queued twice. `AbstractOps.loseResource` notes "Memento" on a population loss
     (`OfferMementoEvent` offers `MementoEvent`: 3 Piloting cards drawn, one discarded) and "Emotionally Fragile" when
-    morale ends at 2 or less (`EmotionallyFragileEvent` queues `ExecuteEvent(n, withoutMoraleLoss = true)`).
+    morale ends at 2 or less (`EmotionallyFragileEvent` queues `ExecuteEvent(n, withoutMoraleLoss = true)`; after a
+    human's execution that lowered the morale `ExecuteEventProcessor` queues it last). A Dee chosen at such a morale leaves
+    at once for another choice (`SelectCharacterEventProcessor`).
   - "For Love": every Skill Card discard goes through `ForcedDiscards` (`DiscardKind`: chosen, random, the whole hand,
     down to a count), which in a game with Sharon "Athena" Agathon queues a `ForcedDiscardEvent` that asks her
     (`ForLoveEvent`) before the discard happens. A cost in cards the player named is a `PaidDiscardEvent`
