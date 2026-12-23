@@ -30,17 +30,18 @@ import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.CHOSEN;
 public final class SimultaneousDiscards {
 
     /**
-     * @param players in turn order, from the current player
+     * @param players in turn order, from the current player; a revealed Cylon among them ignores it (rule 6.1.2.1)
      * @param discard what makes a player discard, of the kind it is given. How many cards it takes is settled first,
-     *                player by player ("Deceitful", "For Love", a Cylon who ignores it), then everyone picks. What nobody
-     *                chooses, "Headstrong"'s random discard, comes last, as it would show cards
+     *                player by player ("Deceitful", "For Love"), then everyone picks. What nobody chooses, "Headstrong"'s
+     *                random discard, comes last, as it would show cards
      */
     public static Followup of(GameView game, List<PlayerView> players, BiFunction<Integer, DiscardKind, Followup> discard) {
-        val pick = players.stream()
+        val humans = players.stream().filter(PlayerView::isHuman).toList();
+        val pick = humans.stream()
                 .filter(player -> discardKind(game, player.number(), CHOSEN) == CHOSEN)
                 .toList();
         if (pick.stream().filter(player -> !player.skillCards().isEmpty()).count() < 2) {
-            return allOf(players.stream()
+            return allOf(humans.stream()
                     .map(player -> discard.apply(player.number(), CHOSEN))
                     .toArray(Followup[]::new));
         }
@@ -48,7 +49,7 @@ public final class SimultaneousDiscards {
         // one without a card too: "For Love" may draw her one
         pick.forEach(player -> followups.add(discard.apply(player.number(), AT_ONCE)));
         followups.add(single(new PickOwedDiscardsEvent()));
-        players.stream()
+        humans.stream()
                 .filter(player -> !pick.contains(player) && !player.skillCards().isEmpty())
                 .forEach(player -> followups.add(discard.apply(player.number(), CHOSEN)));
         return allOf(followups.toArray(Followup[]::new));

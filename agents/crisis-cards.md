@@ -39,16 +39,15 @@ instruction.
 - Discards that several players choose, with no draw after each ("Cylon Screenings", "Raiders Inbound", "Consult the
   Prisoner", "Religious Turmoil", a Final Five card an execution reveals), are simultaneous (BoardGameGeek FAQ):
   `SimultaneousDiscards.of` gives each a discard of `DiscardKind.AT_ONCE`, which only notes how many cards he owes
-  (`OweDiscardEvent`, `TurnView.owedDiscards()`) once "Deceitful", "For Love" and a Cylon's refusal are settled. Then
+  (`OweDiscardEvent`, `TurnView.owedDiscards()`) once "Deceitful" and "For Love" are settled. Then
   `PickOwedDiscardsEvent` asks everyone at once for a `PickDiscardEvent`, a secret answer that leaves the cards in his hand
   (`TurnView.pickedDiscards()`), and `DiscardPickedCardsEvent` discards them from the current player on.
   "Headstrong"'s random discard comes last, and one player alone gets the plain `DiscardSkillCardsEvent`. With a Treachery
   draw, or a "then" on the card, they go one after the other.
 - A discard of the current player goes through `currentPlayerDiscards`, and "each player"'s through `eachPlayer` with
-  `FollowupUtils.ignorableDiscard`: a revealed Cylon (at "Caprica", or any of "each player") "may choose to apply any
-  negative effect" (rule 6.1.2.1, FFG in the BoardGameGeek FAQ), so he is asked, and he draws the Treachery Cards that
-  come with it. What else would hit the current player goes through `onCurrentPlayer`, which a revealed Cylon ignores
-  without a question (choices.md). "Each human player" is `eachHuman`.
+  `FollowupUtils.discardUnlessCylon`: a revealed Cylon (at "Caprica", or any of "each player") ignores it without a
+  question (rule 6.1.2.1, choices.md), and always draws the Treachery Cards that come with it. What else would hit the
+  current player goes through `onCurrentPlayer`, which he ignores too. "Each human player" is `eachHuman`.
 - "Roll a die. On a 4 or lower, ..." queues `rollDie(new ResolveCrisisRollEvent(card, section))`, and `rollResult` holds
   the number and the effect, so the card text stays in one place.
 - Where a title holder picks a player (`ChooseCrisisTargetEvent`: a miracle token, a Mutiny Card, Interrogation, "The
@@ -97,8 +96,8 @@ scans in `assets/CrisisCard`, cropped and enlarged where small.
     execution of a revealed Cylon (`ExecuteEvent.cylonToo`; any player who isn't `isHuman()`, Cylon Leaders included,
     rule 6.2), or with `target` null for 2 occupation forces destroyed, the second picked after the first; or he passes.
 - "If the current player is on New Caprica" reads his location as the effect resolves, through `onCurrentPlayer`, so
-  a revealed Cylon ignores it. "A Cylon Ally"'s first section isn't offered while he isn't there (`canChoose`). "Each
-  player" is `eachHuman`. "Intra-Atmos Entry"'s "if it is in orbit" damages Galactica only when it isn't away.
+  a revealed Cylon ignores it. "A Cylon Ally"'s first section isn't offered while he isn't there (`canChoose`). "Intra-Atmos
+  Entry"'s "if it is in orbit" damages Galactica only when it isn't away.
 - The rolls of "A Cylon Ally", "Execution List" and "Rescue Detainees" are `RollSource`s with their card.
 - `NewCapricaCrisisCardsTest` covers the cards and the icon, `NewCapricaCrisisDeckTest` the deck and "Gas Cloud";
   `CrisisCardResolutionTest` resolves every section of the 30 in the phase, with Galactica away.

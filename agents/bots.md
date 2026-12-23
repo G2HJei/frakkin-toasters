@@ -294,8 +294,7 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   and its "Cylon Fleet", less the 3 Skill Cards).
 - `CardsPolicy`: a draw offered with a pass ("Support the People", "Temple of the Five") is taken by either side; a draw
   takes the colours the Crisis deck's checks count most (`CardWorth.need`), less of a colour the hand holds, a revealed
-  Cylon's Treachery or the colour the checks count least; a revealed Cylon ignores a discard everyone owes
-  (`OweDiscardEvent`); a discard, alone or picked at once with others, lets go of the cards the side misses least
+  Cylon's Treachery or the colour the checks count least; a discard, alone or picked at once with others, lets go of the cards the side misses least
   (`CardWorth` by `playing()` and 0.12 a point of strength, a human's Treachery none, `pilot` for a human who can
   pilot; each card at the strength a discard counts it at, `Outcomes.discardStrength`: a human's Treachery of some
   strength before any other card, "Establish Network" at 3, "Quick Thinking" at 1, "Repair" at the damaged locations

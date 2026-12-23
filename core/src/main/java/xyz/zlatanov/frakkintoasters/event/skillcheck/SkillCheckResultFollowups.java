@@ -65,7 +65,6 @@ import static xyz.zlatanov.frakkintoasters.state.board.Resource.*;
 import static xyz.zlatanov.frakkintoasters.state.card.MissionOutcome.FAILED;
 import static xyz.zlatanov.frakkintoasters.state.card.MissionOutcome.PASSED;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.POLITICS;
-import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TREACHERY;
 
 /**
  * Builds the followup of the active skill check's result, i.e. the pass, partial pass or fail effects printed on the
@@ -259,7 +258,7 @@ public class SkillCheckResultFollowups {
             case UNFAIR_BIAS -> allOf(single(new DamageBattlestarEvent()),
                     currentPlayerDiscards(discardAll(currentPlayer())));
             case GUILTY_CONSCIENCE -> currentPlayerDiscards(discardRandom(currentPlayer(), 3));
-            case HAUNTED_BY_THE_PAST -> eachPlayer(p -> ignorableDiscard(game, p, discardRandom(p, 1)));
+            case HAUNTED_BY_THE_PAST -> eachPlayer(p -> discardUnlessCylon(game, p, discardRandom(p, 1)));
             case QUORUM_IN_UPROAR ->
                     all(new QuorumInUproarFailEvent(), discardRandom(president(), 2));
             case RALLYING_SUPPORT ->
@@ -452,7 +451,7 @@ public class SkillCheckResultFollowups {
 
     // A revealed Cylon can be the current player of a check when he resolves a Crisis Card at "Caprica".
     private Followup currentPlayerDiscards(Event discard) {
-        return ignorableDiscard(game, currentPlayer(), discard);
+        return discardUnlessCylon(game, currentPlayer(), discard);
     }
 
     // He ignores an execution (rule 6.1.2.1).
@@ -531,15 +530,15 @@ public class SkillCheckResultFollowups {
         return one(options.toArray(Event[]::new));
     }
 
-    // Each in turn, a Cylon player too: the discard is his to ignore, and he draws the Treachery Card (Tim Uren in the
-    // BoardGameGeek FAQ).
+    // Each in turn, a Cylon player too: he ignores the discard, and draws the Treachery Card (Tim Uren in the BoardGameGeek
+    // FAQ).
     private Followup eachPlayerDiscardsAndDrawsTreachery() {
-        return eachPlayer(p -> allOf(ignorableDiscard(game, p, discard(p, 1)), single(treachery(p, 1))));
+        return eachPlayer(p -> allOf(discardUnlessCylon(game, p, discard(p, 1)), single(treachery(p, 1))));
     }
 
     private Followup eachPlayerDiscards1() {
         return SimultaneousDiscards.of(game, playersFromCurrent(),
-                (player, kind) -> ignorableDiscard(game, player, deceitful.discard(player, 1, kind)));
+                (player, kind) -> single(deceitful.discard(player, 1, kind)));
     }
 
     private Followup lookAtLoyaltyCardOfPresidentOrAdmiral() {

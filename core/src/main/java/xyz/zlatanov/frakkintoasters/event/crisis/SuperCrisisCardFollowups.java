@@ -53,12 +53,12 @@ public class SuperCrisisCardFollowups {
                     ? single(new PlaceCenturionsEvent(2))
                     : execute(cag());
             // The President: -1 morale and each player trades 2 Skill Cards for 2 Treachery, or the Cylon players draw 2
-            // Treachery and the Destiny deck is rebuilt from Treachery alone. A Cylon player may ignore the discard, the
-            // negative half (rule 6.1.2.1), and draws either way. A Cylon Leader who isn't Infiltrating counts as a
-            // revealed Cylon (rule 6.2.1).
+            // Treachery and the Destiny deck is rebuilt from Treachery alone. A Cylon player ignores the discard, the
+            // negative half (rule 6.1.2.1), and still draws. A Cylon Leader who isn't Infiltrating counts as a revealed
+            // Cylon (rule 6.2.1).
             case PSYCHOLOGICAL_WARFARE -> section == TOP
                     ? allOf(single(lose(MORALE, 1)), each(p -> true,
-                    p -> allOf(ignorableDiscard(game, p, discard(p, 2)), single(treachery(p, 2)))))
+                    p -> allOf(discardUnlessCylon(game, p, discard(p, 2)), single(treachery(p, 2)))))
                     : allOf(each(p -> !p.isHuman(), p -> single(treachery(p, 2))),
                     single(new ReplaceDestinyDeckEvent(TREACHERY, PSYCHOLOGICAL_WARFARE_TREACHERY)));
             // The Admiral: -1 morale and Galactica damaged twice, or the President and the Admiral discard their hands.

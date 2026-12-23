@@ -36,7 +36,6 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
-import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.discard;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.lose;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.optional;
@@ -256,7 +255,7 @@ class NewCapricaCrisisCardsTest extends NewCapricaHarness {
         assertEquals(all(single(lose(MORALE, 1)), all(drawTwo(1), drawTwo(2), drawTwo(3))), section(ATTACK_ON_THE_POWER_PLANT, TOP));
     }
 
-    // "Each player discards 2 Skill Cards and draws 2 Treachery Cards": a revealed Cylon may ignore the discard.
+    // "Each player discards 2 Skill Cards and draws 2 Treachery Cards": a revealed Cylon ignores the discard.
     @Test
     void arrestsAtNightReachEachPlayer() {
         reveal(4, CYLON_REDUCE_MORALE);
@@ -264,8 +263,7 @@ class NewCapricaCrisisCardsTest extends NewCapricaHarness {
         val followup = (Followup.AllOf) section(ARRESTS_AT_NIGHT, BOTTOM);
 
         assertEquals(4, followup.followups().size());
-        assertEquals(allOf(player(4).skillCards().isEmpty() ? NONE : optional(4, discard(4, 2)), single(treachery(4, 2))),
-                followup.followups().getLast());
+        assertEquals(single(treachery(4, 2)), followup.followups().getLast());
     }
 
     @Test

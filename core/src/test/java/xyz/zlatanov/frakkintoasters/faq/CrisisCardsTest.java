@@ -92,9 +92,10 @@ class CrisisCardsTest extends FaqHarness {
     }
 
     // "The Cylon may choose to apply any negative effect he desires, for whatever reason. Each Cylon may make this choice
-    // independently." (Corey)
+    // independently." (Corey) He would hardly ever, so we don't ask him: he keeps his cards, and draws the Treachery
+    // (choices.md).
     @Test
-    void eachCylonChoosesWhetherToTakeANegativeEffect() {
+    void aCylonIsNotAskedWhetherToTakeANegativeEffect() {
         reveal(2, CYLON_REDUCE_MORALE);
         reveal(3, CYLON_SEND_TO_BRIG);
         everyoneHolds(card(1, REPAIR));
@@ -102,14 +103,11 @@ class CrisisCardsTest extends FaqHarness {
         check(SkillCheckType.UNSETTLING_STORIES);
         passUntil(DiscardSkillCardsEvent.class);
         discardsRepair(1);
-        assertEquals(2, asked());
-        discardsRepair(2);
-        assertEquals(3, asked());
-        pass();
+        assertEquals(4, asked());
         discardsRepair(4);
         passAll();
 
-        assertEquals(List.of(SkillCardColor.TREACHERY), colorsHeld(2));
+        assertEquals(List.of(SkillCardColor.TREACHERY, SkillCardColor.ENGINEERING), colorsHeld(2));
         assertEquals(List.of(SkillCardColor.TREACHERY, SkillCardColor.ENGINEERING), colorsHeld(3));
     }
 
@@ -121,9 +119,10 @@ class CrisisCardsTest extends FaqHarness {
 
         check(SkillCheckType.UNSETTLING_STORIES);
         passUntil(DiscardSkillCardsEvent.class);
-        for (int player = 1; player <= 4; player++) {
+        for (int player = 2; player <= 4; player++) {
             assertEquals(player, asked());
-            for (int other = 1; other <= 4; other++) {
+            assertEquals(List.of(SkillCardColor.TREACHERY, SkillCardColor.ENGINEERING), colorsHeld(1)); // the Cylon ignores the discard
+            for (int other = 2; other <= 4; other++) {
                 assertEquals(other < player ? List.of(SkillCardColor.TREACHERY) : List.of(SkillCardColor.ENGINEERING), colorsHeld(other));
             }
             discardsRepair(player);

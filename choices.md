@@ -95,11 +95,11 @@ different answer changes only the code named. The Kobol and the Earth objective 
   counts the damaged vipers and the destroyed vipers and assault raptors, the Mark VIIs that start damaged included.
 - "Each revealed Cylon" on a card includes a Cylon Leader who isn't Infiltrating (rule 6.2.1): "Footage Transmitted"
   and "Psychological Warfare". "Footage Transmitted" draws no Super Crisis Card when none is left.
-- Where "each player", or the current player at "Caprica", discards Skill Cards on a Crisis Card, a Cylon player chooses
-  whether he does (rule 6.1.2.1, FFG in the BoardGameGeek FAQ: "The Cylon may choose to apply any negative effect he
-  desires"), while he has a card, and draws the Treachery that comes with it either way: "each human player" is other
-  cards' wording. He isn't asked about "Sickbay", the "Brig", a Mutiny Card or an execution, which he always ignores:
-  only humans are ever there, and only they hold Mutiny Cards.
+- Where "each player", or the current player at "Caprica", discards Skill Cards on a Crisis Card, a Cylon player keeps his
+  cards (rule 6.1.2.1) and always draws the Treachery that comes with it: "each human player" is other cards' wording. FFG
+  lets him take the discard (the BoardGameGeek FAQ: "The Cylon may choose to apply any negative effect he desires"), but
+  we don't ask: he would hardly ever, and the question slowed play. Nor is he asked about "Sickbay", the "Brig", a Mutiny
+  Card or an execution: only humans are ever there, and only they hold Mutiny Cards.
 - "Hub Destroyed"'s action needs only the 3 Skill Cards to discard: with no Super Crisis Card left, the player still
   discards them and moves to the "Cylon Fleet". "Heretic" keeps to the literal "Resurrection Ship", as D'Anna Biers'
   sheet says, though rule 9.5.1 reads every other "Resurrection Ship" as "Hub Destroyed" once the overlay is flipped.
@@ -228,8 +228,7 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - "Deceitful" reduces Romo Lampkin's first discard of a card's effects, "Choose a Different Path"'s discard included
   (it is the card's result); a whole hand becomes "keep 1".
 - Discards that several players choose at once (BoardGameGeek FAQ): how many cards each discards is settled first,
-  player by player from the current one ("Deceitful", "For Love", a revealed Cylon who ignores it), then everyone
-  picks in secret, then all are discarded. "Headstrong"'s random cards come last, so nobody sees them before he picks,
+  player by player from the current one ("Deceitful", "For Love"), then everyone picks in secret, then all are discarded. "Headstrong"'s random cards come last, so nobody sees them before he picks,
   and so do the President's Quorum Cards over the limit.
 - "For Love" reduces any Skill Card discard but the FAQ's three: the hand limit, a Super Crisis Card, and a discard that
   uses the discarder's own sheet ("Hotshot", "Dutiful", "Star Player"). Only positive abilities count for the third, as

@@ -26,7 +26,6 @@ import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEventProc
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
-import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveFromBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
@@ -58,7 +57,6 @@ import static xyz.zlatanov.frakkintoasters.event.ActivateViperEventProcessor.can
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.*;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
-import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.MUST_LAUNCH_IN_VIPER;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.TOP;
 import static xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEventProcessor.canBecomePresident;
@@ -270,7 +268,7 @@ public class CrisisCardFollowups {
             case REQUISITION_FOR_DEMETRIUS -> all(new DrawMutinyCardEvent(admiral()), treachery(admiral(), 2));
             case SUSPICIOUS_ELECTION_RESULTS -> all(discardRandom(admiral(), 1), treachery(admiral(), 1));
             case CYLON_SCREENINGS -> SimultaneousDiscards.of(game, playersFrom(game, currentPlayer()),
-                    (player, kind) -> ignorableDiscard(game, player, deceitful.discard(player, 2, kind)));
+                    (player, kind) -> single(deceitful.discard(player, 2, kind)));
             case CODE_BLUE, ARRESTS_AT_NIGHT, NCP_RECRUITMENT -> eachPlayer(player -> discardForTreachery(player, 2));
             case THE_BLACK_MARKET -> allOf(single(lose(FOOD, 1)), eachPlayer(player -> discardForTreachery(player, 1)));
             case FORCED_WATER_MINING -> allOf(all(gain(FOOD, 1), lose(MORALE, 1)), then(card, BOTTOM));
@@ -316,7 +314,7 @@ public class CrisisCardFollowups {
             case PRESSURE_THE_SUPPLY_SHIPS -> all(discard(admiral(), 2), treachery(admiral(), 2));
             case DANGEROUS_PLOTS -> currentPlayerDiscards(discard(currentPlayer(), 3));
             case BUILD_CYLON_DETECTOR -> single(discard(admiral(), 2));
-            case FORCED_WATER_MINING -> eachPlayer(player -> ignorableDiscard(game, player, discardRandom(player, 1)));
+            case FORCED_WATER_MINING -> eachPlayer(player -> discardUnlessCylon(game, player, discardRandom(player, 1)));
             case ONE_LAST_COCKTAIL -> single(new SendToSickbayEvent(president()));
             default -> throw new FrakCallTheAdmiralException("No second part in the " + section + " of " + card);
         };
@@ -431,13 +429,13 @@ public class CrisisCardFollowups {
                 .toArray(Followup[]::new));
     }
 
-    // The discard is a Cylon's to ignore, and the Treachery Cards are no negative effect for him: he draws them.
+    // A Cylon ignores the discard, and the Treachery Cards are no negative effect for him: he draws them.
     private Followup discardForTreachery(int playerNumber, int count) {
-        return allOf(ignorableDiscard(game, playerNumber, discard(playerNumber, count)), single(treachery(playerNumber, count)));
+        return allOf(discardUnlessCylon(game, playerNumber, discard(playerNumber, count)), single(treachery(playerNumber, count)));
     }
 
     private Followup currentPlayerDiscards(Event discard) {
-        return ignorableDiscard(game, currentPlayer(), discard);
+        return discardUnlessCylon(game, currentPlayer(), discard);
     }
 
     private Event discard(int playerNumber, int count) {
@@ -452,9 +450,8 @@ public class CrisisCardFollowups {
         return deceitful.discardAll(playerNumber);
     }
 
-    // A revealed Cylon ignores a "Sickbay", a Mutiny Card or an execution (rule 6.1.2.1, choices.md), and is asked about a
-    // discard (currentPlayerDiscards). Of the players a card names he can only be the current one, when resolving it at
-    // "Caprica": nobody who holds a title is a revealed Cylon.
+    // A revealed Cylon ignores a "Sickbay", a Mutiny Card or an execution (rule 6.1.2.1, choices.md). Of the players a card
+    // names he can only be the current one, when resolving it at "Caprica": nobody who holds a title is a revealed Cylon.
     private Followup onCurrentPlayer(Event effect) {
         return game.currentPlayer().isHuman() ? single(effect) : NONE;
     }

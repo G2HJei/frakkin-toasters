@@ -143,7 +143,7 @@ moment. Its pass and fail switches list every type, so a new `SkillCheckType` do
   "Bridge"'s plate) and counts a passed distance at once, then the effects. A failed distance mission ends with
   `TurnMissionFaceDownEvent`. The choices inside them are the current player's (`choices.md`), e.g. the repair of
   "Needs of the People" (`NeedsOfThePeoplePassEvent`, asked only while a location is damaged).
-- A revealed Cylon ignores the penalties (rule 6.1.2.1), and is asked about a discard (`ignorableDiscard`, see
+- A revealed Cylon ignores the penalties (rule 6.1.2.1), a discard too (`discardUnlessCylon`, see
   [Crisis Cards](crisis-cards.md)). The current player is one when he resolves a Crisis Card at "Caprica", so his
   penalties go through `currentPlayerDiscards`, `onCurrentPlayer` and `sendTo`, and "each player" ones through `eachPlayer`. A
   result event that targets him checks it too, e.g. `DefendingAPrisonerFailResultEventProcessor` queues no execution.

@@ -17,7 +17,6 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardQuorumCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
-import xyz.zlatanov.frakkintoasters.event.player.OweDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PickDiscardEvent;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -78,7 +77,7 @@ public final class CardsPolicy implements Policy {
             return Optional.empty();
         }
         if (situation.choose() != null) {
-            return chooseDraw(situation).or(() -> chooseDiscard(situation)).or(() -> ignoreDiscard(situation));
+            return chooseDraw(situation).or(() -> chooseDiscard(situation));
         }
         return Optional.empty();
     }
@@ -200,16 +199,6 @@ public final class CardsPolicy implements Policy {
             }
         }
         return Optional.of(new Proposal(new BotMove.Choose(best, null), "discards the least"));
-    }
-
-    // A revealed Cylon may ignore a discard he owes with the others (rule 6.1.2.1).
-    private static Optional<Proposal> ignoreDiscard(Situation situation) {
-        val pass = Asked.noOp(situation);
-        val owes = situation.choose().options().stream()
-                .anyMatch(option -> option instanceof Followup.Single(OweDiscardEvent ignored));
-        return owes && pass != null
-                ? Optional.of(new Proposal(new BotMove.Choose(pass, null), "keeps his cards"))
-                : Optional.empty();
     }
 
     // What a card is worth to the seat's side in its hand, at the strength a discard counts it at
