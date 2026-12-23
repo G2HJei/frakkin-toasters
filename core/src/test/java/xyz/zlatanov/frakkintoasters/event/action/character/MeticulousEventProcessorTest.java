@@ -11,6 +11,7 @@ import static xyz.zlatanov.frakkintoasters.event.action.GrantEvent.Grant.ACTION;
 import static xyz.zlatanov.frakkintoasters.event.action.GrantEvent.GrantedBy.METICULOUS;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.AARON_DORAL;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.THE_FARM;
 
 class MeticulousEventProcessorTest extends EventTestHarness<MeticulousEvent> {
 
@@ -44,6 +45,17 @@ class MeticulousEventProcessorTest extends EventTestHarness<MeticulousEvent> {
         ops.player(1).loseMiracleTokens();
 
         assertInvalid(new MeticulousEvent(1, CAPRICA));
+    }
+
+    // He is no human any more once he ends his Infiltration.
+    @Test
+    void alsoWithTheFarmInPlay() {
+        ops.keepCrisisCardInPlay(THE_FARM);
+
+        execute(new MeticulousEvent(1, CAPRICA));
+
+        assertEquals(CAPRICA, locate(AARON_DORAL));
+        assertFollowup(new GrantEvent(1, ACTION, METICULOUS));
     }
 
     @Test

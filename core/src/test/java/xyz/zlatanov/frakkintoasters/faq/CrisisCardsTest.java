@@ -6,6 +6,9 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact;
 import xyz.zlatanov.frakkintoasters.event.ResolveCapricaCrisisCardEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.AggressiveTacticsEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.DeclareMartialLawEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.MeticulousEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ReligiousVisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
@@ -13,11 +16,15 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.PlaceBattleShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.CapricaDrawAndResolveCrisisCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.HybridTankEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.HybridTankEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.ReorderTopCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.GalacticaReturnsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
+import xyz.zlatanov.frakkintoasters.event.player.ReturnToResurrectionShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.HeavyRaiderBoardsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.LaunchShipsEvent;
@@ -27,6 +34,7 @@ import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.DiscardStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.PrepareForJumpStepEvent;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
+import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
@@ -467,6 +475,52 @@ class CrisisCardsTest extends FaqHarness {
         passAll();
 
         assertEquals(CrisisCard.FOOD_SHORTAGE, game().decks().deck(CRISIS).cards().getFirst());
+    }
+
+    // "Human players can no longer use their miracle abilities. Cylon leaders can still use their miracle abilities when they
+    // are not Infiltrating. Miracle tokens can still be used for other effects, such as activating locations on the Rebel
+    // Basestar game board."
+    @Test
+    void theFarmStopsTheMiracleAbilitiesOfHumans() {
+        newGame(4, ObjectiveCard.EARTH);
+        seat(1, SAUL_TIGH, COMMAND);
+        seat(2, CAVIL, CYLON_FLEET);
+        seat(3, TOM_ZAREK, COMMAND);
+        seat(4, WILLIAM_ADAMA, COMMAND);
+        president(3);
+        admiral(4);
+        setUp(ops -> {
+            ops.keepCrisisCardInPlay(SkillCheckType.THE_FARM);
+            ops.placeRebelBasestar(Allegiance.HUMAN);
+        });
+        assertEquals(List.of(1, 1), List.of(player(1).miracleTokens(), player(2).miracleTokens()));
+
+        assertInvalid(new DeclareMartialLawEvent(1));
+        setUp(ops -> ops.player(1).moveTo(HYBRID_TANK));
+        run(new HybridTankEvent(1, null));
+        submit(1, new ReorderTopCrisisCardsEvent(1, HybridTankEventProcessor.top(game())));
+        assertEquals(0, player(1).miracleTokens());
+
+        run(new AggressiveTacticsEvent(2));
+        assertFalse(idle());
+    }
+
+    // "As soon as Aaron Doral uses his action to end his infiltration he is no longer considered a Human player and is no
+    // longer subject to the penalties of "The Farm."" (Zach)
+    @Test
+    void doralUsesHisMiracleDespiteTheFarm() {
+        seat(1, AARON_DORAL, HUMAN_FLEET);
+        setUp(ops -> {
+            ops.player(1).infiltrateGalactica(COMMAND);
+            ops.keepCrisisCardInPlay(SkillCheckType.THE_FARM);
+        });
+        assertEquals(1, player(1).miracleTokens());
+
+        run(new ReturnToResurrectionShipEvent(1));
+        choose(1, new MeticulousEvent(1, CAPRICA));
+
+        assertAt(CAPRICA, AARON_DORAL);
+        assertEquals(0, player(1).miracleTokens());
     }
 
     // One heavy raider in each area, and none left in the supply

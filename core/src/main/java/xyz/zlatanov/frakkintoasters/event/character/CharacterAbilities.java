@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import static lombok.AccessLevel.PRIVATE;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.METICULOUS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.THE_FARM;
 
 @NoArgsConstructor(access = PRIVATE)
@@ -16,8 +17,9 @@ public final class CharacterAbilities {
             return false;
         }
         // "The Farm" kept in play: "human players may not use their once-per-game abilities". A Cylon Leader who isn't
-        // Infiltrating isn't human.
-        return !(player.isHuman() && game.crisisCardsInPlay().contains(THE_FARM));
+        // Infiltrating isn't human, nor is Aaron Doral from the moment he ends his Infiltration, which is when he uses
+        // "Meticulous" (Zach Tewalthomas in the BoardGameGeek FAQ).
+        return !(player.isHuman() && ability != METICULOUS && game.crisisCardsInPlay().contains(THE_FARM));
     }
 
     // Not in the Crossroads phase, which interrupts the turn (GameView.turnInterrupted).
