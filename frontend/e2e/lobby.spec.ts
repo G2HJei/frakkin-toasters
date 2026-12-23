@@ -68,7 +68,7 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   for (const seat of [second, observer]) {
     const read = seat.page.getByRole('region', { name: 'game settings' });
     await expect(read.getByRole('checkbox', { name: 'The Final Five' })).toBeChecked();
-    await expect(read.getByRole('button', { name: 'Fuel starts at 8, +1' })).toBeDisabled();
+    await expect(read.getByRole('button', { name: 'Fuel starts at 9 instead of 8' })).toBeDisabled();
     await expect(read.getByRole('checkbox', { name: /^Ban /, checked: true })).toHaveCount(7);
     await expect(read.locator('input:enabled, button:enabled')).toHaveCount(0);
   }

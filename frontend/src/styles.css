@@ -9762,19 +9762,9 @@ a.announcement-name:hover {
     background: #ff7a70;
 }
 
-/* the modifier before the level, which keeps its place at the tile's right edge */
 .resource-tile .resource-level {
-    flex-direction: row-reverse;
-    gap: 7px;
     margin-left: auto;
-}
-
-.resource-tile .resource-level b {
     font-size: 28px;
-}
-
-.resource-tile .resource-level span {
-    font-size: 17px;
 }
 
 .site .bans-open:not(.link) {
@@ -9801,27 +9791,16 @@ a.announcement-name:hover {
 }
 
 .resource-level {
-    display: inline-flex;
-    justify-content: center;
-    align-items: baseline;
-    gap: 5px;
+    color: var(--steel-100);
+    font: 700 18px/1 var(--display);
     font-variant-numeric: tabular-nums;
 }
 
-.resource-level b {
-    color: var(--steel-100);
-    font: 700 18px/1 var(--display);
-}
-
-.resource-level span {
-    font: 700 12px/1 var(--display);
-}
-
-.resource-level .more {
+.resource-level.more {
     color: #7fdc8d;
 }
 
-.resource-level .less {
+.resource-level.less {
     color: #ff7a70;
 }
 
@@ -10100,9 +10079,8 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     margin: 0;
 }
 
-/* as high as the game's name beside them */
 .site .room .page-actions button {
-    min-height: 46px;
+    min-height: 40px;
     padding: 0 26px;
     font-size: 15px;
 }
@@ -12184,16 +12162,8 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
         width: 6px;
     }
 
-    .resource-tile .resource-level b {
+    .resource-tile .resource-level {
         font-size: 21px;
-    }
-
-    /* over the level: beside it, "Population" would leave it no room */
-    .resource-tile .resource-level span {
-        position: absolute;
-        top: 5px;
-        right: 8px;
-        font-size: 13px;
     }
 
     .site .ban-tools button {
@@ -12207,7 +12177,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 
     .site .room .page-actions button {
         flex: 1 1 auto;
-        min-height: 50px;
+        min-height: 44px;
         padding: 0 14px;
     }
 }

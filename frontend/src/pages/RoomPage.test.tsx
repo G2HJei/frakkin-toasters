@@ -92,11 +92,13 @@ describe("the game's options", () => {
     fireEvent.click(await resource('Morale'));
 
     expect(options().at(-1)).toEqual({ ...DEFAULT_OPTIONS, personalGoals: true, resources: { fuel: 2, food: 0, morale: 1, population: 0 } });
-    // what he clicked shows before the room comes back, beside the level the resource starts with without it
-    expect(await resource('Fuel')).toHaveTextContent('8+2');
-    expect(await resource('Fuel')).toHaveAccessibleName('Fuel starts at 8, +2');
-    expect(await resource('Morale')).toHaveTextContent('10+1');
+    // what he clicked shows before the room comes back
+    expect(await resource('Fuel')).toHaveTextContent(/^Fuel10$/);
+    expect(await resource('Fuel')).toHaveAccessibleName('Fuel starts at 10 instead of 8');
+    expect(within(await resource('Fuel')).getByText('10')).toHaveClass('more');
+    expect(await resource('Morale')).toHaveTextContent(/^Morale11$/);
     expect(await resource('Food')).toHaveAccessibleName('Food starts at 8');
+    expect(within(await resource('Food')).getByText('8')).toHaveAttribute('class', 'resource-level');
   });
 
   it('move a resource from nothing to 3 more, then from 3 less back to nothing', async () => {
@@ -250,7 +252,8 @@ describe("the game's options", () => {
     expect(await panel.findByRole('checkbox', { name: 'The Final Five' })).toBeChecked();
     expect(panel.getByRole('checkbox', { name: 'Personal Goals' })).not.toBeChecked();
     expect(panel.getByRole('checkbox', { name: 'Personal Goals' })).toHaveAccessibleDescription('Add the 8 Personal Goals to the "You Are Not a Cylon" cards.');
-    expect(await resource('Fuel')).toHaveTextContent('8−2');
+    expect(await resource('Fuel')).toHaveTextContent(/^Fuel6$/);
+    expect(within(await resource('Fuel')).getByText('6')).toHaveClass('less');
     expect(panel.getByRole('button', { name: /^Bans per player: 2/ })).toBeVisible();
     // the bans are open for him, as he can't open them
     const cavil = panel.getByRole('checkbox', { name: 'Ban Cavil' });

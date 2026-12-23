@@ -426,9 +426,9 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   that it is always by email), the objective (two buttons to a row, one on a phone) and the options (`GameOptionsPicker`): a
   row per option with a picture cut out of its card or standees in CSS (the players' bans' with one struck out), its name, what it does and a switch, all of it one
   checkbox; the players' bans per player on a button beside their name, from 1 to 5 and again; a tile per resource, two to
-  a row, with the level it starts with anyway and what a click adds, from +1 to +3, then from -3 back to nothing, which a
-  scale under its name shows as well; "Character bans", over the whole row, names up to three banned characters and counts
-  more, and opens the portraits, which stay open until "Clear the bans": the faces alone, two types to a row, one on a phone. A
+  a row, with the level it starts with, green above the default and red below it, which a click moves from +1 to +3, then
+  from -3 back to nothing, as a scale under its name shows; "Character bans", over the whole row, names up to three
+  banned characters and counts more, and opens the portraits, which stay open until "Clear the bans": the faces alone, two types to a row, one on a phone. A
   face shows its character sheet, which names it, on hover and bans on a click; a tap opens the sheet in a dialog with
   the ban's button under it (`CharacterSheetDialog`). A mouse's sheet is capped to fit beside the pointer, as one over
   the portrait would take the click (`closeOnClick.ts`). A button that turns over its values is a

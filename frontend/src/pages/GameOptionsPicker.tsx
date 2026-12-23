@@ -3,7 +3,7 @@ import { previewHandlers } from '../art/Art';
 import { isTap } from '../art/closeOnClick';
 import { Glyph } from '../art/Glyph';
 import { cardArt, characterArt, resourceIconArt, type ArtRef } from '../art/images';
-import { constantLabel, signed } from '../labels/describe';
+import { constantLabel } from '../labels/describe';
 import {
   bansSummary,
   CHARACTER_TYPES,
@@ -117,12 +117,13 @@ const OPTION_PICTURES: Record<GameOption, () => (ArtRef | null)[]> = {
 function ResourceTile({ resource, options, onChange }: GameOptionsPickerProps & { resource: Resource }) {
   const modifier = modifierOf(options, resource);
   const name = constantLabel('Resource', resource);
-  const starts = `${name} starts at ${startingResources(resource).level}`;
+  const { level } = startingResources(resource);
+  const starts = `${name} starts at ${level + modifier}`;
   return (
     <button
       type="button"
       className="resource-tile"
-      aria-label={modifier === 0 ? starts : `${starts}, ${signed(modifier)}`}
+      aria-label={modifier === 0 ? starts : `${starts} instead of ${level}`}
       onClick={() => onChange(withNextModifier(options, resource))}
     >
       <img src={resourceIconArt(resource)?.url} alt="" />
@@ -151,12 +152,8 @@ function ModifierScale({ resource, modifier }: { resource: Resource; modifier: n
 
 function ResourceLevel({ resource, options }: { resource: Resource; options: GameOptions }) {
   const modifier = modifierOf(options, resource);
-  return (
-    <span className="resource-level">
-      <b>{startingResources(resource).level}</b>
-      {modifier !== 0 && <span className={modifier > 0 ? 'more' : 'less'}>{signed(modifier)}</span>}
-    </span>
-  );
+  const change = modifier > 0 ? ' more' : modifier < 0 ? ' less' : '';
+  return <b className={`resource-level${change}`}>{startingResources(resource).level + modifier}</b>;
 }
 
 // their faces alone: the sheet that a hover or a tap opens names them
