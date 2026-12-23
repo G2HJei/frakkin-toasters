@@ -50,10 +50,9 @@ class LookAtLoyaltyCardEventProcessorTest extends EventTestHarness<LookAtLoyalty
     }
 
     @Test
-    void shouldSeeNothingWhenTheTargetHasNoCard() {
-        execute(new LookAtLoyaltyCardEvent(1, 2));
-
-        assertEquals(List.of(), player(1).seenLoyaltyCards());
+    void shouldNotExamineAPlayerWithoutACard() {
+        assertInvalid(new LookAtLoyaltyCardEvent(1, 2));
+        assertFalse(LookAtLoyaltyCardEventProcessor.anyoneToExamine(game, 1));
     }
 
     // Another player's look at a Final Five card makes it resolve.
@@ -86,6 +85,7 @@ class LookAtLoyaltyCardEventProcessorTest extends EventTestHarness<LookAtLoyalty
     @Test
     void shouldHaveNobodyToExamineOnceEveryOtherPlayerIsARevealedCylon() {
         player(2).loyaltyCards().addOnTop(CYLON_SEND_TO_BRIG).reveal(CYLON_SEND_TO_BRIG);
+        player(3).loyaltyCards().addOnTop(NOT_CYLON);
 
         assertTrue(LookAtLoyaltyCardEventProcessor.anyoneToExamine(game, 1));
 

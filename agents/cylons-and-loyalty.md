@@ -26,8 +26,9 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
 - Every look at another player's Loyalty Cards goes through `LookAtLoyaltyCardEvent` (1 random card) or
   `LookAtAllLoyaltyCardsEvent` (all of them, e.g. "Cylon Detector"), whose processors call `PlayerOps.lookAtLoyaltyCard`
   and `lookAtAllLoyaltyCards` (they return what was seen, `LoyaltyCardSeen` each) and stop while "Detector Sabotage" is
-  in play. Only another human's cards are examined (`LookAtLoyaltyCardEventProcessor.canExamine`, `anyoneToExamine`):
-  a player sees his own and a revealed Cylon's, which no look offers, as only an examination resolves a Final Five card.
+  in play. Only another human with a Loyalty Card is examined (`LookAtLoyaltyCardEventProcessor.canExamine`,
+  `anyoneToExamine`): a player sees his own and a revealed Cylon's, which no look offers, as only an examination
+  resolves a Final Five card.
 - `FinalFiveCards.seen(looker, holder, cards)` turns the Final Five cards seen by another player (rule 5.4.1.1) into
   `ResolveFinalFiveCardEvent(holder, card, looker)`, several in the order the current player picks
   (`ResolveFinalFiveCardsEvent`: plain events, so he chooses). The holder shows the card to everyone

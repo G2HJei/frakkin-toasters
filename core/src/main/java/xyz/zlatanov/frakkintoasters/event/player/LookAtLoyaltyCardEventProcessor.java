@@ -13,9 +13,12 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.DETECTOR_S
 public class LookAtLoyaltyCardEventProcessor extends EventProcessor<LookAtLoyaltyCardEvent> {
 
     // Only another human's Loyalty Cards are examined: a player sees his own, and a revealed Cylon is no longer hidden.
-    // The distinction matters, as only another player's examination resolves a Final Five card (rule 5.4.1.1).
+    // The distinction matters, as only another player's examination resolves a Final Five card (rule 5.4.1.1). A player
+    // without a Loyalty Card, e.g. an Infiltrating Cylon Leader, can't be chosen: "the primary concern is "inspect a
+    // loyalty card," not "choose any player"" (Zach Tewalthomas in the BoardGameGeek FAQ).
     public static boolean canExamine(GameView game, int playerNumber, int targetPlayerNumber) {
-        return targetPlayerNumber != playerNumber && game.player(targetPlayerNumber).isHuman();
+        val target = game.player(targetPlayerNumber);
+        return targetPlayerNumber != playerNumber && target.isHuman() && !target.loyaltyCards().isEmpty();
     }
 
     public static boolean anyoneToExamine(GameView game, int playerNumber) {

@@ -20,6 +20,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_SEND_TO_BRIG;
+import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
 
@@ -98,6 +99,7 @@ class ChooseCrisisTargetEventProcessorTest extends EventTestHarness<ChooseCrisis
     @Test
     void shouldSendTheTargetToSickbayAndLetTheAdmiralLook() {
         ops.playCrisisCard(INTERROGATION);
+        player(CAG).loyaltyCards().addOnTop(NOT_CYLON);
         execute(new ChooseCrisisTargetEvent(ADMIRAL, INTERROGATION, CAG));
 
         assertFollowup(all(single(new SendToSickbayEvent(CAG)),

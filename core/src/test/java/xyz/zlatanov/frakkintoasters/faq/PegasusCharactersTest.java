@@ -63,6 +63,7 @@ import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
@@ -614,6 +615,9 @@ class PegasusCharactersTest extends FaqHarness {
     void theEngineRoomGivesItsIconToTheCardRoslinResolves() {
         seat(1, LAURA_ROSLIN, ENGINE_ROOM);
         admiral(2);
+        for (int player = 2; player <= 4; player++) {
+            deal(player, LoyaltyCard.NOT_CYLON);
+        }
         hand(1, card(1, REPAIR), card(1, REPAIR), card(1, REPAIR), card(1, REPAIR)); // 2 of them for "Terminal Illness"
         assertFalse(CrisisCard.CYLON_SCREENINGS.prepareForJump());
         stack(CRISIS, CrisisCard.ADMIRAL_GRILLED, CrisisCard.CYLON_SCREENINGS);

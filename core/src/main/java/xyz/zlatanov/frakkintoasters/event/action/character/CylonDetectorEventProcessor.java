@@ -37,6 +37,6 @@ public class CylonDetectorEventProcessor extends CharacterActionEventProcessor<C
     }
 
     private static boolean isTarget(GameView game, PlayerView player, PlayerView other) {
-        return canExamine(game, player.number(), other.number()) && !other.loyaltyCards().cards().isEmpty();
+        return canExamine(game, player.number(), other.number());
     }
 }

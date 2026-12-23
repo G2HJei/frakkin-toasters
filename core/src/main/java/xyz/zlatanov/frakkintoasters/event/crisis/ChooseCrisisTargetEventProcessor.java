@@ -3,7 +3,6 @@ package xyz.zlatanov.frakkintoasters.event.crisis;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
-import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
@@ -18,12 +17,12 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 import java.util.ArrayList;
 import java.util.List;
 
-import static xyz.zlatanov.frakkintoasters.event.Followup.all;
-import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.optional;
 import static xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEventProcessor.canBecomePresident;
 import static xyz.zlatanov.frakkintoasters.event.player.ExecuteEventProcessor.canBeExecuted;
-import static xyz.zlatanov.frakkintoasters.event.player.SendToBrigEventProcessor.canBeSentToBrig;
+import static xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEventProcessor.canExamine;
 import static xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEventProcessor.canBeChosenForSickbay;
 
 public class ChooseCrisisTargetEventProcessor extends EventProcessor<ChooseCrisisTargetEvent> {
@@ -53,8 +52,9 @@ public class ChooseCrisisTargetEventProcessor extends EventProcessor<ChooseCrisi
                 yield Followup.NONE;
             }
             case SECRET_MEETINGS -> single(new DrawMutinyCardEvent(target));
-            case INTERROGATION -> all(single(new SendToSickbayEvent(target)),
-                    one(new LookAtLoyaltyCardEvent(event.playerNumber(), target), new NoOpEvent(event.playerNumber()))); // "may"
+            case INTERROGATION -> allOf(single(new SendToSickbayEvent(target)), canExamine(game, event.playerNumber(), target)
+                    ? optional(event.playerNumber(), new LookAtLoyaltyCardEvent(event.playerNumber(), target)) // "may"
+                    : Followup.NONE);
             case THE_CIRCLE -> target == null
                     ? single(new ExecuteEvent(game.turn().currentPlayerNumber()))
                     : single(new MakePresidentEvent(game.player(target).character()));

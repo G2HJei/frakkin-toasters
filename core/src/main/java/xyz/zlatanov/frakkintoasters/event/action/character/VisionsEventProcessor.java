@@ -41,6 +41,6 @@ public class VisionsEventProcessor extends CharacterActionEventProcessor<Visions
 
     // A human with a Loyalty Card to look at: an Infiltrating Cylon Leader has none.
     private static boolean isTarget(GameView game, PlayerView player, PlayerView other) {
-        return canExamine(game, player.number(), other.number()) && !other.loyaltyCards().cards().isEmpty();
+        return canExamine(game, player.number(), other.number());
     }
 }

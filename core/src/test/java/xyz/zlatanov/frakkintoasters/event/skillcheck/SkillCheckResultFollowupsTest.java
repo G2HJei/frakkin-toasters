@@ -36,11 +36,12 @@ import static xyz.zlatanov.frakkintoasters.state.card.MissionOutcome.PASSED;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_SEND_TO_BRIG;
+import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON;
 import static xyz.zlatanov.frakkintoasters.state.card.MutinyCard.WEAPONS_ARMED;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TREACHERY;
-import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.REPAIR;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.*;
 
 class SkillCheckResultFollowupsTest extends TestHarness {
@@ -59,6 +60,9 @@ class SkillCheckResultFollowupsTest extends TestHarness {
         moveTo(Location.HANGAR_DECK, KARA_STARBUCK_THRACE);
         admiral(WILLIAM_ADAMA);
         president(LAURA_ROSLIN);
+        for (val player : List.of(ADMIRAL, PRESIDENT, OTHER)) {
+            player(player).loyaltyCards().addOnTop(NOT_CYLON);
+        }
     }
 
     @ParameterizedTest
@@ -284,10 +288,6 @@ class SkillCheckResultFollowupsTest extends TestHarness {
         assertEquals(all(discard1(ADMIRAL), discard1(PRESIDENT)), failRest(RELIGIOUS_TURMOIL));
         assertEquals(all(discardAndDrawTreachery(ADMIRAL), discardAndDrawTreachery(PRESIDENT), single(treachery(OTHER, 1))),
                 failRest(UNSETTLING_STORIES));
-    }
-
-    private void revealCylon(int playerNumber) {
-        player(playerNumber).loyaltyCards()
 
         player(OTHER).skillCards().addOnTop(new SkillCard(1, REPAIR));
         assertEquals(all(discard1(ADMIRAL), discard1(PRESIDENT), optional(OTHER, discard(OTHER, 1))), failRest(RELIGIOUS_TURMOIL));
@@ -295,6 +295,10 @@ class SkillCheckResultFollowupsTest extends TestHarness {
                 optional(OTHER, new DiscardRandomSkillCardsEvent(OTHER, 1))), followup(HAUNTED_BY_THE_PAST, FAIL));
         assertEquals(all(discardAndDrawTreachery(ADMIRAL), discardAndDrawTreachery(PRESIDENT),
                 all(optional(OTHER, discard(OTHER, 1)), single(treachery(OTHER, 1)))), failRest(UNSETTLING_STORIES));
+    }
+
+    private void revealCylon(int playerNumber) {
+        player(playerNumber).loyaltyCards()
                 .addOnTop(CYLON_SEND_TO_BRIG)
                 .reveal(CYLON_SEND_TO_BRIG);
     }

@@ -37,6 +37,6 @@ public class ReleaseCylonMugshotsEventProcessor extends QuorumCardEventProcessor
     }
 
     private static boolean hasLoyaltyCardToLookAt(GameView game, PlayerView player, PlayerView other) {
-        return canExamine(game, player.number(), other.number()) && !other.loyaltyCards().cards().isEmpty();
+        return canExamine(game, player.number(), other.number());
     }
 }

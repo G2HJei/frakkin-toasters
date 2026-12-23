@@ -135,7 +135,7 @@ public class CrossroadsCardFollowups {
 
     private Followup lookAtLoyalty() {
         val options = playersFrom(game, you).stream()
-                .filter(player -> canExamine(game, you, player.number()) && !player.loyaltyCards().cards().isEmpty())
+                .filter(player -> canExamine(game, you, player.number()))
                 .map(player -> new LookAtAllLoyaltyCardsEvent(you, player.number()))
                 .toArray(Event[]::new);
         return options.length == 0 ? NONE : one(options);

@@ -24,8 +24,7 @@ public class AllyTargetEventProcessor extends EventProcessor<AllyTargetEvent> {
         return switch (card) {
             case HELENA_CAIN -> ExecuteEventProcessor.canBeExecuted(game, target); // never a revealed Cylon (errata)
             case SAUL_TIGH -> SendToBrigEventProcessor.canBeSentToBrig(game, target);
-            case GAIUS_BALTAR -> LookAtLoyaltyCardEventProcessor.canExamine(game, playerNumber, target)
-                    && !game.player(target).loyaltyCards().isEmpty();
+            case GAIUS_BALTAR -> LookAtLoyaltyCardEventProcessor.canExamine(game, playerNumber, target);
             default -> false;
         };
     }

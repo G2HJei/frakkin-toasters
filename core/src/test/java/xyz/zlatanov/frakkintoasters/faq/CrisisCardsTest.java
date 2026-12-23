@@ -3,15 +3,18 @@ package xyz.zlatanov.frakkintoasters.faq;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.HeavyRaiderBoardsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.LaunchShipsEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
@@ -220,6 +223,41 @@ class CrisisCardsTest extends FaqHarness {
         assertIdle();
         assertAt(BRIG, TOM_ZAREK);
         assertEquals(TOM_ZAREK, game().president());
+    }
+
+    // "Can a player with no loyalty cards be chosen?" "No, the effect instructs you to "inspect a loyalty card (belonging to
+    // any player)"" (Zach)
+    @Test
+    void aPlayerWithoutALoyaltyCardIsNotExamined() {
+        deal(2, NOT_CYLON);
+        hand(1, card(5, EXECUTIVE_ORDER), card(4, EXECUTIVE_ORDER));
+
+        check(SkillCheckType.INFORMING_THE_PUBLIC);
+        passUntil(PlayCardsIntoSkillCheckEvent.class);
+        while (asked() != 1) {
+            pass();
+        }
+        submit(1, new PlayCardsIntoSkillCheckEvent(1, List.of(card(5, EXECUTIVE_ORDER), card(4, EXECUTIVE_ORDER))));
+        passUntil(LookAtLoyaltyCardEvent.class);
+
+        assertRefused(1, new LookAtLoyaltyCardEvent(1, 3));
+        submit(1, new LookAtLoyaltyCardEvent(1, 2));
+        assertEquals(List.of(new PlayerFact.LoyaltyCardSeen(1, 2, NOT_CYLON)), facts(PlayerFact.LoyaltyCardSeen.class));
+    }
+
+    @Test
+    void withoutAnyLoyaltyCardNobodyIsAskedToLook() {
+        hand(1, card(5, EXECUTIVE_ORDER), card(4, EXECUTIVE_ORDER));
+
+        check(SkillCheckType.INFORMING_THE_PUBLIC);
+        passUntil(PlayCardsIntoSkillCheckEvent.class);
+        while (asked() != 1) {
+            pass();
+        }
+        submit(1, new PlayCardsIntoSkillCheckEvent(1, List.of(card(5, EXECUTIVE_ORDER), card(4, EXECUTIVE_ORDER))));
+        passAll();
+
+        assertEquals(List.of(), facts(PlayerFact.LoyaltyCardSeen.class));
     }
 
     // One heavy raider in each area, and none left in the supply
