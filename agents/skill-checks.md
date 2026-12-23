@@ -26,7 +26,10 @@ the state at that moment what follows.
   current player keeps one card of a type (rule 13.3, each is once per check), and the close resolves it. "Political
   Prowess"' player then chooses the result (a choice of `PoliticalProwessEvent(n, pass)`), "Declare Emergency" lowers
   the difficulty, and "Change of Plans" replaces the pass result and has each human draw 2 Skill Cards. The others see
-  only that someone may play the card, and the card once the window closes, never a pass.
+  only that someone may play the card, and the card once the window closes, never a pass. Beside Helena Cain's
+  "Intolerant", which changes the same pass, its player keeps the card in play or takes it back, and the current player
+  orders the two: the later one happens (`KeepChangeOfPlansEvent`, `TakeBackChangeOfPlansEvent`,
+  `OrderChangeOfPlansEvent`, FFG in the BoardGameGeek FAQ).
 - `RevealCardsBeforeSkillCheckEvent` (and a tiebreak), `ResolveCardsBeforeSkillCheckEvent` (Support the People, the
   Chief of Staff, the Destiny cards, the cards played into the check, then "Blind Devotion"),
   `ShuffleAndDivideCardsEvent` ("Quick Fix" and "Human Delusion" once the cards are revealed, the abilities unless

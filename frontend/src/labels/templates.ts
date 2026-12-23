@@ -432,6 +432,10 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   CloseInterruptWindowEvent: 'The interrupt cards are revealed',
   TiebreakInterruptCardsEvent: 'The current player keeps {keptCards}',
   FirstRerollEvent: '{ability} rerolls the die first',
+  KeepChangeOfPlansEvent: '{playerNumber} leaves {SkillCardType:CHANGE_OF_PLANS} in play beside Intolerant',
+  TakeBackChangeOfPlansEvent: '{playerNumber} takes {SkillCardType:CHANGE_OF_PLANS} back',
+  OrderChangeOfPlansEvent: 'Change of Plans resolves {beforeIntolerant?before:after} Intolerant',
+  ChangeOfPlansDrawEvent: 'Each human draws 2 Skill Cards',
   RollDieEvent: 'The die is rolled',
 
   PrimacyEvent: '{playerNumber} [takes {removedBasestarId} off the board|places a {!ShipType:BASESTAR}basestar in front of Galactica][, then {!placeRaidersAndCivilianShip}places 3 {!ShipType:RAIDER}raiders in front and a {!ShipType:CIVILIAN}civilian ship behind]',
@@ -516,6 +520,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   ReorderTopQuorumCardsEvent: '{playerNumber} puts {order} back on the Quorum deck',
   MeticulousEvent: '{playerNumber} ends the Infiltration at {location}',
   EndRemoteActionEvent: '{playerNumber} is done acting from afar',
+  EndCapricaCrisisEvent: 'The Crisis Card played at Caprica is done',
   EndInfiltrationEvent: '{playerNumber} goes back to {Location:RESURRECTION_SHIP}',
 
   PutCrisisCardOnTopEvent: 'Setup: {card} on top of the Crisis deck',
@@ -645,6 +650,9 @@ export const OPTION_TEMPLATES: Record<string, string> = {
   TiebreakCardsBeforeSkillCheckEvent: 'Keep {keptCards}',
   TiebreakInterruptCardsEvent: 'Keep {keptCards}',
   FirstRerollEvent: '{ability} rerolls first',
+  KeepChangeOfPlansEvent: 'Leave Change of Plans in play beside Intolerant',
+  TakeBackChangeOfPlansEvent: 'Take Change of Plans back',
+  OrderChangeOfPlansEvent: 'Change of Plans {beforeIntolerant?first, then Intolerant:after Intolerant}',
   CylonPowerDamagePilesEvent: '{pegasusTokens} from Pegasus',
   // "Athena"'s "For Love" declined
   ForcedDiscardEvent: 'Let {discarderPlayerNumber} discard as asked',
@@ -688,6 +696,7 @@ export const CHOSEN_TEMPLATES: Record<string, string> = {
   TiebreakCardsBeforeSkillCheckEvent: 'keeps {keptCards}',
   TiebreakInterruptCardsEvent: 'keeps {keptCards}',
   FirstRerollEvent: 'lets {ability} reroll first',
+  OrderChangeOfPlansEvent: 'resolves Change of Plans {beforeIntolerant?before:after} Intolerant',
   MoveCivilianShipEvent: 'moves {civilianShipId}[ from {civilianShipId|area}] to {location}',
   DestroyCivilianShipEvent: '<-destroys> {shipId}[ in {shipId|area}]',
   LaunchShipsEvent: 'has the {!ShipType:BASESTAR}basestar[ in {basestarId|area}] launch {count} {!shipType}{shipType=HEAVY_RAIDER:heavy |*:}{count#raider}',

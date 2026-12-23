@@ -7,8 +7,15 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact.CardRemov
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.action.GrantEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.CriticalSituationEvent;
+import xyz.zlatanov.frakkintoasters.event.character.IntolerantEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.KeepChangeOfPlansEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.OrderChangeOfPlansEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.TakeBackChangeOfPlansEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ReturnToResurrectionShipEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ResolveSkillCheckAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.QuickThinkingEvent;
@@ -23,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
 class SkillCardsTest extends FaqHarness {
@@ -116,6 +124,53 @@ class SkillCardsTest extends FaqHarness {
         val before = player(1).skillCards().size();
         checkWith(SkillCheckType.ELECTIONS_LOOM, List.of(card(0, INSTALL_UPGRADES)), List.of(cards));
         return player(1).skillCards().size() - before;
+    }
+
+    // "These occur at the same time (they are both changing the pass result). Current player determines the order. If CoP goes
+    // second, no execution and humans draw 2."
+    @Test
+    void changeOfPlansAfterIntolerantDrawsAndExecutesNobody() {
+        changeOfPlansBesideIntolerant();
+        choose(3, new KeepChangeOfPlansEvent(3));
+
+        choose(1, new OrderChangeOfPlansEvent(false));
+
+        assertFalse(asksFor(IntolerantEvent.class));
+        assertAsksFor(DrawSkillCardsEvent.class);
+        assertAt(ADMIRALS_QUARTERS, LAURA_ROSLIN);
+    }
+
+    // "If CoP goes first, execution and no human draw."
+    @Test
+    void changeOfPlansBeforeIntolerantExecutesAndDrawsNothing() {
+        changeOfPlansBesideIntolerant();
+        choose(3, new KeepChangeOfPlansEvent(3));
+
+        choose(1, new OrderChangeOfPlansEvent(true));
+        assertEquals(2, asked());
+        choose(2, new IntolerantEvent(2, 4));
+        submit(4, new SelectCharacterEvent(4, GAIUS_BALTAR));
+
+        assertIdle();
+        assertEquals(List.of(card(3, CHANGE_OF_PLANS)), game().decks().deck(LEADERSHIP).discardedCards().stream()
+                .filter(card(3, CHANGE_OF_PLANS)::equals).toList());
+        assertEquals(0, player(1).skillCards().size());
+    }
+
+    // "Before the current player chooses the order, the player who wishes to play "Change of Plans" has the opportunity to
+    // return the card to his hand instead."
+    @Test
+    void changeOfPlansGoesBackToTheHandBesideIntolerant() {
+        changeOfPlansBesideIntolerant();
+
+        choose(3, new TakeBackChangeOfPlansEvent(3));
+
+        assertTrue(player(3).skillCards().cards().contains(card(3, CHANGE_OF_PLANS)));
+        assertEquals(2, asked());
+        assertEquals(2, options().size());
+        choose(2, new SendToBrigEvent(4));
+        assertIdle();
+        assertAt(BRIG, LAURA_ROSLIN);
     }
 
     private void changeOfPlansBesideIntolerant() {

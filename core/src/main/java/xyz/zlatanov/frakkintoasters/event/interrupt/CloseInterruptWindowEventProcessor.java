@@ -76,6 +76,11 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
                     one(rerolls.stream().map(used -> new FirstRerollEvent(used.ability())).toArray(Event[]::new)),
                     single(new CloseInterruptWindowEvent()));
         }
+        val changeOfPlans = KeepChangeOfPlansEventProcessor.besideIntolerant(game);
+        if (changeOfPlans.isPresent()) {
+            val changer = changeOfPlans.get().playerNumber();
+            return one(new KeepChangeOfPlansEvent(changer), new TakeBackChangeOfPlansEvent(changer));
+        }
         val window = game.turn().interruptWindow().orElseThrow();
         // Whoever plays "Best of the Best" rolls instead of the one who attacks (choices.md), known before the cards
         // resolve, as a "Hotshot" counts only for the one who rolls.
@@ -215,13 +220,9 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
         return all(new OpenInterruptWindowEvent(new BeforeReroll()), new RollDieEvent(), new OpenInterruptWindowEvent(window));
     }
 
-    // "Instead of resolving the "pass" result, each human player draws 2 Skill Cards."
     private Followup changeOfPlans() {
         ops.skillCheck().replacePassResult();
-        return all(playersFrom(game, game.turn().currentPlayerNumber()).stream()
-                .filter(PlayerView::isHuman)
-                .map(human -> new PlayerDecisionEvent<>(human.number(), DrawSkillCardsEvent.class, DRAW_EXACTLY_2))
-                .toArray(Event[]::new));
+        return ChangeOfPlansDrawEventProcessor.draws(game);
     }
 
     private Followup runInterference(PlayedInterruptCard card) {

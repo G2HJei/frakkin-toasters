@@ -208,6 +208,8 @@ const TOLD = new Set([
   'EndOfMovementAbilitiesEvent',
   'EndOfActionStepEvent',
   'ReturnToCrisisStepEvent',
+  'EndCapricaCrisisEvent',
+  'ChangeOfPlansDrawEvent',
   'EndTurnEvent',
   'ResetActingPlayerEvent',
   'MakeSkillCheckEvent',
@@ -568,8 +570,13 @@ function shownFact(entry: LogEntry, kind: string): Record<string, unknown> | nul
 }
 
 // The tiebreaks of the current player: the cards he keeps when two conflict, before a skill check or in an interrupt
-// window, and who rerolls first, told under his name whether he chose or not.
-const KEPT_BY_CURRENT_PLAYER = new Set(['TiebreakCardsBeforeSkillCheckEvent', 'TiebreakInterruptCardsEvent', 'FirstRerollEvent']);
+// window, who rerolls first, and the order of "Change of Plans" and "Intolerant", told under his name whether he chose or not.
+const KEPT_BY_CURRENT_PLAYER = new Set([
+  'TiebreakCardsBeforeSkillCheckEvent',
+  'TiebreakInterruptCardsEvent',
+  'FirstRerollEvent',
+  'OrderChangeOfPlansEvent',
+]);
 
 // The facts that give a title, borrowed for a turn ("Manipulative") and given back too.
 const TITLES_ASSIGNED: Record<string, string> = { 'TitleFact.PresidentAssigned': 'PRESIDENT', 'TitleFact.AdmiralAssigned': 'ADMIRAL', 'TitleFact.CagAssigned': 'CAG' };
