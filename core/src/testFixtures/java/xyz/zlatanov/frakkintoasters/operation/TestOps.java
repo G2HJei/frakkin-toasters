@@ -4,6 +4,8 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.AbilityTrigge
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import lombok.NoArgsConstructor;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsAddedOnTop;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsDiscarded;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.DeckShuffled;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.TraumaFact;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -37,5 +39,13 @@ public class TestOps {
     // Cards of a deck that the game builds later or from the whole enum, so a test knows what a draw gives.
     public static void stackDeck(GameOps ops, DeckId deck, List<?> topFirst) {
         ops.record(new CardsAddedOnTop(deck, topFirst));
+    }
+
+    // The whole deck: what it holds else leaves it, and nothing is shuffled.
+    public static void setPiles(GameOps ops, DeckId deck, List<?> drawPile, List<?> discardPile) {
+        ops.record(new DeckShuffled(deck, drawPile));
+        if (!discardPile.isEmpty()) {
+            ops.record(new CardsDiscarded(deck, discardPile));
+        }
     }
 }

@@ -38,4 +38,9 @@ public final class TestEngines {
     public static GameEngine start(int playerCount, long seed, ObjectiveCard objective, GameOptions options, Event first) {
         return new GameEngine(playerCount, seed, objective, options, first);
     }
+
+    public static GameEngine start(int playerCount, Randomness randomness, ObjectiveCard objective, GameOptions options,
+                                   Event first) {
+        return new GameEngine(playerCount, randomness, objective, options, first);
+    }
 }
