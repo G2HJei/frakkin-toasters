@@ -145,6 +145,7 @@ public final class Disclosure {
             entry("RevealPersonalGoalEvent.card", true), // revealed
             entry("RevealPersonalGoalEvent.discards", true),
             entry("ResolveCapricaCrisisCardEvent.crisisCardToPutAtBottom", false),
+            entry("LetCrisisCardStandEvent.card", true),
             entry("ResolveCrisisCardEvent.card", true),
             entry("ResolveSuperCrisisCardEvent.card", true),
             entry("ResolveCrisisSectionEvent.card", true),

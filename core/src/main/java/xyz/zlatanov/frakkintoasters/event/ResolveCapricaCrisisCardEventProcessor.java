@@ -18,6 +18,6 @@ public class ResolveCapricaCrisisCardEventProcessor extends EventProcessor<Resol
         val before = game.turn().crisisCards().size();
         ops.playCrisisCard(event.crisisCardToPlay());
         ops.player(player.number()).placeCrisisCardOnBottom(event.crisisCardToPutAtBottom());
-        return allOf(CrisisCardReveals.revealed(game, event.crisisCardToPlay()), single(new EndCapricaCrisisEvent(before)));
+        return allOf(CrisisCardReveals.drawn(game, event.crisisCardToPlay(), player), single(new EndCapricaCrisisEvent(before)));
     }
 }

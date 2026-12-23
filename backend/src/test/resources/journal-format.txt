@@ -1,4 +1,4 @@
-format version 80
+format version 81
 enum Allegiance = HUMAN, CYLON
 enum AllyCard = AARON_DORAL, AARON_KELLY, ALEX_CRASHDOWN_QUARTARARO, ANASTASIA_DEE_DUALLA, BILLY_KEIKEYA, BRENDAN_HOT_DOG_COSTANZA, BROTHER_CAVIL, CALLANDRA_CALLY_TYROL, CAPRICA_SIX, CHIEF_GALEN_TYROL, DANNA_BIERS, DIANA_HARDBALL_SEELIX, SHERMAN_COTTLE, ELLEN_TIGH, FELIX_GAETA, GAIUS_BALTAR, HELENA_CAIN, KARA_STARBUCK_THRACE, KARL_HELO_AGATHON, KENDRA_SHAW, LAURA_ROSLIN, LEE_APOLLO_ADAMA, LEOBEN_CONOY, LOUANNE_KAT_KATRAINE, LOUIS_HOSHI, MARGARET_RACETRACK_EDMONDSON, PRIESTESS_ELOSHA, ROMO_LAMPKIN, SAMUEL_T_ANDERS, SAUL_TIGH, SHARON_BOOMER_VALERII, SIMON_ONEILL, TOM_ZAREK, TORY_FOSTER, WILLIAM_ADAMA
 enum AllyRemoval = ENCOUNTERED, LOCATION_DAMAGED, CHARACTER_CHOSEN
@@ -483,6 +483,7 @@ record LaunchShipsEvent(basestarId: int, shipType: ShipType, count: int)
 record LaunchViperEvent(playerNumber: int, shipType: ShipType, location: Location, pilot: Character, unmannedViperId: int?, mustLaunchInViper: boolean)
 record LeaveBrigEvent(playerNumber: int, destination: Location, destinationLimit: EventConstraint)
 record LeaveNewCapricaEvent()
+record LetCrisisCardStandEvent(card: CrisisCard)
 record LogicBoundEvent(playerNumber: int, card: SkillCard)
 record LookAtAllLoyaltyCardsEvent(playerNumber: int, targetPlayerNumber: int)
 record LookAtLoyaltyCardEvent(playerNumber: int, targetPlayerNumber: int)

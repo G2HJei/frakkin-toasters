@@ -24,6 +24,6 @@ public class BreedersCanyonCylonEventProcessor extends LocationActionProcessor<B
         if (!game.currentPlayer().isHuman()) {
             ops.addCardActivation();
         }
-        return CrisisCardReveals.drawn(game, card, player.number());
+        return CrisisCardReveals.drawn(game, card, player);
     }
 }

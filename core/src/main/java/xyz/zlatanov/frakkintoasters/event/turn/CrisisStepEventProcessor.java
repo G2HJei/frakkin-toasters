@@ -44,7 +44,7 @@ public class CrisisStepEventProcessor extends EventProcessor<CrisisStepEvent> {
         val card = ops.player(current.number()).drawCrisisCard();
         // The card stays with the turn for its icons, until EndTurnEvent discards it (rule 8.8).
         ops.playCrisisCard(card);
-        return CrisisCardReveals.drawn(game, card, current.number());
+        return CrisisCardReveals.drawn(game, card, current);
     }
 
     // "Religious Visions": she draws 2, picks the one to resolve and puts the other at the bottom. Only she sees them.

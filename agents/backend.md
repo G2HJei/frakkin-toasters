@@ -396,7 +396,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   rolls a die, `roller`, which old journals leave out, and `DieRollerChanged`; `V63__format_79.sql`, from 78: how many characters
   each player bans, `bansPerPlayer` for `playersBanCharacters` (8 in a started game, which none ever got past, the most of
   5 in a lobby, whose resources it brings within 3 as well), which `OptionsMigrationTest` runs too;
-  `V64__format_80.sql`, from 79: the window before a reroll and the events of the BoardGameGeek FAQ's rulings), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
+  `V64__format_80.sql`, from 79: the window before a reroll and the events of the BoardGameGeek FAQ's rulings;
+  `V65__format_81.sql`, from 80: the events of its unofficial answers), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
   too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`;
   `V55__format_74.sql`, from 73: `AllyFact.AllyEncountered.placedBy`, taken from the encounter's ally's latest
   earlier `TokenPlacedOnAlly` in the same game, which `AllyPlacerMigrationTest` runs on a schema of its own from the

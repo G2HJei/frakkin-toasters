@@ -9,32 +9,38 @@ import xyz.zlatanov.frakkintoasters.event.character.SecretDestinyEvent;
 import xyz.zlatanov.frakkintoasters.event.character.SecretDestinyEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
+import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import static lombok.AccessLevel.PRIVATE;
-import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
+import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
-import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class CrisisCardReveals {
 
-    public static Followup drawn(GameView game, CrisisCard card, int drawerPlayerNumber) {
-        val intuition = DelusionalIntuitionEventProcessor.canUse(game, game.player(drawerPlayerNumber))
-                ? single(new DelusionalIntuitionEvent(drawerPlayerNumber))
-                : NONE;
-        return allOf(intuition, revealed(game, card));
-    }
-
     /**
-     * The resolution names nobody, so the choice is the player's who can use "Secret Destiny".
+     * "Secret Destiny" comes before "Delusional Intuition" (the BoardGameGeek FAQ's sequence). The option that keeps the
+     * card names nobody, so the choice is the player's who can use "Secret Destiny".
      */
-    public static Followup revealed(GameView game, CrisisCard card) {
-        val resolve = new ResolveCrisisCardEvent(card);
+    public static Followup drawn(GameView game, CrisisCard card, PlayerView drawer) {
+        val keep = DelusionalIntuitionEventProcessor.canUse(game, drawer)
+                ? new LetCrisisCardStandEvent(card)
+                : new ResolveCrisisCardEvent(card);
         return game.players().stream()
                 .filter(player -> SecretDestinyEventProcessor.canUse(game, player))
                 .findFirst()
-                .map(starbuck -> one(new SecretDestinyEvent(starbuck.number(), card), resolve))
-                .orElse(single(resolve));
+                .map(starbuck -> one(new SecretDestinyEvent(starbuck.number(), card), keep))
+                .orElse(stands(game, card, drawer));
+    }
+
+    /**
+     * The card resolves, whoever drew it: "Delusional Intuition" draws for the card the player drew first.
+     */
+    public static Followup stands(GameView game, CrisisCard card, PlayerView drawer) {
+        val resolve = new ResolveCrisisCardEvent(card);
+        return DelusionalIntuitionEventProcessor.canUse(game, drawer)
+                ? all(new DelusionalIntuitionEvent(drawer.number()), resolve)
+                : single(resolve);
     }
 }

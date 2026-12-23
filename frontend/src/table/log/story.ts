@@ -267,6 +267,7 @@ const TOLD = new Set([
   'ShuffleCivilianShipIntoDeckEvent',
   'SendToBrigEvent',
   'SendToSickbayEvent',
+  'LetCrisisCardStandEvent',
   'ResolveCrisisCardEvent',
   'ResolveCrisisSectionEvent',
   'ResolveDifferentPathEvent',
@@ -300,6 +301,7 @@ const TOLD_SOURCES: Record<string, SourceRef> = {
 // choice picks only there. "Secret Destiny" lets the Crisis Card resolve, "Moral Compass" the option or the different
 // path stand, "Modifications" the card's activation icon (`CrisisCardFollowups.activation`).
 const MIRACLE_UNUSED = new Set([
+  'LetCrisisCardStandEvent',
   'ResolveCrisisCardEvent',
   'ResolveCrisisSectionEvent',
   'ResolveDifferentPathEvent',

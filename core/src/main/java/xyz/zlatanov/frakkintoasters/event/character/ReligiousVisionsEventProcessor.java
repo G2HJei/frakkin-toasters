@@ -29,6 +29,6 @@ public class ReligiousVisionsEventProcessor extends EventProcessor<ReligiousVisi
         playerOps.placeCrisisCardOnBottom(event.crisisCardToPutAtBottom());
         // The card she keeps stays with the turn, as the one the Crisis step draws does (rule 8.8).
         ops.playCrisisCard(event.crisisCardToPlay());
-        return CrisisCardReveals.drawn(game, event.crisisCardToPlay(), player.number());
+        return CrisisCardReveals.drawn(game, event.crisisCardToPlay(), player);
     }
 }

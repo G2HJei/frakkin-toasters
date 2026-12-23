@@ -31,6 +31,7 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ActivateCylonBasestarsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.LetCrisisCardStandEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
@@ -67,7 +68,7 @@ public final class AbilityPolicy implements Policy {
     public static final String NAME = "ability";
 
     // the plain alternatives the abilities are offered beside: what happens without them
-    private static final Set<Class<? extends Event>> BASELINES = Set.of(NoOpEvent.class, ResolveCrisisCardEvent.class,
+    private static final Set<Class<? extends Event>> BASELINES = Set.of(NoOpEvent.class, ResolveCrisisCardEvent.class, LetCrisisCardStandEvent.class,
             ResolveCrisisSectionEvent.class, ChooseCrisisSectionEvent.class, ForcedDiscardEvent.class,
             ActivateRaidersEvent.class, ActivateHeavyRaidersAndCenturionsEvent.class, ActivateCylonBasestarsEvent.class,
             LaunchRaidersEvent.class, ReluctantDiscardEvent.class);
@@ -218,6 +219,7 @@ public final class AbilityPolicy implements Policy {
         return switch (event) {
             case NoOpEvent ignored -> 0;
             case ResolveCrisisCardEvent ignored -> 0;
+            case LetCrisisCardStandEvent ignored -> 0;
             case ResolveCrisisSectionEvent ignored -> 0;
             case ChooseCrisisSectionEvent ignored -> 0;
             case ForcedDiscardEvent ignored -> 0;

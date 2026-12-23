@@ -303,6 +303,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   DiscardPlayedMutinyCardEvent: '{card} goes to the discard pile',
   RemoveMutinyCardFromGameEvent: '{card} leaves the game',
 
+  LetCrisisCardStandEvent: '{card} stands',
   ResolveCrisisCardEvent: 'Crisis: {card}',
   ChooseCrisisSectionEvent: '{playerNumber} chooses the {section|lower} option of {card}',
   ResolveCrisisSectionEvent: 'The {section|lower} option of {card} takes effect',
@@ -650,6 +651,7 @@ export const OPTION_TEMPLATES: Record<string, string> = {
   // the rest of Dee's moves, which the next offer asks: an option says only the move it makes
   ArrangeCivilianShipsEvent: '',
   GrantEvent: '{grant}',
+  LetCrisisCardStandEvent: 'Let {card} resolve',
   ResolveCrisisCardEvent: 'Let {card} resolve',
   TiebreakCardsBeforeSkillCheckEvent: 'Keep {keptCards}',
   TiebreakInterruptCardsEvent: 'Keep {keptCards}',

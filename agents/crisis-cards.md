@@ -3,8 +3,9 @@
 ## Crisis Cards
 
 `ResolveCrisisCardEvent(card)` resolves a Crisis Card. The Crisis step queues it for the card it draws, and so does
-`ResolveCapricaCrisisCardEvent` for the one a Cylon chooses at "Caprica", both through `CrisisCardReveals` (`drawn`:
-"Delusional Intuition" for the player who drew it, `revealed`: "Secret Destiny" before the card resolves).
+`ResolveCapricaCrisisCardEvent` for the one a Cylon chooses at "Caprica", both through `CrisisCardReveals`: "Secret Destiny"
+first (when she keeps the card of a player with "Delusional Intuition", the option is `LetCrisisCardStandEvent`), then
+"Delusional Intuition" for the player who drew it, once, whichever card resolves (the BoardGameGeek FAQ's sequence).
 `EndCapricaCrisisEvent` then resolves the "prepare for jump" icon of "Caprica"'s card at once and discards the card, so no
 Activate Cylon Ships step finds it in the turn (Zach Tewalthomas in the BoardGameGeek FAQ). The deck has
 141 cards (the Cylon attack cards are left out, rule A2.7.2): the 136 different ones and the base game's extra copies of

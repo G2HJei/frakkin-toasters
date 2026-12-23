@@ -100,6 +100,35 @@ class SkillCheckSequenceTest extends FaqHarness {
         assertEquals(1, used(CharacterAbility.RELIGIOUS_VISIONS));
     }
 
+    // 3. "Secret Destiny", 4. "Delusional Intuition". "And what if she uses it on Baltar's turn: does he get an extra
+    // Delusional Intuition draw?" "No"
+    @Test
+    void delusionalIntuitionFollowsSecretDestinyAndDrawsOnce() {
+        baltarAndStarbuck();
+
+        run(new CrisisStepEvent());
+        choose(2, new SecretDestinyEvent(2, CrisisCard.AMBUSHED_BY_THE_PRESS));
+        assertAsksFor(DrawSkillCardsEvent.class);
+        submit(1, new DrawSkillCardsEvent(1, Map.of(SkillCardColor.PILOTING, 1)));
+
+        assertAsksFor(ChooseCrisisSectionEvent.class);
+        assertEquals(CrisisCard.FOOD_SHORTAGE, game().turn().crisisCards().getLast());
+        assertEquals(1, used(CharacterAbility.DELUSIONAL_INTUITION));
+    }
+
+    @Test
+    void delusionalIntuitionDrawsAfterStarbuckLetTheCardStand() {
+        baltarAndStarbuck();
+
+        run(new CrisisStepEvent());
+        assertAsksFor(SecretDestinyEvent.class);
+        choose(2, options().stream().filter(option -> !asksForSecretDestiny(option)).findFirst().orElseThrow());
+        submit(1, new DrawSkillCardsEvent(1, Map.of(SkillCardColor.PILOTING, 1)));
+
+        assertAsksFor(ChooseCrisisSectionEvent.class);
+        assertEquals(CrisisCard.AMBUSHED_BY_THE_PRESS, game().turn().crisisCards().getLast());
+    }
+
     private void baltarAndStarbuck() {
         gifted(1, GAIUS_BALTAR);
         gifted(2, KARA_STARBUCK_THRACE);
