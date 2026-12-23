@@ -250,8 +250,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - The token that replaces the one taken from "Sickbay" goes on "Sickbay": rule 8.2.1 says the location where the
   player started his turn, and the "Brig" of rule 9.3.1 is a misprint. It is placed as the old one is taken, before
   that one resolves.
-- The encounter with an ally comes at the end of the player's own Movement step, after the abilities that end it
-  ("Politically Adroit", "Kleptomania"). It is one per turn because that step comes once; no other move encounters.
+- The encounter with an ally comes at the end of the player's own Movement step, at the same time as the abilities that
+  end it, so he chooses the order ("Politically Adroit", Tim Uren in the BoardGameGeek FAQ; "Kleptomania" alike), and an
+  ally may take him to a player for "Politically Adroit". It is one per turn because that step comes once; no other move encounters.
   With several allies on his location, he picks one. A revealed Cylon never encounters; an Infiltrating Cylon Leader
   does, as a human.
 - "Strange Music" can't have an Infiltrating Cylon Leader draw the Loyalty Card: he would disregard the draw (rule

@@ -63,8 +63,8 @@ Nebula").
   executed while another execution goes on), an unseen pool token goes on it; none when the pool is empty.
 - Setup: after the trauma draws, `DealStartingAlliesEvent` places 3 allies with pool tokens (A3.10).
 - The encounter (rule 8.3.6): `EndOfMovementStepEventProcessor` ends every Ionian Movement step (`actsThen`) and
-  queues `OfferAllyEncounterEvent` after its abilities, which may move him ("Kleptomania"'s second Mutiny Card sends
-  him to the "Brig"). It offers `EncounterAllyEventProcessor.offer` as it runs: nothing unless a human (`isHuman()`)
+  queues `OfferAllyEncounterEvent`; when Ellen's or Romo's ability (`EndOfMovementAbilitiesEvent`) acts there too, he
+  chooses the order, since each may change what the other finds. It offers `EncounterAllyEventProcessor.offer` as it runs: nothing unless a human (`isHuman()`)
   stands with an ally, the ally there, or his pick among several (a decision). No other move encounters (8.3.6.2), and the step
   comes once per turn. The token is revealed and back in the pool, the ally leaves (`ENCOUNTERED`), then its result:
   the upper for a benevolent token, the lower for an antagonistic one, none for a disaster or no token. Then he draws

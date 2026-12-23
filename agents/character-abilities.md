@@ -69,7 +69,8 @@ character pauses where it did.
   leave the "Resurrection Ship" but not "Hub Destroyed", as her sheet says (`HereticDiscardEvent` options after the
   move, `PlayerOps.discardSuperCrisisCard`), and
   `Actions.canMove` is false while she has none.
-- The ends of steps: `EndOfMovementStepEvent` offers "Politically Adroit" (`PoliticallyAdroitEvent`: a card to another
+- The ends of steps: `EndOfMovementStepEvent` queues `EndOfMovementAbilitiesEvent` (its place beside an ally encounter:
+  [ionian-nebula.md](ionian-nebula.md#allies)), which offers "Politically Adroit" (`PoliticallyAdroitEvent`: a card to another
   human there, then a `DRAW_EXACTLY_2` decision) and applies "Kleptomania" (a forced discard of 2, or
   `GameFact.SentToBrigAtEndOfTurn`, which the Discard step turns into a `KleptomaniaBrigEvent` after the discards).
   `EndOfActionStepEvent` applies "Stim Junkie": `StartTurnEvent` notes Kat's start (`GameFact.StartLocationNoted`,

@@ -71,6 +71,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   PrepareForJumpStepEvent: 'The fleet prepares for the jump',
   DiscardStepEvent: 'Everyone over the hand limit discards',
   EndOfMovementStepEvent: 'The Movement step ends',
+  EndOfMovementAbilitiesEvent: "Resolve the character's ability",
   EndOfActionStepEvent: 'The Action step ends',
   ReturnToCrisisStepEvent: 'The turn goes back to the Crisis step',
   EndTurnEvent: 'The turn ends',

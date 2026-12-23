@@ -4,6 +4,7 @@ import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.OpsEvent;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.AllyFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
@@ -19,6 +20,7 @@ import xyz.zlatanov.frakkintoasters.event.action.character.SkilledPoliticianChoi
 import xyz.zlatanov.frakkintoasters.event.action.character.SkilledPoliticianEvent;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.AcceptProphecyEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.LaunchScoutEvent;
+import xyz.zlatanov.frakkintoasters.event.ally.OfferAllyEncounterEvent;
 import xyz.zlatanov.frakkintoasters.event.character.CommandAuthorityEvent;
 import xyz.zlatanov.frakkintoasters.event.character.FastLearnerEvent;
 import xyz.zlatanov.frakkintoasters.event.character.FastLearnerIntoCheckEvent;
@@ -53,12 +55,15 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.MakeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.EndOfMovementAbilitiesEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.EndOfMovementStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.EndTurnEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.PrepareForJumpStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.StartTurnEvent;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.Title;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
@@ -72,6 +77,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.Ship;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 import xyz.zlatanov.frakkintoasters.state.view.BasestarView;
@@ -82,6 +88,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.*;
@@ -643,6 +650,41 @@ class PegasusCharactersTest extends FaqHarness {
         choose(1, new ChooseCrisisSectionEvent(1, CrisisCard.WATER_SABOTAGED, BOTTOM));
         passUntil(ActionEvent.class);
         assertEquals(JumpPreparation.POSITION_1, galactica().jumpPreparation());
+    }
+
+    // "Because both effects happen at the same time, the current player chooses the order." (Ellen, Ionian Nebula)
+    @Test
+    void ellenChoosesTheOrderOfPoliticallyAdroitAndTheEncounter() {
+        ellenWithAnAlly();
+
+        run(new EndOfMovementStepEvent());
+
+        assertEquals(Set.of(all(new EndOfMovementAbilitiesEvent(), new OfferAllyEncounterEvent()),
+                all(new OfferAllyEncounterEvent(), new EndOfMovementAbilitiesEvent())), options());
+        choose(1, all(new EndOfMovementAbilitiesEvent(), new OfferAllyEncounterEvent()));
+        assertEquals(List.of(), facts(AllyFact.AllyEncountered.class));
+        submit(1, new PoliticallyAdroitEvent(1, 2, card(1, SkillCardType.EXECUTIVE_ORDER)));
+    }
+
+    @Test
+    void ellenMayMeetTheAllyBeforePoliticallyAdroit() {
+        ellenWithAnAlly();
+
+        run(new EndOfMovementStepEvent());
+        choose(1, all(new OfferAllyEncounterEvent(), new EndOfMovementAbilitiesEvent()));
+        passUntil(PoliticallyAdroitEvent.class);
+
+        assertEquals(1, facts(AllyFact.AllyEncountered.class).size());
+        submit(1, new PoliticallyAdroitEvent(1, 2, card(1, SkillCardType.EXECUTIVE_ORDER)));
+    }
+
+    private void ellenWithAnAlly() {
+        newGame(3, ObjectiveCard.IONIAN_NEBULA);
+        seat(1, ELLEN_TIGH, ADMIRALS_QUARTERS);
+        seat(2, KARL_HELO_AGATHON, ADMIRALS_QUARTERS);
+        seat(3, SAUL_TIGH, COMMAND);
+        hand(1, card(1, SkillCardType.EXECUTIVE_ORDER));
+        setUp(ops -> ops.allies().place(AllyCard.WILLIAM_ADAMA, null));
     }
 
     // Player 1's character on New Caprica, every other one at the same place

@@ -205,6 +205,7 @@ const TOLD = new Set([
   'PrepareForJumpStepEvent',
   'DiscardStepEvent',
   'EndOfMovementStepEvent',
+  'EndOfMovementAbilitiesEvent',
   'EndOfActionStepEvent',
   'ReturnToCrisisStepEvent',
   'EndTurnEvent',

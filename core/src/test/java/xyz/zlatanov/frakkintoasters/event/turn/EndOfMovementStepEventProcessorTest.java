@@ -1,134 +1,89 @@
 package xyz.zlatanov.frakkintoasters.event.turn;
 
-import xyz.zlatanov.frakkintoasters.event.FollowupUtils;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
-import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
-import xyz.zlatanov.frakkintoasters.event.character.PoliticallyAdroitEvent;
-import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
-import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.event.ally.OfferAllyEncounterEvent;
+import xyz.zlatanov.frakkintoasters.state.Game;
 
-import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
-import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.discardExactly;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
+import static xyz.zlatanov.frakkintoasters.state.ally.AllyCard.BILLY_KEIKEYA;
+import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.IONIAN_NEBULA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
-import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.KLEPTOMANIA;
-import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EXECUTIVE_ORDER;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 
 class EndOfMovementStepEventProcessorTest extends EventTestHarness<EndOfMovementStepEvent> {
 
-    private static final SkillCard ORDER    = new SkillCard(1, EXECUTIVE_ORDER);
-    private static final SkillCard ORDER_2  = new SkillCard(2, EXECUTIVE_ORDER);
+    private static final EndOfMovementAbilitiesEvent ABILITIES = new EndOfMovementAbilitiesEvent();
+    private static final OfferAllyEncounterEvent     ENCOUNTER = new OfferAllyEncounterEvent();
 
-    // "Politically Adroit" is a choice: a card for 2, or nothing.
     @Test
-    void ellenMayGiveACardToAHumanWithHer() {
-        player(1).character(ELLEN_TIGH);
-        player(2).character(WILLIAM_ADAMA);
-        moveTo(ADMIRALS_QUARTERS, ELLEN_TIGH);
-        moveTo(ADMIRALS_QUARTERS, WILLIAM_ADAMA);
-        player(1).gainSkillCards(ORDER);
+    void theAbilityAloneUnderAnotherObjective() {
+        player(1).character(ROMO_LAMPKIN);
 
         execute(new EndOfMovementStepEvent());
 
-        assertFollowup(one(new PlayerDecisionEvent<>(1, PoliticallyAdroitEvent.class), new NoOpEvent(1)));
+        assertFollowup(ABILITIES);
     }
 
     @Test
-    void ellenAloneIsAskedNothing() {
-        player(1).character(ELLEN_TIGH);
-        player(2).character(WILLIAM_ADAMA);
-        moveTo(ADMIRALS_QUARTERS, ELLEN_TIGH);
-        moveTo(COMMAND, WILLIAM_ADAMA);
-        player(1).gainSkillCards(ORDER);
+    void theEncounterAloneWithoutSuchAnAbility() {
+        ionianNebula();
+        player(1).character(LAURA_ROSLIN);
 
         execute(new EndOfMovementStepEvent());
+
+        assertFollowup(ENCOUNTER);
     }
 
+    // "The current player chooses the order." (BoardGameGeek FAQ)
     @Test
-    void ellenWithoutACardIsAskedNothing() {
-        player(1).character(ELLEN_TIGH);
-        player(2).character(WILLIAM_ADAMA);
-        moveTo(ADMIRALS_QUARTERS, ELLEN_TIGH);
-        moveTo(ADMIRALS_QUARTERS, WILLIAM_ADAMA);
-
-        execute(new EndOfMovementStepEvent());
-    }
-
-    // "Kleptomania": with another player there, he discards 2 Skill Cards.
-    @Test
-    void romoWithAnotherPlayerDiscardsTwo() {
+    void hisOrderWhenBothAct() {
+        ionianNebula();
         player(1).character(ROMO_LAMPKIN);
         player(2).character(TOM_ZAREK);
         moveTo(ADMINISTRATION, ROMO_LAMPKIN);
         moveTo(ADMINISTRATION, TOM_ZAREK);
-        player(1).gainSkillCards(ORDER, ORDER_2);
 
         execute(new EndOfMovementStepEvent());
 
-        assertTrue(game.turn().hasUsed(1, KLEPTOMANIA));
-        assertFollowup(new PlayerDecisionEvent<>(1, DiscardSkillCardsEvent.class, discardExactly(2)));
+        assertFollowup(one(all(ABILITIES, ENCOUNTER), all(ENCOUNTER, ABILITIES)));
     }
 
-    // He can't discard 2, so he goes to the "Brig" at the end of his turn.
+    // The ally may take her to another player.
     @Test
-    void romoWithoutTwoCardsGoesToTheBrigLater() {
-        player(1).character(ROMO_LAMPKIN);
-        player(2).character(TOM_ZAREK);
-        moveTo(ADMINISTRATION, ROMO_LAMPKIN);
-        moveTo(ADMINISTRATION, TOM_ZAREK);
-        player(1).gainSkillCards(ORDER);
+    void ellenAloneMeetsTheAllyFirst() {
+        ionianNebula();
+        player(1).character(ELLEN_TIGH);
+        moveTo(ADMINISTRATION, ELLEN_TIGH);
 
         execute(new EndOfMovementStepEvent());
 
-        assertEquals(Set.of(1), game.turn().sentToBrigAtEndOfTurn());
-        assertEquals(ADMINISTRATION, locate(ROMO_LAMPKIN));
+        assertFollowup(all(ENCOUNTER, ABILITIES));
     }
 
+    // "Kleptomania" found nobody with him.
     @Test
-    void romoAloneKeepsHisCards() {
+    void romoAloneOnlyMeetsTheAlly() {
+        ionianNebula();
         player(1).character(ROMO_LAMPKIN);
-        player(2).character(TOM_ZAREK);
         moveTo(ADMINISTRATION, ROMO_LAMPKIN);
-        moveTo(PRESS_ROOM, TOM_ZAREK);
 
         execute(new EndOfMovementStepEvent());
 
-        assertFalse(game.turn().hasUsed(1, KLEPTOMANIA));
-        assertEquals(Set.of(), game.turn().sentToBrigAtEndOfTurn());
+        assertFollowup(ENCOUNTER);
     }
 
     @Test
     void nothingOnceTheTurnEndedEarly() {
         player(1).character(ROMO_LAMPKIN);
-        player(2).character(TOM_ZAREK);
-        moveTo(ADMINISTRATION, ROMO_LAMPKIN);
-        moveTo(ADMINISTRATION, TOM_ZAREK);
         ops.endTurnEarly();
 
         execute(new EndOfMovementStepEvent());
-
-        assertEquals(Set.of(), game.turn().sentToBrigAtEndOfTurn());
     }
 
-    // The discard resolves an ability on his own sheet, so Sharon "Athena" Agathon's "For Love" can't make it smaller (FAQ).
-    @Test
-    void romosDiscardIsNoneForLoveCanReduce() {
-        player(1).character(ROMO_LAMPKIN);
-        player(2).character(TOM_ZAREK);
-        player(3).character(SHARON_ATHENA_AGATHON);
-        moveTo(ADMINISTRATION, ROMO_LAMPKIN);
-        moveTo(ADMINISTRATION, TOM_ZAREK);
-        player(1).gainSkillCards(ORDER, ORDER_2);
-
-        execute(new EndOfMovementStepEvent());
-
-        assertFollowup(FollowupUtils.discard(1, 2));
+    private void ionianNebula() {
+        setUpGame(Game.builder(4).objective(IONIAN_NEBULA).build());
+        ops.allies().place(BILLY_KEIKEYA, null);
     }
 }
