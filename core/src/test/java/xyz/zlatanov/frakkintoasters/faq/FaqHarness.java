@@ -25,6 +25,7 @@ import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.operation.TestOps;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.GameOptions;
+import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.Player;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
@@ -93,6 +94,7 @@ abstract class FaqHarness {
             ops.galactica().setUp();
             clearSpace(ops);
             ops.startTurn(); // under way, so a new character replaces an executed one
+            ops.changeStep(GameStep.ACTION);
         });
     }
 
