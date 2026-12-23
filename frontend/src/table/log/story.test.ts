@@ -1436,7 +1436,7 @@ describe('logStory', () => {
       expect(words(shown({ kind: 'PlayerFact.Eliminated', playerNumber: 4 }))).toEqual(['Player 4 is out of the game']);
     });
 
-    it('pictures only the ally a draw places, with its location, not the deck or the allies set aside', () => {
+    it('names only the ally a draw places, and pictures neither its location, the deck nor the allies set aside', () => {
       const drawn = hidden('DeckFact.CardsDrawn', { deck: 'ALLY' });
       const entry = {
         ...scope(
@@ -1451,7 +1451,7 @@ describe('logStory', () => {
         details: { kind: 'DrawAllyEvent', playerNumber: 1, ownToken: true },
       } as unknown as LogEntry;
       const lines = logStory([entry], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
-      expect(lines.map((line) => [lineText(line), line.art.map((art) => art.key)])).toEqual([['draws a new ally: Saul Tigh', ['Location/COMMAND']]]);
+      expect(lines.map((line) => [lineText(line), line.art.map((art) => art.key)])).toEqual([['draws a new ally: Saul Tigh', []]]);
     });
 
     // each line with its pictures in brackets, as the log shows them
@@ -1515,7 +1515,7 @@ describe('logStory', () => {
         hidden('DeckFact.CardsDrawn', { deck: 'ALLY' }),
         shown({ kind: 'AllyFact.AllyPlaced', card: 'SAUL_TIGH', location: 'COMMAND', drawnBy: 1 }),
       );
-      expect(pictured([draw])).toEqual(['1: draws a new ally: [SAUL_TIGH]Saul Tigh <Location/COMMAND>']);
+      expect(pictured([draw])).toEqual(['1: draws a new ally: [SAUL_TIGH]Saul Tigh']);
     });
 
     it("pictures each of a player's own starting tokens, and the back of the others' with their count", () => {

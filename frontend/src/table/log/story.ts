@@ -864,8 +864,8 @@ function takeCard(cards: SkillCard[], card: unknown): boolean {
 // The damage tokens a player chooses among: his words say what they damage, so no token is pictured after them.
 const DAMAGE_CHOSEN = new Set(['ChooseGalacticaDamageEvent', 'ChooseGalacticaDamageTokensEvent', 'ChooseBattlestarDamageTokensEvent']);
 
-// A draw of allies pictures each ally that joins the board, with its location: not the Ally deck it draws from, nor the
-// allies set aside on the way (rule 8.3.6.1).
+// A draw of allies names each ally that joins the board: not the Ally deck it draws from, nor the allies set aside on
+// the way (rule 8.3.6.1).
 const ALLY_DRAWS = new Set(['DrawAllyEvent', 'DealStartingAlliesEvent']);
 
 // Events whose line takes the words of one of their facts, which say more than the event can: an encounter the token it
@@ -1563,10 +1563,15 @@ function usesMiracle(one: Sentence): boolean {
 }
 
 // The images a fact names beside its line; a shuffled deck's order is no picture of what happened, a card played on a
-// roll is pictured by its play, with its value, and the trauma tokens by the words of their line, each of them.
+// roll is pictured by its play, with its value, and the trauma tokens by the words of their line, each of them. An ally
+// that joins the board goes without its location, which its card names.
 function lineArt(fact: FactProjection): ArtRef[] {
   const kind = factKind(fact);
-  return kind === 'DeckFact.DeckShuffled' || kind === 'GameFact.DieRollCardPlayed' || kind.startsWith('TraumaFact.') ? [] : factArt(fact, LOG_VALUE_ART);
+  if (kind === 'DeckFact.DeckShuffled' || kind === 'GameFact.DieRollCardPlayed' || kind.startsWith('TraumaFact.')) {
+    return [];
+  }
+  const art = factArt(fact, LOG_VALUE_ART);
+  return kind === 'AllyFact.AllyPlaced' ? art.filter((ref) => !ref.key.startsWith('Location/')) : art;
 }
 
 function cardsAddedOnTop(facts: FactProjection[]): number {

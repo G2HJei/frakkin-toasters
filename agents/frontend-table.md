@@ -249,7 +249,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   of the log or its move gave it (`learnedShips`: `centurionId`, a `civilian` field), and "a ship" without one.
   A pilot who launches is the object of his line ("launches herself in an Assault Raptor from the Reserves to Space 2"), and a pilot is
   pictured by his piloting token, not his portrait (`LOG_VALUE_ART`). A draw of allies names only each ally that joins
-  the board and pictures its location, not the Ally deck nor the allies set aside (`ALLY_DRAWS`). An ally named in a
+  the board, not the Ally deck nor the allies set aside (`ALLY_DRAWS`), and leaves its location to its card. An ally named in a
   line has its round token in front of its name, as a character his portrait (`partIcon`), the drawn one named after
   the colon too (`cardNamePart`). An encounter's line takes the words of its `AllyEncountered` fact (`TOLD_BY_FACT`),
   which tell the token it reveals and who placed it ("encounters [ally] Saul Tigh and reveals [token] a benevolent
