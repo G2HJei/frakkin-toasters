@@ -26,7 +26,9 @@ The folders:
   cards cut whole from the New Caprica board's scan there), its stacks cut from that scan, whose occupation force
   piece is `Token/OCCUPATION_FORCE`.
 - `Rules/`: the combined rulebook and its Appendix (CLAUDE.md "Scope"), which the reference opens (`labels/rules.ts`),
-  and the FAQ 2.1 (`bsg_faq_2-1_hi-res.pdf`), which the code cites as "FAQ" and no page opens.
+  the FAQ 2.1 (`Battlestar Galactica - Official FAQ.pdf`), which the code cites as "FAQ" and no page opens, and the
+  components sheet (`BSG_All_texts_and_components.xls`: every card, token and ship with its copies, before rule A2.7
+  removes some), which the code cites for counts the rulebook doesn't give and no page opens.
 - `Site/`: the website's own pictures (the trailer's poster).
 - The root holds only the repository's own files (`README.md`, `.nojekyll`, `CNAME`, `.gitignore`), which the build
   doesn't list.

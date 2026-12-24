@@ -173,8 +173,8 @@ public class AllCardsProvider {
 
     public static Deck<SkillCard> treacheryCards() {
         return new Deck<SkillCard>()
-                // 26 cards (Appendix A2.3.8): twelve 0, eight 3, three 4 and three 5. How the 0s and the 3s split between
-                // their two cards isn't printed anywhere, so they split evenly.
+                // 26 cards (Appendix A2.3.8): twelve 0, eight 3, three 4 and three 5. The components sheet in
+                // assets/Rules gives how the 0s and the 3s split between their two cards: evenly.
                 .addOnTop(skills(6, 0, DRADIS_CONTACT))
                 .addOnTop(skills(6, 0, BAIT))
                 .addOnTop(skills(4, 3, A_BETTER_MACHINE))

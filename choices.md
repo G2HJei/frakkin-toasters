@@ -126,8 +126,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - The Skill decks follow the strengths Appendix A2.3.8 lists (each color 35 cards, Treachery 26, 201 in all,
   `AllCardsProviderTest`). The set symbols tell the Exodus 0 cards (three copies, "Red Tape" in Politics) from the
   Daybreak ones (two copies). Treachery's twelve 0 cards and eight 3 cards split evenly between their two cards
-  ("Bait" and "Dradis Contact" 6 each, "A Better Machine" and "Personal Vices" 4 each), as players' card lists give
-  them (https://forums.somethingawful.com/showthread.php?threadid=3765570).
+  ("Bait" and "Dradis Contact" 6 each, "A Better Machine" and "Personal Vices" 4 each), as the components sheet
+  (`assets/Rules/BSG_All_texts_and_components.xls`) and players' card lists give them
+  (https://forums.somethingawful.com/showthread.php?threadid=3765570).
 - The Crisis deck has 141 cards (Appendix A2.3.9): the 136 different ones, 4 "Food Shortage" and 3 "Water Shortage"
   with the basestar and the jump icon. The official component lists (70 base, 20 Pegasus, 40 Exodus, 30 Daybreak, less
   the 19 Cylon attack cards) leave the 5 extra copies in the base game, and a sort of the base deck names them
@@ -278,7 +279,7 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - The game has the rulebook's 35 Ally Cards; the 24 of the other print set stay out.
 - The trauma pool is a bag of counts: a draw is random by the counts, and its fact names the token drawn. The box
   holds 38 tokens, 18 benevolent, 18 antagonistic and 2 disasters (`TraumaToken.inBox`): the rulebook gives the 38
-  and the 2 disasters, not how the other 36 split, so half and half until a count of the box says otherwise.
+  and the 2 disasters, the components sheet (`assets/Rules/BSG_All_texts_and_components.xls`) how the other 36 split.
 - At setup, and for a new character after an execution, a disaster drawn is shown, set aside and drawn again, then goes
   back into the pool after the draw (rules A3.10, 7.6). It executes nobody there.
 - "Human" in the trauma rules is `isHuman()`: an unrevealed Cylon who draws a disaster is executed, and so revealed;
