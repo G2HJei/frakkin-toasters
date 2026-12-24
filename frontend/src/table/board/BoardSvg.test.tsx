@@ -482,6 +482,8 @@ describe('the board', () => {
     it('names the pursuit track\'s last space on the starfield, a word a line, as its picture has no tile for it', () => {
         const board = renderBoard(NO_OFFER);
         expect([...board.querySelectorAll('.pursuit-end tspan')].map((line) => line.textContent)).toEqual(['AUTO', 'ATTACK']);
+        // narrowed around the space's own middle, which Safari doesn't find by itself
+        expect(board.querySelector('.pursuit-end')!.getAttribute('transform')).toBe('translate(1804 0) scale(0.8 1)');
     });
 
     it('lays "Legendary Discovery" kept in play under the objective after the destinations, the other kept cards in the free space', () => {

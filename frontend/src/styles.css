@@ -1267,17 +1267,13 @@ details[open] > summary::before {
 }
 
 /* the pursuit track's last space, a name without a tile, lettered as the jump track's printed "Jump": in its arrows' red
-   as "Jump" is in its arrows' blue, without a glow, a thin dark edge around it, and narrowed to the printed letters'
-   width, narrower than the font's narrowest */
+   as "Jump" is in its arrows' blue, without a glow, a thin dark edge around it (BoardSvg's narrowedAt narrows it) */
 .board-svg .pursuit-end {
     font-weight: 600;
     font-stretch: condensed;
     letter-spacing: 0.1em;
     fill: #ac6c64;
     filter: drop-shadow(0 0 1.5px rgba(0, 12, 60, 0.9));
-    transform-box: fill-box;
-    transform-origin: center;
-    transform: scaleX(0.8);
 }
 
 .board-svg .count polygon {

@@ -632,9 +632,9 @@ function JumpTrack({ phase }: { phase: NewCapricaStep | null }) {
         <rect {...JUMP_WORD} fill="#000" />
       </mask>
       <image href={assetUrl('Board/jump-track')} {...track} className="board-piece" data-piece="jump-track" mask="url(#jump-word-hidden)" />
-      <text className="pursuit-end jump-end" data-jump-end={phase} textAnchor="middle" fontSize={JUMP_END_FONT}>
+      <text className="pursuit-end jump-end" data-jump-end={phase} textAnchor="middle" fontSize={JUMP_END_FONT} transform={narrowedAt(middle.x)}>
         {words.map((word, index) => (
-          <tspan key={index} x={middle.x} y={first + index * line}>
+          <tspan key={index} x={0} y={first + index * line}>
             {word}
           </tspan>
         ))}
@@ -787,15 +787,21 @@ function CivilianStackPile({ name, board, stack }: { name: CivilianStack; board:
 const PURSUIT_END_FONT = 28;
 const PURSUIT_END_LINE = 1.1;
 
+// Narrowed to the printed letters' width, narrower than the font's narrowest, around the words' own middle. Not in CSS
+// with `transform-box: fill-box`: Safari's engine, every iOS browser's, takes a wrong box for a text and moves it away.
+function narrowedAt(x: number): string {
+  return `translate(${x} 0) scale(0.8 1)`;
+}
+
 function PursuitEnd() {
   const at = PURSUIT_TRACK.AUTO_ATTACK;
   const words = constantLabel('Pursuit', 'AUTO_ATTACK').toUpperCase().split(' ');
   const line = PURSUIT_END_FONT * PURSUIT_END_LINE;
   const first = at.y - ((words.length - 1) * line) / 2 + PURSUIT_END_FONT * 0.36;
   return (
-    <text className="pursuit-end" textAnchor="middle" fontSize={PURSUIT_END_FONT}>
+    <text className="pursuit-end" textAnchor="middle" fontSize={PURSUIT_END_FONT} transform={narrowedAt(at.x)}>
       {words.map((word, index) => (
-        <tspan key={index} x={at.x} y={first + index * line}>
+        <tspan key={index} x={0} y={first + index * line}>
           {word}
         </tspan>
       ))}
