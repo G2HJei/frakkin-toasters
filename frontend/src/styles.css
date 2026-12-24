@@ -3462,6 +3462,77 @@ details[open] > summary::before {
     color: var(--steel-500);
 }
 
+/* what several players draw or discard at once: a line per player, "deciding…" in amber while the game waits for him */
+.table-page .check-pile.picks {
+    margin-top: 8px;
+}
+
+.table-page .check-pile.picks ul {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* as high as the cards from the start, so that nothing moves as a player decides: his name is cut short, the names of
+   his cards take two lines at most, and many cards overlap */
+.table-page .check-pile.picks .pile-row {
+    box-sizing: content-box;
+    height: 46px;
+}
+
+.table-page .check-pile.picks .pick-player {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 13px;
+    line-height: 17px;
+}
+
+.table-page .check-pile.picks .pick-player small {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--steel-300);
+}
+
+.table-page .check-pile.picks .pile-cards {
+    flex: none;
+    flex-wrap: nowrap;
+    max-width: 60%;
+}
+
+.table-page .check-pile.picks .pile-cards .tile:not(:last-child) {
+    min-width: 0;
+}
+
+.table-page .check-pile.picks .pile-cards .tile:last-child {
+    flex: none;
+}
+
+.table-page .check-pile.picks .pile-cards .art {
+    max-width: none;
+}
+
+.table-page .check-pile.picks .pick-state {
+    flex: none;
+    font-size: 12px;
+    color: var(--steel-300);
+}
+
+.table-page .check-pile.picks .waited-for .pick-state {
+    color: var(--amber);
+}
+
 /* the cards of several players in one line, each player's portrait before his cards, more space between the players;
    it wraps between the players where it is out of room, never between a portrait and its cards */
 .table-page .by-player {

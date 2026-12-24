@@ -368,7 +368,7 @@ describe('the auto-pass toggles', () => {
     it('starts unchecked on the next input', () => {
       const { rerender } = renderPanel(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
       fireEvent.click(box()!);
-      useGameStore.setState({ version: useGameStore.getState().version + 1 });
+      useGameStore.setState({ asked: useGameStore.getState().asked + 1 });
       rerender(
         <Table.Provider value={tableContext(asked({ kind: 'PlayerViewer', playerNumber: 1 }), false, 1)}>
           <InputPanel onMove={vi.fn()} />
@@ -425,7 +425,7 @@ describe('the auto-pass toggles', () => {
     expect(screen.getByRole('button', { name: 'Auto-pass' })).toBeInTheDocument();
     user.unmount();
 
-    sandbox({ ...asked({ kind: 'SandboxObserver' }), input: { kind: 'WaitingFor', player: 1, action: 'PlayInterruptCardEvent', topic: null } } as unknown as GameProjection);
+    sandbox({ ...asked({ kind: 'SandboxObserver' }), input: { kind: 'WaitingFor', players: [1], action: 'PlayInterruptCardEvent', topic: null } } as unknown as GameProjection);
 
     expect(screen.queryByRole('button', { name: 'Auto-pass' })).toBeNull();
     expect(screen.queryByRole('button', { name: /pass/i })).toBeNull();
@@ -518,7 +518,7 @@ describe('Auto-play cards into the skill check', () => {
       viewer: { kind: 'PlayerViewer', playerNumber: 3 },
       players: [{ number: 3, character: 'KARA_STARBUCK_THRACE', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false }],
       skillCheck: { type: 'ADMIRALS_QUARTERS' },
-      input: { kind: 'WaitingFor', player: 2, action: 'PlayCardsIntoSkillCheckEvent', topic: null },
+      input: { kind: 'WaitingFor', players: [2], action: 'PlayCardsIntoSkillCheckEvent', topic: null },
       cardsAhead: {
         player: 3,
         answers: {
@@ -600,7 +600,7 @@ describe('The pause line', () => {
         { number: 1, character: 'KARA_STARBUCK_THRACE', location: 'HANGAR_DECK', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false },
         { number: 2, character: 'LAURA_ROSLIN', location: 'PRESIDENTS_OFFICE', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false },
       ],
-      input: { kind: 'WaitingFor', player: 2, action: null, topic: { event: topic, details: { kind: topic } } },
+      input: { kind: 'WaitingFor', players: [2], action: null, topic: { event: topic, details: { kind: topic } } },
     }) as unknown as GameProjection;
   const renderPause = (projection: GameProjection) =>
     render(
@@ -624,7 +624,7 @@ describe('The pause line', () => {
   // styles.css lights the first span of the line: what is asked, apart from what about
   it('says what is asked in its first span, whole where a word in it is marked', () => {
     const asked = (action: string) => {
-      const { unmount } = renderPause({ ...moving('ResolveCardsBeforeSkillCheckEvent'), input: { kind: 'WaitingFor', player: 2, action, topic: { event: 'ResolveCardsBeforeSkillCheckEvent', details: null } } } as unknown as GameProjection);
+      const { unmount } = renderPause({ ...moving('ResolveCardsBeforeSkillCheckEvent'), input: { kind: 'WaitingFor', players: [2], action, topic: { event: 'ResolveCardsBeforeSkillCheckEvent', details: null } } } as unknown as GameProjection);
       const first = line()!.querySelector(':scope > span:first-child')?.textContent;
       unmount();
       return first;
@@ -690,7 +690,7 @@ describe("The heading's user", () => {
   const waitingFor2 = {
     viewer: { kind: 'PlayerViewer', playerNumber: 1 },
     players,
-    input: { kind: 'WaitingFor', player: 2, action: 'DrawSkillCardsEvent', topic: null },
+    input: { kind: 'WaitingFor', players: [2], action: 'DrawSkillCardsEvent', topic: null },
   } as unknown as GameProjection;
   const renderHeading = (projection: GameProjection, seat: 'online' | 'away' | 'bot') =>
     render(
@@ -721,6 +721,14 @@ describe("The heading's user", () => {
 
     expect(user()).toBeNull();
     expect(note()).toHaveTextContent('Steady Bot 1 decides for Laura Roslin.');
+  });
+
+  it('counts the players who pick at once, and notes each who is not there', () => {
+    renderHeading({ ...waitingFor2, input: { ...waitingFor2.input, players: [1, 2], action: 'PickDrawEvent' } } as unknown as GameProjection, 'away');
+
+    expect(screen.getByRole('heading')).toHaveTextContent('Waiting for 2 players');
+    expect(user()).toBeNull();
+    expect(note()).toHaveTextContent('dana (Laura Roslin) is disconnected: the game waits for them.');
   });
 
   it('is not there while the viewer is asked', () => {

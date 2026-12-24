@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
@@ -58,8 +59,8 @@ class CharacterSetupTest {
         assertEquals(1, engine.view().player(first).mutinyCards().size());
 
         // the starting Skill Cards are not the Receive Skills step: Anders gets his
-        draw(second, Map.of(LEADERSHIP, 2, TACTICS, 1));
-        draw(third, Map.of(POLITICS, 3));
+        pickDraw(second, Map.of(LEADERSHIP, 2, TACTICS, 1));
+        pickDraw(third, Map.of(POLITICS, 3));
 
         // turn 1: Zarek draws, passes, and the Admiral (Zarek) chooses the top of "Riots"
         draw(first, Map.of(POLITICS, 2, LEADERSHIP, 2, TACTICS, 1));
@@ -78,6 +79,10 @@ class CharacterSetupTest {
 
     private void select(int player, Character character) {
         play(engine -> engine.submit(player, new SelectCharacterEvent(player, character)));
+    }
+
+    private void pickDraw(int player, Map<SkillCardColor, Integer> selection) {
+        play(engine -> engine.submit(player, new PickDrawEvent(player, selection, null)));
     }
 
     private void draw(int player, Map<SkillCardColor, Integer> selection) {

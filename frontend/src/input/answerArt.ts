@@ -50,6 +50,7 @@ const KIND_ART: Record<string, () => Found[]> = {
   PoliticalProwessEvent: () => [skillTypeArt('POLITICAL_PROWESS')],
   DrawMutinyCardEvent: () => [back('MUTINY')],
   DrawSkillCardsEvent: () => [skillBackArt()],
+  PickDrawEvent: () => [skillBackArt()],
   DrawAndResolveRecklessCardsEvent: () => [skillBackArt()],
   DiscardRandomSkillCardsEvent: () => [skillBackArt()],
   DiscardAllSkillCardsEvent: () => [skillBackArt()],

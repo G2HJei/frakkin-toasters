@@ -82,7 +82,7 @@ describe('the moves of an input', () => {
   });
 
   it('are none for a viewer who is not asked', () => {
-    expect(moves({ kind: 'WaitingFor', player: 2 } as InputProjection)).toEqual([]);
+    expect(moves({ kind: 'WaitingFor', players: [2] } as InputProjection)).toEqual([]);
   });
 });
 

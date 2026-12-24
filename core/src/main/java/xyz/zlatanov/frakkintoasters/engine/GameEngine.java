@@ -30,13 +30,14 @@ import xyz.zlatanov.frakkintoasters.event.Followup.None;
 import xyz.zlatanov.frakkintoasters.event.Followup.OneOf;
 import xyz.zlatanov.frakkintoasters.event.Followup.Single;
 import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
-import xyz.zlatanov.frakkintoasters.event.SecretEvent;
 import xyz.zlatanov.frakkintoasters.event.constraint.ConstrainedEvent;
 import xyz.zlatanov.frakkintoasters.event.character.AbilityTriggers;
 import xyz.zlatanov.frakkintoasters.event.endgame.WinChecks;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.StartGameEvent;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
@@ -233,7 +234,8 @@ public class GameEngine {
 
     /**
      * @return what the seat may choose ahead now: his decision on the cards into the skill check under way, while
-     * another input comes before it, with the cards he chose for it. Empty for who can put no card in.
+     * another input comes before it, with the cards he chose for it. Empty for who can put no card in, and for
+     * who draws first ("Support the People") until he has his cards.
      */
     public Optional<CardsAhead> cardsAhead(int seat) {
         return queuedIntoCheck(seat)
@@ -266,7 +268,7 @@ public class GameEngine {
     // The seat's decision on the cards into the skill check under way, queued under the input pending now: the one on top
     // he answers as it is.
     private Optional<PlayerDecisionEvent<?>> queuedIntoCheck(int seat) {
-        if (game.activeSkillCheck() == null) {
+        if (game.activeSkillCheck() == null || drawsFirst(seat)) {
             return Optional.empty();
         }
         return agenda.queued().stream()
@@ -277,6 +279,22 @@ public class GameEngine {
                         ? Stream.<PlayerDecisionEvent<?>>of(decision)
                         : Stream.empty())
                 .findFirst();
+    }
+
+    // He is asked for a draw, or waits for the cards he picked: he may hold more cards by the time he puts some in.
+    private boolean drawsFirst(int seat) {
+        return game.turn().owedDraws().containsKey(seat)
+                || pendingInput(seat).isPresent() && agenda.top().filter(frame -> asksToDraw(frame.followup())).isPresent();
+    }
+
+    private static boolean asksToDraw(Followup pending) {
+        return switch (pending) {
+            case Single(PlayerDecisionEvent<?> decision) -> decision.action() == DrawSkillCardsEvent.class
+                    || decision.action() == PickDrawEvent.class;
+            case Single(SimultaneousDecisionsEvent set) -> set.decisions().stream().anyMatch(decision -> asksToDraw(single(decision)));
+            case OneOf oneOf -> oneOf.options().stream().anyMatch(GameEngine::asksToDraw);
+            default -> false;
+        };
     }
 
     public Optional<Long> seed() {
@@ -430,13 +448,19 @@ public class GameEngine {
         return pendingInput().map(input -> switch (input) {
             case AwaitingChoice choice -> choice.options().size() >= 2
                     && skippedPass(choice.player(), choice.options()).isEmpty();
-            case AwaitingDecisions ignored -> false; // secret
-            // a search that couldn't judge every class asked the player, so he had a decision to make
-            case AwaitingDecision(var decision) -> !input.secret() && completeAnswers(decision)
-                    .map(answers -> !answers.isEmpty() && answers.only().isEmpty()
-                            && skippedPass(decision, answers).isEmpty())
-                    .orElse(true);
+            case AwaitingDecisions set -> !set.secret() && set.players().stream()
+                    .map(player -> set.decisionOf(player).orElseThrow())
+                    .anyMatch(this::asksForAnAnswer);
+            case AwaitingDecision(var decision) -> !input.secret() && asksForAnAnswer(decision);
         }).orElse(false);
+    }
+
+    // a search that couldn't judge every class asked the player, so he had a decision to make
+    private boolean asksForAnAnswer(PlayerDecisionEvent<?> decision) {
+        return completeAnswers(decision)
+                .map(answers -> !answers.isEmpty() && answers.only().isEmpty()
+                        && skippedPass(decision, answers).isEmpty())
+                .orElse(true);
     }
 
     // An injected setup event or an anytime event: it runs at once, ahead of the pending input, with the win checks of
@@ -554,7 +578,7 @@ public class GameEngine {
                     }
                 }
                 case Single(SimultaneousDecisionsEvent set) -> {
-                    requireSecret(set);
+                    requireOneSecrecy(set);
                     set.decisions().forEach(GameEngine::requireCarriesConstraints);
                     val moot = mootOf(set, frame);
                     if (moot.isPresent()) {
@@ -787,7 +811,7 @@ public class GameEngine {
         // them all, so restore never runs the checks.
         val followup = allOf(WinChecks.check(game), AbilityTriggers.check(game), queued);
         if (answersASet && !NONE.equals(followup)) {
-            // The others answer the set without seeing this answer, so it may change only what is its player's own.
+            // The others answer the set whether they saw this answer or not, so it may change only what is its player's own.
             throw new FrakCallTheAdmiralException("An answer to a set of decisions queues " + followup);
         }
         journal.closeScope(followup);
@@ -834,14 +858,11 @@ public class GameEngine {
         };
     }
 
-    // Only its own player sees a secret decision asked, so a set shows nobody who else it asks.
-    private static void requireSecret(SimultaneousDecisionsEvent set) {
-        set.decisions().stream()
-                .filter(decision -> !SecretEvent.class.isAssignableFrom(decision.action()))
-                .findFirst()
-                .ifPresent(decision -> {
-                    throw new FrakCallTheAdmiralException("A set of decisions holds " + decision + ", which isn't secret");
-                });
+    // Only its own player sees a secret decision asked, and everyone an open one, so a set can't show both.
+    private static void requireOneSecrecy(SimultaneousDecisionsEvent set) {
+        if (set.decisions().stream().map(PendingInput::isSecret).distinct().count() > 1) {
+            throw new FrakCallTheAdmiralException("Secret and open decisions in " + set);
+        }
     }
 
     // submit() copies the constraints onto the answer, so an answer that can't carry them would drop them.

@@ -413,7 +413,8 @@ class SandboxLiveTest {
     private static void assertWaitsForTheOwnersSeat(TestClient owner, TestClient watcher) {
         val input = watcher.game().get("input");
         assertEquals("WaitingFor", input.get("kind").stringValue());
-        assertEquals(owner.game().get("input").get("player"), input.get("player"));
+        assertEquals(1, input.get("players").size());
+        assertEquals(owner.game().get("input").get("player"), input.get("players").get(0));
         assertTrue(watcher.game().path("anytime").isEmpty(), "he acts for nobody");
     }
 

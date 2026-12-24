@@ -21,6 +21,8 @@ const TOPICS: Record<string, string> = {
   // it asks for the cards into the check, which its words ("The cards played before the skill check take effect") don't
   // say the reason for
   ResolveCardsBeforeSkillCheckEvent: 'The skill check',
+  // it asks only whom it can't give the cards he picked
+  DrawPickedCardsEvent: 'Too few cards are left of the colors picked: pick again',
   DamageBattlestarEvent: 'A hit on the battlestars',
   ActivateRaiderAreasEvent: 'The raiders activate one area at a time',
 };
@@ -41,8 +43,6 @@ const PLACED_TOPICS = new Set(['MovementStepEvent']);
 const SECRET_TOPICS: Record<string, string> = {
   OpenInterruptWindowEvent: 'Someone may play an interrupt card or use an ability',
   MakeSkillCheckEvent: 'Someone may play cards before the skill check',
-  PickOwedDiscardsEvent: 'Players are picking the cards to discard',
-  DiscardStepEvent: 'Players are discarding down to their hand limit',
 };
 
 // the interrupt windows of a skill check, which take one card each
@@ -94,7 +94,7 @@ function ownWords(event: string, details: Record<string, unknown> | null, contex
 
 export interface Pause {
   heading: string;
-  // the player the heading names, whose portrait leads it; null when it names nobody
+  // the player the heading names, whose portrait leads it; null when it names nobody, or counts several
   player: number | null;
   // what for, its names with their images; null when nothing more is known
   line: Part[] | null;
@@ -119,12 +119,18 @@ export function pauseOf(input: InputProjection | null | undefined, context: Labe
         location: locationIn(input.topic, input.player, context),
       };
     case 'WaitingFor': {
-      const name = context.playerName(input.player);
-      const location = locationIn(input.topic, input.player, context);
+      const players = input.players ?? [];
+      // several pick at once, whom the turn panel lists with what the others picked
+      if (players.length !== 1) {
+        return { heading: `Waiting for ${players.length} players`, player: null, line: decisionLine(input.action, input.topic, context), location: null };
+      }
+      const [player] = players;
+      const name = context.playerName(player);
+      const location = locationIn(input.topic, player, context);
       // a choice has no action
       return input.action
-        ? { heading: `Waiting for ${name}`, player: input.player, line: decisionLine(input.action, input.topic, context), location }
-        : { heading: `Waiting for ${name} to choose`, player: input.player, line: choiceLine(input.offers, input.topic, context), location };
+        ? { heading: `Waiting for ${name}`, player, line: decisionLine(input.action, input.topic, context), location }
+        : { heading: `Waiting for ${name} to choose`, player, line: choiceLine(input.offers, input.topic, context), location };
     }
     case 'Waiting':
       // who holds a card stays unknown: the topic is the same for everyone asked

@@ -31,7 +31,11 @@ import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEvent;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.event.player.PickDiscardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.*;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.PicksAtOnce;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerPick;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
@@ -57,6 +61,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.MAY_DRAW_2;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.TOP;
 import static xyz.zlatanov.frakkintoasters.state.RollKind.RAIDER_ATTACK;
@@ -379,6 +384,47 @@ class GameProjectionTest extends TestHarness {
         assertEquals(List.of(SkillCheckEffect.ZERO_STRENGTH_ADDS_ONE, SkillCheckEffect.ENGINEERING_DOUBLED), check.effects());
     }
 
+    @Test
+    void everyoneSeesWhatThePlayersWhoDrawAtOncePickedAndWhomTheGameWaitsFor() {
+        ops.pickDraw(2, List.of(SkillCardColor.TACTICS, SkillCardColor.TACTICS));
+        ops.pickDraw(3, List.of());
+        val set = new AwaitingDecisions(List.of(new PlayerDecisionEvent<>(1, PickDrawEvent.class, MAY_DRAW_2)));
+
+        val picks = new PicksAtOnce(PickDrawEvent.class, List.of(
+                new PlayerPick(1, false, null, null),
+                new PlayerPick(2, true, List.of(SkillCardColor.TACTICS, SkillCardColor.TACTICS), null),
+                new PlayerPick(3, true, List.of(), null)));
+        for (val viewer : List.of(HOLDER, OTHER, OBSERVER)) {
+            assertEquals(picks, projection(viewer, set).picks());
+        }
+        assertInstanceOf(Decide.class, projection(HOLDER, set).input());
+        assertEquals(new WaitingFor(List.of(1), PickDrawEvent.class, List.of(), null), projection(OTHER, set).input());
+    }
+
+    @Test
+    void everyoneSeesWhatThePlayersWhoDiscardAtOncePicked() {
+        ops.pickDiscard(2, List.of(CONSOLIDATE));
+        val set = new AwaitingDecisions(List.of(new PlayerDecisionEvent<>(1, PickDiscardEvent.class),
+                new PlayerDecisionEvent<>(3, PickDiscardEvent.class)));
+
+        val projection = projection(OBSERVER, set);
+
+        assertEquals(new PicksAtOnce(PickDiscardEvent.class, List.of(
+                new PlayerPick(1, false, null, null),
+                new PlayerPick(2, true, null, List.of(CONSOLIDATE)),
+                new PlayerPick(3, false, null, null))), projection.picks());
+        assertEquals(new WaitingFor(List.of(1, 3), PickDiscardEvent.class, List.of(), null), projection.input());
+    }
+
+    // a set of secret decisions names nobody
+    @Test
+    void aSecretSetShowsNoPicks() {
+        val set = new AwaitingDecisions(List.of(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class),
+                new PlayerDecisionEvent<>(2, PlayInterruptCardEvent.class)));
+
+        assertNull(projection(HOLDER, set).picks());
+    }
+
     // "Inspirational Leader" shows from the start of the check of a Crisis Card William Adama drew.
     @Test
     void aSkillCheckNamesThe1sThatCountPositiveOnACrisisCardWilliamAdamaDrew() {
@@ -470,15 +516,15 @@ class GameProjectionTest extends TestHarness {
 
         val moves = LegalAnswers.of(game, decision.decision());
         assertEquals(new Decide(1, MoveEvent.class, List.of(), moves, null, List.of(), null), projection(HOLDER, decision).input());
-        assertEquals(new WaitingFor(1, MoveEvent.class, List.of(), null), projection(OTHER, decision).input());
-        assertEquals(new WaitingFor(1, MoveEvent.class, List.of(), null), projection(OBSERVER, decision).input());
+        assertEquals(new WaitingFor(List.of(1), MoveEvent.class, List.of(), null), projection(OTHER, decision).input());
+        assertEquals(new WaitingFor(List.of(1), MoveEvent.class, List.of(), null), projection(OBSERVER, decision).input());
 
         // the second option asks for the move: its answers come with it
         val options = new LinkedHashSet<Followup>(List.of(single(new NoOpEvent(1)), single(new PlayerDecisionEvent<>(1, MoveEvent.class))));
         assertEquals(new Choose(1, List.copyOf(options), List.of(new OptionAnswers(1, moves)), null, List.of(), null),
                 projection(HOLDER, new AwaitingChoice(1, options)).input());
         // the others learn that he chooses, not between what
-        assertEquals(new WaitingFor(1, null, List.of(), null), projection(OTHER, new AwaitingChoice(1, options)).input());
+        assertEquals(new WaitingFor(List.of(1), null, List.of(), null), projection(OTHER, new AwaitingChoice(1, options)).input());
     }
 
     @Test
@@ -517,7 +563,7 @@ class GameProjectionTest extends TestHarness {
 
         val topic = new Topic(NoOpEvent.class, new NoOpEvent(2));
         assertEquals(topic, ((Decide) projection(HOLDER, decision, pass).input()).topic());
-        assertEquals(new WaitingFor(1, MoveEvent.class, List.of(), topic), projection(OBSERVER, decision, pass).input());
+        assertEquals(new WaitingFor(List.of(1), MoveEvent.class, List.of(), topic), projection(OBSERVER, decision, pass).input());
 
         // a secret scope shows only to its actor, and to a sandbox
         val secret = new ScopeOpened(8, 0, PlayInterruptCardEvent.pass(2), 2);
@@ -684,14 +730,14 @@ class GameProjectionTest extends TestHarness {
         assertEquals(sandbox.turn(), watched.turn());
         assertEquals(civilianShip(Viewer.sandbox()).cargo(), civilianShip(observer).cargo());
         // a secret input names its player to him, with the scope that queued it in full
-        assertEquals(new WaitingFor(3, PlayInterruptCardEvent.class, List.of(), new Topic(PlayInterruptCardEvent.class, PlayInterruptCardEvent.pass(2))),
+        assertEquals(new WaitingFor(List.of(3), PlayInterruptCardEvent.class, List.of(), new Topic(PlayInterruptCardEvent.class, PlayInterruptCardEvent.pass(2))),
                 watched.input());
         assertFalse(sandbox.anytime().isEmpty());
         assertEquals(List.of(), watched.anytime());
         // a set: the one its user answers first
         val set = new AwaitingDecisions(List.of(new PlayerDecisionEvent<>(2, PlayInterruptCardEvent.class),
                 new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class)));
-        assertEquals(new WaitingFor(2, PlayInterruptCardEvent.class, List.of(), null), projection(observer, set).input());
+        assertEquals(new WaitingFor(List.of(2), PlayInterruptCardEvent.class, List.of(), null), projection(observer, set).input());
     }
 
     private GameProjection projection(Viewer viewer) {

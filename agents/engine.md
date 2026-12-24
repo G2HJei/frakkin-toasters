@@ -20,11 +20,13 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
 - A set of decisions (`SimultaneousDecisionsEvent`, built with `FollowupUtils.simultaneous`, which gives the decisions
   in their order when they ask one player) asks its players at once: each answers his own decisions in their order,
   the players in any order. `Agenda.answer(player)` takes the answered decision out of the frame, which leaves once
-  empty. Every decision in it is a `SecretEvent` (`requireSecret`), and an answer queues nothing (its followup, win
-  checks and triggers included, has to be `NONE`): the others answer without seeing it, so it may change only what is
+  empty. Its decisions are all `SecretEvent`s or all open (`requireOneSecrecy`, `PendingInput.secret()`): cards in an
+  interrupt window or before a check, and Crossroads tokens, are secret; draws and discards (`PickDrawEvent`,
+  `PickDiscardEvent`) are open. An answer queues nothing (its followup, win
+  checks and triggers included, has to be `NONE`): the others answer whether they saw it or not, so it may change only what is
   its own player's, and what the answers settle between them waits for the event after the set. `pendingInput()` is
   `AwaitingDecisions` (the decisions left), `pendingInput(player)` and `PendingInput.asks(player)` what one player
-  answers now, and `status(player)` his own decision, or a plain `Waiting` for the others, answered or not.
+  answers now, and `status(player)` his own decision, or a `Waiting` for the others, answered or not.
 - The chooser of a `OneOf` is the player of the `PlayerEvent`s in its options, otherwise the current player
   (`GameView.decidingPlayerNumber()`: while a Crossroads Card resolves, its player, see
   [The Crossroads phase](ionian-nebula.md#the-crossroads-phase)). That
@@ -66,7 +68,7 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   isn't a `SecretEvent` and whose `LegalAnswers` aren't one `only()` answer (a search that couldn't judge every class
   counts, as the player was asked), and that the seat's auto-pass toggles don't pass (the engine would never stand
   there). A secret pause is always undone, a set's too: standing at it would show the table
-  that someone may play a card. `undo(playerNumber, botSeats)` also goes back past every input of a seat a bot holds
+  that someone may play a card. An open set stops it where one of the players left has such an answer to give. `undo(playerNumber, botSeats)` also goes back past every input of a seat a bot holds
   now (the answer's actor, the chooser, an anytime event's player), as a bot would only give it again: it stops only
   once it has taken back a person's input. The engine knows where each input began (live from `advance`, after a restore from
   `AgendaReplayer.replayWithInputs`: the scope that answered a decision, its actor's first one in a set, each
@@ -135,7 +137,8 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   legal leave him asked. The answer is marked `AutoPassed`: no input, and it logs as his own. His decision, the end of
   the check and an undo drop them (a rollback gives them back with the toggles), an empty list takes them back, and a
   "Pass once" of `CARDS_INTO_CHECK` and the cards drop each other, the later one staying. `cardsAhead(seat)` is his
-  queued decision with his cards, for the projection and the notifications: none for who can put no card in.
+  queued decision with his cards, for the projection and the notifications: none for who can put no card in, and
+  for who draws first ("Support the People") until he has his cards (`drawsFirst`).
 - `event/sandbox/` holds the `SandboxEvent` marker and the setup events, plain `Event`s with typed fields (one per kind
   of card): put a Crisis, Destination, Skill or Destiny card on top, give a Skill Card, a Mutiny Card, a Super Crisis
   Card or a Loyalty Card (`GiveLoyaltyCardToPlayerEvent`: from the Loyalty or the "You Are Not a Cylon" deck, or a "You

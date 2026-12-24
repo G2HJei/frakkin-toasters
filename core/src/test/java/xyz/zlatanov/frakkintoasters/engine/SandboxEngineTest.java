@@ -14,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.event.SecretEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.*;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.CrossroadsFact;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
 import xyz.zlatanov.frakkintoasters.state.Title;
@@ -236,12 +237,14 @@ class SandboxEngineTest {
     private static boolean asksForAnAnswer(GameEngine engine) {
         return switch (engine.pendingInput().orElseThrow()) {
             case AwaitingChoice choice -> choice.options().size() >= 2;
-            case AwaitingDecisions ignored -> false; // secret
-            case AwaitingDecision(var decision) -> {
-                val answers = LegalAnswers.of(engine.view(), decision);
-                yield !SecretEvent.class.isAssignableFrom(decision.action()) && !answers.isEmpty() && answers.only().isEmpty();
-            }
+            case AwaitingDecisions set -> set.decisions().stream().anyMatch(decision -> asksForAnAnswer(engine, decision));
+            case AwaitingDecision(var decision) -> asksForAnAnswer(engine, decision);
         };
+    }
+
+    private static boolean asksForAnAnswer(GameEngine engine, PlayerDecisionEvent<?> decision) {
+        val answers = LegalAnswers.of(engine.view(), decision);
+        return !SecretEvent.class.isAssignableFrom(decision.action()) && !answers.isEmpty() && answers.only().isEmpty();
     }
 
     private static GameSnapshot snapshot(GameEngine engine) {

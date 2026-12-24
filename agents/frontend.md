@@ -93,7 +93,8 @@ needs it), any other record is a civilian ship.
   there alike, and shown before the room comes back too), `closeSeats`, `takeSeat`, `vote`, `withdrawVote`,
   `rematch`) over the socket, whose answer is the room everyone gets; `clockStore` a live game's clock: what the last
   `clock` message said each seat has left, which the page runs down until the next. `paying` says whose time runs, by the
-  live game's input as the viewer sees it: the asked player's in public, in a secret wait all the others' and the
+  live game's input as the viewer sees it: the asked player's in public, everyone's who hasn't picked yet where several
+  pick at once (`picks`), in a secret wait all the others' and the
   viewer's own only when he is asked (`isSecretEvent`), as the server takes it (`SeatClock`, [backend.md](backend.md)).
 - `src/labels/`: all wording, see [Labels](#labels).
 - `src/input/`: the input panel, see [Answers](#answers). Under it the `AnytimePanel`: the game's `anytime` answers as
@@ -164,9 +165,10 @@ the player it names ("Choose the top option of Riots").
   "Religious Visions · Crisis step" where he can't go on without it. The Movement step's pauses also show where
   their player stands (`PLACED_TOPICS`, `Pause.location` from the context's `locationOf`), which the input panel draws
   after the line as the mats do, at the map pin, its card on hover. A secret input says only that someone may play a card, and what for by its topic (`SECRET_TOPICS`:
-  an interrupt card or an ability, the cards before a skill check, or that players pick discards;
+  an interrupt card or an ability, or the cards before a skill check;
   `SECRET_WINDOWS`: the windows of a skill check,
-  "Political Prowess", "Declare Emergency", "Change of Plans"). An interrupt window says which it is, and one before or
+  "Political Prowess", "Declare Emergency", "Change of Plans"). Where several players pick at once in the open, the heading counts them ("Waiting for 3
+  players"), and names the last one. An interrupt window says which it is, and one before or
   after a die roll what the roll is for (`windowParts`: "Interrupt cards may be played before the die roll for Food
   Rationing", "Someone may play an interrupt card or use an ability after the die roll for the Armory"); the window
   before carries its `RollFor`, the one after reads the turn's.
@@ -197,7 +199,9 @@ option of a choice, and an option that asks a decision first into one per answer
   game, the same player, a decision whose answers `cover` it), then keeps it as `sent` until the game after (the input
   panel is `aria-busy` meanwhile). An update with an `automatic` scope of its player drops it: the server took that only
   answer itself. Any move sent keeps the panel `aria-busy` until its game or its rejection (`awaiting`): the answers it
-  shows meanwhile are the last game's, and the e2e waits on it.
+  shows meanwhile are the last game's, and the e2e waits on it. While several pick at once, a game that brings another
+  player's pick asks the viewer the same (`asksTheSame`): `asked` stays, on which the answers mount and the selection
+  clears, so he keeps what he picked so far, and `awaiting` stays for his own move.
 - `AnswerPanel` shows a choice's options in order, an option's decision as a section of its answers (all closed
   until clicked, or until the board's picks narrow to one), the answers grouped by kind (`groupMoves`; a group's moves differ in `varyingComponents`, worded by
   `moveLabels.ts`; a location's action is named by its location, by what it does where the location has several:
@@ -400,7 +404,8 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   objective, its players (a lobby's of its seats, the closed ones left out: "3/6 players"), the host's name of a lobby or
   a sandbox, never of a running game, its turn, how long ago a lobby was created or a game or sandbox was last active (its
   last move), and whom a running game waits for, by his character's small token and his name ("Seat 3" while it is
-  vacant, "someone" while the game asks in secret: `GameSummary.waitingFor` names nobody then, as its table doesn't). At
+  vacant, "waiting for 3 players" where several pick at once, `waitingForCount`, "someone" while the game asks in secret:
+  `GameSummary.waitingFor` names nobody then, as its table doesn't). At
   the right of its name "your move", its vacant seats (a lobby's too, never a closed one)
   and its status, last; on a phone under its facts. The facts are 13.5px. Its name links to the game, and the rest of the row with it (lit under the pointer,
   but the host's name and the name of whom it waits for, which open their pages); someone else's sandbox too, which a visitor watches without joining it,

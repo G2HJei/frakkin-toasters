@@ -367,6 +367,7 @@ const ASKS = new Set([
   'ResolveFinalFiveCardsEvent',
   'ForcedDiscardEvent',
   'OweDiscardEvent',
+  'OweDrawEvent',
   'PaidDiscardEvent',
   'ReluctantDiscardEvent',
 ]);
@@ -416,9 +417,14 @@ const STORY = new Set([
   'InterruptFact.RollAbilityWithdrawn',
 ]);
 
-// The secret answers, told by what reveals them: the close of an interrupt window, and the reveal of the cards played
-// before a skill check, each says what each player played, and the discards everyone picked follow, one by one.
-const SECRET_ANSWERS = new Set(['PlayInterruptCardEvent', 'UseRollAbilityEvent', 'PlayCardsBeforeSkillCheckEvent', 'PickDiscardEvent']);
+// The answers of several players at once, told by what follows them: the close of an interrupt window, and the reveal of
+// the cards played before a skill check, each says what each player played, and the draws and discards everyone picked
+// follow, one by one, but for a draw whose cards come with the pick (drawsAtOnce).
+const TOLD_AFTER = new Set(['PlayInterruptCardEvent', 'UseRollAbilityEvent', 'PlayCardsBeforeSkillCheckEvent', 'PickDrawEvent', 'PickDiscardEvent']);
+
+function drawsAtOnce(kind: string, facts: FactProjection[]): boolean {
+  return kind === 'PickDrawEvent' && facts.some((fact) => factKind(fact) === 'PlayerFact.CardsGained');
+}
 
 // An interrupt card that goes back to the hand in a tiebreak, told on its own line as the window's other cards are.
 function returnsInterruptCard(one: Sentence): boolean {
@@ -1352,7 +1358,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   const key = `scope-${entry.scopeId}-${index}`;
   const base = { entry, automatic: entry.automatic };
 
-  if (SECRET_ANSWERS.has(kind)) {
+  if (TOLD_AFTER.has(kind) && !drawsAtOnce(kind, facts)) {
     return [];
   }
   // part of "The game is set up", and its facts would tell it as a rebuild

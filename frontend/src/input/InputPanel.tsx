@@ -30,7 +30,7 @@ export interface InputPanelProps {
 export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
   const table = useTable();
   const rejected = useGameStore((state) => state.rejected);
-  const version = useGameStore((state) => state.version);
+  const asked = useGameStore((state) => state.asked);
   // the table has lines to play until it shows what the game waits for
   const isLive = useIsLive();
   // a move chose its option and answers the decision it asks next: the panel waits for it
@@ -53,10 +53,10 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
   const answersFor = sandboxUser(table) || table.game?.viewer?.kind === 'PlayerViewer';
   const pause = pauseOf(input, { ...table, artOf: partArt });
   // the game waits for a seat whose user isn't there, or that nobody holds
-  const waitingFor = input?.kind === 'WaitingFor' ? input.player : null;
-  const seat = waitingFor !== null ? table.seatState(waitingFor) : null;
-  // who holds that seat: a Choose or a Decide asks the viewer himself, and a bot's seat names its bot under the heading
-  const user = waitingFor !== null && seat !== 'bot' ? table.userName(waitingFor) : null;
+  const waitedFor = input?.kind === 'WaitingFor' ? (input.players ?? []) : [];
+  // who holds the seat the heading names: a Choose or a Decide asks the viewer himself, and a bot's seat names its bot
+  // under the heading
+  const user = waitedFor.length === 1 && table.seatState(waitedFor[0]) !== 'bot' ? table.userName(waitedFor[0]) : null;
   const panelRef = useRef<HTMLElement>(null);
   // a new input starts at its top, not where the last one was scrolled to: the turn's panel scrolls as a whole
   // (TablePage's .turn-scroll), and brings the decision's top back under its tab where it went past it
@@ -69,7 +69,7 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
         scroller.scrollTop -= above;
       }
     }
-  }, [version, isLive]);
+  }, [asked, isLive]);
   return (
     // the lower part of the turn's panel, which lights up while the viewer is asked (TablePage)
     <section ref={panelRef} className={['input-panel', yourMove && 'asking', sending && 'sending'].filter(Boolean).join(' ')} aria-label="input" aria-busy={sending || awaiting}>
@@ -98,21 +98,9 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
         )}
         {/* while the viewer is asked, the input itself is in front of him */}
         {answersFor && !outcome && !yourMove && <SkipCheckCards />}
-        {waitingFor !== null && seat === 'away' && (
-          <p className="presence-note" role="status">
-            {user ? `${user} (${table.playerName(waitingFor)})` : table.playerName(waitingFor)} is disconnected: the game waits for them.
-          </p>
-        )}
-        {waitingFor !== null && seat === 'bot' && (
-          <p className="presence-note" role="status">
-            {table.userName(waitingFor) ?? 'A bot'} decides for {table.playerName(waitingFor)}.
-          </p>
-        )}
-        {waitingFor !== null && seat === 'vacant' && (
-          <p className="presence-note" role="status">
-            Nobody holds {table.playerName(waitingFor)}'s seat: the game waits for someone to take it under "Seats".
-          </p>
-        )}
+        {waitedFor.map((player) => (
+          <SeatNote key={player} player={player} />
+        ))}
       </div>
       <div className="input-body">
         {outcome && (
@@ -143,7 +131,7 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
             ))}
           </div>
         )}
-        {yourMove && <AnswerPanel key={version} onMove={onMove} />}
+        {yourMove && <AnswerPanel key={asked} onMove={onMove} />}
         {/* a player who waits for the others to put their cards into the check picks his now */}
         {!yourMove && onCardsAhead && <CardsAhead onSend={onCardsAhead} />}
         {/* a sandbox's user is always asked, and its observers watch a test */}
@@ -155,6 +143,29 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
         </p>
       )}
     </section>
+  );
+}
+
+// what the wait for a seat depends on besides its player: a bot, whoever isn't there, or whoever takes it
+function SeatNote({ player }: { player: number }) {
+  const table = useTable();
+  const seat = table.seatState(player);
+  const name = table.playerName(player);
+  const user = table.userName(player);
+  const note =
+    seat === 'away'
+      ? `${user ? `${user} (${name})` : name} is disconnected: the game waits for them.`
+      : seat === 'bot'
+        ? `${user ?? 'A bot'} decides for ${name}.`
+        : seat === 'vacant'
+          ? `Nobody holds ${name}'s seat: the game waits for someone to take it under "Seats".`
+          : null;
+  return (
+    note && (
+      <p className="presence-note" role="status">
+        {note}
+      </p>
+    )
   );
 }
 

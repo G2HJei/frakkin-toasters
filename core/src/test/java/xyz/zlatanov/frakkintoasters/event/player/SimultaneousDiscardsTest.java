@@ -61,7 +61,7 @@ class SimultaneousDiscardsTest extends TestHarness {
     }
 
     @Test
-    void aSingleChoiceIsNoSecret() {
+    void aSingleChoiceIsAskedAlone() {
         player(2).character(LEE_APOLLO_ADAMA);
         ops.player(3).discard(new SkillCard(3, REPAIR));
 

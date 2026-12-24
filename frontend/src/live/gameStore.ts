@@ -26,6 +26,9 @@ export interface GameState {
   rejected: RejectedMessage | null;
   // how many game messages came, so a view can tell a new game from the same one: none for a reveal's or added time's
   version: number;
+  // the version the viewer was asked what he is asked: a game that only shows what another player picked, of those who
+  // pick at once, asks him the same as before, so he keeps what he picked so far
+  asked: number;
   // an answer to send once the option just chosen asks its decision (answers.ts)
   intent: Intent | null;
   // a move went out and its game or its rejection hasn't come yet: the input it answered is no longer the game's
@@ -49,6 +52,7 @@ const initial = {
   arrivingInterim: [] as InterimProjection[],
   rejected: null,
   version: 0,
+  asked: 0,
   intent: null,
   awaiting: false,
   report: null as GameReport | null,
@@ -66,6 +70,8 @@ export const useGameStore = create<GameState>((set) => ({
           // a reveal and added time only add a line to the log: the game stays the one the table has, and whoever it
           // asks keeps what he picked so far
           const same = state.game !== null && onlyTraces(state.arriving);
+          const version = same ? state.version : state.version + 1;
+          const asksOn = asksTheSame(state.game, message.game);
           return {
             token: message.token,
             game: same ? state.game : message.game,
@@ -74,8 +80,10 @@ export const useGameStore = create<GameState>((set) => ({
             arriving: [],
             arrivingInterim: [],
             rejected: null,
-            awaiting: false,
-            version: same ? state.version : state.version + 1,
+            // his own move may still be on its way
+            awaiting: asksOn && state.awaiting,
+            version,
+            asked: same || asksOn ? state.asked : version,
             // a sandbox's undo can take the ending back
             report: message.game?.outcome ? state.report : null,
           };
@@ -106,6 +114,11 @@ export const useGameStore = create<GameState>((set) => ({
   moveSent: () => set({ awaiting: true }),
   reset: () => set({ ...initial }),
 }));
+
+/** Whether a game asks the viewer the same pick as the one before it, another player having made his meanwhile. */
+export function asksTheSame(before: GameProjection | null, after: GameProjection | null | undefined): boolean {
+  return !!before?.picks && !!after?.picks && before.input?.kind === 'Decide' && JSON.stringify(before.input) === JSON.stringify(after.input);
+}
 
 function onlyTraces(entries: LogEntry[]): boolean {
   return entries.length > 0 && entries.every((entry) => entry.kind === 'WaitRevealedLog' || entry.kind === 'TimeAddedLog');

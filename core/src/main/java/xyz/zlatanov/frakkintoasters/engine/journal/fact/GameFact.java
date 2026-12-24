@@ -4,6 +4,7 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
+import xyz.zlatanov.frakkintoasters.state.OwedDraw;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.TurnLimit;
 import xyz.zlatanov.frakkintoasters.state.Team;
@@ -14,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
@@ -142,11 +144,26 @@ public sealed interface GameFact extends Fact {
     record DiscardOwed(int playerNumber, int count) implements GameFact {
     }
 
-    // What he discards, secret until everyone has picked. The cards leave his hand then (PlayerFact.CardsLost).
+    // What he discards, which everyone sees. The cards leave his hand once everyone has picked (PlayerFact.CardsLost).
     record DiscardPicked(int playerNumber, List<SkillCard> cards) implements GameFact {
     }
 
     record DiscardsSettled() implements GameFact {
+    }
+
+    // The player draws Skill Cards of the colors he picks, at the same time as other players.
+    record DrawOwed(int playerNumber, OwedDraw draw) implements GameFact {
+    }
+
+    // The colors he picked: none when he may draw and doesn't.
+    record DrawPicked(int playerNumber, List<SkillCardColor> colors) implements GameFact {
+    }
+
+    // He gets the cards he picked now (DeckFact.CardsDrawn), or picks again.
+    record DrawResolved(int playerNumber) implements GameFact {
+    }
+
+    record DrawsSettled() implements GameFact {
     }
 
     // The player paid the cost an ability puts on his action, e.g. Laura Roslin's "Terminal Illness", and the action

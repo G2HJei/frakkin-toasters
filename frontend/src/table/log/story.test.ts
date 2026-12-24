@@ -301,7 +301,7 @@ describe('logStory', () => {
   it('tells discards picked at once only as they are made', () => {
     const of = (scopeId: number, details: Record<string, unknown>, ...facts: FactProjection[]) =>
       ({ ...scope(scopeId, details.kind as string, null, ...facts), details }) as unknown as LogEntry;
-    const picked = { kind: 'Hidden', fact: 'GameFact.DiscardPicked', playerNumber: 2, otherPlayerNumber: null, deck: null, pile: null, skillCheckPile: null, count: 1 } as unknown as FactProjection;
+    const picked = shown({ kind: 'GameFact.DiscardPicked', playerNumber: 2, cards: [POLITICS_2] });
     const lines = logStory(
       [
         of(1, { kind: 'OweDiscardEvent', playerNumber: 2, count: 1 }, shown({ kind: 'GameFact.DiscardOwed', playerNumber: 2, count: 1 })),
@@ -314,6 +314,33 @@ describe('logStory', () => {
     ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
 
     expect(lines.map((line) => [line.actor, lineText(line)])).toEqual([[2, 'discards Consolidate Power 2']]);
+  });
+
+  it('tells a draw picked at once with others as its cards come: with the pick, or once everyone picked', () => {
+    const of = (scopeId: number, details: Record<string, unknown>, ...facts: FactProjection[]) =>
+      ({ ...scope(scopeId, details.kind as string, null, ...facts), details }) as unknown as LogEntry;
+    const lines = logStory(
+      [
+        of(0, { kind: 'OweDrawEvent', playerNumber: 2, count: 2, optional: true }, shown({ kind: 'GameFact.DrawOwed', playerNumber: 2, draw: { count: 2, optional: true } })),
+        of(5, { kind: 'PickDrawEvent', playerNumber: 3, selection: { TACTICS: 2 }, drawLimit: 'MAY_DRAW_2' }, shown({ kind: 'GameFact.DrawPicked', playerNumber: 3, colors: ['TACTICS', 'TACTICS'] }), shown({ kind: 'GameFact.DrawResolved', playerNumber: 3 }), {
+          kind: 'Hidden',
+          fact: 'PlayerFact.CardsGained',
+          playerNumber: 3,
+          pile: 'SKILL',
+          count: 2,
+        } as unknown as FactProjection),
+        of(1, { kind: 'PickDrawEvent', playerNumber: 2, selection: { POLITICS: 2 }, drawLimit: 'MAY_DRAW_2' }, shown({ kind: 'GameFact.DrawPicked', playerNumber: 2, colors: ['POLITICS', 'POLITICS'] })),
+        of(2, { kind: 'PickDrawEvent', playerNumber: 1, selection: {}, drawLimit: 'MAY_DRAW_2' }, shown({ kind: 'GameFact.DrawPicked', playerNumber: 1, colors: [] })),
+        of(3, { kind: 'DrawPickedCardsEvent' }, shown({ kind: 'GameFact.DrawsSettled' })),
+        of(4, { kind: 'DrawSkillCardsEvent', playerNumber: 2, selection: { POLITICS: 2 }, drawLimit: null }),
+      ],
+      CONTEXT,
+    ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+    expect(lines.map((line) => [line.actor, lineText(line)])).toEqual([
+      [3, 'draws 2 Tactics cards'],
+      [2, 'draws 2 Politics cards'],
+    ]);
   });
 
   it('has no line for the end of a skill check that discards nothing', () => {

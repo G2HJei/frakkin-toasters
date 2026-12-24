@@ -38,6 +38,21 @@ different answer changes only the code named. The Kobol and the Earth objective 
   the President himself. "Encourage Mutiny" and "Presidential Order" don't target a character in the "Brig".
 - The Arbitrator, like "Cylon Hatred" and "Friends in Low Places", is asked after "Political Prowess", for a check it
   didn't decide, and the Chief of Staff before any card goes into the check (the BoardGameGeek FAQ's sequence).
+- Draws of several players who choose the colors themselves (the starting Skill Cards, "Support the People", "Change of
+  Plans", "Medical Breakthrough", "Dissent Among Cylons", "Attack on the Power Plant") are picked at once and in the
+  open: everyone is told it is his move, and sees who has decided, on which colors, and who hasn't. The unofficial
+  BoardGameGeek FAQ draws in turn order, but asking one after the other only makes everyone wait, and the order matters
+  only where a deck runs out. So a player gets his cards as he picks them while each deck he picks from holds enough,
+  its discard pile included, for whatever the others who wait for their cards could draw from it. Where it doesn't, his
+  whole draw waits until everyone has picked, and those draws are made in turn order from the current player. A pick
+  reserves nothing: a player whose cards are gone by his turn picks his whole draw again, of the colors he may draw that
+  have cards left, before the next one draws (he may draw nothing then too, where the card says "may"). A pick stands
+  once made. A player who may draw 2 cards may pick none. "Discards N and draws N Treachery" has no color to choose and
+  stays in turn order, discard and draw one player at a time.
+- "Support the People" asks its draws before the cards for the skill check: a player it lets draw may choose the cards he
+  plays into it ahead as soon as he has drawn (or drawn nothing), while the others still pick, but not while he still
+  picks or waits for his cards, as he may hold two more by then. A player it gives no cards (more than 4 in hand, or a
+  revealed Cylon) may choose his ahead at once: nothing changes his hand.
 - Nobody may play more cards before a skill check once "Support the People" drew. The BoardGameGeek FAQ's sequence allows
   it ("eligible players receive two cards and then more interrupts can be played"), but we ignore that: the answer is
   unofficial, the card and the rulebook don't say so, and it stopped the game once more in a third of the bots' games. A
@@ -228,7 +243,10 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - "Deceitful" reduces Romo Lampkin's first discard of a card's effects, "Choose a Different Path"'s discard included
   (it is the card's result); a whole hand becomes "keep 1".
 - Discards that several players choose at once (BoardGameGeek FAQ): how many cards each discards is settled first,
-  player by player from the current one ("Deceitful", "For Love"), then everyone picks in secret, then all are discarded. "Headstrong"'s random cards come last, so nobody sees them before he picks,
+  player by player from the current one ("Deceitful", "For Love"), then everyone picks, then all are discarded. The picks
+  are open, as the draws picked at once are: everyone sees who has picked, which cards, and who hasn't. A later player may
+  so choose by what the others discard, as he could at a table that discards one by one; the cards end up face up on the
+  discard piles anyway. "Headstrong"'s random cards come last, so nobody sees them before he picks,
   and so do the President's Quorum Cards over the limit.
 - "For Love" reduces any Skill Card discard but the FAQ's three: the hand limit, a Super Crisis Card, and a discard that
   uses the discarder's own sheet ("Hotshot", "Dutiful", "Star Player"). Only positive abilities count for the third, as

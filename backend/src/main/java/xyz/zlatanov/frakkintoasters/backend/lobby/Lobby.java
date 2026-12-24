@@ -117,13 +117,14 @@ public class Lobby {
      *                    had the game open; never while he has
      * @param character   the one the user's seat plays, none before it picked one, nor without a seat
      * @param waitingFor  whom a running standard game waits for, as its table tells everyone: none while it asks in
-     *                    secret
+     *                    secret, or several at once
+     * @param waitingForCount how many players it waits for in the open: 0 while it asks in secret
      */
     public record GameSummary(UUID id, String name, GameStatus status, GameMode mode, int turn, UUID hostUserId,
                               String hostName, int players, int seats, boolean participant, Integer myPlayerNumber,
                               boolean waitingForMe, Instant updatedAt, boolean openable, int vacantSeats,
                               Instant createdAt, boolean practice, Pace pace, boolean newChat,
-                              ObjectiveCard objective, Character character, WaitingFor waitingFor) {
+                              ObjectiveCard objective, Character character, WaitingFor waitingFor, int waitingForCount) {
     }
 
     /**
@@ -760,13 +761,15 @@ public class Lobby {
                                    SELECT 1 FROM chat_message c WHERE c.game_bundle_id = g.id
                                    AND c.user_id IS DISTINCT FROM me.user_id AND c.created_at > me.last_seen_at) AS new_chat,
                                mine.character AS my_character, asked.player_number AS asked_player_number,
-                               holder.id AS asked_user_id, holder.name AS asked_name, theirs.character AS asked_character
+                               asked.count AS asked_count, holder.id AS asked_user_id, holder.name AS asked_name, theirs.character AS asked_character
                         FROM game_bundle g
                         JOIN app_user h ON h.id = g.host_user_id
                         LEFT JOIN participant me ON me.game_bundle_id = g.id AND me.user_id = :user
                         LEFT JOIN seat_result mine ON mine.game_bundle_id = g.id AND mine.player_number = me.player_number
-                        -- a public input asks one player
                         CROSS JOIN LATERAL (SELECT CASE WHEN g.mode = 'STANDARD' AND NOT g.waiting_in_secret
+                                                        THEN cardinality(g.waiting_for_player_numbers)
+                                                        ELSE 0 END AS count) open
+                        CROSS JOIN LATERAL (SELECT open.count, CASE WHEN open.count = 1
                                                         THEN g.waiting_for_player_numbers[1] END AS player_number) asked
                         LEFT JOIN participant seat ON seat.game_bundle_id = g.id AND seat.player_number = asked.player_number
                         LEFT JOIN app_user holder ON holder.id = seat.user_id
@@ -794,7 +797,8 @@ public class Lobby {
                             bundle.updatedAt(), bundle.openable(), vacant,
                             bundle.createdAt(), bundle.practice(), bundle.pace(),
                             row.getBoolean("new_chat") && !presence.online(bundle.id()).contains(userId),
-                            bundle.objective(), character(row, "my_character"), waitingFor(row));
+                            bundle.objective(), character(row, "my_character"), waitingFor(row),
+                            row.getInt("asked_count"));
                 })
                 .list();
         val standard = summaries.stream().filter(game -> game.mode() == GameMode.STANDARD).toList();

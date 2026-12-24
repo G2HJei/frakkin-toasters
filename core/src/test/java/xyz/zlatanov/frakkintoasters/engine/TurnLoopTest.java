@@ -22,6 +22,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
@@ -83,9 +84,12 @@ class TurnLoopTest {
         assertEquals(List.of(LAURA_ROSLIN, WILLIAM_ADAMA, KARA_STARBUCK_THRACE), List.of(game.president(), game.admiral(), game.cag()));
         assertEquals(1, game.presidentHand().size());
         assertEquals(List.of(1, 1, 1), game.players().stream().map(p -> p.loyaltyCards().size()).toList());
-        assertWaitingFor(awaiting(second, DrawSkillCardsEvent.class, DRAW_EXACTLY_3));
-        draw(second, Map.of(POLITICS, 3));
-        draw(third, Map.of(TACTICS, 2, PILOTING, 1));
+        assertWaitingFor(awaiting(second, PickDrawEvent.class, DRAW_EXACTLY_3));
+        assertWaitingFor(awaiting(third, PickDrawEvent.class, DRAW_EXACTLY_3));
+        pickDraw(third, Map.of(TACTICS, 2, PILOTING, 1));
+        assertEquals(List.of(0, 3), List.of(skillCards(second), skillCards(third)));
+        pickDraw(second, Map.of(POLITICS, 3));
+        assertEquals(List.of(3, 3), List.of(skillCards(second), skillCards(third)));
 
         // turn 1: Adama moves to the "Research Lab" and draws a card there
         assertTurn(1, first, RECEIVE_SKILLS);
@@ -148,8 +152,8 @@ class TurnLoopTest {
         select(second, KARL_HELO_AGATHON);
         select(third, KARA_STARBUCK_THRACE);
         assertEquals(KARL_HELO_AGATHON, engine.view().admiral()); // even off the board
-        draw(second, Map.of(LEADERSHIP, 2, TACTICS, 1));
-        draw(third, Map.of(TACTICS, 2, PILOTING, 1));
+        pickDraw(second, Map.of(LEADERSHIP, 2, TACTICS, 1));
+        pickDraw(third, Map.of(TACTICS, 2, PILOTING, 1));
 
         draw(first, Map.of(POLITICS, 3, LEADERSHIP, 2));
         passMovementAndAction(first);
@@ -186,6 +190,10 @@ class TurnLoopTest {
 
     private void select(int player, Character character) {
         play(engine -> engine.submit(player, new SelectCharacterEvent(player, character)));
+    }
+
+    private void pickDraw(int player, Map<SkillCardColor, Integer> selection) {
+        play(engine -> engine.submit(player, new PickDrawEvent(player, selection, null)));
     }
 
     private void draw(int player, Map<SkillCardColor, Integer> selection) {

@@ -4,7 +4,7 @@
 // live one. What the viewer may answer comes with the last line.
 import { create } from 'zustand';
 import { useMemo } from 'react';
-import { useGameStore } from '../live/gameStore';
+import { asksTheSame, useGameStore } from '../live/gameStore';
 import type { FactProjection, GameProjection, InputProjection, InterimProjection, LogEntry } from '../wire/types';
 import type { FlyingCard } from './flights';
 import type { LogLine, TurnStory } from './log/story';
@@ -90,7 +90,7 @@ export function useIsLive(): boolean {
 
 /**
  * The game for the table's context. The answers belong to the live game, so one the table has yet to play up to it asks
- * nothing. What the viewer may do unasked stays while the table plays on, as whoever picks his cards ahead keeps his
+ * nothing, but for a pick he makes at once with others, which goes on as theirs come. What the viewer may do unasked stays while the table plays on, as whoever picks his cards ahead keeps his
  * picks while others answer, and goes as soon as the live game withdraws it.
  */
 export function useShownGame(): GameProjection | null {
@@ -103,7 +103,7 @@ export function useShownGame(): GameProjection | null {
     const mayAct = new Map((live.anytime ?? []).map((entry) => [entry?.player, entry]));
     return {
       ...game,
-      input: null,
+      input: asksTheSame(game, live) ? live.input : null,
       anytime: (game.anytime ?? []).flatMap((entry) => mayAct.get(entry?.player) ?? []),
       cardsAhead: game.cardsAhead ? live.cardsAhead : null,
     };

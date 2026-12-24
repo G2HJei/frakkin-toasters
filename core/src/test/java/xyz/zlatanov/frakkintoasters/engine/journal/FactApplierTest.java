@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact.*;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.TitleFact.*;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.OwedDraw;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
@@ -52,6 +53,8 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipZone.*;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.PILOTING;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TACTICS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
 class FactApplierTest {
@@ -589,6 +592,21 @@ class FactApplierTest {
         apply(new DiscardsSettled());
         assertEquals(Map.of(), game.turn().owedDiscards());
         assertEquals(Map.of(), game.turn().pickedDiscards());
+    }
+
+    @Test
+    void thePickedDrawsAreKeptUntilTheyAreSettled() {
+        apply(new DrawOwed(1, new OwedDraw(2, true)));
+        apply(new DrawOwed(2, new OwedDraw(2, true)));
+        apply(new DrawPicked(2, List.of(TACTICS, PILOTING)));
+        apply(new DrawPicked(1, List.of()));
+        apply(new DrawResolved(1));
+        assertEquals(Map.of(2, new OwedDraw(2, true)), game.turn().owedDraws());
+        assertEquals(Map.of(1, List.of(), 2, List.of(TACTICS, PILOTING)), game.turn().pickedDraws());
+
+        apply(new DrawsSettled());
+        assertEquals(Map.of(), game.turn().owedDraws());
+        assertEquals(Map.of(), game.turn().pickedDraws());
     }
 
     @Test

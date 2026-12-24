@@ -10,6 +10,7 @@ package xyz.zlatanov.frakkintoasters.event;
  *     <li>interrupt windows: asking everyone before and after every die roll would make a Cylon attack unplayable. The
  *     skill check's "Political Prowess", "Declare Emergency" and "Change of Plans" are windows too</li>
  *     <li>the cards played before a skill check, face down until they are revealed</li>
+ *     <li>the trauma tokens played on the Crossroads Cards, face down until they are revealed</li>
  * </ul>
  */
 public interface SecretEvent extends Event {

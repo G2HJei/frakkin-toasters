@@ -226,8 +226,10 @@ function asking(input: InputProjection | null | undefined): Pick<CrossroadsView,
       const event = option?.kind === 'Single' ? (option.event as { kind?: string } | null) : null;
       return { asks: event?.kind ?? null, waitsFor: null };
     }
-    case 'WaitingFor':
-      return { asks: null, waitsFor: { player: input.player, action: input.action } };
+    case 'WaitingFor': {
+      const [player] = input.players ?? [];
+      return { asks: null, waitsFor: player === undefined ? null : { player, action: input.action } };
+    }
     default:
       return { asks: null, waitsFor: null };
   }

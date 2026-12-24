@@ -23,8 +23,8 @@ import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.CHOSEN;
 
 /**
  * Discards that several players choose: "If there is no draw component, all discards are simultaneous. If there is a draw
- * component, start with current player and go clockwise." (BoardGameGeek FAQ). Nobody sees what the others discard before
- * he picks. A card that names one player "and then" another isn't one of them.
+ * component, start with current player and go clockwise." (BoardGameGeek FAQ). Everyone sees what the others picked
+ * (choices.md). A card that names one player "and then" another isn't one of them.
  */
 @NoArgsConstructor(access = PRIVATE)
 public final class SimultaneousDiscards {
@@ -56,7 +56,7 @@ public final class SimultaneousDiscards {
     }
 
     /**
-     * @return the players' decisions: secret ones, unless only one player has to discard
+     * @return the players' decisions, at once unless only one player has to discard
      */
     public static Followup pick(List<PlayerView> players, Function<PlayerView, EventConstraint> limit) {
         if (players.size() < 2) {

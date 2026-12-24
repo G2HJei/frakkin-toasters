@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.engine.answer.Pick;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.Discard1MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.DiscardDownTo1MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -18,6 +19,7 @@ import xyz.zlatanov.frakkintoasters.event.player.DiscardQuorumCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PickDiscardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
@@ -26,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.IntStream;
@@ -62,7 +65,7 @@ public final class CardsPolicy implements Policy {
         val decide = situation.decide();
         if (decide != null) {
             val action = decide.action();
-            if (action == DrawSkillCardsEvent.class) {
+            if (action == DrawSkillCardsEvent.class || action == PickDrawEvent.class) {
                 return draw(situation, decide.answers());
             }
             if (action == DiscardSkillCardsEvent.class || action == PickDiscardEvent.class) {
@@ -103,27 +106,34 @@ public final class CardsPolicy implements Policy {
 
     private static Optional<Proposal> draw(Situation situation, LegalAnswers answers) {
         val outcomes = new Outcomes(situation);
-        DrawSkillCardsEvent best = null;
+        PlayerEvent best = null;
+        Map<SkillCardColor, Integer> bestSelection = null;
         double most = Double.NEGATIVE_INFINITY;
         for (val event : answers.events()) {
-            if (!(event instanceof DrawSkillCardsEvent draw)) {
+            val selection = switch (event) {
+                case DrawSkillCardsEvent draw -> draw.selection();
+                case PickDrawEvent pick when !pick.selection().isEmpty() -> pick.selection(); // he may draw, so he does
+                default -> null;
+            };
+            if (selection == null) {
                 continue;
             }
             double score = outcomes.noise() * 0.1;
-            for (val entry : draw.selection().entrySet()) {
+            for (val entry : selection.entrySet()) {
                 for (int drawn = 0; drawn < entry.getValue(); drawn++) {
                     score += drawWorth(situation, entry.getKey(), drawn);
                 }
             }
             if (score > most) {
                 most = score;
-                best = draw;
+                best = (PlayerEvent) event;
+                bestSelection = selection;
             }
         }
         if (best == null) {
             return Optional.empty();
         }
-        return Optional.of(new Proposal(new BotMove.Submit(best), "draws " + best.selection()));
+        return Optional.of(new Proposal(new BotMove.Submit(best), "draws " + bestSelection));
     }
 
     /**

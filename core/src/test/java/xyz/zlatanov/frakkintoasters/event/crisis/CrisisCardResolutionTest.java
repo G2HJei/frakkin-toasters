@@ -19,10 +19,12 @@ import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.bot.Answers;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.damage.GalacticaDamage;
@@ -394,6 +396,8 @@ class CrisisCardResolutionTest extends TestHarness {
         switch (followup) {
             case Followup.None ignored -> {
             }
+            case Followup.Single(SimultaneousDecisionsEvent(var decisions)) ->
+                    decisions.forEach(decision -> run(execute(answer(decision))));
             case Followup.Single single -> run(single.event() instanceof PlayerDecisionEvent<?> decision
                     ? execute(answer(decision))
                     : execute(single.event()));
@@ -429,7 +433,7 @@ class CrisisCardResolutionTest extends TestHarness {
             return new SelectCharacterEvent(player, SAUL_TIGH); // after an execution
         } else if (action == ActivateUnmannedViperEvent.class) {
             return new ActivateUnmannedViperEvent(player, ViperActivation.launch(VIPER, GALACTICA_SPACE_2));
-        } else if (action == DrawSkillCardsEvent.class) {
+        } else if (action == DrawSkillCardsEvent.class || action == PickDrawEvent.class) {
             return Answers.first(LegalAnswers.of(game, decision));
         }
         throw new AssertionError("A section asks for " + decision);

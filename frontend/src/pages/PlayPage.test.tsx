@@ -28,6 +28,7 @@ const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participan
   objective: 'KOBOL',
   character: null,
   waitingFor: null,
+  waitingForCount: 0,
   ...changes,
 });
 
@@ -492,6 +493,7 @@ describe('the play page', () => {
         game('g2', 'Pegasus', 'STANDARD', false, { waitingFor: { playerNumber: 3, userId: null, name: null, character: 'LAURA_ROSLIN' } }),
         game('g3', 'Setup', 'STANDARD', false, { waitingFor: { playerNumber: 1, userId: 'helo', name: 'Helo', character: null } }),
         game('g4', 'Secret', 'STANDARD', false),
+        game('g5', 'Picks', 'STANDARD', false, { waitingForCount: 3 }),
       ],
       sandboxes: [game('s1', 'Scenario', 'SANDBOX', false)],
       lastGame: null,
@@ -511,6 +513,7 @@ describe('the play page', () => {
     expect(setup).toHaveTextContent(/ · waiting for Helo$/);
     expect(setup.querySelector('.history-portrait')).toBeNull();
     expect(await facts('Secret')).toHaveTextContent(/ · waiting for someone$/);
+    expect(await facts('Picks')).toHaveTextContent(/ · waiting for 3 players$/);
     expect(await facts('Caprica')).not.toHaveTextContent('waiting');
     expect(await facts('Scenario')).not.toHaveTextContent('waiting');
   });

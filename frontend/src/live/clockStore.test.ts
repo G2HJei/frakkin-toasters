@@ -30,7 +30,13 @@ describe('the seats whose time runs', () => {
   it("are the asked player's alone in public", () => {
     expect(paying(waiting({ kind: 'Decide', player: 1, action: 'MoveEvent' }), seats)).toEqual([1]);
     expect(paying(waiting({ kind: 'Choose', player: 1 }), seats)).toEqual([1]);
-    expect(paying(waiting({ kind: 'WaitingFor', player: 2, action: 'MoveEvent' }), seats)).toEqual([2]);
+    expect(paying(waiting({ kind: 'WaitingFor', players: [2], action: 'MoveEvent' }), seats)).toEqual([2]);
+  });
+
+  it('are those of everyone who has not picked yet, where several pick at once', () => {
+    const picks = { action: 'PickDrawEvent', players: [1, 2, 3].map((player) => ({ player, picked: player === 2, draws: null, discards: null })) };
+    expect(paying(waiting({ kind: 'Decide', player: 1, action: 'PickDrawEvent' }, { picks }), seats)).toEqual([1, 3]);
+    expect(paying(waiting({ kind: 'WaitingFor', players: [1, 3], action: 'PickDrawEvent' }, { picks }), seats)).toEqual([1, 3]);
   });
 
   it("are all the others in a secret wait, and the viewer's own only when it asks him", () => {
@@ -41,8 +47,8 @@ describe('the seats whose time runs', () => {
   });
 
   it('are none that a bot holds, or nobody does, nor any once the game is over', () => {
-    expect(paying(waiting({ kind: 'WaitingFor', player: 4 }), seats)).toEqual([]);
-    expect(paying(waiting({ kind: 'WaitingFor', player: 5 }), seats)).toEqual([]);
+    expect(paying(waiting({ kind: 'WaitingFor', players: [4] }), seats)).toEqual([]);
+    expect(paying(waiting({ kind: 'WaitingFor', players: [5] }), seats)).toEqual([]);
     expect(paying(waiting(null), seats)).toEqual([]);
     expect(paying(waiting({ kind: 'Waiting' }, { outcome: { winner: 'CYLONS' } }), seats)).toEqual([]);
     expect(paying(null, seats)).toEqual([]);

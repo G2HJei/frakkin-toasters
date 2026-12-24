@@ -4,6 +4,7 @@ import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
@@ -29,6 +30,7 @@ import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEve
 import xyz.zlatanov.frakkintoasters.event.location.galactica.BrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEvent;
@@ -51,6 +53,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
@@ -271,6 +274,87 @@ class SkillCheckSequenceTest extends FaqHarness {
         assertFalse(game().activeSkillCheck().investigated());
     }
 
+    // Everyone who may draw picks at once and in the open. Whoever has his cards may choose the ones to play ahead at
+    // once, and nobody before that.
+    @Test
+    void supportThePeopleAsksEveryoneAtOnceAndThenForTheirCardsAhead() {
+        hand(3, card(3, GUTS_AND_INITIATIVE));
+        playSupportThePeople();
+
+        val asked = assertInstanceOf(PendingInput.AwaitingDecisions.class, pending());
+        assertFalse(asked.secret());
+        assertTrue(asked.players().size() > 1);
+        assertEquals(Optional.empty(), engine.cardsAhead(3));
+
+        submit(3, new PickDrawEvent(3, Map.of(SkillCardColor.LEADERSHIP, 2), null));
+        assertEquals(3, player(3).skillCards().size());
+        assertAsksFor(PickDrawEvent.class);
+        assertTrue(engine.cardsAhead(3).isPresent());
+        asked.players().stream()
+                .filter(player -> player != 3)
+                .forEach(player -> assertEquals(Optional.empty(), engine.cardsAhead(player)));
+        while (asksFor(PickDrawEvent.class)) {
+            pass();
+        }
+
+        assertAsksFor(PlayCardsIntoSkillCheckEvent.class);
+        assertTrue(engine.cardsAhead(3).isPresent());
+    }
+
+    // Two Leadership cards are left, which player 3 and 1 both want: the current player's turn comes first, and player 3,
+    // who has no cards yet, can't choose any ahead.
+    @Test
+    void supportThePeopleHoldsTheCardsOfADeckThatMayRunOut() {
+        hand(3, card(3, GUTS_AND_INITIATIVE));
+        piles(LEADERSHIP, List.of(card(1, EXECUTIVE_ORDER)), List.of(card(2, EXECUTIVE_ORDER)));
+        playSupportThePeople();
+
+        submit(3, new PickDrawEvent(3, Map.of(SkillCardColor.LEADERSHIP, 2), null));
+        assertEquals(1, player(3).skillCards().size());
+        assertEquals(Optional.empty(), engine.cardsAhead(3));
+        val current = game().turn().currentPlayerNumber();
+        val held = player(current).skillCards().size();
+        submit(current, new PickDrawEvent(current, Map.of(SkillCardColor.LEADERSHIP, 2), null));
+        while (asksFor(PickDrawEvent.class)) {
+            pass();
+        }
+
+        assertAsksFor(DrawSkillCardsEvent.class);
+        assertEquals(3, asked());
+        assertEquals(held + 2, player(current).skillCards().size());
+        assertEquals(Optional.empty(), engine.cardsAhead(3));
+        assertTrue(engine.cardsAhead(current).isPresent());
+    }
+
+    // Player 3 holds more than 4 cards, so the card gives him none: he chooses his cards ahead while the others still pick,
+    // and they go in without asking him.
+    @Test
+    void supportThePeopleLetsWhoDrawsNoneChooseHisCardsAheadAtOnce() {
+        hand(3, card(3, GUTS_AND_INITIATIVE), card(1, LAUNCH_SCOUT), card(2, LAUNCH_SCOUT), card(1, REPAIR), card(2, REPAIR));
+        playSupportThePeople();
+
+        assertEquals(Optional.empty(), engine.pendingInput(3));
+        assertTrue(engine.cardsAhead(3).isPresent());
+        engine.chooseCardsAhead(3, List.of(card(1, REPAIR)));
+        while (asksFor(PickDrawEvent.class)) {
+            pass();
+        }
+
+        assertEquals(List.of(card(1, REPAIR)), engine.cardsAhead(3).orElseThrow().cards());
+        assertEquals(5, player(3).skillCards().size());
+        assertAsksFor(PlayCardsIntoSkillCheckEvent.class);
+        assertEquals(2, asked());
+        pass();
+        assertEquals(4, player(3).skillCards().size());
+    }
+
+    private void playSupportThePeople() {
+        hand(2, card(1, SUPPORT_THE_PEOPLE), card(1, LAUNCH_SCOUT));
+        check(SkillCheckType.CRASH_LANDING);
+        submit(2, new PlayCardsBeforeSkillCheckEvent(2, List.of(card(1, SUPPORT_THE_PEOPLE))));
+        passUntil(PickDrawEvent.class);
+    }
+
     // Player 3 draws 2 cards of the "Support the People" that player 2 plays.
     private void supportThePeople() {
         hand(2, card(1, SUPPORT_THE_PEOPLE));
@@ -282,11 +366,9 @@ class SkillCheckSequenceTest extends FaqHarness {
 
         check(SkillCheckType.CRASH_LANDING);
         submit(2, new PlayCardsBeforeSkillCheckEvent(2, List.of(card(1, SUPPORT_THE_PEOPLE))));
-        while (!asksFor(DrawSkillCardsEvent.class) || asked() != 3) {
-            pass();
-        }
-        submit(3, new DrawSkillCardsEvent(3, Map.of(SkillCardColor.POLITICS, 2)));
-        while (asksFor(DrawSkillCardsEvent.class)) {
+        passUntil(PickDrawEvent.class);
+        submit(3, new PickDrawEvent(3, Map.of(SkillCardColor.POLITICS, 2), null));
+        while (asksFor(PickDrawEvent.class)) {
             pass();
         }
     }
@@ -439,8 +521,8 @@ class SkillCheckSequenceTest extends FaqHarness {
 
         assertEquals(SkillCheckResult.PASS, game().activeSkillCheck().result());
         submit(3, PlayInterruptCardEvent.play(3, card(3, CHANGE_OF_PLANS)));
-        while (asksFor(DrawSkillCardsEvent.class)) {
-            submit(asked(), new DrawSkillCardsEvent(asked(), Map.of(SkillCardColor.TACTICS, 2)));
+        while (asksFor(PickDrawEvent.class)) {
+            submit(asked(), new PickDrawEvent(asked(), Map.of(SkillCardColor.TACTICS, 2), null));
         }
         assertAsksFor(CommandAuthorityEvent.class);
         assertEquals(1, facts(SkillCheckFact.PassResultReplaced.class).size());

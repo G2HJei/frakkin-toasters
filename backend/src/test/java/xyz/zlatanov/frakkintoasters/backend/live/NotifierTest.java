@@ -37,10 +37,13 @@ import xyz.zlatanov.frakkintoasters.engine.TestEngines;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
@@ -54,6 +57,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
@@ -193,6 +197,37 @@ class NotifierTest {
         assertEquals(2, mails(2).size());
         assertEquals(2, pushed(app).size());
         assertEquals(List.of(), mails(3));
+    }
+
+    // Everyone picks his cards at once, so the game waits for each of them, and nobody is told twice as another one picks.
+    @Test
+    void everyoneWhoPicksAtOnceIsToldThatItIsHisMove() {
+        settings(2, ALL);
+        settings(3, ALL);
+        val phone = app(3);
+        val picks = new SimultaneousDecisionsEvent(IntStream.rangeClosed(1, 3)
+                .<PlayerDecisionEvent<?>>mapToObj(seat -> new PlayerDecisionEvent<>(seat, PickDrawEvent.class, EventConstraint.MAY_DRAW_2))
+                .toList());
+        sessions.start(game, TestEngines.start(3, 42, new ScriptEvent(all(
+                all(new SelectCharacterEvent(1, GAIUS_BALTAR_ALT), new SelectCharacterEvent(2, LAURA_ROSLIN),
+                        new SelectCharacterEvent(3, KARA_STARBUCK_THRACE)),
+                single(new PlayerDecisionEvent<>(1, NoOpEvent.class)), single(picks), single(new CylonsWinEvent())))));
+        awaitChecks();
+
+        move(1);
+
+        assertEquals(List.of(YOUR_MOVE), subjects(2));
+        assertEquals(List.of(YOUR_MOVE), subjects(3));
+        assertEquals(1, pushed(phone).size());
+
+        assertInstanceOf(Accepted.class, submit(2, new PickDrawEvent(2, Map.of(), null)));
+        awaitChecks();
+        sweep();
+
+        assertEquals(List.of(YOUR_MOVE), subjects(2));
+        assertEquals(List.of(YOUR_MOVE), subjects(3));
+        assertTrue(told(3));
+        assertFalse(told(2));
     }
 
     // Push is on, but no app receives it, and he has no email address.

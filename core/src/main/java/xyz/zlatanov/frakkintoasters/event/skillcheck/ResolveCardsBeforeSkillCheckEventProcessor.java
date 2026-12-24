@@ -5,9 +5,7 @@ import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.character.BlindDevotionEventProcessor;
-import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
-import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
-import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SimultaneousDraws;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
@@ -32,14 +30,10 @@ public class ResolveCardsBeforeSkillCheckEventProcessor extends EventProcessor<R
         val followUps = new ArrayList<Followup>();
         // "Each human player with 4 or less Skill Cards in hand may draw 2 Skill Cards."
         if (cardInPlay(SUPPORT_THE_PEOPLE)) {
-            playersFrom(game, game.turn().currentPlayerNumber()).stream()
+            followUps.add(SimultaneousDraws.mayDraw2(playersFrom(game, game.turn().currentPlayerNumber()).stream()
                     .filter(PlayerView::isHuman)
                     .filter(p -> p.skillCards().size() <= 4)
-                    .map(PlayerView::number)
-                    .map(n -> one(
-                            new PlayerDecisionEvent<>(n, DrawSkillCardsEvent.class, EventConstraint.DRAW_EXACTLY_2),
-                            new NoOpEvent(n)))
-                    .forEach(followUps::add);
+                    .toList()));
         }
         // The Chief of Staff may use the card before any card is added to the check, when Politics doesn't count
         // positive already.

@@ -320,6 +320,10 @@ public final class FactApplier {
             case GameFact.DiscardOwed f -> game.turn().oweDiscard(f.playerNumber(), f.count());
             case GameFact.DiscardPicked f -> game.turn().pickDiscard(f.playerNumber(), f.cards());
             case GameFact.DiscardsSettled ignored -> game.turn().settleDiscards();
+            case GameFact.DrawOwed f -> game.turn().oweDraw(f.playerNumber(), f.draw());
+            case GameFact.DrawPicked f -> game.turn().pickDraw(f.playerNumber(), f.colors());
+            case GameFact.DrawResolved f -> game.turn().resolveDraw(f.playerNumber());
+            case GameFact.DrawsSettled ignored -> game.turn().settleDraws();
             case GameFact.ActionCostPaid f -> game.turn().payActionCost(f.playerNumber());
             case GameFact.TitleBorrowed f -> game.turn().borrowTitle(f.title(), f.previousHolder());
             case GameFact.RemoteActionAllowed f -> game.turn().allowRemoteAction(f.playerNumber(), f.location());

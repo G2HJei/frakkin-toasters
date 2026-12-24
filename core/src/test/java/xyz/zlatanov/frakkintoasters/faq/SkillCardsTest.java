@@ -31,7 +31,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardAllSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardRandomSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
-import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ReturnToResurrectionShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
@@ -415,7 +415,7 @@ class SkillCardsTest extends FaqHarness {
 
         assertEquals(3, asked());
         submit(3, PlayInterruptCardEvent.play(3, card(3, CHANGE_OF_PLANS)));
-        assertAsksFor(DrawSkillCardsEvent.class);
+        assertAsksFor(PickDrawEvent.class);
         assertAt(ADMIRALS_QUARTERS, LAURA_ROSLIN);
     }
 
@@ -433,7 +433,7 @@ class SkillCardsTest extends FaqHarness {
 
         assertEquals(3, asked());
         submit(3, PlayInterruptCardEvent.play(3, card(3, CHANGE_OF_PLANS)));
-        assertAsksFor(DrawSkillCardsEvent.class);
+        assertAsksFor(PickDrawEvent.class);
         assertEquals(SkillCheckResult.PASS, game().activeSkillCheck().result());
         assertEquals(morale, galactica().morale());
     }
@@ -448,7 +448,7 @@ class SkillCardsTest extends FaqHarness {
         choose(1, new OrderChangeOfPlansEvent(false));
 
         assertFalse(asksFor(IntolerantEvent.class));
-        assertAsksFor(DrawSkillCardsEvent.class);
+        assertAsksFor(PickDrawEvent.class);
         assertAt(ADMIRALS_QUARTERS, LAURA_ROSLIN);
     }
 

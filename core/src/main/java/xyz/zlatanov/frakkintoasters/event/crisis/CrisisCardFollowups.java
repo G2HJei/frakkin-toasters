@@ -24,12 +24,12 @@ import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
-import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveFromBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SimultaneousDiscards;
+import xyz.zlatanov.frakkintoasters.event.player.SimultaneousDraws;
 import xyz.zlatanov.frakkintoasters.event.ship.DamageBattlestarEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DestroyRaptorEvent;
@@ -56,7 +56,6 @@ import java.util.stream.Stream;
 import static xyz.zlatanov.frakkintoasters.event.ActivateViperEventProcessor.canActivateUnmanned;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.*;
-import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.TOP;
 import static xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEventProcessor.canBecomePresident;
@@ -200,8 +199,9 @@ public class CrisisCardFollowups {
             // prepare or evacuate a ship, then a roll that may send the current player to "Detention"
             case A_CYLON_ALLY -> allOf(prepareOrEvacuate(), roll(card, TOP));
             // 1 morale, and each human player draws 2 Skill Cards
-            case ATTACK_ON_THE_POWER_PLANT -> allOf(single(lose(MORALE, 1)), eachHuman(player ->
-                    single(new PlayerDecisionEvent<>(player, DrawSkillCardsEvent.class, DRAW_EXACTLY_2))));
+            case ATTACK_ON_THE_POWER_PLANT -> allOf(single(lose(MORALE, 1)),
+                    SimultaneousDraws.of(playersFrom(game, currentPlayer()).stream().filter(PlayerView::isHuman).toList(),
+                            human -> 2));
             case DEMANDED_SURRENDER -> sendHumanOnNewCaprica(president(), DETENTION);
             case ESTABLISH_SANITATION -> single(new SkipPrepareForJumpStepEvent());
             // a roll that may execute the President

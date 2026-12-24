@@ -4,8 +4,8 @@ import xyz.zlatanov.frakkintoasters.event.Event;
 
 import java.util.List;
 
-// Several players decide at once: each answers his own decisions in their order, the players in any order. Every
-// decision is secret, and an answer changes only what is its own player's. See agents/engine.md.
+// Several players decide at once: each answers his own decisions in their order, the players in any order. The decisions
+// are all secret or all open, and an answer changes only what is its own player's. See agents/engine.md.
 public record SimultaneousDecisionsEvent(List<PlayerDecisionEvent<?>> decisions) implements Event {
 
     public SimultaneousDecisionsEvent {

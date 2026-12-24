@@ -662,6 +662,25 @@ class LobbyTest extends BackendTest {
                 summary(lobby.games(adama).mine(), game).waitingFor());
     }
 
+    // Several players pick at once in the open: the list counts them, and names the last one.
+    @Test
+    void theListCountsThePlayersARunningGameWaitsFor() {
+        val adama = createUser("Adama");
+        val roslin = createUser("Roslin");
+        val game = started(adama, "Picks", adama, roslin);
+
+        bundles.updateSummary(game, GameStatus.RUNNING, 1, null, List.of(1, 2, 3), false);
+
+        val asked = summary(lobby.games(adama).mine(), game);
+        assertNull(asked.waitingFor());
+        assertEquals(3, asked.waitingForCount());
+        assertTrue(asked.waitingForMe());
+
+        bundles.updateSummary(game, GameStatus.RUNNING, 1, null, List.of(2), false);
+        assertEquals(1, summary(lobby.games(adama).mine(), game).waitingForCount());
+        assertEquals(2, summary(lobby.games(adama).mine(), game).waitingFor().playerNumber());
+    }
+
     // Who is asked in secret tells who may hold a card: the list names nobody, not even to the player it asks.
     @Test
     void theListNamesNobodyWhileAGameAsksInSecret() {
@@ -672,6 +691,7 @@ class LobbyTest extends BackendTest {
         bundles.updateSummary(game, GameStatus.RUNNING, 1, null, List.of(2), true);
 
         assertNull(summary(lobby.games(adama).mine(), game).waitingFor());
+        assertEquals(0, summary(lobby.games(adama).mine(), game).waitingForCount());
         val asked = summary(lobby.games(roslin).mine(), game);
         assertNull(asked.waitingFor());
         assertTrue(asked.waitingForMe());

@@ -435,7 +435,7 @@ public final class CheckOdds {
     private static List<PlayerProjection> stillToPlay(GameProjection game, int seat) {
         val asked = switch (game.input()) {
             case Decide decide when decide.action() == PlayCardsIntoSkillCheckEvent.class -> decide.player();
-            case WaitingFor waiting when waiting.action() == PlayCardsIntoSkillCheckEvent.class -> waiting.player();
+            case WaitingFor waiting when waiting.action() == PlayCardsIntoSkillCheckEvent.class -> waiting.players().getFirst();
             case null, default -> null;
         };
         if (asked == null && game.skillCheck().cards().count() > 0) {

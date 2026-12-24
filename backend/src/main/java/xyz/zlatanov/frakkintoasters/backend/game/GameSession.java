@@ -36,6 +36,9 @@ public final class GameSession {
     record Published(GameProjection game, int sequence) {
     }
 
+    // the sequence the open set of decisions under way was asked at, while nothing but answers to it came since
+    private Integer openSetSince;
+
     private boolean closed;
 
     // the report of the ended game, and the sequence it was read at: an undo can take the ending back
@@ -172,6 +175,14 @@ public final class GameSession {
 
     Optional<Published> published(Viewer viewer) {
         return Optional.ofNullable(published.get(viewer));
+    }
+
+    Optional<Integer> openSetSince() {
+        return Optional.ofNullable(openSetSince);
+    }
+
+    void openSetSince(Integer sequence) {
+        openSetSince = sequence;
     }
 
     void forgetPublished() {

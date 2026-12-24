@@ -167,6 +167,28 @@ describe('the game store, fed by a socket', () => {
     expect(useGameStore.getState().version).toBe(version + 1);
   });
 
+  it('keeps what the viewer picked so far as another player makes his pick, of those who pick at once', () => {
+    const picking = (picked: boolean, action = 'PickDrawEvent') =>
+      ({
+        ...game('ACTION'),
+        input: { kind: 'Decide', player: 1, action },
+        picks: { action, players: [{ player: 1, picked: false, draws: null, discards: null }, { player: 2, picked, draws: picked ? ['TACTICS'] : null, discards: null }] },
+      }) as unknown as GameProjection;
+    sockets[0].receive({ type: 'game', token: 't1', game: picking(false) });
+    const { asked, version } = useGameStore.getState();
+    useSelection.getState().pick({ type: 'kind', kind: 'PickDrawEvent' });
+
+    sockets[0].receive({ type: 'game', token: 't2', game: picking(true) });
+
+    expect(useGameStore.getState()).toMatchObject({ token: 't2', version: version + 1, asked });
+    expect(useGameStore.getState().game?.picks?.players?.[1]?.draws).toEqual(['TACTICS']);
+    expect(useSelection.getState().picked).toHaveLength(1);
+
+    sockets[0].receive({ type: 'game', token: 't3', game: picking(false, 'PickDiscardEvent') });
+    expect(useGameStore.getState().asked).toBe(version + 2);
+    expect(useSelection.getState().picked).toEqual([]);
+  });
+
   it('replaces the log when a whole log comes, e.g. after an undo', () => {
     sockets[0].receive({ type: 'log', log: { entries: [scope(1), scope(2), scope(3)] } });
     sockets[0].receive({ type: 'log', log: { entries: [scope(1)] } });

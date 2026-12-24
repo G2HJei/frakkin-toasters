@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
@@ -76,8 +77,8 @@ public final class ScriptedTurns {
         inputs.add(game -> submit(first.apply(game), p -> new SelectCharacterEvent(p, WILLIAM_ADAMA)));
         inputs.add(game -> submit(second.apply(game), p -> new SelectCharacterEvent(p, LAURA_ROSLIN)));
         inputs.add(game -> submit(third.apply(game), p -> new SelectCharacterEvent(p, KARA_STARBUCK_THRACE)));
-        inputs.add(game -> draw(second.apply(game), Map.of(POLITICS, 3)));
-        inputs.add(game -> draw(third.apply(game), Map.of(TACTICS, 2, PILOTING, 1)));
+        inputs.add(game -> pickDraw(second.apply(game), Map.of(POLITICS, 3)));
+        inputs.add(game -> pickDraw(third.apply(game), Map.of(TACTICS, 2, PILOTING, 1)));
 
         // turn 1: Adama moves to the "Research Lab" and draws a card there
         inputs.add(game -> draw(first.apply(game), Map.of(LEADERSHIP, 3, TACTICS, 2)));
@@ -137,6 +138,11 @@ public final class ScriptedTurns {
 
     private static Input submit(int player, Function<Integer, Event> event) {
         return new Input(player, event.apply(player), null);
+    }
+
+    // the starting hands, which the players pick at once
+    private static Input pickDraw(int player, Map<SkillCardColor, Integer> selection) {
+        return new Input(player, new PickDrawEvent(player, selection, null), null);
     }
 
     private static Input draw(int player, Map<SkillCardColor, Integer> selection) {

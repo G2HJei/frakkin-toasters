@@ -2,13 +2,11 @@ package xyz.zlatanov.frakkintoasters.event.turn;
 
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
-import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
-import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
-import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 
-import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_3;
+import static xyz.zlatanov.frakkintoasters.event.player.DrawsAtOnce.drawAtOnce;
+import static xyz.zlatanov.frakkintoasters.event.player.DrawsAtOnce.pick;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 
 class ReceiveStartingSkillsEventProcessorTest extends EventTestHarness<ReceiveStartingSkillsEvent> {
@@ -23,7 +21,7 @@ class ReceiveStartingSkillsEventProcessorTest extends EventTestHarness<ReceiveSt
 
         execute(new ReceiveStartingSkillsEvent());
 
-        assertFollowup(all(draw(3, DRAW_EXACTLY_3), draw(1, DRAW_EXACTLY_3)));
+        assertFollowup(drawAtOnce(pick(3, DRAW_EXACTLY_3), pick(1, DRAW_EXACTLY_3)));
     }
 
     // "A Cylon Leader draws two Skill Cards (except Sharon "Athena" Agathon who starts the game Infiltrating and draws
@@ -39,8 +37,8 @@ class ReceiveStartingSkillsEventProcessorTest extends EventTestHarness<ReceiveSt
 
         execute(new ReceiveStartingSkillsEvent());
 
-        assertFollowup(all(draw(2, DRAW_EXACTLY_2), draw(3, DRAW_EXACTLY_3), draw(4, DRAW_EXACTLY_3),
-                draw(5, DRAW_EXACTLY_3)));
+        assertFollowup(drawAtOnce(pick(2, DRAW_EXACTLY_2), pick(3, DRAW_EXACTLY_3), pick(4, DRAW_EXACTLY_3),
+                pick(5, DRAW_EXACTLY_3)));
     }
 
     // Athena draws 3 because she starts Infiltrating (rule 6.2.1.1): so does D'Anna Biers at the "Press Room".
@@ -52,7 +50,7 @@ class ReceiveStartingSkillsEventProcessorTest extends EventTestHarness<ReceiveSt
 
         execute(new ReceiveStartingSkillsEvent());
 
-        assertFollowup(all(draw(2, DRAW_EXACTLY_3), draw(3, DRAW_EXACTLY_3)));
+        assertFollowup(drawAtOnce(pick(2, DRAW_EXACTLY_3), pick(3, DRAW_EXACTLY_3)));
     }
 
     // "Two, as they may not draw more cards than their skill set allows" (FAQ)
@@ -64,10 +62,6 @@ class ReceiveStartingSkillsEventProcessorTest extends EventTestHarness<ReceiveSt
 
         execute(new ReceiveStartingSkillsEvent());
 
-        assertFollowup(all(draw(2, DRAW_EXACTLY_2), draw(3, DRAW_EXACTLY_3)));
-    }
-
-    private static PlayerDecisionEvent<DrawSkillCardsEvent> draw(int player, EventConstraint count) {
-        return new PlayerDecisionEvent<>(player, DrawSkillCardsEvent.class, count);
+        assertFollowup(drawAtOnce(pick(2, DRAW_EXACTLY_2), pick(3, DRAW_EXACTLY_3)));
     }
 }

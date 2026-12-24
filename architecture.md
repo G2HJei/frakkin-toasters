@@ -154,7 +154,7 @@ The followups waiting to run. It is a stack, because followups run depth first: 
 queues `C`, then `C` runs before `B`.
 
 The engine reads its status from the top of the agenda: the game is finished, or it waits for a player's decision, a
-set of secret decisions, or a choice.
+set of decisions of several players, all secret or all open, or a choice.
 
 ## Journal scopes
 

@@ -93,9 +93,9 @@ export const useSelection = create<SelectionState>((set, get) => ({
   },
 }));
 
-// a new game message clears the picks before anything renders it
+// a new game message clears the picks before anything renders it, unless it asks the viewer the same
 useGameStore.subscribe((state, previous) => {
-  if (state.version !== previous.version) {
-    useSelection.getState().sync(state.version);
+  if (state.asked !== previous.asked) {
+    useSelection.getState().sync(state.asked);
   }
 });

@@ -54,12 +54,18 @@ export function paying(game: GameProjection | null, seats: Partial<Record<number
     .filter((seat) => seats[seat] === 'online' || seats[seat] === 'away');
   const viewer = game?.viewer?.kind === 'PlayerViewer' ? game.viewer.playerNumber : null;
   const input = game?.outcome ? null : game?.input;
+  // everyone who hasn't picked yet, where several pick at once in the open
+  const picking = (game?.picks?.players ?? []).filter((pick) => !pick.picked).map((pick) => pick.player);
+  if (picking.length > 0 && input) {
+    return people.filter((seat) => picking.includes(seat));
+  }
   switch (input?.kind) {
     case 'Decide':
       return isSecretEvent(input.action) ? people : people.filter((seat) => seat === input.player);
     case 'Choose':
-    case 'WaitingFor':
       return people.filter((seat) => seat === input.player);
+    case 'WaitingFor':
+      return people.filter((seat) => (input.players ?? []).includes(seat));
     case 'Waiting':
       return people.filter((seat) => seat !== viewer);
     default:

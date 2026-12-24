@@ -109,7 +109,7 @@ public final class Disclosure {
             entry("MoralCompassEvent.card", true),
             entry("MoveEvent.discardCard", true),
             entry("PaidDiscardEvent.cards", true), // the cards he named to pay, e.g. MoveEvent's
-            entry("PickDiscardEvent.cards", false), // secret until everyone has picked
+            entry("PickDiscardEvent.cards", true), // picked in the open (choices.md)
             entry("PlaceCrisisCardsEvent.bottom", false), // back in the deck, only he saw them
             entry("PlaceCrisisCardsEvent.top", false),
             entry("PlaceDestinationCardsEvent.bottom", false),

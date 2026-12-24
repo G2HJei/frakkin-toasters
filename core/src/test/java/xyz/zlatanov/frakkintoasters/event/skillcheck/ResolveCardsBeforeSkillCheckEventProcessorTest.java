@@ -17,6 +17,9 @@ import java.util.stream.IntStream;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.MAY_DRAW_2;
+import static xyz.zlatanov.frakkintoasters.event.player.DrawsAtOnce.drawAtOnce;
+import static xyz.zlatanov.frakkintoasters.event.player.DrawsAtOnce.pick;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.ADMIRALS_QUARTERS;
@@ -107,8 +110,7 @@ class ResolveCardsBeforeSkillCheckEventProcessorTest extends EventTestHarness<Re
 
         assertFollowup(
                 all(
-                        supportThePeople(3),
-                        supportThePeople(2),
+                        drawAtOnce(pick(3, MAY_DRAW_2), pick(2, MAY_DRAW_2)),
                         single(new PlayFromDestinyDeckEvent()),
                         all(new PlayerDecisionEvent<>(1, PlayCardsIntoSkillCheckEvent.class),
                                 new PlayerDecisionEvent<>(2, PlayCardsIntoSkillCheckEvent.class),
@@ -146,6 +148,7 @@ class ResolveCardsBeforeSkillCheckEventProcessorTest extends EventTestHarness<Re
         return single(new ShuffleAndDivideCardsEvent());
     }
 
+    // the only one who may draw
     private static Followup supportThePeople(int playerNumber) {
         return one(new PlayerDecisionEvent<>(playerNumber, DrawSkillCardsEvent.class, DRAW_EXACTLY_2),
                 new NoOpEvent(playerNumber));

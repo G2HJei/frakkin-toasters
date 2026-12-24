@@ -12,7 +12,7 @@ describe('the tips while the game waits', () => {
     { number: 2, character: 'LAURA_ROSLIN', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false },
   ];
   const game = (input: unknown, viewer: unknown = { kind: 'PlayerViewer', playerNumber: 1 }) => ({ viewer, players, input }) as unknown as GameProjection;
-  const waitingFor2 = { kind: 'WaitingFor', player: 2, action: 'DrawSkillCardsEvent', topic: null };
+  const waitingFor2 = { kind: 'WaitingFor', players: [2], action: 'DrawSkillCardsEvent', topic: null };
   const renderPanel = (projection: GameProjection, sandbox = false) =>
     render(
       <Table.Provider value={tableContext(projection, sandbox, null)}>

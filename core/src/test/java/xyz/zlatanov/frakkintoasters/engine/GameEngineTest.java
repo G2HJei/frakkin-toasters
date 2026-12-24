@@ -758,7 +758,7 @@ class GameEngineTest {
     }
 
     @Test
-    void aSetHoldsOnlySecretDecisions() {
+    void aSetDoesntMixSecretAndOpenDecisions() {
         engine = start(atOnce(new PlayerDecisionEvent<>(2, NoOpEvent.class), PLAYER_3_MAY_PLAY));
 
         assertRolledBack(() -> engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH)));

@@ -109,6 +109,10 @@ public final class ScriptedScenario {
         ops.sendToBrigAtEndOfTurn(2);
         ops.oweDiscard(1, 2);
         ops.pickDiscard(1, List.of());
+        ops.oweDraw(1, new xyz.zlatanov.frakkintoasters.state.OwedDraw(1, false));
+        ops.pickDraw(1, List.of(POLITICS));
+        ops.resolveDraw(1);
+        ops.settleDraws();
         ops.settleDiscards();
         ops.oweDiscard(2, 1);
         ops.payActionCost(1);

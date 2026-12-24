@@ -5,9 +5,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.Followup;
-import xyz.zlatanov.frakkintoasters.event.Event;
-import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
-import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEvent;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -22,7 +19,6 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
@@ -30,6 +26,8 @@ import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
+import static xyz.zlatanov.frakkintoasters.event.player.DrawsAtOnce.drawAtOnce;
+import static xyz.zlatanov.frakkintoasters.event.player.DrawsAtOnce.pick;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.ECO_OFFICER;
@@ -350,9 +348,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
         execute(new CloseInterruptWindowEvent());
 
         assertTrue(game.activeSkillCheck().passResultReplaced());
-        assertFollowup(all(IntStream.of(2, 3, 1)
-                .mapToObj(player -> new PlayerDecisionEvent<>(player, DrawSkillCardsEvent.class, DRAW_EXACTLY_2))
-                .toArray(Event[]::new)));
+        assertFollowup(drawAtOnce(pick(2, DRAW_EXACTLY_2), pick(3, DRAW_EXACTLY_2), pick(1, DRAW_EXACTLY_2)));
     }
 
     // "Declare Emergency": "reduce its difficulty by 2"

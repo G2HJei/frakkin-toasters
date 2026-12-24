@@ -26,9 +26,12 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.WaitRevealed;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Choose;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Waiting;
@@ -37,11 +40,14 @@ import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.WaitRevealed
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -262,6 +268,37 @@ class GameSessionsTest extends BackendTest {
 
         assertFalse(liveGame().player(2).hasMiracleToken());
         assertEquals(GameStatus.FINISHED, bundles.find(game).orElseThrow().status());
+    }
+
+    // Player 2's pick shows player 3 a new game, but his own crossed it: he is still asked the same.
+    @Test
+    void thePlayersOfAnOpenSetAnswerWithTheTokensTheyWereAskedWithToo() {
+        val set = new SimultaneousDecisionsEvent(List.of(
+                new PlayerDecisionEvent<>(2, PickDrawEvent.class, EventConstraint.MAY_DRAW_2),
+                new PlayerDecisionEvent<>(3, PickDrawEvent.class, EventConstraint.MAY_DRAW_2)));
+        sessions.start(game, TestEngines.start(3, Randomness.seeded(1), new ScriptEvent(all(
+                all(new SelectCharacterEvent(1, Character.WILLIAM_ADAMA), new SelectCharacterEvent(2, Character.LAURA_ROSLIN),
+                        new SelectCharacterEvent(3, Character.KARA_STARBUCK_THRACE)),
+                single(new PlayerDecisionEvent<>(1, NoOpEvent.class)), single(set), single(set),
+                single(new CylonsWinEvent())))));
+        val beforeTheSet = token(3);
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(1), token(1), codec.writeEvent(new NoOpEvent(1))));
+        assertFalse(waitingInSecret());
+        val asked = token(3);
+        val nothing = Map.<SkillCardColor, Integer>of();
+
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(2), token(2),
+                codec.writeEvent(new PickDrawEvent(2, nothing, null))));
+        assertNotEquals(asked, token(3));
+        assertEquals(Reason.STALE, ((Rejected) sessions.submit(game, Viewer.player(3), beforeTheSet,
+                codec.writeEvent(new PickDrawEvent(3, nothing, null)))).reason());
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(3), asked,
+                codec.writeEvent(new PickDrawEvent(3, nothing, null))));
+
+        // the next set asks him anew
+        assertEquals(List.of(2, 3), bundles.find(game).orElseThrow().waitingForPlayerNumbers());
+        assertEquals(Reason.STALE, ((Rejected) sessions.submit(game, Viewer.player(3), asked,
+                codec.writeEvent(new PickDrawEvent(3, nothing, null)))).reason());
     }
 
     // The pause goes on: the game he was asked with stays, and he answers with the token the log's line came with.

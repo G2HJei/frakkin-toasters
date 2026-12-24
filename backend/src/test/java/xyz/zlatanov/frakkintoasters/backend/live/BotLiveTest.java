@@ -70,9 +70,12 @@ class BotLiveTest {
                 if (answered == 0) {
                     client.assertNothingCameButTheLog(); // the bots, who aren't asked, wait
                 }
+                val picks = picksStill(client.game());
                 answer(game, random);
                 answered++;
-                client.nextGame();
+                do {
+                    client.nextGame();
+                } while (picks && picksStill(client.game())); // a bot's pick came before his own
             } else {
                 client.nextGame();
                 botsAnswered++;
@@ -92,6 +95,11 @@ class BotLiveTest {
                     }).orElseThrow()));
             case AwaitingChoice(int ignored, var options) -> client.choose(random.nextInt(options.size()));
         }
+    }
+
+    private static boolean picksStill(JsonNode game) {
+        return StreamSupport.stream(game.path("picks").path("players").spliterator(), false)
+                .anyMatch(pick -> pick.path("player").asInt() == 1 && !pick.path("picked").asBoolean());
     }
 
     private static boolean asksMe(JsonNode input) {

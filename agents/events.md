@@ -35,8 +35,17 @@ The placeholder events (`event/placeholder/`: `PlayerDecisionEvent`, `Simultaneo
 They stand for a point where a player has to choose. `PlayerDecisionEvent<T>(playerNumber,
 Class<T> action, List<EventConstraint>)` means "this player picks a concrete `T` event", and
 `SimultaneousDecisionsEvent(decisions)` "these players decide at once" (see [Engine](engine.md#engine)): build it with
-`FollowupUtils.simultaneous`, only of secret decisions whose answers change only what is their own player's: cards for
-an interrupt window or before a skill check, a Crossroads token, a discard (`PickDiscardEvent`).
+`FollowupUtils.simultaneous`, only of decisions whose answers change only what is their own player's, either all secret
+(cards for an interrupt window or before a skill check, a Crossroads token) or all open (a draw, `PickDrawEvent`, a
+discard, `PickDiscardEvent`).
+
+Several players who draw Skill Cards of colors they choose go through `SimultaneousDraws` (`event/player/`): `of(players,
+count)`, or `mayDraw2(players)` for "may draw 2". An `OweDrawEvent` notes each one's draw (`TurnView.owedDraws()`, until he
+has his cards), then everyone picks at once (`PickDrawEvent`, `TurnView.pickedDraws()`). The pick draws its cards itself
+while its decks hold enough for whatever the others still owed could draw (`SkillCardDraw.most`), so an answer to the set
+never changes what another may answer. `DrawPickedCardsEvent` then deals to whoever still waits, one at a time in turn
+order, queuing itself again: a `DrawSkillCardsEvent`, or the player's decision again where his cards are gone.
+`SkillCardDraw` judges the picks and the draws. One player alone gets the plain `DrawSkillCardsEvent`.
 
 `@Source` (`event/`) names the card or ability an event exists for, where its fields don't: every event of a character
 ability (`event/character/`, `event/action/character/`) and every `Offer...Event` has one, which `EventSourcesTest`
@@ -73,7 +82,7 @@ return one(
 ## Event Constraints
 
 `EventConstraint` is a plain enum of extra rules that can be pinned onto an event (e.g. `DRAW_EXACTLY_2`,
-`DRAW_EXACTLY_2_OF_ANY_COLOR`, `DISCARD_EXACTLY_4`, `DISCARD_DOWN_TO_HAND_LIMIT`, `DISCARD_DOWN_TO_3`,
+`DRAW_EXACTLY_2_OF_ANY_COLOR`, `MAY_DRAW_2`: 2 or an empty selection, `DISCARD_EXACTLY_4`, `DISCARD_DOWN_TO_HAND_LIMIT`, `DISCARD_DOWN_TO_3`,
 `DISCARD_DOWN_TO_1`, `MUST_LAUNCH_IN_VIPER`, `DESTINATION_GALACTICA`), and `drawExactly(n)`, `discardExactly(n)` and
 `discardDownTo(1 or 3)` give
 the counted ones. `pickFrom(color)` binds the deck a "Datastream" pick comes from (`PICK_FROM_PILOTING`, ...), and

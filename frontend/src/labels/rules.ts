@@ -170,6 +170,7 @@ const BY_KIND: Record<string, string> = {
   ReceiveStartingSkillsEvent: 'A3.9',
   ReceiveSkillsStepEvent: '8.2',
   DrawSkillCardsEvent: '8.2',
+  PickDrawEvent: '8.2',
   MovementStepEvent: '8.3',
   MoveEvent: '8.3',
   MovementAbilityEvent: '8.3',

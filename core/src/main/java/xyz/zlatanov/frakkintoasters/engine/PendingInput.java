@@ -20,6 +20,10 @@ public sealed interface PendingInput {
      */
     Optional<PendingInput> asks(int player);
 
+    static boolean isSecret(PlayerDecisionEvent<?> decision) {
+        return SecretEvent.class.isAssignableFrom(decision.action());
+    }
+
     record AwaitingDecision(PlayerDecisionEvent<?> decision) implements PendingInput {
 
         public int player() {
@@ -33,7 +37,7 @@ public sealed interface PendingInput {
 
         @Override
         public boolean secret() {
-            return SecretEvent.class.isAssignableFrom(decision.action());
+            return isSecret(decision);
         }
 
         @Override
@@ -74,10 +78,10 @@ public sealed interface PendingInput {
             return decisions.stream().map(PlayerDecisionEvent::playerNumber).distinct().toList();
         }
 
-        // The engine takes no set with a decision that isn't secret.
+        // The engine takes no set that mixes the two.
         @Override
         public boolean secret() {
-            return true;
+            return isSecret(decisions.getFirst());
         }
 
         @Override

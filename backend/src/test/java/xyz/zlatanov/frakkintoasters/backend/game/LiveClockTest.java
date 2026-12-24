@@ -170,9 +170,11 @@ class LiveClockTest extends BackendTest {
         val inputs = ScriptedTurns.inputs();
         val inMemory = ScriptedTurns.start();
 
+        var asked = 0;
         for (val next : inputs) {
             val input = next.apply(inMemory.view());
             val turn = inMemory.view().turn().number();
+            asked += inMemory.pendingInput().orElseThrow().players().size();
             val already = sent.size();
             input.applyTo(inMemory);
             time.advance(Duration.ofSeconds(7));
@@ -193,7 +195,8 @@ class LiveClockTest extends BackendTest {
 
         assertEquals(5, sent.size());
         val lost = 3 * 30 * 60_000 - clock().left().stream().mapToLong(Long::longValue).sum();
-        assertEquals(inputs.size() * 7_000L, lost, "each second is one player's");
+        assertTrue(asked > inputs.size(), "the starting hands are picked at once");
+        assertEquals(asked * 7_000L, lost, "each second is paid by everyone the game waited for");
     }
 
     @Test

@@ -1,4 +1,4 @@
-format version 81
+format version 82
 enum Allegiance = HUMAN, CYLON
 enum AllyCard = AARON_DORAL, AARON_KELLY, ALEX_CRASHDOWN_QUARTARARO, ANASTASIA_DEE_DUALLA, BILLY_KEIKEYA, BRENDAN_HOT_DOG_COSTANZA, BROTHER_CAVIL, CALLANDRA_CALLY_TYROL, CAPRICA_SIX, CHIEF_GALEN_TYROL, DANNA_BIERS, DIANA_HARDBALL_SEELIX, SHERMAN_COTTLE, ELLEN_TIGH, FELIX_GAETA, GAIUS_BALTAR, HELENA_CAIN, KARA_STARBUCK_THRACE, KARL_HELO_AGATHON, KENDRA_SHAW, LAURA_ROSLIN, LEE_APOLLO_ADAMA, LEOBEN_CONOY, LOUANNE_KAT_KATRAINE, LOUIS_HOSHI, MARGARET_RACETRACK_EDMONDSON, PRIESTESS_ELOSHA, ROMO_LAMPKIN, SAMUEL_T_ANDERS, SAUL_TIGH, SHARON_BOOMER_VALERII, SIMON_ONEILL, TOM_ZAREK, TORY_FOSTER, WILLIAM_ADAMA
 enum AllyRemoval = ENCOUNTERED, LOCATION_DAMAGED, CHARACTER_CHOSEN
@@ -15,7 +15,7 @@ enum CylonActivation = ACTIVATE_RAIDERS, LAUNCH_RAIDERS, ACTIVATE_HEAVY_RAIDERS,
 enum DeckId = CIVILIAN_SHIPS, GALACTICA_DAMAGE, PEGASUS_DAMAGE, BASESTAR_DAMAGE, DESTINATION, POLITICS, LEADERSHIP, TACTICS, PILOTING, ENGINEERING, TREACHERY, DESTINY, QUORUM, CRISIS, SUPER_CRISIS, LOYALTY, LOYALTY_NOT_CYLON, MUTINY, MOTIVE, MISSION, ALLY, CROSSROADS, NEW_CAPRICA_CRISIS
 enum DestinationCard = ASTEROID_FIELD, BARREN_PLANET, CYLON_AMBUSH, CYLON_REFINERY, DEEP_SPACE, DESOLATE_MOON, ICY_MOON, RAGNAR_ANCHORAGE, REMOTE_PLANET, TYLIUM_PLANET, ALGAE_PLANET, CYLON_RAIDERS, DERELICT_BASESTAR, DYING_STAR, GAS_GIANT, LIONS_HEAD_NEBULA, RADIOACTIVE_CLOUD, A_CIVILIAN_CONVOY, BINARY_STAR, GAS_CLOUD, MISJUMP
 enum DiscardKind = CHOSEN, AT_ONCE, RANDOM, HAND, DOWN_TO
-enum EventConstraint = DRAW_EXACTLY_1, DRAW_EXACTLY_2, DRAW_EXACTLY_3, DRAW_EXACTLY_4, DRAW_EXACTLY_5, DRAW_EXACTLY_1_OF_ANY_COLOR, DRAW_EXACTLY_2_OF_ANY_COLOR, DISCARD_EXACTLY_1, DISCARD_EXACTLY_2, DISCARD_EXACTLY_3, DISCARD_EXACTLY_4, DISCARD_EXACTLY_5, DISCARD_EXACTLY_6, DISCARD_DOWN_TO_HAND_LIMIT, DISCARD_DOWN_TO_1, DISCARD_DOWN_TO_3, DISCARD_DOWN_TO_4, MUST_LAUNCH_IN_VIPER, ANYWHERE_EVEN_IF_DAMAGED, DESTINATION_GALACTICA, PICK_FROM_POLITICS, PICK_FROM_LEADERSHIP, PICK_FROM_TACTICS, PICK_FROM_PILOTING, PICK_FROM_ENGINEERING, PICK_FROM_TREACHERY
+enum EventConstraint = DRAW_EXACTLY_1, DRAW_EXACTLY_2, DRAW_EXACTLY_3, DRAW_EXACTLY_4, DRAW_EXACTLY_5, DRAW_EXACTLY_1_OF_ANY_COLOR, DRAW_EXACTLY_2_OF_ANY_COLOR, MAY_DRAW_2, DISCARD_EXACTLY_1, DISCARD_EXACTLY_2, DISCARD_EXACTLY_3, DISCARD_EXACTLY_4, DISCARD_EXACTLY_5, DISCARD_EXACTLY_6, DISCARD_DOWN_TO_HAND_LIMIT, DISCARD_DOWN_TO_1, DISCARD_DOWN_TO_3, DISCARD_DOWN_TO_4, MUST_LAUNCH_IN_VIPER, ANYWHERE_EVEN_IF_DAMAGED, DESTINATION_GALACTICA, PICK_FROM_POLITICS, PICK_FROM_LEADERSHIP, PICK_FROM_TACTICS, PICK_FROM_PILOTING, PICK_FROM_ENGINEERING, PICK_FROM_TREACHERY
 enum GalacticaDamage = FUEL, FOOD, WEAPONS_CONTROL, HANGAR_DECK, FTL_CONTROL, COMMAND, ARMORY, ADMIRALS_QUARTERS
 enum GameStep = SETUP, RECEIVE_SKILLS, MOVEMENT, ACTION, CRISIS, ACTIVATE_CYLON_SHIPS, PREPARE_FOR_JUMP, DISCARD
 enum Grant = ACTION, MOVE, MOVE_OR_ACTION
@@ -329,6 +329,7 @@ record DrawAndDestroyCivilianShipsEvent(count: int)
 record DrawAndResolveRecklessCardsEvent()
 record DrawDestinationCardsEvent(blindJump: boolean)
 record DrawMutinyCardEvent(playerNumber: int)
+record DrawPickedCardsEvent()
 record DrawQuorumCardEvent()
 record DrawSkillCardsEvent(playerNumber: int, selection: Map<SkillCardColor, int?>, drawLimit: EventConstraint)
 record DrawSkillCardsOfColorEvent(playerNumber: int, color: SkillCardColor, count: int)
@@ -406,6 +407,10 @@ record GameFact.DieRollerChanged(playerNumber: int)
 record GameFact.DiscardOwed(playerNumber: int, count: int)
 record GameFact.DiscardPicked(playerNumber: int, cards: List<SkillCard>)
 record GameFact.DiscardsSettled()
+record GameFact.DrawOwed(playerNumber: int, draw: OwedDraw)
+record GameFact.DrawPicked(playerNumber: int, colors: List<SkillCardColor>)
+record GameFact.DrawResolved(playerNumber: int)
+record GameFact.DrawsSettled()
 record GameFact.GameEnded(winner: Team, winnerPlayerNumbers: List<int?>)
 record GameFact.GameStarted(playerCount: int, objective: ObjectiveCard, options: GameOptions)
 record GameFact.JumpIconGiven(card: CrisisCard)
@@ -574,6 +579,8 @@ record OrganizedEvent(playerNumber: int)
 record OrganizedLocationEvent(playerNumber: int, location: Location, used: List<Location>)
 record OrganizedNextEvent(playerNumber: int, used: List<Location>)
 record OweDiscardEvent(playerNumber: int, count: int)
+record OweDrawEvent(playerNumber: int, count: int, optional: boolean)
+record OwedDraw(count: int, optional: boolean)
 record PaidDiscardEvent(discarderPlayerNumber: int, cards: List<SkillCard>, forLoveAsked: boolean)
 record PanicEvent(playerNumber: int)
 record PassCagTitleEvent(playerNumber: int, activation: ViperActivation, targetPlayerNumber: int)
@@ -584,6 +591,7 @@ record PegasusCicEvent(playerNumber: int, basestarId: int)
 record PegasusCicResultEvent(basestarId: int)
 record PersonalVicesEvent()
 record PickDiscardEvent(playerNumber: int, cards: List<SkillCard>, discardLimit: EventConstraint)
+record PickDrawEvent(playerNumber: int, selection: Map<SkillCardColor, int?>, drawLimit: EventConstraint)
 record PickOwedDiscardsEvent()
 record PlaceAllyEvent(card: AllyCard)
 record PlaceBattleShipsEvent(shipType: ShipType, location: Location, count: int, otherLocation: Location, otherCount: int)

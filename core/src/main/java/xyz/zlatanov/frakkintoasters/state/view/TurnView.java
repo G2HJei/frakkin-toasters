@@ -4,6 +4,7 @@ import xyz.zlatanov.frakkintoasters.state.ally.AllyEncounter;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
+import xyz.zlatanov.frakkintoasters.state.OwedDraw;
 import xyz.zlatanov.frakkintoasters.state.TurnLimit;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -13,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.interrupt.UsedRollAbility;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import java.util.List;
@@ -177,10 +179,21 @@ public interface TurnView {
     SortedMap<Integer, Integer> owedDiscards();
 
     /**
-     * The Skill Cards players picked for a discard, by player number. They are secret, and in their hands, until everyone
-     * has picked.
+     * The Skill Cards players picked for a discard, by player number. Everyone sees them, and they stay in their hands
+     * until everyone has picked.
      */
     SortedMap<Integer, List<SkillCard>> pickedDiscards();
+
+    /**
+     * How many Skill Cards players who pick theirs at once draw, by player number, until each gets his cards.
+     */
+    SortedMap<Integer, OwedDraw> owedDraws();
+
+    /**
+     * The colors of the Skill Cards players picked to draw, a color per card, by player number: none for one who draws
+     * nothing. They stay known until everyone has his cards.
+     */
+    SortedMap<Integer, List<SkillCardColor>> pickedDraws();
 
     /**
      * Whether the player paid the cost an ability puts on the action he is taking, e.g. the 2 Skill Cards of Laura

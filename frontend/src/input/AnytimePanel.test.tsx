@@ -15,7 +15,7 @@ const game = (viewer: unknown, anytime: unknown[]) =>
       { number: 1, character: 'WILLIAM_ADAMA', motiveCards: null },
       { number: 2, character: 'CAVIL', motiveCards: { count: 2, revealed: [], cards: ['END_THE_CHASE', 'KEEP_THEM_DOCILE'] } },
     ],
-    input: { kind: 'WaitingFor', player: 1 },
+    input: { kind: 'WaitingFor', players: [1] },
     anytime,
   }) as unknown as GameProjection;
 

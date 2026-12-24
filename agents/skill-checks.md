@@ -40,7 +40,8 @@ the state at that moment what follows.
   `OfferCommandAuthorityEvent` (queued only when someone has "Command Authority" and its token), and
   `EndSkillCheckEvent` last. It is the BoardGameGeek FAQ's sequence (`SkillCheckSequenceTest`) but for two steps: a Reckless
   check's Treachery cards come after the "consequence" (rule 10.3.1 step 5), and nobody plays more cards before the check
-  once "Support the People" drew ([choices.md](../choices.md)). The character abilities in a check are under [Character Abilities](character-abilities.md).
+  once "Support the People" drew ([choices.md](../choices.md)), nor may a player it lets draw choose his cards for the
+  check ahead until he has drawn (`GameEngine.cardsAhead`). The character abilities in a check are under [Character Abilities](character-abilities.md).
 - A card put into the check goes face down onto its pile of cards, even an empty one ("Guts and Initiative" skips the
   Destiny cards), until `ShuffleAndDivideCardsEvent` records `SkillCheckFact.CardsDivided`
   (`SkillCheckView.cardsDivided()`). A card added after that goes face up onto its pile, e.g. "Force Their Hand".

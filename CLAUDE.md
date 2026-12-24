@@ -110,8 +110,8 @@ applies the facts again. The projections cut the game per viewer, the backend se
   offered, and a decision always has a legal answer, or the game waits forever.
 - **Followups chain the events.** `Followup` is `None`, `Single`, `AllOf` or `OneOf`; the engine's `Agenda` runs them
   depth first and pauses at a `PlayerDecisionEvent` (the player submits a concrete event), a `OneOf` (he picks an
-  option) or a `SimultaneousDecisionsEvent` (secret decisions of several players, answered at once in any order, whose
-  answers change only what is their own player's). Each step queues the next, deciding from the state when it runs; an
+  option) or a `SimultaneousDecisionsEvent` (decisions of several players, all secret or all open, answered at once in
+  any order, whose answers change only what is their own player's). Each step queues the next, deciding from the state when it runs; an
   offer that depends on what the effects before it did is an event that builds the offer when it runs.
 - **The engine holds no game rules**: processors decide. Anything thrown after an accepted input rolls the call back.
 - **The journal is fact-sourced.** Every change is a fact that applies exactly what it says, with every random or

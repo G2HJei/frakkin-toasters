@@ -46,6 +46,7 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.*;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.*;
 import xyz.zlatanov.frakkintoasters.event.turn.StartTurnEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
@@ -607,7 +608,7 @@ class LocationSkillCheckTest {
         }
         // "Instead of resolving the "pass" result, each human player draws 2 Skill Cards."
         assertTrue(engine.view().activeSkillCheck().passResultReplaced());
-        assertEquals(new WaitingFor(1, DrawSkillCardsEvent.class, List.of(), new Topic(CloseInterruptWindowEvent.class, new CloseInterruptWindowEvent())),
+        assertEquals(new WaitingFor(List.of(1, 2, 3), PickDrawEvent.class, List.of(), new Topic(CloseInterruptWindowEvent.class, new CloseInterruptWindowEvent())),
                 GameProjection.of(engine.view(), engine.pendingInput(), engine.pendingScope(), Viewer.observer()).input());
     }
 

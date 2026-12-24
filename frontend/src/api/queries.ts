@@ -62,6 +62,8 @@ export interface GameSummary {
   character: Character | null;
   // whom a running standard game waits for, as its table tells everyone: none while it asks in secret
   waitingFor: AskedSeat | null;
+  // how many players the game waits for in the open, 0 while it asks in secret
+  waitingForCount: number;
 }
 
 export interface AskedSeat {

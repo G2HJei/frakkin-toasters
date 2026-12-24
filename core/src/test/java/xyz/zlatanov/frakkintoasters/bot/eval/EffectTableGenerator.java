@@ -84,6 +84,7 @@ import xyz.zlatanov.frakkintoasters.event.newcaprica.AttackOccupationForcesResul
 import xyz.zlatanov.frakkintoasters.event.newcaprica.DetainHumanResultEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.DetainHumanResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
@@ -548,7 +549,12 @@ public final class EffectTableGenerator extends TestHarness {
     }
 
     private Event answer(PlayerDecisionEvent<?> decision) {
-        val answer = Answers.first(LegalAnswers.of(game, decision));
+        val answers = LegalAnswers.of(game, decision);
+        // "may draw": he does, like the first option of a choice
+        val answer = answers.events().stream()
+                .filter(event -> event instanceof PickDrawEvent pick && !pick.selection().isEmpty())
+                .findFirst()
+                .orElseGet(() -> Answers.first(answers));
         if (answer == null) {
             throw new AssertionError("no legal answer to " + decision);
         }

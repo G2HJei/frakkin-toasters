@@ -63,7 +63,11 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   `portrait`), after the ones nobody is known to have played ("Put in face down" in the piles, "Destiny" among the
   face-down backs); the backs of what the viewer may not see, and in a sandbox the faces too. A die roll has its frame
   from the window before it to its result, named by what it is for ("Die roll · Food Rationing", the card on hover:
-  `rollParts`), with the die and the cards that changed it. Its bottom is the decision
+  `rollParts`), with the die and the cards that changed it. While several players
+  pick their draws or discards at once (`picks`, [Projections](projections.md)), a frame lists them all
+  (`Picks`): who decided, with a back per color he draws and its count, or "draws nothing", or with the cards he
+  discards, named and as tiles (large on hover), and an amber "deciding…" for whom the game still waits for. A row is as high as the cards from the start, so nothing
+  moves as a player decides. It shows without any card or check above it too, as at the starting Skill Cards. Its bottom is the decision
   (`InputPanel`) and its prompts, with the auto-pass toggles ([Answers](frontend.md#answers)) and the pause line.
 - Settings: a gear over the board (`table/settings/SettingsButton`) opens a modal (`SettingsDialog`, `useSettings`; a
   `table/TableDialog`, as the auto-pass toggles' `AutoPassDialog` is, at the end of `TablePage`'s `main`, as `.table-main`'s size containment would hold a fixed backdrop in it; in the page
@@ -204,8 +208,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   is told by the move it makes first, `firstOfOneAtATime`: "moves Civilian ship from Space 2 to Space 1"), a random
   discard from an empty hand
   (`DiscardRandomSkillCardsEvent` without a `PlayerFact.CardsLost`), the
-  secret answers (`SECRET_ANSWERS`: to an interrupt window, the cards played before a skill check, a discard picked at
-  once with others), even the actor's own.
+  answers of several players at once (`TOLD_AFTER`: to an interrupt window, the cards played before a skill check, a draw
+  or a discard picked at once with others), even the actor's own: what follows them tells them. A draw whose cards come
+  with the pick is told by it (`drawsAtOnce`).
   An event whose facts say everything (the steps, a skill check's mechanics, a roll, a result) is told by them, each
   under the player it is about. A destination is told by its `DestinationReached`, and "Misjump", which has none, by its
   event: "The Destination Card is Misjump, and another one is drawn". The reveal of the cards played before a skill

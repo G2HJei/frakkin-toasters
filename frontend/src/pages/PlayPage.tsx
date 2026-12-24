@@ -297,7 +297,7 @@ function GameFacts({ game, now }: { game: GameSummary; now: number }) {
     ),
     !lobby && `turn ${game.turn}`,
     <Since game={game} now={now} />,
-    !lobby && standard && <WaitingFor seat={game.waitingFor} />,
+    !lobby && standard && <WaitingFor seat={game.waitingFor} count={game.waitingForCount} />,
     !game.openable && 'saved by another version',
   ];
   return facts.filter(Boolean).map((fact, index) => (
@@ -319,8 +319,12 @@ function Since({ game, now }: { game: GameSummary; now: number }) {
   );
 }
 
-// the player by his character; "someone" while the game asks in secret, as its table names nobody then either
-function WaitingFor({ seat }: { seat: AskedSeat | null }) {
+// the player by his character, or how many of them pick at once; "someone" while the game asks in secret, as its table
+// names nobody then either
+function WaitingFor({ seat, count }: { seat: AskedSeat | null; count: number }) {
+  if (count > 1) {
+    return <span className="game-waiting">waiting for {count} players</span>;
+  }
   if (!seat) {
     return 'waiting for someone';
   }

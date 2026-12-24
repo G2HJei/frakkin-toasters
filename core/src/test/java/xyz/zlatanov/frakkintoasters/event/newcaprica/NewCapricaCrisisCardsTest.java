@@ -5,7 +5,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.board.IncreaseJumpPreparationEvent;
@@ -14,8 +13,6 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Sectio
 import xyz.zlatanov.frakkintoasters.event.crisis.CrisisCardFollowups;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisRollEvent;
-import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
-import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveFromBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DamageBattlestarEvent;
@@ -38,11 +35,13 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.discard;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.lose;
-import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.optional;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.treachery;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.MAY_DRAW_2;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.TOP;
+import static xyz.zlatanov.frakkintoasters.event.player.DrawsAtOnce.drawAtOnce;
+import static xyz.zlatanov.frakkintoasters.event.player.DrawsAtOnce.pick;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.FUEL;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
@@ -252,7 +251,8 @@ class NewCapricaCrisisCardsTest extends NewCapricaHarness {
     void attackOnThePowerPlant() {
         reveal(4, CYLON_REDUCE_MORALE);
 
-        assertEquals(all(single(lose(MORALE, 1)), all(drawTwo(1), drawTwo(2), drawTwo(3))), section(ATTACK_ON_THE_POWER_PLANT, TOP));
+        assertEquals(all(single(lose(MORALE, 1)), drawAtOnce(pick(1, DRAW_EXACTLY_2), pick(2, DRAW_EXACTLY_2), pick(3, DRAW_EXACTLY_2))),
+                section(ATTACK_ON_THE_POWER_PLANT, TOP));
     }
 
     // "Each player discards 2 Skill Cards and draws 2 Treachery Cards": a revealed Cylon ignores the discard.
@@ -350,7 +350,7 @@ class NewCapricaCrisisCardsTest extends NewCapricaHarness {
     void dissentAmongCylonsLetsEachHumanDraw() {
         reveal(4, CYLON_REDUCE_MORALE);
 
-        assertEquals(all(optional(1, drawTwoDecision(1)), optional(2, drawTwoDecision(2)), optional(3, drawTwoDecision(3))),
+        assertEquals(drawAtOnce(pick(1, MAY_DRAW_2), pick(2, MAY_DRAW_2), pick(3, MAY_DRAW_2)),
                 result(SkillCheckType.DISSENT_AMONG_CYLONS, PASS));
         assertEquals(NONE, result(SkillCheckType.DISSENT_AMONG_CYLONS, PARTIAL_PASS));
     }
@@ -445,13 +445,5 @@ class NewCapricaCrisisCardsTest extends NewCapricaHarness {
         ops.playCrisisCard(CrisisCard.NEW_CAPRICA.stream().filter(card -> card.skillCheck() == type).findFirst().orElseThrow());
         game.startSkillCheck(type).result(result);
         return new SkillCheckResultFollowups(game).followup();
-    }
-
-    private static Followup drawTwo(int player) {
-        return single(drawTwoDecision(player));
-    }
-
-    private static Event drawTwoDecision(int player) {
-        return new PlayerDecisionEvent<>(player, DrawSkillCardsEvent.class, DRAW_EXACTLY_2);
     }
 }

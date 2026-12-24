@@ -14,7 +14,7 @@ function topic(event: string): Topic {
 }
 
 function waitingFor(action: string | null, about: Topic | null, offers: PublicOffer[] = []): InputProjection {
-  return { kind: 'WaitingFor', player: 2, action, offers, topic: about };
+  return { kind: 'WaitingFor', players: [2], action, offers, topic: about };
 }
 
 function said(input: InputProjection): [string, string | null] {
@@ -55,6 +55,12 @@ describe('pauseOf', () => {
     expect(said(chooses([adroit, single({ kind: 'PlayerDecisionEvent', playerNumber: 2, action: 'MoveEvent', eventConstraints: [] }), pass]))[1]).toBe('The Movement step ends');
   });
 
+  it('says why a player picks his draw again', () => {
+    const topic = { event: 'DrawPickedCardsEvent', details: { kind: 'DrawPickedCardsEvent' } } as unknown as Topic;
+    const pause = pauseOf({ kind: 'WaitingFor', players: [2], action: 'DrawSkillCardsEvent', offers: null, topic }, CONTEXT);
+    expect(partsText(pause.line ?? [])).toBe('Draw Skill Cards · Too few cards are left of the colors picked: pick again');
+  });
+
   it('tells its own titles, which none under it repeats', () => {
     const decides: InputProjection = { kind: 'Decide', player: 2, action: 'DrawSkillCardsEvent', constraints: [], answers: null, topic: topic('ReceiveSkillsStepEvent'), passToggles: [], pass: null };
 
@@ -74,7 +80,6 @@ describe('pauseOf', () => {
     expect(waiting(foodRationing)).toBe('Someone may play an interrupt card or use an ability before the die roll for Food Rationing');
     expect(asked(window('BeforeDieRoll', { kind: 'OTHER', steps: [6], source: 'ARMORY' }))).toContain('before the die roll for the Armory');
     expect(asked(window('BeforeDieRoll', { kind: 'RAIDER_ATTACK', steps: [8], source: null }))).toContain("before the die roll for a raider's attack");
-    expect(waiting({ event: 'PickOwedDiscardsEvent', details: { kind: 'PickOwedDiscardsEvent' } } as unknown as Topic)).toBe('Players are picking the cards to discard');
     // the window after the roll reads what it is for from the roll under way
     const underWay = { ...CONTEXT, rollFor: () => ({ kind: 'OTHER', source: 'NUKE' }) };
     expect(waiting(window('AfterDieRoll'), underWay)).toBe("Someone may play an interrupt card or use an ability after the die roll for the Admiral's nuke");

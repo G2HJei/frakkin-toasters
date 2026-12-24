@@ -58,6 +58,11 @@ const QUIET = new Set([
   'GameFact.DiscardOwed',
   'GameFact.DiscardPicked',
   'GameFact.DiscardsSettled',
+  // and the draws picked at once as the cards come
+  'GameFact.DrawOwed',
+  'GameFact.DrawPicked',
+  'GameFact.DrawResolved',
+  'GameFact.DrawsSettled',
   'GameFact.MoraleLostToExecution',
   'PlayerFact.OwnTurnStarted',
   'PlayerFact.CharacterSelected',

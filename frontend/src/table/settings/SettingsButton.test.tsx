@@ -126,7 +126,7 @@ describe('SettingsButton', () => {
     const reveal = () => within(settings().getByRole('region', { name: 'host', hidden: true })).getByRole('button', { name: 'Reveal who the game waits for', hidden: true });
     const asks = (input: Record<string, unknown>) => act(() => useGameStore.setState({ game: { ...game, input } as unknown as GameProjection }));
 
-    asks({ kind: 'WaitingFor', player: 2 });
+    asks({ kind: 'WaitingFor', players: [2] });
     expect(reveal()).toBeDisabled();
     asks({ kind: 'Decide', player: 1 });
     expect(reveal()).toBeDisabled();

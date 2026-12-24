@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { useReference } from '../reference/ReferenceDrawer';
 import { useSettings } from '../settings/SettingsDialog';
 import { Table, tableContext } from '../tableContext';
-import type { GameProjection, LogEntry, SkillCard, SkillCheckProjection } from '../../wire/types';
+import type { GameProjection, LogEntry, PicksAtOnce, SkillCard, SkillCheckProjection } from '../../wire/types';
 import { TurnPanel, TurnTab } from './TurnPanel';
 import { idlePlayback, usePlayback } from '../playback';
 import { RevealLayer, useReveal } from '../reveal';
@@ -64,6 +64,64 @@ function renderTurn(check: SkillCheckProjection) {
     </MemoryRouter>,
   );
 }
+
+describe('what several players pick at once', () => {
+  const renderPicks = (picks: PicksAtOnce) => {
+    const game = {
+      viewer: { kind: 'PlayerViewer', playerNumber: 1 },
+      turn: { currentPlayer: 1, actingPlayer: 1 },
+      players: [
+        { number: 1, character: 'WILLIAM_ADAMA' },
+        { number: 2, character: 'LAURA_ROSLIN' },
+        { number: 3, character: 'SAUL_TIGH' },
+      ],
+      input: { kind: 'WaitingFor', players: [3], action: picks.action, topic: null },
+      picks,
+    } as unknown as GameProjection;
+    render(
+      <MemoryRouter>
+        <Table.Provider value={tableContext(game, false, 1)}>
+          <TurnPanel />
+        </Table.Provider>
+      </MemoryRouter>,
+    );
+    return screen.getAllByRole('listitem').filter((item) => item.classList.contains('pile-row'));
+  };
+  const cardsOf = (row: HTMLElement) => [...row.querySelectorAll('.tile')].map((tile) => tile.getAttribute('title') ?? tile.querySelector('img')?.getAttribute('alt'));
+
+  it('names the colors each draws, who draws nothing, and who still decides', () => {
+    const rows = renderPicks({
+      action: 'PickDrawEvent',
+      players: [
+        { player: 1, picked: true, draws: ['LEADERSHIP', 'TACTICS', 'TACTICS'], discards: null },
+        { player: 2, picked: true, draws: [], discards: null },
+        { player: 3, picked: false, draws: null, discards: null },
+      ],
+    });
+
+    expect(screen.getByRole('group', { name: 'Skill Cards to draw · 2 of 3 decided' })).toBeInTheDocument();
+    expect(rows[0]).toHaveTextContent('William Adama');
+    expect(cardsOf(rows[0])).toEqual(['1 leadership', '2 tactics']);
+    expect(rows[1]).toHaveTextContent('Laura Roslindraws nothing');
+    expect(rows[2]).toHaveTextContent('Saul Tighdeciding…');
+    expect(rows.map((row) => row.classList.contains('waited-for'))).toEqual([false, false, true]);
+  });
+
+  it('shows the cards each discards', () => {
+    const rows = renderPicks({
+      action: 'PickDiscardEvent',
+      players: [
+        { player: 1, picked: true, draws: null, discards: [SCOUT, ORDER] },
+        { player: 3, picked: false, draws: null, discards: null },
+      ],
+    });
+
+    expect(screen.getByRole('group', { name: 'Skill Cards to discard · 1 of 2 decided' })).toBeInTheDocument();
+    expect(cardsOf(rows[0])).toEqual(['Launch Scout 2', 'Executive Order 1']);
+    expect(rows[0]).toHaveTextContent('William AdamaLaunch Scout 2, Executive Order 1');
+    expect(rows[1]).toHaveTextContent('Saul Tighdeciding…');
+  });
+});
 
 function frame(name: string): HTMLElement {
   return screen.getByText(name, { selector: 'legend' }).parentElement!;
@@ -258,7 +316,7 @@ describe("the turn panel's encounter", () => {
         { card: 'TOM_ZAREK', location: 'ADMINISTRATION', hasToken: false, token: null, placedBy: null },
       ],
     };
-    const input = { kind: 'WaitingFor', player: 1, action: 'PlaceTraumaOnAllyEvent', topic: null };
+    const input = { kind: 'WaitingFor', players: [1], action: 'PlaceTraumaOnAllyEvent', topic: null };
     const panel = renderEncounter('BENEVOLENT', { ionianNebula, input });
     expect(shown(panel)).toEqual(['AllyCard/TOM_ZAREK']);
     expect(panel.querySelector('.encounter-token')).toBeNull();

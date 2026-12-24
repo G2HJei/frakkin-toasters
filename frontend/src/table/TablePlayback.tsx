@@ -352,5 +352,8 @@ function presidentOf(game: GameProjection): number | null {
 /** Whom the game asks, as far as the viewer is shown: a sandbox's observer is shown the seat its user answers for, as the user is. */
 export function askedIn(game: GameProjection | null): number | null {
   const input = game?.input;
-  return input?.kind === 'Decide' || input?.kind === 'Choose' || (input?.kind === 'WaitingFor' && game?.viewer?.kind === 'SandboxObserver') ? input.player : null;
+  if (input?.kind === 'WaitingFor') {
+    return game?.viewer?.kind === 'SandboxObserver' ? (input.players?.[0] ?? null) : null;
+  }
+  return input?.kind === 'Decide' || input?.kind === 'Choose' ? input.player : null;
 }

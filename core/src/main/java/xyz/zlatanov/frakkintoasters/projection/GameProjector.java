@@ -58,6 +58,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntFunction;
 
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playersFrom;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
 
@@ -77,8 +78,8 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
  *     played into: the count</li>
  *     <li>the cards in an open interrupt window: the player who played them. The others count them in his hand</li>
  *     <li>the pending input: the player who answers it, with its legal answers. The others learn who is asked and
- *     which abilities and Quorum Cards in play a choice offers him, and while it is secret only what about. A set of
- *     decisions is secret: each player it asks sees only his own</li>
+ *     which abilities and Quorum Cards in play a choice offers him, and while it is secret only what about. Of a set of
+ *     decisions each player it asks sees his own, and what several pick at once in the open shows to everyone</li>
  *     <li>what a player may do at any pause ({@code AnytimeEvent}s): only he</li>
  *     <li>the cards a player may choose ahead for a skill check, and the ones he chose: only he</li>
  *     <li>everything, once the game has ended, and to the user of a sandbox, who sees the draw piles in order too</li>
@@ -108,14 +109,15 @@ final class GameProjector {
     }
 
     GameProjection project() {
-        return project(input(), anytime(), cardsAhead());
+        return project(input(), picks(), anytime(), cardsAhead());
     }
 
     GameProjection projectWithoutOffers() {
-        return project(null, List.of(), null);
+        return project(null, null, List.of(), null);
     }
 
-    private GameProjection project(InputProjection input, List<AnytimeAnswers> anytime, CardsAheadAnswers cardsAhead) {
+    private GameProjection project(InputProjection input, PicksAtOnce picks, List<AnytimeAnswers> anytime,
+                                   CardsAheadAnswers cardsAhead) {
         return new GameProjection(
                 viewer,
                 game.objective(),
@@ -155,6 +157,7 @@ final class GameProjector {
                         .map(GalacticaDamage.class::cast)
                         .toList(),
                 input,
+                picks,
                 anytime,
                 cardsAhead,
                 game.outcome().map(winner -> new Outcome(winner, game.winners())).orElse(null));
@@ -547,9 +550,13 @@ final class GameProjector {
                 }
                 // a sandbox's observer waits for whom its user answers
                 val waiting = viewer.seesEverything() ? answeredInSandbox(input) : input;
-                Class<? extends Event> action = waiting instanceof AwaitingDecision(var decision) ? eventClass(decision.action()) : null;
+                Class<? extends Event> action = switch (waiting) {
+                    case AwaitingDecision(var decision) -> eventClass(decision.action());
+                    case AwaitingDecisions(var decisions) -> eventClass(decisions.getFirst().action());
+                    case AwaitingChoice ignored -> null;
+                };
                 val offers = waiting instanceof AwaitingChoice choice ? publicOffers(choice.options()) : List.<PublicOffer>of();
-                return new WaitingFor(waiting.players().getFirst(), action, offers, topic());
+                return new WaitingFor(waiting.players(), action, offers, topic());
             }
             return switch (asked.get()) {
                 case AwaitingDecision(var decision) -> {
@@ -566,6 +573,22 @@ final class GameProjector {
                 case AwaitingDecisions set -> throw new IllegalStateException("A player answers one decision of " + set);
             };
         }).orElse(null);
+    }
+
+    // Null but at a set of open decisions, which are picks of Skill Cards.
+    private PicksAtOnce picks() {
+        if (ended || !(pendingInput.orElse(null) instanceof AwaitingDecisions set) || set.secret()) {
+            return null;
+        }
+        val draws = game.turn().pickedDraws();
+        val discards = game.turn().pickedDiscards();
+        val waitedFor = set.players();
+        return new PicksAtOnce(eventClass(set.decisions().getFirst().action()),
+                playersFrom(game, game.turn().currentPlayerNumber()).stream()
+                        .map(PlayerView::number)
+                        .filter(player -> waitedFor.contains(player) || draws.containsKey(player) || discards.containsKey(player))
+                        .map(player -> new PlayerPick(player, !waitedFor.contains(player), draws.get(player), discards.get(player)))
+                        .toList());
     }
 
     // What the viewer answers now. A sandbox answers for whoever is asked, a set's players in its order.

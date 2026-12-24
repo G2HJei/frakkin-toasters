@@ -119,7 +119,7 @@ describe('the board', () => {
   });
 
   it('lights nothing for a viewer who is not asked', () => {
-    const offer = offerOf(moves({ kind: 'WaitingFor', player: 2 } as InputProjection), []);
+    const offer = offerOf(moves({ kind: 'WaitingFor', players: [2] } as InputProjection), []);
 
     expect(offer.targets.size + offer.acts.size).toBe(0);
   });

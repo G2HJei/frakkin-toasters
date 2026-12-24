@@ -16,10 +16,12 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.NewCapricaPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.MakeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
@@ -54,6 +56,7 @@ import xyz.zlatanov.frakkintoasters.state.view.GalacticaBoardView;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -388,6 +391,8 @@ abstract class FaqHarness {
             pass = new PlayCardsBeforeSkillCheckEvent(player);
         } else if (action == PlayCardsIntoSkillCheckEvent.class) {
             pass = new PlayCardsIntoSkillCheckEvent(player, List.of());
+        } else if (action == PickDrawEvent.class && decision.eventConstraints().contains(EventConstraint.MAY_DRAW_2)) {
+            pass = new PickDrawEvent(player, Map.of(), null);
         } else {
             throw new AssertionError("Nothing to pass with for " + decision);
         }

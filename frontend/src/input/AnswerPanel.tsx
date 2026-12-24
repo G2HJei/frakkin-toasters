@@ -67,7 +67,7 @@ import {placedList, placingChoice, placingOption, placingShape} from './placemen
 import {PlaceWidget} from './PlaceWidget';
 
 // the constraints that only say how many cards, which the picker's count says
-const COUNTED = /^(DRAW_EXACTLY|DISCARD_EXACTLY|DISCARD_DOWN_TO)_/;
+const COUNTED = /^(DRAW_EXACTLY|MAY_DRAW|DISCARD_EXACTLY|DISCARD_DOWN_TO)_/;
 
 export interface AnswerPanelProps {
     onMove(move: Move, event: Answer | null): void;
@@ -436,16 +436,18 @@ export function Groups({moves: left, onMove, section, onOpen = pickKind, openInP
 
 /**
  * The answers of a group that pass: a `NoOpEvent`, or one that names none of what its group's other answers name, e.g.
- * no interrupt card. A draw's counts keep theirs, which they pick among. A product passes with its answer that names none
- * of its parts (no interrupt card, where several go together), which its picks would send with nothing picked.
+ * no interrupt card. A draw's counts keep theirs, which they pick among, but where the player may draw nothing. A
+ * product passes with its answer that names none of its parts (no interrupt card, where several go together), which its
+ * picks would send with nothing picked.
  */
 function passesOf(group: MoveGroup, table: ReturnType<typeof useTable>): Move[] {
     if (group.kind === 'NoOpEvent') {
         return group.moves;
     }
     const varying = varyingComponents(group);
-    if (countsComponent(group, varying)) {
-        return [];
+    const counts = countsComponent(group, varying);
+    if (counts) {
+        return group.moves.filter((move) => String(move.event?.drawLimit).startsWith('MAY_') && Object.keys(move.event?.[counts] ?? {}).length === 0);
     }
     const parts = partsOf(group);
     if (!answeredWhole(group.kind) && picksByPart(distinct(group.moves, parts), parts)) {
@@ -858,6 +860,7 @@ function CountsWidget({group, component, onMove}: { group: MoveGroup; component:
     const exact = group.moves.find((move) => canonical(move.event?.[component] ?? {}) === canonical(counts));
     const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
     const most = Math.max(...answers.map((answer) => Object.values(answer).reduce((sum, count) => sum + count, 0)));
+    useHoldsPass(canonical(counts) !== canonical(given));
     const cycle = (key: string) => {
         const count = counts[key] ?? 0;
         const next = {...counts};

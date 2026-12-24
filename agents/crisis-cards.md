@@ -40,10 +40,12 @@ instruction.
   Prisoner", "Religious Turmoil", a Final Five card an execution reveals), are simultaneous (BoardGameGeek FAQ):
   `SimultaneousDiscards.of` gives each a discard of `DiscardKind.AT_ONCE`, which only notes how many cards he owes
   (`OweDiscardEvent`, `TurnView.owedDiscards()`) once "Deceitful" and "For Love" are settled. Then
-  `PickOwedDiscardsEvent` asks everyone at once for a `PickDiscardEvent`, a secret answer that leaves the cards in his hand
+  `PickOwedDiscardsEvent` asks everyone at once for a `PickDiscardEvent`, an open answer that leaves the cards in his hand
   (`TurnView.pickedDiscards()`), and `DiscardPickedCardsEvent` discards them from the current player on.
   "Headstrong"'s random discard comes last, and one player alone gets the plain `DiscardSkillCardsEvent`. With a Treachery
   draw, or a "then" on the card, they go one after the other.
+- Draws of several players who choose the colors ("Dissent Among Cylons", "Attack on the Power Plant", "Medical
+  Breakthrough") are picked at once in the open too (`SimultaneousDraws`, see [Events](events.md)).
 - A discard of the current player goes through `currentPlayerDiscards`, and "each player"'s through `eachPlayer` with
   `FollowupUtils.discardUnlessCylon`: a revealed Cylon (at "Caprica", or any of "each player") ignores it without a
   question (rule 6.1.2.1, choices.md), and always draws the Treachery Cards that come with it. What else would hit the

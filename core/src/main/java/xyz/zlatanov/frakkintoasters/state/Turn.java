@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.interrupt.UsedRollAbility;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.TurnView;
 
@@ -81,6 +82,10 @@ public class Turn implements TurnView {
     @Getter(NONE)
     private final SortedMap<Integer, List<SkillCard>> pickedDiscards = new TreeMap<>();
     @Getter(NONE)
+    private final SortedMap<Integer, OwedDraw> owedDraws                = new TreeMap<>();
+    @Getter(NONE)
+    private final SortedMap<Integer, List<SkillCardColor>> pickedDraws = new TreeMap<>();
+    @Getter(NONE)
     private       Integer                   actionCostPaidBy;
 
     @Mutates
@@ -98,6 +103,7 @@ public class Turn implements TurnView {
         startLocation = null;
         sentToBrigAtEndOfTurn.clear();
         settleDiscards();
+        settleDraws();
         actionCostPaidBy = null;
         triggeredAbilities.clear();
         borrowedTitles.clear();
@@ -225,6 +231,37 @@ public class Turn implements TurnView {
     public void settleDiscards() {
         owedDiscards.clear();
         pickedDiscards.clear();
+    }
+
+    @Override
+    public SortedMap<Integer, OwedDraw> owedDraws() {
+        return new TreeMap<>(owedDraws);
+    }
+
+    @Mutates
+    public void oweDraw(int playerNumber, OwedDraw draw) {
+        owedDraws.put(playerNumber, draw);
+    }
+
+    @Override
+    public SortedMap<Integer, List<SkillCardColor>> pickedDraws() {
+        return new TreeMap<>(pickedDraws);
+    }
+
+    @Mutates
+    public void pickDraw(int playerNumber, List<SkillCardColor> colors) {
+        pickedDraws.put(playerNumber, List.copyOf(colors));
+    }
+
+    @Mutates
+    public void resolveDraw(int playerNumber) {
+        owedDraws.remove(playerNumber);
+    }
+
+    @Mutates
+    public void settleDraws() {
+        owedDraws.clear();
+        pickedDraws.clear();
     }
 
     @Override

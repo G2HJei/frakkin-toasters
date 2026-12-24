@@ -60,6 +60,20 @@ describe('the answers', () => {
   const drawOf = (limit: string) => (selection: Record<string, number>) => ({ kind: 'DrawSkillCardsEvent', playerNumber: 1, selection, drawLimit: limit });
   const drawing = (limit: string, selections: Record<string, number>[]) =>
     game({ kind: 'Decide', player: 1, action: 'DrawSkillCardsEvent', constraints: [limit], answers: { events: selections.map(drawOf(limit)), shapes: [] } });
+  it('passes a draw a player may leave, under its counts', () => {
+    const pick = (selection: Record<string, number>) => ({ kind: 'PickDrawEvent', playerNumber: 1, selection, drawLimit: 'MAY_DRAW_2' });
+    const events = [pick({}), pick({ TACTICS: 2 }), pick({ TACTICS: 1, PILOTING: 1 }), pick({ PILOTING: 2 })];
+    const { container, onMove } = renderPanel(game({ kind: 'Decide', player: 1, action: 'PickDrawEvent', constraints: ['MAY_DRAW_2'], answers: { events, shapes: [] } }));
+
+    expect(container.querySelectorAll('.count-key')).toHaveLength(2);
+    expect(container.querySelector('.constraint')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Tactics' }));
+    expect(screen.getByRole('button', { name: 'Pass' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pass' }));
+    expect(onMove.mock.calls[0][1]).toMatchObject({ kind: 'PickDrawEvent', selection: {} });
+  });
+
   const offered = (container: HTMLElement) => [...container.querySelectorAll('.count-key')].map((key) => key.getAttribute('aria-label'));
   const open = (container: HTMLElement) => [...container.querySelectorAll('.count-key:enabled')].map((key) => key.getAttribute('aria-label'));
   const counted = (container: HTMLElement) => Object.fromEntries([...container.querySelectorAll('.count-key')].map((key) => [key.getAttribute('aria-label'), key.querySelectorAll('.pip.on').length]));

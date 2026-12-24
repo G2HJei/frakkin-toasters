@@ -8,7 +8,7 @@ import { partArt, Words } from '../../art/Words';
 import { DOWN_NOTICE } from '../../labels/connection';
 import { isDown, type ConnectionState } from '../../live/GameSocket';
 import { enumValues } from '../../wire/schema';
-import type { AllyCard, AllyEncounter, AllyProjection, GameProjection, InputProjection, SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
+import type { AllyCard, AllyEncounter, AllyProjection, GameProjection, InputProjection, PicksAtOnce, PlayerPick, SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
 import { RevealingTiles, revealSkillBacks, revealSkillCards, sectionsByPlayer, useRevealHandlers, type RevealCard, type RevealSection } from '../reveal';
 import { useTable, type TableContext } from '../tableContext';
 import { StepIcon, type TurnStep } from './StepIcon';
@@ -154,7 +154,73 @@ export function TurnPanel({ playback = false }: { playback?: boolean }) {
           )}
         </div>
       )}
+      {!over && game.picks && <Picks picks={game.picks} />}
     </section>
+  );
+}
+
+// The Skill Cards several players draw or discard at once, in the open: who decided, with the colors he draws or the
+// cards he discards, and whom the game still waits for.
+function Picks({ picks }: { picks: PicksAtOnce }) {
+  const table = useTable();
+  const players = picks.players ?? [];
+  const title = `Skill Cards to ${picks.action === 'PickDiscardEvent' ? 'discard' : 'draw'}`;
+  const decided = players.filter((pick) => pick.picked).length;
+  const discards = players.flatMap((pick) => (pick.discards ?? []).map((card) => ({ player: pick.player, card })));
+  return (
+    <Frame
+      name={`picks:${picks.action}`}
+      label={
+        <>
+          {title} · <span data-motion={`decided:${decided}`}>{`${decided} of ${players.length} decided`}</span>
+        </>
+      }
+      tone="rows picks"
+      reveal={cardsReveal(table, 'picks', title, discards)}
+    >
+      <ul>
+        {players.map((pick) => (
+          <li key={pick.player} className={`pile-row ${pick.picked ? 'decided' : 'waited-for'}`}>
+            <PlayerPortrait player={pick.player} />
+            <span className="pick-player">
+              {table.playerName(pick.player)}
+              {(pick.discards ?? []).length > 0 && (
+                <small data-motion="discards">{(pick.discards ?? []).map(skillCardLabel).join(', ')}</small>
+              )}
+            </span>
+            <Picked pick={pick} />
+          </li>
+        ))}
+      </ul>
+    </Frame>
+  );
+}
+
+function Picked({ pick }: { pick: PlayerPick }) {
+  if (!pick.picked) {
+    return (
+      <span className="pick-state" data-motion="deciding">
+        deciding…
+      </span>
+    );
+  }
+  if ((pick.discards ?? []).length > 0) {
+    return <Tiles cards={skillTiles(pick.discards ?? [])} />;
+  }
+  const draws = pick.draws ?? [];
+  if (draws.length === 0) {
+    return (
+      <span className="pick-state" data-motion="nothing">
+        {pick.discards ? 'discards nothing' : 'draws nothing'}
+      </span>
+    );
+  }
+  return (
+    <span className="pile-cards">
+      {[...new Set(draws)].map((color) => (
+        <CardBack key={color} color={color} count={draws.filter((drawn) => drawn === color).length} size="xs" />
+      ))}
+    </span>
   );
 }
 

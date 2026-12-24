@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.state.TurnLimit;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.CardActivationAdded;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.PrepareForJumpSkipped;
+import xyz.zlatanov.frakkintoasters.state.OwedDraw;
 import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
@@ -29,6 +30,7 @@ import xyz.zlatanov.frakkintoasters.state.deck.Deck;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
@@ -361,6 +363,25 @@ public class GameOps extends AbstractOps {
      */
     public void settleDiscards() {
         record(new DiscardsSettled());
+    }
+
+    public void oweDraw(int playerNumber, OwedDraw draw) {
+        record(new DrawOwed(playerNumber, draw));
+    }
+
+    public void pickDraw(int playerNumber, List<SkillCardColor> colors) {
+        record(new DrawPicked(playerNumber, colors));
+    }
+
+    /**
+     * The player gets the cards he picked now, or picks again.
+     */
+    public void resolveDraw(int playerNumber) {
+        record(new DrawResolved(playerNumber));
+    }
+
+    public void settleDraws() {
+        record(new DrawsSettled());
     }
 
     public void payActionCost(int playerNumber) {

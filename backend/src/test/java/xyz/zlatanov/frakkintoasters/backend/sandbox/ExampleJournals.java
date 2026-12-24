@@ -172,8 +172,9 @@ final class ExampleJournals {
                 .orElse(options.iterator().next());
     }
 
+    // a secret one: the starting hands are picked in the open
     private static boolean setPending(GameEngine engine) {
-        return engine.pendingInput().orElseThrow() instanceof AwaitingDecisions;
+        return engine.pendingInput().orElseThrow() instanceof AwaitingDecisions set && set.secret();
     }
 
     private static AwaitingDecisions set(GameEngine engine) {

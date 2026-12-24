@@ -90,6 +90,7 @@ public record GameProjection(
         List<ShipProjection> destroyedShips,
         List<GalacticaDamage> removedDamage,
         InputProjection input,
+        PicksAtOnce picks,
         List<AnytimeAnswers> anytime,
         CardsAheadAnswers cardsAhead,
         Outcome outcome) {
@@ -430,11 +431,29 @@ public record GameProjection(
     }
 
     /**
-     * @param action the decision he is asked, {@code null} for a choice
-     * @param offers what a choice offers him to use, as far as everyone may know it: nothing of its other options
+     * @param players one, or those left of several who decide at once in the open
+     * @param action  the decision they are asked, {@code null} for a choice
+     * @param offers  what a choice offers him to use, as far as everyone may know it: nothing of its other options
      */
-    public record WaitingFor(int player, Class<? extends Event> action, List<PublicOffer> offers, Topic topic)
+    public record WaitingFor(List<Integer> players, Class<? extends Event> action, List<PublicOffer> offers, Topic topic)
             implements InputProjection {
+    }
+
+    /**
+     * What several players pick at once in the open, the same for every viewer: the Skill Cards they draw or discard.
+     *
+     * @param action  the decision each of them is asked
+     * @param players in turn order from the current player, those who picked and those the game still waits for
+     */
+    public record PicksAtOnce(Class<? extends Event> action, List<PlayerPick> players) {
+    }
+
+    /**
+     * @param draws    the color of each Skill Card he draws, none when he may draw and doesn't, {@code null} until he
+     *                 picked and where they discard
+     * @param discards the Skill Cards he discards, {@code null} until he picked and where they draw
+     */
+    public record PlayerPick(int player, boolean picked, List<SkillCardColor> draws, List<SkillCard> discards) {
     }
 
     /**

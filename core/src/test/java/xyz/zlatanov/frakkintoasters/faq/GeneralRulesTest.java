@@ -33,6 +33,7 @@ import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.HybridTankEvent
 import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.ReorderTopCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LeaveBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
@@ -407,13 +408,16 @@ class GeneralRulesTest extends FaqHarness {
     void aPlayedSkillCardIsNoLongerInTheHand() {
         hand(1, card(1, SUPPORT_THE_PEOPLE), card(1, REPAIR), card(1, REPAIR), card(1, REPAIR), card(1, REPAIR));
 
+        destiny(card(1, REPAIR), card(1, REPAIR));
         check(SkillCheckType.CRASH_LANDING);
         passUntil(PlayCardsBeforeSkillCheckEvent.class);
         submit(1, new PlayCardsBeforeSkillCheckEvent(1, List.of(card(1, SUPPORT_THE_PEOPLE))));
-        passUntil(DrawSkillCardsEvent.class);
+        passUntil(PickDrawEvent.class);
 
-        assertEquals(1, asked());
-        submit(1, new DrawSkillCardsEvent(1, Map.of(SkillCardColor.TACTICS, 2)));
+        submit(1, new PickDrawEvent(1, Map.of(SkillCardColor.TACTICS, 2), null));
+        while (asksFor(PickDrawEvent.class)) {
+            pass();
+        }
         assertEquals(6, player(1).skillCards().size());
     }
 

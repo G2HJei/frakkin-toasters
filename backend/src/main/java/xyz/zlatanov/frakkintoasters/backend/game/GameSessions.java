@@ -29,6 +29,7 @@ import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
@@ -66,6 +67,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 
 import static xyz.zlatanov.frakkintoasters.backend.game.CommandResult.accepted;
 import static xyz.zlatanov.frakkintoasters.backend.game.CommandResult.rejected;
@@ -337,6 +339,7 @@ public class GameSessions {
                 return rejected(Reason.FAILURE, "The game couldn't be saved");
             }
             session.stored(kept, at);
+            session.openSetSince(null);
             publish(session, session.sequence(), true);
             return accepted();
         });
@@ -702,7 +705,8 @@ public class GameSessions {
             if (outOfTime(session, viewer)) {
                 return rejected(Reason.INVALID, OUT_OF_TIME);
             }
-            if (!tokens.matches(token, gameBundleId, session.sequence()) && !seesTheSame(session, viewer, token)) {
+            if (!tokens.matches(token, gameBundleId, session.sequence()) && !seesTheSame(session, viewer, token)
+                    && !asksHimStill(session, viewer, token)) {
                 return new Rejected(Reason.STALE, "The game has moved on", handOut(session, viewer));
             }
             if (viewer instanceof Viewer.PlayerViewer(int player)) {
@@ -726,6 +730,27 @@ public class GameSessions {
                 .isPresent();
     }
 
+    // Several players answer an open set of decisions at once: the answer of one crosses another's, who is asked the same
+    // before it and after.
+    private boolean asksHimStill(GameSession session, Viewer viewer, String token) {
+        return viewer instanceof Viewer.PlayerViewer(int player)
+                && openSet(session).flatMap(set -> set.decisionOf(player)).isPresent()
+                && session.openSetSince().stream()
+                .flatMapToInt(since -> IntStream.range(since, session.sequence()))
+                .anyMatch(sequence -> tokens.matches(token, session.gameBundleId(), sequence));
+    }
+
+    private static Optional<AwaitingDecisions> openSet(GameSession session) {
+        return session.engine().pendingInput()
+                .filter(AwaitingDecisions.class::isInstance)
+                .map(AwaitingDecisions.class::cast)
+                .filter(set -> !set.secret());
+    }
+
+    private static boolean onlyAnswers(AwaitingDecisions before, AwaitingDecisions after) {
+        return after.decisions().size() < before.decisions().size() && before.decisions().containsAll(after.decisions());
+    }
+
     private CommandResult run(GameSession session, Runnable input, Viewer viewer) {
         return run(session, input, passModes(session),
                 viewer instanceof Viewer.PlayerViewer(int player) ? player : null);
@@ -739,6 +764,7 @@ public class GameSessions {
         val id = session.gameBundleId();
         val arrived = time.instant();
         val before = session.sequence();
+        val setBefore = openSet(session);
         val ended = ended(session);
         val modesBefore = passModes(session);
         try {
@@ -776,6 +802,11 @@ public class GameSessions {
             return rejected(Reason.FAILURE, "The game couldn't be saved");
         }
         session.stored(before, at);
+        session.openSetSince(openSet(session)
+                .map(set -> setBefore.filter(asked -> onlyAnswers(asked, set))
+                        .flatMap(ignored -> session.openSetSince())
+                        .orElse(session.sequence()))
+                .orElse(null));
         publish(session, before, false);
         passes.forEach(pass -> sink().passModes(id, pass.userId(), pass.modes()));
         session.clock().filter(ignored -> entries.stream().anyMatch(GameSessions::changesTheClock))

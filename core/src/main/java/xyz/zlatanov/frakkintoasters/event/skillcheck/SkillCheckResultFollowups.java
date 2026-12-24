@@ -44,6 +44,7 @@ import xyz.zlatanov.frakkintoasters.event.newcaprica.OfferPrepareOrEvacuateEvent
 import xyz.zlatanov.frakkintoasters.event.newcaprica.PlaceOccupationForceEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.DestroyStackedShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SimultaneousDiscards;
+import xyz.zlatanov.frakkintoasters.event.player.SimultaneousDraws;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
 
 import java.util.Optional;
@@ -128,8 +129,7 @@ public class SkillCheckResultFollowups {
             case REBUILD_TRUST -> each(this::inBrig, p -> optional(p,
                     new PlayerDecisionEvent<>(p, LeaveBrigEvent.class, DESTINATION_GALACTICA)));
             case FULFILLER_OF_PROPHECY -> single(new DrawSkillCardsOfColorEvent(currentPlayer(), POLITICS, 1));
-            case MEDICAL_BREAKTHROUGH -> each(PlayerView::isHuman,
-                    p -> single(new PlayerDecisionEvent<>(p, DrawSkillCardsEvent.class, DRAW_EXACTLY_1)));
+            case MEDICAL_BREAKTHROUGH -> SimultaneousDraws.of(humans(), human -> 1);
             case TEMPLE_OF_THE_FIVE -> optional(currentPlayer(),
                     new PlayerDecisionEvent<>(currentPlayer(), DrawSkillCardsEvent.class, DRAW_EXACTLY_2));
             case REACTOR_CRITICAL -> single(treachery(currentPlayer(), 2));
@@ -166,8 +166,7 @@ public class SkillCheckResultFollowups {
             // ... and then the jump track's +1
             case INTRA_ATMOS_ENTRY -> allOf(prepareOrEvacuate(), single(new IncreaseJumpPreparationEvent()));
             // "Each human player may draw 2 Skill Cards"
-            case DISSENT_AMONG_CYLONS -> eachHuman(p -> optional(p,
-                    new PlayerDecisionEvent<>(p, DrawSkillCardsEvent.class, DRAW_EXACTLY_2)));
+            case DISSENT_AMONG_CYLONS -> SimultaneousDraws.mayDraw2(humans());
             // "destroy 1 occupation force": the current player picks where tokens stand in several
             case PREPARE_FOR_A_FIGHT -> single(new OfferOccupationForceDestructionEvent(currentPlayer()));
             // "The current player may move 1 character from "Detention" to any other New Caprica location."
@@ -428,6 +427,10 @@ public class SkillCheckResultFollowups {
     // "Each human player"
     private Followup eachHuman(IntFunction<Followup> followup) {
         return each(PlayerView::isHuman, followup);
+    }
+
+    private List<PlayerView> humans() {
+        return playersFromCurrent().stream().filter(PlayerView::isHuman).toList();
     }
 
     private Followup each(Predicate<PlayerView> filter, IntFunction<Followup> followup) {

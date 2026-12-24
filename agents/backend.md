@@ -20,8 +20,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   then the projections (with the engine's `pendingScope()`) to the `ProjectionSink`, under the lock. A viewer for whom
   nothing visible changed gets nothing, and keeps his token: `GameSession` records the game and sequence each viewer
   was last sent, and a token of that sequence stays good while the game he may see is the same (`seesTheSame`), so
-  the players of a set of decisions answer with the token they were asked with, and a rejection never tells anyone
-  that another player answered in secret. The summary's `waiting_for_player_numbers` (`V8`) lists every asked player,
+  the players of a secret set of decisions answer with the token they were asked with, and a rejection never tells anyone
+  that another player answered in secret. In an open set everyone sees each pick, so every pick makes a new token: one
+  from any sequence since the set was asked (`GameSession.openSetSince`) stays good for a player it still asks
+  (`asksHimStill`), as two who pick at the same moment cross. A restore forgets it, and that player's page gets the
+  game again. The summary's `waiting_for_player_numbers` (`V8`) lists every asked player,
   a secret input's too: the lobby only tells a user whether the game waits for him. `waiting_in_secret` (`V45`, true
   for the running games from before it until their next move) says whether the input is secret: the games' list names
   whom a public one asks, and nobody while a secret one is asked, as the table's `Waiting`. Its `started_at` and `ended_at`
@@ -170,8 +173,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
 - `lobby/` - `/api/games`: list (the games still to play: every open lobby, the newest first, every running one, the
   live games first and each by its last move, the latest first, and everyone's sandboxes, the user's own in each too; and `mine`, the games he holds a seat of and
   his sandboxes, not one he only observes; the list's cut at 200 games takes neither one of his nor a running live
-  one; each with its objective, its type (`pace`), when it was created and its last change (`updatedAt`), the character the user's seat plays and whom a running standard game waits for (`waitingFor`:
-  the seat, its holder, none while it is vacant, and its character; both characters from `seat_result`), its players of its seats (a lobby's 7 less the closed
+  one; each with its objective, its type (`pace`), when it was created and its last change (`updatedAt`), the character the user's seat plays and whom a running standard game waits for (`waitingFor`, when it is one player:
+  the seat, its holder, none while it is vacant, and its character; and `waitingForCount`, how many it waits for in the
+  open, 0 in a secret wait; both characters from `seat_result`), its players of its seats (a lobby's 7 less the closed
   ones, a running game's its player count), its vacant ones, a lobby's too, and `newChat`: someone else, or the site,
   said something in its chat since the user, who holds a seat, last had it open, never while he has (`Presence`); no finished game,
   but the site's last game played to its end, the same for everyone, `lastGame` from `history/`, and who is `online`,
@@ -397,7 +401,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   each player bans, `bansPerPlayer` for `playersBanCharacters` (8 in a started game, which none ever got past, the most of
   5 in a lobby, whose resources it brings within 3 as well), which `OptionsMigrationTest` runs too;
   `V64__format_80.sql`, from 79: the window before a reroll and the events of the BoardGameGeek FAQ's rulings;
-  `V65__format_81.sql`, from 80: the events of its unofficial answers), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
+  `V65__format_81.sql`, from 80: the events of its unofficial answers; `V66__format_82.sql`, from 81: the draws picked at
+  once), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
   too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`;
   `V55__format_74.sql`, from 73: `AllyFact.AllyEncountered.placedBy`, taken from the encounter's ally's latest
   earlier `TokenPlacedOnAlly` in the same game, which `AllyPlacerMigrationTest` runs on a schema of its own from the
