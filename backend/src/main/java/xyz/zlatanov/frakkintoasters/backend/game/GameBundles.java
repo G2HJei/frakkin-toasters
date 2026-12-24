@@ -158,6 +158,17 @@ public class GameBundles {
                 .update();
     }
 
+    /**
+     * Sets {@code updated_at} as a move does: the seat's new player gets the whole time before a game without a
+     * move is deleted.
+     */
+    void seatsChanged(UUID id) {
+        jdbc.sql("UPDATE game_bundle SET updated_at = :now WHERE id = :id")
+                .param("id", id)
+                .param("now", Timestamp.from(Instant.now()))
+                .update();
+    }
+
     List<UUID> runningLive() {
         return jdbc.sql("SELECT id FROM game_bundle WHERE status = 'RUNNING' AND pace = 'LIVE'").query(UUID.class).list();
     }

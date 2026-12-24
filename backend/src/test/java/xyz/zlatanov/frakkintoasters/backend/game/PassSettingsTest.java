@@ -28,6 +28,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFai
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -122,6 +123,30 @@ class PassSettingsTest extends BackendTest {
         assertTrue(engine().view().outcome().isPresent());
         assertEquals(Optional.of(PASS), settings.of(game, second));
         assertEquals(PassModes.NONE, engine().passModes(1));
+    }
+
+    // A toggle is a setting: only the pass it makes is a move. A seat's new player gets the time of one, whatever his
+    // toggles.
+    @Test
+    void aToggleThatPassesNothingIsNoMoveOfTheGame() {
+        seat(PassModes.NONE);
+        assertInstanceOf(Accepted.class, selectTheCharacter());
+        val moved = anHourSinceTheLastMove();
+
+        assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(1), PASS));
+        assertEquals(moved, bundles.find(game).orElseThrow().updatedAt());
+
+        sessions.seatsChanged(game);
+        assertTrue(bundles.find(game).orElseThrow().updatedAt().isAfter(moved));
+
+        val again = anHourSinceTheLastMove();
+        assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(2), PASS));
+        assertTrue(bundles.find(game).orElseThrow().updatedAt().isAfter(again));
+    }
+
+    private Instant anHourSinceTheLastMove() {
+        jdbc.sql("UPDATE game_bundle SET updated_at = updated_at - INTERVAL '1 hour' WHERE id = :game").param("game", game).update();
+        return bundles.find(game).orElseThrow().updatedAt();
     }
 
     @Test

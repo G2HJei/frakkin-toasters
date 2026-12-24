@@ -32,6 +32,7 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -151,7 +152,25 @@ class CardsAheadTest extends BackendTest {
         return events.stream(GameAdvanced.class).filter(one -> one.gameBundleId().equals(game)).toList().getLast();
     }
 
-    // choosing ahead is a move: he is there
+    // The game's last move is the last play: choosing cards ahead and taking them back are none.
+    @Test
+    void choosingAheadIsNoMoveOfTheGame() {
+        val moved = anHourSinceTheLastMove();
+
+        assertInstanceOf(Accepted.class, sessions.chooseCardsAhead(game, Viewer.player(3), third, cardsInto(3, SCOUT)));
+        assertInstanceOf(Accepted.class, sessions.chooseCardsAhead(game, Viewer.player(3), third, null));
+        assertEquals(moved, bundles.find(game).orElseThrow().updatedAt());
+
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(2), token(2), cardsInto(2, ORDER)));
+        assertTrue(bundles.find(game).orElseThrow().updatedAt().isAfter(moved));
+    }
+
+    private Instant anHourSinceTheLastMove() {
+        jdbc.sql("UPDATE game_bundle SET updated_at = updated_at - INTERVAL '1 hour' WHERE id = :game").param("game", game).update();
+        return bundles.find(game).orElseThrow().updatedAt();
+    }
+
+    // no move of the game, but a sign that he is there
     @Test
     void choosingAheadClearsThatHeWasTold() {
         tellEveryone();

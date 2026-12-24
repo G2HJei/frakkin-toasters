@@ -532,6 +532,7 @@ public class GameSessions {
             if (session.sandbox()) {
                 return null;
             }
+            bundles.seatsChanged(gameBundleId);
             session.clock().ifPresent(clock ->
                     keep(session, clock.at(time.instant()).heldBy(bundles.peoplesSeats(gameBundleId))));
             val held = settings.load(gameBundleId, session.view().players().size()).bySeat();
@@ -784,7 +785,12 @@ public class GameSessions {
         try {
             transaction.executeWithoutResult(ignored -> {
                 store.append(id, before + 1, entries, at);
-                updateSummary(session);
+                if (entries.isEmpty()) {
+                    // cards chosen ahead, or toggles that pass nothing: no move, so updated_at stays
+                    session.clock().ifPresent(clock -> bundles.time(id, clock));
+                } else {
+                    updateSummary(session);
+                }
                 if (!ended && ended(session)) {
                     recordResponses(session, at);
                 }

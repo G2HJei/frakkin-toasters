@@ -51,8 +51,8 @@ public class Cleanup {
             mode = 'STANDARD' AND player_count IS NULL AND status = 'LOBBY' AND created_at < :before
             AND NOT EXISTS (SELECT 1 FROM chat_message c WHERE c.game_bundle_id = game_bundle.id AND c.user_id IS NULL)""";
     static final Duration       WARN_BEFORE    = Duration.ofHours(24);
-    // every move updates the summary, and with it updated_at; so does a seat that changes hands, which gives its new
-    // player the time too
+    // every move updates the summary, and with it updated_at (choosing cards ahead or setting a toggle is none);
+    // so does a seat that changes hands, which gives its new player the time too
     private static final String RESTING_GAME   = "mode = 'STANDARD' AND status = 'RUNNING' AND updated_at < :before";
     // Warned once since its last move. A warning that came before it was due came with a move at the same time, as the
     // lobby's came before the start: it doesn't count.

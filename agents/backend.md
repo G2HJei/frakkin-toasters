@@ -70,7 +70,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   seat of a running game) run through `run` too, so a pass they make is journaled and published as the engine's.
   `chooseCardsAhead` (a seat's player's cards ahead for a skill check, see [Engine](engine.md#engine)) runs through
   `run` as well: it journals nothing, publishes his projection again (`cardsAhead`) and stores a "Pass once" it
-  dropped. The cards live only in the engine, so a restore (a redeploy) loses them; `GameSession.cardsAheadBy` names
+  dropped. A command that journals nothing, as this or a toggle that passes nothing, is no move and leaves
+  `game_bundle.updated_at` (the game's "last active") alone. The cards live only in the engine, so a restore (a redeploy) loses them; `GameSession.cardsAheadBy` names
   who chose them, and `seatsChanged` drops a seat's once it changes hands. `JournalStore`, `GameBundles` (with `mode` and `seed`: a seeded game restores with its seed;
   `format_version`, none in the lobby (`V15`): `GameSessions.start` sets it with the journal's first entries, and
   `GameBundle.openable()` holds a started game to it).
@@ -173,7 +174,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
 - `lobby/` - `/api/games`: list (the games still to play: every open lobby, the newest first, every running one, the
   live games first and each by its last move, the latest first, and everyone's sandboxes, the user's own in each too; and `mine`, the games he holds a seat of and
   his sandboxes, not one he only observes; the list's cut at 200 games takes neither one of his nor a running live
-  one; each with its objective, its type (`pace`), when it was created and its last change (`updatedAt`), the character the user's seat plays and whom a running standard game waits for (`waitingFor`, when it is one player:
+  one; each with its objective, its type (`pace`), when it was created and its last move (`updatedAt`), the character the user's seat plays and whom a running standard game waits for (`waitingFor`, when it is one player:
   the seat, its holder, none while it is vacant, and its character; and `waitingForCount`, how many it waits for in the
   open, 0 in a secret wait; both characters from `seat_result`), its players of its seats (a lobby's 7 less the closed
   ones, a running game's its player count), its vacant ones, a lobby's too, and `newChat`: someone else, or the site,
@@ -427,7 +428,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `frakkin.lobby-age` (48 h, from its creation; a cancelled one too; an open one's chat gets an `admin` line when it has
   less than 24 h left, "This lobby will be deleted in less than 23 hours if its game hasn't started by then.", and only
   one: the sweep skips a lobby whose chat has an admin line already), a running standard game that had no move for
-  `frakkin.game-rest` (7 d, `updated_at`, which every command's summary sets: a seat that changes hands too, which
+  `frakkin.game-rest` (7 d, `updated_at`, which every move's summary sets, and a seat that changes hands, which
   gives its new player the time; a problem reported from it goes with it; its chat gets an `admin` line when it has
   less than 24 h left, "This game will be deleted in less than 23 hours if no move is made by then.", once per stretch
   without a move: a warning posted 6 d or more after its last move counts, so a move gets the next one, and the
