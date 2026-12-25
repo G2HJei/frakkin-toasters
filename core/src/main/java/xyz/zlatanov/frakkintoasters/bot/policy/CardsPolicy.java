@@ -6,12 +6,12 @@ import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CardWorth;
+import xyz.zlatanov.frakkintoasters.bot.policy.Score.Weighed;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.answer.Pick;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
-import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.Discard1MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.DiscardDownTo1MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -28,8 +28,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.IntStream;
 
@@ -54,6 +52,8 @@ public final class CardsPolicy implements Policy {
     private static final double STRENGTH    = 0.12;
     // a human's Treachery of some strength, below what any card or pair of cards is worth, so it goes first
     private static final double FIRST       = -10;
+    // the starting draw takes every Politics card it can, whatever else it draws
+    private static final double STARTING_POLITICS = 10;
 
     @Override
     public String name() {
@@ -61,7 +61,7 @@ public final class CardsPolicy implements Policy {
     }
 
     @Override
-    public Optional<Proposal> propose(Situation situation) {
+    public List<Proposal> propose(Situation situation) {
         val decide = situation.decide();
         if (decide != null) {
             val action = decide.action();
@@ -72,21 +72,22 @@ public final class CardsPolicy implements Policy {
                 return discard(situation, decide.answers());
             }
             if (action == DiscardQuorumCardsEvent.class) {
-                return discardQuorum(decide.answers());
+                return discardQuorum(situation, decide.answers());
             }
             if (action == Discard1MutinyCardEvent.class || action == DiscardDownTo1MutinyCardEvent.class) {
                 return discardMutiny(situation, decide.answers());
             }
-            return Optional.empty();
+            return List.of();
         }
         if (situation.choose() != null) {
-            return chooseDraw(situation).or(() -> chooseDiscard(situation));
+            val draw = chooseDraw(situation);
+            return draw.isEmpty() ? chooseDiscard(situation) : draw;
         }
-        return Optional.empty();
+        return List.of();
     }
 
     // A draw offered or passed ("Support the People", "Temple of the Five"): either side takes the cards.
-    private static Optional<Proposal> chooseDraw(Situation situation) {
+    private static List<Proposal> chooseDraw(Situation situation) {
         val options = situation.choose().options();
         Integer draw = null;
         for (int at = 0; at < options.size(); at++) {
@@ -97,18 +98,16 @@ public final class CardsPolicy implements Policy {
                 case Followup.Single(NoOpEvent ignored) -> {
                 }
                 default -> {
-                    return Optional.empty();
+                    return List.of();
                 }
             }
         }
-        return Optional.ofNullable(draw).map(at -> new Proposal(new BotMove.Choose(at, null), "draws"));
+        return draw == null ? List.of() : Score.only(new BotMove.Choose(draw, null), "draws", 1);
     }
 
-    private static Optional<Proposal> draw(Situation situation, LegalAnswers answers) {
-        val outcomes = new Outcomes(situation);
-        PlayerEvent best = null;
-        Map<SkillCardColor, Integer> bestSelection = null;
-        double most = Double.NEGATIVE_INFINITY;
+    private static List<Proposal> draw(Situation situation, LegalAnswers answers) {
+        val starting = starting(situation);
+        val weighed = new ArrayList<Weighed>();
         for (val event : answers.events()) {
             val selection = switch (event) {
                 case DrawSkillCardsEvent draw -> draw.selection();
@@ -118,22 +117,22 @@ public final class CardsPolicy implements Policy {
             if (selection == null) {
                 continue;
             }
-            double score = outcomes.noise() * 0.1;
+            double worth = starting ? STARTING_POLITICS * selection.getOrDefault(SkillCardColor.POLITICS, 0) : 0;
             for (val entry : selection.entrySet()) {
                 for (int drawn = 0; drawn < entry.getValue(); drawn++) {
-                    score += drawWorth(situation, entry.getKey(), drawn);
+                    worth += drawWorth(situation, entry.getKey(), drawn);
                 }
             }
-            if (score > most) {
-                most = score;
-                best = (PlayerEvent) event;
-                bestSelection = selection;
-            }
+            weighed.add(new Weighed(new BotMove.Submit(event), worth, "draws " + selection));
         }
-        if (best == null) {
-            return Optional.empty();
-        }
-        return Optional.of(new Proposal(new BotMove.Submit(best), "draws " + bestSelection));
+        return Score.of(situation, weighed);
+    }
+
+    // the cards everyone but the first player draws before the first turn, into an empty hand
+    private static boolean starting(Situation situation) {
+        return situation.projection().turn().number() <= 1 && situation.me().skillCards().count() == 0
+                && situation.projection().turn().currentPlayer() != situation.seat()
+                && !situation.me().revealedCylon();
     }
 
     /**
@@ -149,10 +148,9 @@ public final class CardsPolicy implements Policy {
         return CardWorth.need(color) / (1 + BALANCE * (held + drawn));
     }
 
-    private static Optional<Proposal> discard(Situation situation, LegalAnswers answers) {
+    private static List<Proposal> discard(Situation situation, LegalAnswers answers) {
         val worth = discardWorth(situation);
-        Event best = null;
-        double least = Double.POSITIVE_INFINITY;
+        val weighed = new ArrayList<Weighed>();
         for (val shape : answers.shapes()) {
             if (!(shape.pick() instanceof Pick.SkillCardPick pick)) {
                 continue;
@@ -161,25 +159,21 @@ public final class CardsPolicy implements Policy {
             val filled = positions == null ? null : shape.fill(positions);
             val discarded = discarded(filled);
             if (discarded != null && answers.covers(filled)) {
-                val cost = total(discarded, worth);
-                if (cost < least) {
-                    least = cost;
-                    best = filled;
-                }
+                weighed.add(discards(filled, discarded, worth));
             }
         }
         for (val event : answers.events()) {
             val discarded = discarded(event);
-            if (discarded != null && total(discarded, worth) < least) {
-                least = total(discarded, worth);
-                best = event;
+            if (discarded != null) {
+                weighed.add(discards(event, discarded, worth));
             }
         }
-        if (best == null) {
-            return Optional.empty();
-        }
-        return Optional.of(new Proposal(new BotMove.Submit(best), String.format(Locale.ROOT, "discards %s, %.2f",
-                discarded(best), least)));
+        return Score.of(situation, weighed);
+    }
+
+    private static Weighed discards(Event event, List<SkillCard> cards, ToDoubleFunction<SkillCard> worth) {
+        val cost = total(cards, worth);
+        return new Weighed(new BotMove.Submit(event), -cost, String.format(Locale.ROOT, "discards %s, %.2f", cards, cost));
     }
 
     private static List<SkillCard> discarded(Event event) {
@@ -191,24 +185,19 @@ public final class CardsPolicy implements Policy {
     }
 
     // Among options that are each a discard, the one the hand misses least.
-    private static Optional<Proposal> chooseDiscard(Situation situation) {
+    private static List<Proposal> chooseDiscard(Situation situation) {
         val options = situation.choose().options();
         if (options.isEmpty() || !options.stream().allMatch(option ->
                 option instanceof Followup.Single(DiscardSkillCardsEvent ignored))) {
-            return Optional.empty();
+            return List.of();
         }
         val worth = discardWorth(situation);
-        int best = -1;
-        double least = Double.POSITIVE_INFINITY;
+        val weighed = new ArrayList<Weighed>();
         for (val option : Answers.stableOrder(options)) {
             val discard = (DiscardSkillCardsEvent) ((Followup.Single) options.get(option)).event();
-            val cost = total(discard.cards(), worth);
-            if (cost < least) {
-                least = cost;
-                best = option;
-            }
+            weighed.add(new Weighed(new BotMove.Choose(option, null), -total(discard.cards(), worth), "discards the least"));
         }
-        return Optional.of(new Proposal(new BotMove.Choose(best, null), "discards the least"));
+        return Score.of(situation, weighed);
     }
 
     // What a card is worth to the seat's side in its hand, at the strength a discard counts it at
@@ -252,63 +241,59 @@ public final class CardsPolicy implements Policy {
         return cards.stream().mapToDouble(worth).sum();
     }
 
-    private static Optional<Proposal> discardQuorum(LegalAnswers answers) {
-        Event best = null;
-        double least = Double.POSITIVE_INFINITY;
+    // The Quorum Cards that do the side the least good on the board as it stands.
+    private static List<Proposal> discardQuorum(Situation situation, LegalAnswers answers) {
+        val outcomes = new Outcomes(situation);
+        val plays = new ActionValues(situation, outcomes).plays();
+        final ToDoubleFunction<QuorumCard> worth = card -> Math.max(0, outcomes.forSide(plays.held(card)));
+        val weighed = new ArrayList<Weighed>();
         for (val shape : answers.shapes()) {
             if (!(shape.pick() instanceof Pick.QuorumCardPick pick)) {
                 continue;
             }
             val positions = new ArrayList<>(IntStream.range(0, pick.cards().size()).boxed()
-                    .sorted(Comparator.comparingDouble((Integer at) -> CardValues.quorum(pick.cards().get(at))))
+                    .sorted(Comparator.comparingDouble((Integer at) -> worth.applyAsDouble(pick.cards().get(at))))
                     .limit(pick.min())
                     .toList());
             positions.sort(Comparator.naturalOrder());
             val filled = shape.fill(positions);
             if (filled instanceof DiscardQuorumCardsEvent event && answers.covers(filled)) {
-                val cost = quorumTotal(event.cards());
-                if (cost < least) {
-                    least = cost;
-                    best = filled;
-                }
+                weighed.add(discards(event, worth));
             }
         }
         for (val event : answers.events()) {
-            if (event instanceof DiscardQuorumCardsEvent discard && quorumTotal(discard.cards()) < least) {
-                least = quorumTotal(discard.cards());
-                best = event;
+            if (event instanceof DiscardQuorumCardsEvent discard) {
+                weighed.add(discards(discard, worth));
             }
         }
-        return best == null ? Optional.empty()
-                : Optional.of(new Proposal(new BotMove.Submit(best), "discards the weakest Quorum Cards"));
+        return Score.of(situation, weighed);
     }
 
-    private static double quorumTotal(List<QuorumCard> cards) {
-        return cards.stream().mapToDouble(CardValues::quorum).sum();
+    private static Weighed discards(DiscardQuorumCardsEvent event, ToDoubleFunction<QuorumCard> worth) {
+        return new Weighed(new BotMove.Submit(event), -event.cards().stream().mapToDouble(worth).sum(),
+                "discards the weakest Quorum Cards");
     }
 
-    // A human keeps the Mutiny Card that harms the humans least, a Cylon the one that harms them most.
-    private static Optional<Proposal> discardMutiny(Situation situation, LegalAnswers answers) {
+    // A human keeps the Mutiny Card that harms the humans least on the board as it stands, a Cylon the one that harms
+    // them most.
+    private static List<Proposal> discardMutiny(Situation situation, LegalAnswers answers) {
         val cylon = situation.playing().cylon();
-        Event best = null;
-        double most = Double.NEGATIVE_INFINITY;
+        val outcomes = new Outcomes(situation);
+        val plays = new ActionValues(situation, outcomes).plays();
+        val weighed = new ArrayList<Weighed>();
         for (val event : answers.events()) {
             final double kept;
             switch (event) {
-                case Discard1MutinyCardEvent discard -> kept = -CardValues.mutinyHarm(discard.cardToDiscard());
-                case DiscardDownTo1MutinyCardEvent keep -> kept = CardValues.mutinyHarm(keep.cardToKeep());
+                case Discard1MutinyCardEvent discard -> kept = -outcomes.forSide(plays.mutiny(discard.cardToDiscard(), null));
+                case DiscardDownTo1MutinyCardEvent keep -> kept = outcomes.forSide(plays.mutiny(keep.cardToKeep(), null));
                 default -> {
                     continue;
                 }
             }
-            val score = cylon ? kept : -kept;
-            if (score > most) {
-                most = score;
-                best = event;
-            }
+            weighed.add(new Weighed(new BotMove.Submit(event), kept,
+                    cylon ? "keeps the Mutiny Card that harms most" : "keeps the Mutiny Card that harms least"));
         }
-        return best == null ? Optional.empty() : Optional.of(new Proposal(new BotMove.Submit(best),
-                cylon ? "keeps the Mutiny Card that harms most" : "keeps the Mutiny Card that harms least"));
+        return Score.of(situation, weighed);
     }
 
     private static List<SkillCard> hand(Situation situation) {

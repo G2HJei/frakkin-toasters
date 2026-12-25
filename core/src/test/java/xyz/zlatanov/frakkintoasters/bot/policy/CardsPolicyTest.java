@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.bot.policy;
 
 import lombok.val;
 import org.junit.jupiter.api.Test;
+import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
@@ -36,7 +37,7 @@ class CardsPolicyTest extends PolicyHarness {
     private final CardsPolicy policy = new CardsPolicy();
 
     private BotMove move(Situation situation) {
-        val proposal = policy.propose(situation).orElseThrow();
+        val proposal = policy.propose(situation).getFirst();
         assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
         return proposal.move();
     }
@@ -172,16 +173,17 @@ class CardsPolicyTest extends PolicyHarness {
     }
 
     // "Bait and Switch" shuffles two Treachery cards into the Destiny deck, "Send a Message" attacks a centurion.
+    // With nobody boarding, "Send a Message" only damages Galactica; "Bait and Switch" draws two cards for its harm.
     @Test
     void aHumanKeepsTheMutinyCardThatHarmsTheHumansLeastAndACylonTheOther() {
         player(GAETA).<MutinyCard>pile(PlayerPile.MUTINY).addOnTop(MutinyCard.BAIT_AND_SWITCH);
         player(GAETA).<MutinyCard>pile(PlayerPile.MUTINY).addOnTop(MutinyCard.SEND_A_MESSAGE);
 
-        assertEquals(new BotMove.Submit(new Discard1MutinyCardEvent(GAETA, MutinyCard.BAIT_AND_SWITCH)),
+        assertEquals(new BotMove.Submit(new Discard1MutinyCardEvent(GAETA, MutinyCard.SEND_A_MESSAGE)),
                 move(decide(GAETA, Discard1MutinyCardEvent.class)));
 
         hiddenCylon(GAETA);
-        assertEquals(new BotMove.Submit(new Discard1MutinyCardEvent(GAETA, MutinyCard.SEND_A_MESSAGE)),
+        assertEquals(new BotMove.Submit(new Discard1MutinyCardEvent(GAETA, MutinyCard.BAIT_AND_SWITCH)),
                 move(decide(GAETA, Discard1MutinyCardEvent.class)));
     }
 
@@ -193,5 +195,13 @@ class CardsPolicyTest extends PolicyHarness {
             case POLITICS -> CONSOLIDATE_POWER;
             default -> throw new IllegalArgumentException(color.name());
         };
+    }
+
+    // Roslin draws 3 Politics and 2 Leadership cards a turn, and her 3 before the first turn from them.
+    @Test
+    void theCardsBeforeTheFirstTurnArePoliticsFirst() {
+        val pick = (PickDrawEvent) ((BotMove.Submit) move(decide(2, PickDrawEvent.class, DRAW_EXACTLY_3))).event();
+
+        assertEquals(Map.of(SkillCardColor.POLITICS, 3), pick.selection());
     }
 }

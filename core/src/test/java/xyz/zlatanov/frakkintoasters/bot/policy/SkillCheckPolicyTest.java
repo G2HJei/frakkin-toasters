@@ -2,6 +2,10 @@ package xyz.zlatanov.frakkintoasters.bot.policy;
 
 import lombok.val;
 import org.junit.jupiter.api.Test;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.PlayerPile;
+import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.BotTuning;
@@ -38,7 +42,7 @@ class SkillCheckPolicyTest extends PolicyHarness {
     }
 
     private Event answer(Situation situation) {
-        val proposal = policy.propose(situation).orElseThrow();
+        val proposal = policy.propose(situation).getFirst();
         assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
         return ((BotMove.Submit) proposal.move()).event();
     }
@@ -350,5 +354,86 @@ class SkillCheckPolicyTest extends PolicyHarness {
     private List<SkillCard> before(int seat) {
         val event = answer(decide(seat, PlayCardsBeforeSkillCheckEvent.class));
         return ((PlayCardsBeforeSkillCheckEvent) event).skillCards();
+    }
+
+    // the cards of strength 0 a seat would put into the active check for their abilities alone
+    private boolean putsIn(int seat, SkillCardType type) {
+        val situation = decide(seat, PlayCardsIntoSkillCheckEvent.class);
+        return CheckAbilities.usable(situation, new Outcomes(situation), situation.projection().skillCheck(),
+                new SkillCard(0, type));
+    }
+
+    // Raiders in front of Galactica hold the pursuit track back, but not with civilian ships there.
+    @Test
+    void aHumanPlaysDradisContactIntoClearSpace() {
+        waterSabotaged(8, 0);
+        assertTrue(putsIn(1, SkillCardType.DRADIS_CONTACT));
+
+        civilianShipAt(Location.GALACTICA_SPACE_7_8);
+        assertFalse(putsIn(1, SkillCardType.DRADIS_CONTACT));
+    }
+
+    @Test
+    void aCylonPlaysDradisContactOntoRaidersUntilTheFleetIsAboutToJump() {
+        hiddenCylon(1);
+        waterSabotaged(8, 0);
+        assertFalse(putsIn(1, SkillCardType.DRADIS_CONTACT));
+
+        raiderAt(Location.GALACTICA_SPACE_7_8);
+        assertTrue(putsIn(1, SkillCardType.DRADIS_CONTACT));
+
+        for (int space = 0; space < 4; space++) {
+            galacticaBoard.advanceJumpPreparation();
+        }
+        assertFalse(putsIn(1, SkillCardType.DRADIS_CONTACT));
+    }
+
+    // A civilian ship behind Galactica draws the raiders off it, or into their reach.
+    @Test
+    void baitDrawsRaidersOffForAHumanAndIsLostToThemForACylon() {
+        waterSabotaged(8, 0);
+        for (int raider = 0; raider < 3; raider++) {
+            raiderAt(Location.GALACTICA_SPACE_5_6);
+        }
+        assertTrue(putsIn(1, SkillCardType.BAIT));
+        hiddenCylon(1);
+        assertFalse(putsIn(1, SkillCardType.BAIT));
+
+        raiderAt(Location.GALACTICA_SPACE_1);
+        assertTrue(putsIn(1, SkillCardType.BAIT));
+        assertFalse(putsIn(2, SkillCardType.BAIT));
+    }
+
+    // Gaeta, the current player, draws a Mutiny Card or lays a card: a human wants the first one, a Cylon the second.
+    @Test
+    void forceTheirHandIsForACurrentPlayerWithoutAMutinyCardOrACylonsForOneWithOne() {
+        waterSabotaged(8, 0);
+        hiddenCylon(3);
+        assertTrue(putsIn(2, SkillCardType.FORCE_THEIR_HAND));
+        assertFalse(putsIn(3, SkillCardType.FORCE_THEIR_HAND));
+
+        player(1).<MutinyCard>pile(PlayerPile.MUTINY).addOnTop(MutinyCard.PANIC);
+        assertFalse(putsIn(2, SkillCardType.FORCE_THEIR_HAND));
+        assertTrue(putsIn(3, SkillCardType.FORCE_THEIR_HAND));
+    }
+
+    @Test
+    void redTapeIsACylonsCard() {
+        waterSabotaged(8, 0);
+        assertFalse(putsIn(1, SkillCardType.RED_TAPE));
+        hiddenCylon(1);
+        assertTrue(putsIn(1, SkillCardType.RED_TAPE));
+    }
+
+    // "Water Sabotaged" counts three colors: Engineering added to them helps it less than the card is worth kept.
+    @Test
+    void scientificResearchIsKeptForAChecksOfTwoColors() {
+        waterSabotaged(2, 0);
+        hand(1, new SkillCard(1, SkillCardType.SCIENTIFIC_RESEARCH));
+        for (int player = 1; player <= 4; player++) {
+            hand(player, new SkillCard(4, REPAIR), new SkillCard(4, REPAIR), new SkillCard(4, REPAIR));
+        }
+
+        assertEquals(List.of(), before(1));
     }
 }

@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
+import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 import xyz.zlatanov.frakkintoasters.state.track.Pursuit;
 
 import java.util.EnumMap;
@@ -94,6 +95,7 @@ final class Board {
     private final double                civilianLoss;
     private final double                civilianThreat;
     private final double                pressure;
+    private final boolean               jumpNear;
 
     private Board(List<ShipProjection> ships, CylonFleetProjection fleet, PositionValue.Weights weights,
                   double civilianLoss, Position position) {
@@ -120,6 +122,7 @@ final class Board {
             }
         }
         this.pressure = pressure(position);
+        this.jumpNear = position.level(Measure.JUMP) >= JumpPreparation.MINUS_1.ordinal();
     }
 
     static Board of(GameProjection game, PositionValue.Weights weights) {
@@ -129,7 +132,7 @@ final class Board {
     }
 
     private double pressure(Position position) {
-        val raiders = areas.keySet().stream().mapToInt(area -> count(area, ShipType.RAIDER)).sum();
+        val raiders = raiders();
         double pressed = 0;
         if (raiders >= MANY_RAIDERS && civiliansInReach() > 0) {
             pressed += PRESSED;
@@ -158,6 +161,17 @@ final class Board {
     int cylonShipCount() {
         return areas.keySet().stream().mapToInt(area -> count(area, ShipType.RAIDER) + count(area, ShipType.HEAVY_RAIDER)
                 + 2 * count(area, ShipType.BASESTAR)).sum();
+    }
+
+    int raiders() {
+        return areas.keySet().stream().mapToInt(area -> count(area, ShipType.RAIDER)).sum();
+    }
+
+    /**
+     * Whether the next jump icon or two bring the jump.
+     */
+    boolean jumpNear() {
+        return jumpNear;
     }
 
     /**
@@ -347,6 +361,13 @@ final class Board {
      */
     double danger(Location area) {
         return danger(area, 0, 0);
+    }
+
+    /**
+     * The same with one raider less there.
+     */
+    double dangerWithout(Location area) {
+        return danger(area, 0, -1);
     }
 
     // with that many more fighters and raiders there

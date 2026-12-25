@@ -112,6 +112,6 @@ class IonianPolicyTest extends PolicyHarness {
     }
 
     private BotMove move(xyz.zlatanov.frakkintoasters.bot.Situation situation) {
-        return policy.propose(situation).orElseThrow().move();
+        return policy.propose(situation).getFirst().move();
     }
 }

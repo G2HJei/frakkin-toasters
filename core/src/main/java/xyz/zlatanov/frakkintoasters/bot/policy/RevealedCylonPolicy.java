@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.Effect;
 import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
+import xyz.zlatanov.frakkintoasters.bot.policy.Score.Weighed;
 import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
@@ -25,10 +26,10 @@ import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
@@ -79,9 +80,9 @@ public final class RevealedCylonPolicy implements Policy {
     }
 
     @Override
-    public Optional<Proposal> propose(Situation situation) {
+    public List<Proposal> propose(Situation situation) {
         if (situation.side() != Side.REVEALED_CYLON) {
-            return Optional.empty();
+            return List.of();
         }
         val outcomes = new Outcomes(situation);
         val action = Asked.of(situation, ActionEvent.class);
@@ -92,51 +93,41 @@ public final class RevealedCylonPolicy implements Policy {
         if (move != null) {
             return move(situation, outcomes, move);
         }
-        return Optional.empty();
+        return List.of();
     }
 
-    private static Optional<Proposal> act(Situation situation, Outcomes outcomes, Asked asked) {
-        Event best = null;
-        double most = Double.NEGATIVE_INFINITY;
+    private static List<Proposal> act(Situation situation, Outcomes outcomes, Asked asked) {
+        val weighed = new ArrayList<Weighed>();
         for (val event : asked.answers().events()) {
-            val harm = harm(situation, outcomes, event) + outcomes.noise();
-            if (!Double.isNaN(harm) && harm > most) {
-                most = harm;
-                best = event;
+            val harm = harm(situation, outcomes, event);
+            if (!Double.isNaN(harm)) {
+                weighed.add(new Weighed(asked.move(event), harm, String.format(Locale.ROOT, "%s, %.1f",
+                        event.getClass().getSimpleName(), harm)));
             }
         }
-        if (best == null) {
-            return Optional.empty();
-        }
-        return asked.propose(best, String.format(Locale.ROOT, "%s, %.1f", best.getClass().getSimpleName(), most));
+        return Score.of(situation, weighed);
     }
 
     // To the Cylon location that does the most harm, or stay where he is.
-    private static Optional<Proposal> move(Situation situation, Outcomes outcomes, Asked asked) {
+    private static List<Proposal> move(Situation situation, Outcomes outcomes, Asked asked) {
         val here = situation.me().location();
-        Location best = here;
-        double most = here == null ? Double.NEGATIVE_INFINITY : location(situation, outcomes, here);
+        val stay = Asked.noOp(situation);
+        val weighed = new ArrayList<Weighed>();
+        if (here != null && stay != null) {
+            val harm = location(situation, outcomes, here);
+            weighed.add(new Weighed(new BotMove.Choose(stay, null), harm,
+                    String.format(Locale.ROOT, "stays: %s, %.1f", here, harm)));
+        }
         for (val location : List.of(Location.CAPRICA, Location.CYLON_FLEET, Location.HUMAN_FLEET,
                 Location.RESURRECTION_SHIP, Location.HUB_DESTROYED, Location.OCCUPATION_AUTHORITY,
                 Location.BREEDERS_CANYON, Location.SHIPYARD)) {
-            if (location == here || !asked.answers().covers(new MoveEvent(situation.seat(), location, null))) {
-                continue;
-            }
-            val harm = location(situation, outcomes, location);
-            if (harm > most) {
-                most = harm;
-                best = location;
+            val move = new MoveEvent(situation.seat(), location, null);
+            if (location != here && asked.answers().covers(move)) {
+                val harm = location(situation, outcomes, location);
+                weighed.add(new Weighed(asked.move(move), harm, String.format(Locale.ROOT, "%s, %.1f", location, harm)));
             }
         }
-        val reason = String.format(Locale.ROOT, "%s, %.1f", best, most);
-        if (best != here) {
-            return asked.propose(new MoveEvent(situation.seat(), best, null), reason);
-        }
-        val stay = Asked.noOp(situation);
-        if (stay != null) {
-            return Optional.of(new Proposal(new BotMove.Choose(stay, null), "stays: " + reason));
-        }
-        return Optional.empty();
+        return Score.of(situation, weighed);
     }
 
     // What the best action at the location does to the humans.

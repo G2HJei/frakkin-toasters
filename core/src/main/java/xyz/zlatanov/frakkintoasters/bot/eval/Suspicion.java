@@ -61,7 +61,11 @@ public final class Suspicion {
         public static final Weights DEFAULT = new Weights(0.25, 0.08, 0.6, 0.15, 0.3, 1.2, 0.7, 0.4, 0.5, 0.3);
     }
 
-    private static final double CERTAIN      = 0.999;
+    /**
+     * The chance of a player the seat knows to be a Cylon: it saw his card or he revealed. No evidence reaches it.
+     */
+    public static final double CERTAIN = 0.999;
+
     private static final double NEVER        = 0.001;
     // a section's cost below this says nothing: the sections are close, or the table's estimate is
     private static final double TOLERANCE    = 1;

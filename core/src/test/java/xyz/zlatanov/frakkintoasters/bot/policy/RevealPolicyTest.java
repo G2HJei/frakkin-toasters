@@ -35,7 +35,7 @@ class RevealPolicyTest extends PolicyHarness {
     private final RevealPolicy policy = new RevealPolicy();
 
     private Policy.Proposal proposal(Situation situation) {
-        val proposal = policy.propose(situation).orElseThrow();
+        val proposal = policy.propose(situation).getFirst();
         assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
         return proposal;
     }
@@ -56,11 +56,11 @@ class RevealPolicyTest extends PolicyHarness {
     void aHiddenPresidentStaysHiddenEarlyAndTakesAnotherAction() {
         hiddenCylon(ROSLIN);
 
-        val proposal = proposal(decide(ROSLIN, ActionEvent.class));
+        val situation = decide(ROSLIN, ActionEvent.class);
 
-        val event = ((BotMove.Submit) proposal.move()).event();
+        assertTrue(policy.propose(situation).isEmpty());
+        val event = ((BotMove.Submit) new TurnPolicy().propose(situation).getFirst().move()).event();
         assertFalse(event instanceof RevealCylonEvent, event.toString());
-        assertTrue(proposal.reason().startsWith("hidden: "), proposal.reason());
     }
 
     // Staying hidden where the choice is to act or stay, he takes a neutral action: in the "President's Office", a draw.
@@ -68,12 +68,12 @@ class RevealPolicyTest extends PolicyHarness {
     void aHiddenCylonWhoStaysHiddenTakesANeutralAction() {
         hiddenCylon(ROSLIN);
 
-        val proposal = proposal(choose(ROSLIN, new PlayerDecisionEvent<>(ROSLIN, ActionEvent.class), new NoOpEvent(ROSLIN)));
+        val situation = choose(ROSLIN, new PlayerDecisionEvent<>(ROSLIN, ActionEvent.class), new NoOpEvent(ROSLIN));
 
-        assertTrue(proposal.reason().startsWith("hidden: "), proposal.reason());
-        val move = (BotMove.Choose) proposal.move();
+        assertTrue(policy.propose(situation).isEmpty());
+        val move = (BotMove.Choose) new TurnPolicy().propose(situation).getFirst().move();
         assertEquals(0, move.option());
-        assertTrue(TurnPolicy.neutral(move.then()), String.valueOf(move.then()));
+        assertTrue(neutral(situation, move.then()), String.valueOf(move.then()));
     }
 
     // Morale from 4 to 3 costs the humans less than his sabotage hidden is worth; from 2 to 1 it is worth revealing for.
@@ -81,7 +81,7 @@ class RevealPolicyTest extends PolicyHarness {
     void aHiddenCylonRevealsOnlyForAPowerThatHurtsTheHumansBadly() {
         hiddenCylon(GAETA);
         galacticaBoard.decreaseMorale(galacticaBoard.morale() - 4);
-        assertFalse(proposal(decide(GAETA, ActionEvent.class)).move() instanceof BotMove.Submit(RevealCylonEvent ignored));
+        assertTrue(policy.propose(decide(GAETA, ActionEvent.class)).isEmpty());
 
         galacticaBoard.decreaseMorale(2);
         val proposal = proposal(decide(GAETA, ActionEvent.class));

@@ -22,7 +22,7 @@ class RevealedCylonPolicyTest extends PolicyHarness {
     private final RevealedCylonPolicy policy = new RevealedCylonPolicy();
 
     private BotMove move(Situation situation) {
-        val proposal = policy.propose(situation).orElseThrow();
+        val proposal = policy.propose(situation).getFirst();
         assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
         return proposal.move();
     }

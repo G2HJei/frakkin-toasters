@@ -8,6 +8,8 @@ import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
 import xyz.zlatanov.frakkintoasters.bot.eval.Dice;
 import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
+import xyz.zlatanov.frakkintoasters.bot.policy.Score.Weighed;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -28,11 +30,11 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
  * The interrupt windows (agents/bots.md, "Policies"): each card the window takes is worth what it changes for the
@@ -64,8 +66,8 @@ public final class InterruptPolicy implements Policy {
     private static final int    HOTSHOT                     = 2;
     // "Major Victory": 1 morale on a 5 or more
     private static final double MAJOR_VICTORY_CHANCE        = 0.5;
-    // a miracle token, spent once a game
-    private static final double MIRACLE                     = 0.6;
+    // a player more likely human than not
+    private static final double EVEN                        = 0.5;
     // what a raider's attack does to the ships in its area, and how much more with civilian ships there
     private static final double RAIDER_ATTACK               = 0.25;
     private static final double CIVILIANS                   = 1.5;
@@ -86,7 +88,7 @@ public final class InterruptPolicy implements Policy {
     }
 
     @Override
-    public Optional<Proposal> propose(Situation situation) {
+    public List<Proposal> propose(Situation situation) {
         val decide = situation.decide();
         if (decide != null && decide.action() == PlayInterruptCardEvent.class) {
             return cards(situation, decide.answers());
@@ -103,19 +105,20 @@ public final class InterruptPolicy implements Policy {
                 return prowess(situation);
             }
         }
-        return Optional.empty();
+        return List.of();
     }
 
     private static boolean all(List<Followup> options, Class<? extends Event> type) {
         return options.stream().allMatch(option -> option instanceof Followup.Single(Event event) && type.isInstance(event));
     }
 
-    private static Optional<Proposal> cards(Situation situation, LegalAnswers answers) {
+    private static List<Proposal> cards(Situation situation, LegalAnswers answers) {
         val outcomes = new Outcomes(situation);
         val pass = PlayInterruptCardEvent.pass(situation.seat());
-        Event best = answers.covers(pass) ? pass : null;
-        double most = 0;
-        String why = "pass";
+        val weighed = new ArrayList<Weighed>();
+        if (answers.covers(pass)) {
+            weighed.add(Weighed.pass(new BotMove.Submit(pass)));
+        }
         for (val event : answers.events()) {
             if (!(event instanceof PlayInterruptCardEvent play) || play.cards().isEmpty()
                     || keepsThePass(situation, outcomes, play)) {
@@ -129,26 +132,34 @@ public final class InterruptPolicy implements Policy {
                     factor = DECLARE_EMERGENCY_FACTOR;
                 }
             }
-            val score = forSide(situation, outcomes, humans) - factor * outcomes.cost(play.cards());
-            if (score > most) {
-                most = score;
-                best = event;
-                why = String.format(Locale.ROOT, "%s, worth %.1f", names(play.cards()), outcomes.forSide(humans));
+            val score = forSide(situation, outcomes, humans, play) - factor * outcomes.cost(play.cards());
+            if (score > 0) {
+                weighed.add(new Weighed(new BotMove.Submit(play), score, String.format(Locale.ROOT, "%s, worth %.1f",
+                        names(play.cards()), outcomes.forSide(humans))));
             }
         }
-        if (best == null) {
-            return Optional.empty();
-        }
-        return Optional.of(new Proposal(new BotMove.Submit(best), why));
+        return Score.of(situation, weighed);
     }
 
-    // A hidden Cylon plays against the humans only where it decides the game, and helps them never.
-    private static double forSide(Situation situation, Outcomes outcomes, double humans) {
+    // A hidden Cylon plays against the humans only where it decides the game or over the "Brig", and helps them never.
+    private static double forSide(Situation situation, Outcomes outcomes, double humans, PlayInterruptCardEvent play) {
         val side = outcomes.forSide(humans);
-        if (situation.playing() == Side.HIDDEN_CYLON && side < DECISIVE) {
+        if (situation.playing() == Side.HIDDEN_CYLON && side < DECISIVE && !overTheBrig(situation, outcomes, play)) {
             return Double.NEGATIVE_INFINITY;
         }
         return side;
+    }
+
+    // "Political Prowess" and "Change of Plans" on the "Brig"'s check: he gets out of it himself, or keeps one he takes for
+    // human in, as a human might a suspect.
+    private static boolean overTheBrig(Situation situation, Outcomes outcomes, PlayInterruptCardEvent play) {
+        val active = situation.projection().skillCheck();
+        if (active == null || active.type() != SkillCheckType.BRIG || play.cards().stream().anyMatch(card ->
+                card.type() != SkillCardType.POLITICAL_PROWESS && card.type() != SkillCardType.CHANGE_OF_PLANS)) {
+            return false;
+        }
+        val prisoner = target(situation, active);
+        return prisoner == situation.seat() || outcomes.cylon(prisoner) < EVEN;
     }
 
     private static String names(List<SkillCard> cards) {
@@ -176,7 +187,7 @@ public final class InterruptPolicy implements Policy {
         };
     }
 
-    // "Political Prowess", before a location's check: the result the seat's side would choose, against what the check
+    // "Political Prowess", before a location's check: the result the seat would choose (chosen), against what the check
     // is expected to bring. So a prisoner it trusts leaves the "Brig", the seat itself above all (Outcomes.value), and an
     // accused one it trusts stays out of it.
     private static double politicalProwess(Situation situation, Outcomes outcomes) {
@@ -190,8 +201,37 @@ public final class InterruptPolicy implements Policy {
             return 0;
         }
         val results = outcomes.results(active.type(), target(situation, active));
-        val chosen = outcomes.forSide(results[0]) >= outcomes.forSide(results[2]) ? results[0] : results[2];
-        return chosen - Outcomes.expected(odds.get().odds(), results);
+        val pass = passes(situation, outcomes, active);
+        if (pass == null) {
+            return 0;
+        }
+        return (pass ? results[0] : results[2]) - Outcomes.expected(odds.get().odds(), results);
+    }
+
+    /**
+     * Whether the seat would have the location's check pass, {@code null} for neither: a human sends a player he would
+     * accuse to the "Brig", wants him surer for the "Airlock", keeps him in and lets anyone else out; a Cylon the
+     * better result for his side.
+     */
+    private static Boolean passes(Situation situation, Outcomes outcomes, SkillCheckProjection active) {
+        val target = target(situation, active);
+        val accuse = situation.tuning().accuse();
+        if (situation.playing() == Side.HUMAN) {
+            val suspicion = outcomes.cylon(target);
+            switch (active.type()) {
+                case BRIG -> {
+                    return suspicion < accuse;
+                }
+                case ADMIRALS_QUARTERS, AIRLOCK -> {
+                    val sure = active.type() == SkillCheckType.AIRLOCK ? AccusePolicy.executes(situation) : accuse;
+                    return suspicion >= sure ? Boolean.TRUE : suspicion < EVEN ? Boolean.FALSE : null;
+                }
+                default -> {
+                }
+            }
+        }
+        val results = outcomes.results(active.type(), target);
+        return outcomes.forSide(results[0]) >= outcomes.forSide(results[2]);
     }
 
     // What adding the modifier gains the humans before the roll, on the average of the faces: before a reroll too, whose
@@ -341,6 +381,10 @@ public final class InterruptPolicy implements Policy {
         if (situation.projection().skillCheck() == null) {
             return 0;
         }
+        if (situation.playing().cylon() && situation.projection().skillCheck().type() == SkillCheckType.BRIG) {
+            // for the prisoner kept in, whatever the cards bring the table
+            return -Math.max(0, passGain(situation, outcomes));
+        }
         val humans = situation.projection().players().stream().filter(player -> !player.revealedCylon()).count();
         return outcomes.gain(Measure.SKILL_CARDS, 2.0 * humans) - passGain(situation, outcomes);
     }
@@ -368,29 +412,26 @@ public final class InterruptPolicy implements Policy {
     }
 
     // A reroll where the result is worse than a roll is expected to be; "Longshot"'s best face; "Hotshot"'s card.
-    private static Optional<Proposal> ability(Situation situation, LegalAnswers answers) {
+    private static List<Proposal> ability(Situation situation, LegalAnswers answers) {
         val outcomes = new Outcomes(situation);
         val roll = situation.projection().turn().dieRoll();
         val pass = UseRollAbilityEvent.pass(situation.seat());
-        Event best = answers.covers(pass) ? pass : null;
-        double most = 0;
+        val weighed = new ArrayList<Weighed>();
+        if (answers.covers(pass)) {
+            weighed.add(Weighed.pass(new BotMove.Submit(pass)));
+        }
         for (val event : answers.events()) {
             if (!(event instanceof UseRollAbilityEvent use) || use.ability() == null || roll == null) {
                 continue;
             }
             val gain = outcomes.forSide(rollAbility(roll, values(situation, outcomes, roll), use))
                     - abilityCost(outcomes, use);
-            if (gain > most) {
-                most = gain;
-                best = event;
+            if (gain > 0) {
+                weighed.add(new Weighed(new BotMove.Submit(use), gain,
+                        String.format(Locale.ROOT, "%s, worth %.1f", use.ability(), gain)));
             }
         }
-        if (best == null) {
-            return Optional.empty();
-        }
-        val reason = best == pass ? "pass" : String.format(Locale.ROOT, "%s, worth %.1f",
-                ((UseRollAbilityEvent) best).ability(), most);
-        return Optional.of(new Proposal(new BotMove.Submit(best), reason));
+        return Score.of(situation, weighed);
     }
 
     private static double rollAbility(DieRollProjection roll, double[] values, UseRollAbilityEvent use) {
@@ -409,16 +450,15 @@ public final class InterruptPolicy implements Policy {
         if (use.card() != null) {
             return outcomes.cost(List.of(use.card()));
         }
-        return use.result() != null ? MIRACLE : 0;
+        return use.result() != null ? Miracles.keep(outcomes, CharacterAbility.LONGSHOT) : 0;
     }
 
     // Two cards of a type conflict: keep the one that does the side the most good, and of equal ones spend the card of
     // the player the side would rather see without it.
-    private static Optional<Proposal> tiebreak(Situation situation) {
+    private static List<Proposal> tiebreak(Situation situation) {
         val outcomes = new Outcomes(situation);
         val options = situation.choose().options();
-        int best = -1;
-        double most = Double.NEGATIVE_INFINITY;
+        val weighed = new ArrayList<Weighed>();
         for (val option : Answers.stableOrder(options)) {
             val kept = ((TiebreakInterruptCardsEvent) ((Followup.Single) options.get(option)).event()).keptCards();
             double score = 0;
@@ -427,33 +467,26 @@ public final class InterruptPolicy implements Policy {
                 val cylon = outcomes.cylon(card.playerNumber());
                 score += 0.01 * (situation.playing().cylon() ? 1 - cylon : cylon);
             }
-            if (score > most) {
-                most = score;
-                best = option;
-            }
+            weighed.add(new Weighed(new BotMove.Choose(option, null), score, "keeps the better card"));
         }
-        return best < 0 ? Optional.empty() : Optional.of(new Proposal(new BotMove.Choose(best, null), "keeps the better card"));
+        return Score.of(situation, weighed);
     }
 
-    // "Political Prowess": the result of the location's check that is worth more to the side.
-    private static Optional<Proposal> prowess(Situation situation) {
+    // "Political Prowess": the result of the location's check he played it for.
+    private static List<Proposal> prowess(Situation situation) {
         val active = situation.projection().skillCheck();
         if (active == null) {
-            return Optional.empty();
+            return List.of();
         }
         val outcomes = new Outcomes(situation);
         val options = situation.choose().options();
-        int best = -1;
-        double most = Double.NEGATIVE_INFINITY;
+        val wanted = passes(situation, outcomes, active);
+        val weighed = new ArrayList<Weighed>();
         for (val option : Answers.stableOrder(options)) {
             val pass = ((PoliticalProwessEvent) ((Followup.Single) options.get(option)).event()).pass();
-            val value = outcomes.forSide(outcomes.check(active.type(),
-                    pass ? SkillCheckResult.PASS : SkillCheckResult.FAIL, target(situation, active)));
-            if (value > most) {
-                most = value;
-                best = option;
-            }
+            weighed.add(new Weighed(new BotMove.Choose(option, null), wanted == null || wanted == pass ? 1 : 0,
+                    "the better result"));
         }
-        return best < 0 ? Optional.empty() : Optional.of(new Proposal(new BotMove.Choose(best, null), "the better result"));
+        return Score.of(situation, weighed);
     }
 }

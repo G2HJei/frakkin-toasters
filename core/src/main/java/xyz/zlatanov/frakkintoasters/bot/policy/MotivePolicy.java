@@ -7,7 +7,7 @@ import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
 
-import java.util.Optional;
+import java.util.List;
 
 /**
  * A Cylon Leader's Motive Card (agents/bots.md, "Policies"): revealed as soon as its requirement is met, ahead of
@@ -24,16 +24,16 @@ public final class MotivePolicy implements Policy {
     }
 
     @Override
-    public Optional<Proposal> propose(Situation situation) {
+    public List<Proposal> propose(Situation situation) {
         val anytime = situation.anytime();
         if (anytime.isEmpty()) {
-            return Optional.empty();
+            return List.of();
         }
         val team = Side.leaderTeam(situation.me());
         val event = anytime.events().stream()
                 .filter(each -> each instanceof RevealMotiveCardEvent reveal && reveal.card().allegiance() == team)
                 .findFirst()
                 .orElseGet(() -> Answers.first(anytime));
-        return Optional.of(new Proposal(new BotMove.Anytime(event), "at once"));
+        return List.of(Proposal.must(new BotMove.Anytime(event), "at once"));
     }
 }

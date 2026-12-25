@@ -9,7 +9,8 @@ import java.util.Random;
  * The weights and thresholds of a bot's heuristics. The presets ({@link BotPreset}) differ in a few of them, and each
  * seat plays a copy jittered a little from its seed, so two bots of a preset don't play alike.
  *
- * @param temperature      the noise on the scores of the answers: 0 always takes the best one
+ * @param temperature      how slowly the scores of the worse answers fall from the best one's: at 0 only the best is
+ *                         drawn
  * @param helpRate         the cards a player still to play is expected to put into a skill check, per card in his hand
  * @param thrift           how much a card kept is worth early in the game, against spending it now
  * @param riskAppetite     how readily the bot takes a gamble: an early jump's population roll
@@ -54,7 +55,8 @@ public record BotTuning(double temperature,
     public BotTuning jittered(Random random) {
         return new BotTuning(jitter(temperature, random), jitter(helpRate, random), jitter(thrift, random),
                 jitter(riskAppetite, random), jitter(sabotageBoldness, random), jitter(stealth, random),
-                jitter(revealPatience, random), jitter(accuse, random), slips, value, suspicion);
+                jitter(revealPatience, random), Math.min(Suspicion.CERTAIN, jitter(accuse, random)), slips, value,
+                suspicion);
     }
 
     private static double jitter(double value, Random random) {

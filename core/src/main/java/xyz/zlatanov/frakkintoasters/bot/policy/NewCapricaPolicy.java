@@ -5,6 +5,7 @@ import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
 import xyz.zlatanov.frakkintoasters.bot.eval.Position;
+import xyz.zlatanov.frakkintoasters.bot.policy.Score.Weighed;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -82,10 +83,10 @@ public final class NewCapricaPolicy implements Policy {
     }
 
     @Override
-    public Optional<Proposal> propose(Situation situation) {
+    public List<Proposal> propose(Situation situation) {
         val order = order(situation);
         if (order.isPresent()) {
-            return order;
+            return List.of(order.get());
         }
         if (situation.decide() != null && situation.decide().action() == MoveFromDetentionEvent.class) {
             val outcomes = new Outcomes(situation);
@@ -93,35 +94,35 @@ public final class NewCapricaPolicy implements Policy {
             val scored = situation.decide().answers().events().stream()
                     .map(event -> Scored.submit(event, values.of(event)))
                     .toList();
-            return Scored.best(situation, outcomes, scored).map(best -> best.proposal("out of Detention to"));
+            return Scored.proposals(situation, scored, each -> "out of Detention to");
         }
         if (situation.choose() == null) {
-            return Optional.empty();
+            return List.of();
         }
         val moveAboard = moveToGalactica(situation);
-        if (moveAboard.isPresent()) {
+        if (!moveAboard.isEmpty()) {
             return moveAboard;
         }
         val events = singleEvents(situation);
         if (events.isEmpty()) {
-            return Optional.empty();
+            return List.of();
         }
         if (events.stream().allMatch(event -> event instanceof EvacuateCivilianShipEvent
                 || event instanceof PrepareCivilianShipEvent)) {
             val outcomes = new Outcomes(situation);
             val values = new ActionValues(situation, outcomes);
-            return pick(situation, outcomes, events, values::of, "the ship's best way off the planet");
+            return pick(situation, events, values::of, "the ship's best way off the planet");
         }
         if (events.stream().allMatch(ActivateOccupationForceEvent.class::isInstance)) {
             val outcomes = new Outcomes(situation);
-            return pick(situation, outcomes, events,
+            return pick(situation, events,
                     event -> -RevealedCylonPolicy.occupationAuthority(outcomes, ((ActivateOccupationForceEvent) event).location()),
                     "the occupation force that costs the fleet most");
         }
         if (events.stream().allMatch(DestroyOccupationForceEvent.class::isInstance)) {
             val outcomes = new Outcomes(situation);
             val values = new ActionValues(situation, outcomes);
-            return pick(situation, outcomes, events, event -> {
+            return pick(situation, events, event -> {
                 val location = ((DestroyOccupationForceEvent) event).location();
                 return values.forceGone(location) + ALONG * along(situation, location);
             }, "the occupation force furthest toward the ships");
@@ -130,13 +131,13 @@ public final class NewCapricaPolicy implements Policy {
                 || event instanceof NoOpEvent)) {
             val outcomes = new Outcomes(situation);
             val values = new ActionValues(situation, outcomes);
-            return pick(situation, outcomes, events, event -> bombings(situation, outcomes, values, event),
+            return pick(situation, events, event -> bombings(situation, outcomes, values, event),
                     "Resistance Bombings' pass");
         }
         if (events.stream().allMatch(PlaceLockedShipEvent.class::isInstance)) {
-            return Optional.of(placeLocked(situation, events));
+            return placeLocked(situation, events);
         }
-        return Optional.empty();
+        return List.of();
     }
 
     // The order when it is listed, in the Action step's decision or in the decision of an option that asks it, and the
@@ -145,7 +146,7 @@ public final class NewCapricaPolicy implements Policy {
         if (situation.decide() != null) {
             return orderIn(situation.decide().answers())
                     .filter(event -> leaves(situation))
-                    .map(event -> new Proposal(new BotMove.Submit(event), ORDERS));
+                    .map(event -> Proposal.must(new BotMove.Submit(event), ORDERS));
         }
         if (situation.choose() == null) {
             return Optional.empty();
@@ -156,7 +157,7 @@ public final class NewCapricaPolicy implements Policy {
                 val chosen = option;
                 return orderIn(answers.get())
                         .filter(event -> leaves(situation))
-                        .map(event -> new Proposal(new BotMove.Choose(chosen, event), ORDERS));
+                        .map(event -> Proposal.must(new BotMove.Choose(chosen, event), ORDERS));
             }
         }
         return Optional.empty();
@@ -299,20 +300,20 @@ public final class NewCapricaPolicy implements Policy {
     }
 
     // The "Shipyard"'s move aboard after an evacuation, or staying: by where it lands and what staying behind costs.
-    private static Optional<Proposal> moveToGalactica(Situation situation) {
+    private static List<Proposal> moveToGalactica(Situation situation) {
         val asked = Asked.of(situation, MoveToGalacticaEvent.class);
         val stay = Asked.noOp(situation);
         if (asked == null || stay == null || asked.answers().events().isEmpty()) {
-            return Optional.empty();
+            return List.of();
         }
         val outcomes = new Outcomes(situation);
         val values = new ActionValues(situation, outcomes);
         val scored = new ArrayList<Scored>();
-        scored.add(Scored.option(stay, 0));
+        scored.add(Scored.pass(stay));
         for (val event : asked.answers().events()) {
             scored.add(new Scored(asked.option(), event, values.of(event)));
         }
-        return Scored.best(situation, outcomes, scored).map(best -> best.proposal("aboard Galactica or not"));
+        return Scored.proposals(situation, scored, each -> "aboard Galactica or not");
     }
 
     // The location's place on the occupation forces' track, which the projection lists in its order.
@@ -341,37 +342,34 @@ public final class NewCapricaPolicy implements Policy {
 
     // "Shipyard"'s Cylon Action (rule 9.8): the ship looked at goes on top of the Locked stack, where an occupation
     // force leaving the "Shipyard" destroys it first, when it costs more than the average one; else to the bottom.
-    private static Proposal placeLocked(Situation situation, List<Event> events) {
+    private static List<Proposal> placeLocked(Situation situation, List<Event> events) {
         val cylon = situation.playing().cylon();
-        int best = 0;
-        double most = Double.NEGATIVE_INFINITY;
+        val weighed = new ArrayList<Weighed>();
         for (int option = 0; option < events.size(); option++) {
             val place = (PlaceLockedShipEvent) events.get(option);
             val top = place.top() != null;
             val ship = top ? place.top() : place.bottom();
             val dear = cost(ship) - AVERAGE_CARGO;
-            val value = (top ? dear : -dear) * (cylon ? 1 : -1);
-            if (value > most) {
-                best = option;
-                most = value;
-            }
+            weighed.add(new Weighed(new BotMove.Choose(option, null), (top ? dear : -dear) * (cylon ? 1 : -1),
+                    "puts the ship where it serves its side"));
         }
-        return new Proposal(new BotMove.Choose(best, null), "puts the ship where it serves its side");
+        return Score.of(situation, weighed);
     }
 
     private static double cost(CivilianShip ship) {
         return ship == null ? 0 : ship.fuelCost() + ship.moraleCost() + ship.populationCost();
     }
 
-    private static Optional<Proposal> pick(Situation situation, Outcomes outcomes, List<Event> events,
-                                           ToDoubleFunction<Event> score, String reason) {
+    private static List<Proposal> pick(Situation situation, List<Event> events, ToDoubleFunction<Event> score,
+                                       String reason) {
         val scored = new ArrayList<Scored>();
         for (int option = 0; option < events.size(); option++) {
             if (!situation.dead(option)) {
-                scored.add(Scored.option(option, score.applyAsDouble(events.get(option))));
+                scored.add(events.get(option) instanceof NoOpEvent ? Scored.pass(option)
+                        : Scored.option(option, score.applyAsDouble(events.get(option))));
             }
         }
-        return Scored.best(situation, outcomes, scored).map(best -> best.proposal(reason));
+        return Scored.proposals(situation, scored, each -> reason);
     }
 
     // The events of a choice's options, each a single one; empty for anything else.

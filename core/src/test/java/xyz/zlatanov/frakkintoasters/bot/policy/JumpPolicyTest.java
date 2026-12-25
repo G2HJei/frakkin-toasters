@@ -39,7 +39,7 @@ class JumpPolicyTest extends PolicyHarness {
     private final JumpPolicy policy = new JumpPolicy();
 
     private BotMove move(Situation situation) {
-        val proposal = policy.propose(situation).orElseThrow();
+        val proposal = policy.propose(situation).getFirst();
         assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
         return proposal.move();
     }

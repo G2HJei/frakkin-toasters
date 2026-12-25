@@ -5,6 +5,7 @@ import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
+import xyz.zlatanov.frakkintoasters.bot.policy.Score.Weighed;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.ResolveCapricaCrisisCardEvent;
@@ -16,7 +17,6 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ChooseSuperCrisisSectionEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 
 /**
  * The choices among Crisis Cards and their sections (agents/bots.md, "Policies"): a section by its check's
@@ -44,15 +44,15 @@ public final class CrisisPolicy implements Policy {
     }
 
     @Override
-    public Optional<Proposal> propose(Situation situation) {
+    public List<Proposal> propose(Situation situation) {
         val choose = situation.choose();
         if (choose == null || choose.options().isEmpty()) {
-            return Optional.empty();
+            return List.of();
         }
         val events = new ArrayList<Event>();
         for (val option : choose.options()) {
             if (!(option instanceof Followup.Single(Event event))) {
-                return Optional.empty();
+                return List.of();
             }
             events.add(event);
         }
@@ -69,7 +69,7 @@ public final class CrisisPolicy implements Policy {
                     event -> outcomes.crisis(((ReligiousVisionsEvent) event).crisisCardToPlay()));
             case ResolveCapricaCrisisCardEvent ignored when same(events, first) -> cards(situation, outcomes, events,
                     event -> outcomes.crisis(((ResolveCapricaCrisisCardEvent) event).crisisCardToPlay()));
-            default -> Optional.empty();
+            default -> List.of();
         };
     }
 
@@ -83,37 +83,44 @@ public final class CrisisPolicy implements Policy {
 
     // A human takes the better section; a hidden Cylon the worse one when what it gains for the Cylons beats the
     // exposure the choice adds (Suspicion reads a costly choice), a revealed Cylon always.
-    private static Optional<Proposal> sections(Situation situation, Outcomes outcomes, List<Event> events,
+    private static List<Proposal> sections(Situation situation, Outcomes outcomes, List<Event> events,
                                                Valuation valuation, boolean checkOnTop) {
         val values = values(situation, events, valuation);
         val best = extreme(situation, values, true);
         val worst = extreme(situation, values, false);
         if (best == null) {
-            return Optional.empty();
+            return List.of();
         }
         val gap = values[best] - values[worst];
         return switch (situation.playing()) {
             case HUMAN -> {
                 val other = checkOnTop ? withoutCheck(events, values) : null;
                 if (other != null && outcomes.value() - values[other] < REALLY_BAD) {
-                    yield choose(other, "the section without the check, which costs %.1f",
-                            outcomes.value() - values[other]);
+                    yield Score.only(new BotMove.Choose(other, null), String.format(Locale.ROOT, "the section without the check, which costs %.1f",
+                            outcomes.value() - values[other]), 1);
                 }
-                yield choose(best, "the better section by %.1f", gap);
+                yield weighed(situation, values, outcomes.value(), 1, String.format(Locale.ROOT, "the sections %.1f apart", gap));
             }
             case HIDDEN_CYLON -> {
                 if (gap >= DECISIVE) {
-                    yield choose(worst, "the worse section by %.1f, decisive", gap);
+                    yield Score.only(new BotMove.Choose(worst, null),
+                            String.format(Locale.ROOT, "the worse section by %.1f, decisive", gap), gap);
                 }
                 val evidence = Suspicion.choiceEvidence(situation.tuning().suspicion(), gap, checkOnTop);
                 val tuning = situation.tuning();
                 val allowance = ALLOWANCE * tuning.sabotageBoldness() / tuning.stealth()
                         * (1 - outcomes.suspicion().exposure()) * (1 - LATE * outcomes.progress());
-                yield evidence <= allowance + outcomes.noise()
-                        ? choose(worst, "the worse section by %.1f, a judgment call", gap)
-                        : choose(best, "the better section by %.1f, to look human", gap);
+                // the nearer the call, the likelier the other section
+                val harms = allowance - evidence;
+                yield worst.equals(best) ? Score.only(new BotMove.Choose(best, null), "the only section", 1)
+                        : Score.of(situation, List.of(
+                        new Weighed(new BotMove.Choose(worst, null), Math.max(0, harms),
+                                String.format(Locale.ROOT, "the worse section by %.1f, a judgment call", gap)),
+                        new Weighed(new BotMove.Choose(best, null), Math.max(0, -harms),
+                                String.format(Locale.ROOT, "the better section by %.1f, to look human", gap))));
             }
-            default -> choose(worst, "the worse section by %.1f", gap);
+            default -> weighed(situation, values, outcomes.value(), -1,
+                    String.format(Locale.ROOT, "the sections %.1f apart", gap));
         };
     }
 
@@ -129,20 +136,20 @@ public final class CrisisPolicy implements Policy {
     }
 
     // The card to resolve: the better one for a human, the worse one for a Cylon.
-    private static Optional<Proposal> cards(Situation situation, Outcomes outcomes, List<Event> events,
+    private static List<Proposal> cards(Situation situation, Outcomes outcomes, List<Event> events,
                                             Valuation valuation) {
         val values = values(situation, events, valuation);
-        for (int option = 0; option < values.length; option++) {
-            values[option] += outcomes.noise();
-        }
         val human = situation.playing() == Side.HUMAN;
-        val pick = extreme(situation, values, human);
-        if (pick == null) {
-            return Optional.empty();
+        return weighed(situation, values, outcomes.value(), human ? 1 : -1, human ? "the better card" : "the worse card");
+    }
+
+    // The options by what they do against the position now, for the humans or against them.
+    private static List<Proposal> weighed(Situation situation, double[] values, double now, int side, String reason) {
+        val weighed = new ArrayList<Weighed>();
+        for (int option = 0; option < values.length; option++) {
+            weighed.add(new Weighed(new BotMove.Choose(option, null), side * (values[option] - now), reason));
         }
-        val other = extreme(situation, values, !human);
-        return choose(pick, human ? "the better card by %.1f" : "the worse card by %.1f",
-                Math.abs(values[pick] - values[other]));
+        return Score.of(situation, weighed);
     }
 
     private static double[] values(Situation situation, List<Event> events, Valuation valuation) {
@@ -165,9 +172,5 @@ public final class CrisisPolicy implements Policy {
             }
         }
         return pick;
-    }
-
-    private static Optional<Proposal> choose(int option, String reason, double gap) {
-        return Optional.of(new Proposal(new BotMove.Choose(option, null), String.format(Locale.ROOT, reason, gap)));
     }
 }

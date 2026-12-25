@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.bot.policy;
 
 import lombok.val;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
@@ -23,7 +24,6 @@ import xyz.zlatanov.frakkintoasters.event.location.colonialone.AdministrationEve
 import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.ArmoryEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.BrigEvent;
-import xyz.zlatanov.frakkintoasters.event.location.galactica.ResearchLabEvent;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.CommandEvent;
@@ -61,7 +61,7 @@ class TurnPolicyTest extends PolicyHarness {
     private final TurnPolicy policy = new TurnPolicy();
 
     private BotMove move(Situation situation) {
-        val proposal = policy.propose(situation).orElseThrow();
+        val proposal = policy.propose(situation).getFirst();
         assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
         return proposal.move();
     }
@@ -177,8 +177,9 @@ class TurnPolicyTest extends PolicyHarness {
         civilianShipAt(GALACTICA_SPACE_1);
         hiddenCylon(GAETA);
 
-        val move = (BotMove.Submit) move(decide(GAETA, MoveEvent.class));
-        assertTrue(TurnPolicy.neutral(move.event()), move.event().toString());
+        val situation = decide(GAETA, MoveEvent.class);
+        val move = (BotMove.Submit) move(situation);
+        assertTrue(neutral(situation, move.event()), move.event().toString());
     }
 
     // "Use Caution" holds once the fleet jumped 1 distance: kept to the end, it would cost the humans a population,
@@ -429,8 +430,8 @@ class TurnPolicyTest extends PolicyHarness {
                 && Integer.valueOf(civilian.id()).equals(viper.activation().escortCivilianShipId()), move.toString());
     }
 
-    // Apollo flies with a raider in his area and "Maximum Firepower" in hand: the card attacks for his action, not the
-    // viper's single attack.
+    // Apollo flies with two raiders in his area and "Maximum Firepower" in hand: the card attacks for his action, not the
+    // viper's single attack. With one raider he keeps the card.
     @Test
     void aPilotPlaysMaximumFirepowerRatherThanAttackOnce() {
         game.turn().currentPlayerNumber(APOLLO);
@@ -439,11 +440,15 @@ class TurnPolicyTest extends PolicyHarness {
         raiderAt(GALACTICA_SPACE_5_6);
         hand(APOLLO, new SkillCard(5, SkillCardType.MAXIMUM_FIREPOWER));
 
+        assertInstanceOf(ActivateViperEvent.class, chosen(move(choose(APOLLO,
+                new PlayerDecisionEvent<>(APOLLO, ActivateViperEvent.class),
+                new PlayerDecisionEvent<>(APOLLO, ActionEvent.class), new NoOpEvent(APOLLO)))));
+
+        raiderAt(GALACTICA_SPACE_5_6);
         val move = move(choose(APOLLO, new PlayerDecisionEvent<>(APOLLO, ActivateViperEvent.class),
                 new PlayerDecisionEvent<>(APOLLO, ActionEvent.class), new NoOpEvent(APOLLO)));
 
-        assertInstanceOf(MaximumFirepowerEvent.class, move instanceof BotMove.Choose(int ignored, Event then) ? then : null,
-                move.toString());
+        assertInstanceOf(MaximumFirepowerEvent.class, chosen(move), move.toString());
     }
 
     // The raider is three areas from the one civilian ship in space: an unmanned viper has nothing to guard yet.
@@ -586,17 +591,25 @@ class TurnPolicyTest extends PolicyHarness {
         assertTrue(value(GAETA, new MoveEvent(GAETA, PRESS_ROOM, card)) - small > 0.5);
     }
 
-    // Gaeta moved to the "Research Lab" for its draw: he takes it rather than a "Consolidate Power" worth a little
-    // more.
+    // Gaeta moved to "Command" for the vipers: it is one of the best three, so he takes it rather than a "Consolidate
+    // Power" worth a little more.
     @Test
     void theBotTakesTheActionItMovedFor() {
-        hand(GAETA, new SkillCard(1, SkillCardType.CONSOLIDATE_POWER));
-        moveTo(RESEARCH_LAB, FELIX_GAETA);
-        assertInstanceOf(ConsolidatePowerEvent.class, submitted(move(decide(GAETA, ActionEvent.class))));
+        raiderAt(GALACTICA_SPACE_1);
+        civilianShipAt(GALACTICA_SPACE_2);
+        // a hand over the limit: the card costs him nothing
+        for (int card = 0; card < 12; card++) {
+            hand(GAETA, new SkillCard(1, SkillCardType.CONSOLIDATE_POWER));
+        }
+        assertInstanceOf(ConsolidatePowerEvent.class, submitted(turnAnswer()));
 
-        moveTo(COMMAND, FELIX_GAETA);
-        moved(GAETA, FELIX_GAETA, RESEARCH_LAB);
-        assertInstanceOf(ResearchLabEvent.class, submitted(move(decide(GAETA, ActionEvent.class))));
+        moveTo(RESEARCH_LAB, FELIX_GAETA);
+        moved(GAETA, FELIX_GAETA, COMMAND);
+        assertInstanceOf(CommandEvent.class, submitted(turnAnswer()));
+    }
+
+    private BotMove turnAnswer() {
+        return Bot.of(policy).answer(decideInput(GAETA, ActionEvent.class)).move();
     }
 
     // "Attorney" takes Gaeta out of the "Brig", where it would leave one he knows to be a Cylon.
@@ -718,6 +731,10 @@ class TurnPolicyTest extends PolicyHarness {
         journal.closeScope(Followup.NONE);
     }
 
+    private static Event chosen(BotMove move) {
+        return move instanceof BotMove.Choose(int ignored, Event then) ? then : null;
+    }
+
     private static Event submitted(BotMove move) {
         return move instanceof BotMove.Submit(Event event) ? event : null;
     }
@@ -734,5 +751,17 @@ class TurnPolicyTest extends PolicyHarness {
     private double value(int seat, Event event) {
         val situation = decide(seat, ActionEvent.class);
         return new ActionValues(situation, new Outcomes(situation)).of(event);
+    }
+
+    // Three locations damaged: Gaeta takes his "Repair" to one of them.
+    @Test
+    void aHumanMovesToADamagedLocationToRepairIt() {
+        galacticaBoard.damage(ARMORY).damage(RESEARCH_LAB).damage(COMMUNICATIONS).damage(WEAPONS_CONTROL);
+        hand(GAETA, new SkillCard(1, SkillCardType.REPAIR));
+
+        val move = (MoveEvent) submitted(move(decide(GAETA, MoveEvent.class)));
+
+        assertTrue(List.of(ARMORY, RESEARCH_LAB, COMMUNICATIONS, WEAPONS_CONTROL).contains(move.destination()),
+                move.toString());
     }
 }

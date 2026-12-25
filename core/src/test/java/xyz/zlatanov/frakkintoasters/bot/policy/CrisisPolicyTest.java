@@ -34,7 +34,7 @@ class CrisisPolicyTest extends PolicyHarness {
     }
 
     private Followup chosen(Situation situation) {
-        val proposal = policy.propose(situation).orElseThrow();
+        val proposal = policy.propose(situation).getFirst();
         assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
         return situation.choose().options().get(((BotMove.Choose) proposal.move()).option());
     }

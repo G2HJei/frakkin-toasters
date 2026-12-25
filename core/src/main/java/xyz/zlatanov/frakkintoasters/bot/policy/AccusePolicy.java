@@ -4,10 +4,12 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
+import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.ArrestOrderEvent;
+import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.BrigEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.AirlockEvent;
@@ -21,12 +23,11 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 
 /**
- * Accusations and the "Brig" at the Movement and Action steps (agents/bots.md, "Policies"). A
- * human in the "Brig" tries its check when it is likely to pass. A human accuses the most suspect player once his
- * suspicion passes {@code BotTuning.accuse}: "Arrest Order", the "Admiral's Quarters", which he moves to, and the
+ * Accusations and the "Brig" at the Movement and Action steps (agents/bots.md, "Policies"). A human in the "Brig" tries
+ * its check when it is likely to pass, the likelier the higher its score. A human accuses the most suspect player once
+ * his suspicion passes {@code BotTuning.accuse}: "Arrest Order", the "Admiral's Quarters", which he moves to, and the
  * "Airlock" only for a player nearly sure to be a Cylon or already in the "Brig". A hidden Cylon who stays hidden does
  * the same where it looks like the table's own: against the human it suspects, or the Admiral or the President once
  * he is nearly exposed anyway.
@@ -37,10 +38,13 @@ public final class AccusePolicy implements Policy {
 
     // the chance of its check from which a player in the "Brig" tries to leave it
     private static final double LIKELY      = 0.4;
-    // how sure a human wants to be before he executes a player who isn't in the "Brig"
-    private static final double AIRLOCK     = 0.85;
-    // the share of his patience from which a hidden Cylon accuses a title holder
-    private static final double NEARLY_EXPOSED = 0.8;
+    // the score of an accusation at the threshold, from which it grows with the suspicion, and of the check out of the
+    // "Brig" at LIKELY
+    private static final int    SUSPECTED   = 60;
+    private static final int    SURE        = 95;
+    private static final int    BRIG_CHECK  = 50;
+    // how much surer of a player a human wants to be to execute him than to accuse him
+    private static final double SURER       = 0.1;
 
     @Override
     public String name() {
@@ -48,19 +52,21 @@ public final class AccusePolicy implements Policy {
     }
 
     @Override
-    public Optional<Proposal> propose(Situation situation) {
+    public List<Proposal> propose(Situation situation) {
         val playing = situation.playing();
         if (playing != Side.HUMAN && playing != Side.HIDDEN_CYLON) {
-            return Optional.empty();
+            return List.of();
         }
-        val actions = Asked.of(situation, ActionEvent.class);
+        // a Quorum Card alone is asked for at the "Quorum Chamber"
+        val any = Asked.of(situation, ActionEvent.class);
+        val actions = any != null ? any : Asked.of(situation, QuorumCardEvent.class);
         val moves = Asked.of(situation, MoveEvent.class);
         if (actions == null && moves == null) {
-            return Optional.empty();
+            return List.of();
         }
         val outcomes = new Outcomes(situation);
         if (playing == Side.HIDDEN_CYLON && actions != null && reveals(situation, outcomes, actions.answers())) {
-            return Optional.empty(); // the reveal policy reveals
+            return List.of(); // the reveal policy reveals
         }
         if (actions != null) {
             val brig = new BrigEvent(situation.seat());
@@ -69,17 +75,21 @@ public final class AccusePolicy implements Policy {
                         outcomes::cylon).odds();
                 val chance = odds.pass() * (1 - outcomes.suspicion().exposure());
                 if (chance >= LIKELY) {
-                    return actions.propose(brig, String.format(Locale.ROOT, "leaves the Brig, %.0f%%", 100 * chance));
+                    return List.of(actions.propose(brig, String.format(Locale.ROOT, "leaves the Brig, %.0f%%",
+                            100 * chance), Score.between(BRIG_CHECK, SURE, (chance - LIKELY) / (1 - LIKELY))));
                 }
             }
         }
         val suspect = suspect(situation, outcomes);
         if (suspect == null) {
-            return Optional.empty();
+            return List.of();
         }
         val target = suspect.number();
         val chance = playing == Side.HUMAN ? outcomes.cylon(target) : outcomes.tableCylon(target);
         val reason = String.format(Locale.ROOT, "accuses %d, %.0f%%", target, 100 * chance);
+        val threshold = situation.tuning().accuse();
+        val score = Score.between(SUSPECTED, SURE,
+                chance >= Suspicion.CERTAIN ? 1 : (chance - threshold) / (1 - threshold));
         val inBrig = suspect.location() == Location.BRIG;
         if (actions != null) {
             val accusations = new ArrayList<Event>();
@@ -87,12 +97,14 @@ public final class AccusePolicy implements Policy {
                 accusations.add(new ArrestOrderEvent(situation.seat(), target));
                 accusations.add(new AdmiralsQuartersEvent(situation.seat(), target));
             }
-            if (playing == Side.HUMAN && (inBrig || chance >= AIRLOCK)) {
+            if (playing == Side.HUMAN && (inBrig || chance >= executes(situation))) {
                 accusations.add(new AirlockEvent(situation.seat(), target));
             }
             for (val accusation : accusations) {
                 if (actions.answers().covers(accusation)) {
-                    return actions.propose(accusation, reason);
+                    return List.of(new Proposal(actions.move(accusation), reason, score,
+                            accusation instanceof AdmiralsQuartersEvent
+                                    && TurnPolicy.movedTo(situation, Location.ADMIRALS_QUARTERS)));
                 }
             }
         }
@@ -101,10 +113,18 @@ public final class AccusePolicy implements Policy {
                 && Board.of(situation.projection(), situation.tuning().value()).mayLand(situation.me().character())) {
             val move = new MoveEvent(situation.seat(), Location.ADMIRALS_QUARTERS, null);
             if (moves.answers().covers(move)) {
-                return moves.propose(move, "to the Admiral's Quarters: " + reason);
+                return List.of(moves.propose(move, "to the Admiral's Quarters: " + reason, score));
             }
         }
-        return Optional.empty();
+        return List.of();
+    }
+
+    /**
+     * The suspicion from which a human wants a player out of the "Airlock" who isn't in the "Brig". A known Cylon always
+     * reaches it.
+     */
+    static double executes(Situation situation) {
+        return Math.min(Suspicion.CERTAIN, situation.tuning().accuse() + SURER);
     }
 
     private static boolean reveals(Situation situation, Outcomes outcomes, LegalAnswers answers) {
@@ -132,8 +152,7 @@ public final class AccusePolicy implements Policy {
                 suspect = player;
             }
         }
-        if (suspect != null || human
-                || outcomes.suspicion().exposure() < NEARLY_EXPOSED * situation.tuning().revealPatience()) {
+        if (suspect != null || human || !outcomes.nearlyExposed()) {
             return suspect;
         }
         val titles = situation.projection().titles();

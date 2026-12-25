@@ -23,8 +23,10 @@ import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Random;
+import java.util.stream.Stream;
 
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_REDUCE_MORALE;
@@ -88,6 +90,10 @@ abstract class PolicyHarness extends TestHarness {
         galacticaBoard.decreaseFood(galacticaBoard.food() - food);
     }
 
+    static boolean neutral(Situation situation, Event event) {
+        return TurnPolicy.neutral(new ActionValues(situation, new Outcomes(situation)), event);
+    }
+
     Situation decide(int seat, Class<? extends Event> action) {
         return Situation.of(decideInput(seat, action));
     }
@@ -107,11 +113,19 @@ abstract class PolicyHarness extends TestHarness {
     }
 
     Situation choose(int seat, Event... options) {
-        val followups = new LinkedHashSet<Followup>();
-        for (val option : options) {
-            followups.add(new Followup.Single(option));
-        }
-        return Situation.of(input(seat, new PendingInput.AwaitingChoice(seat, followups)));
+        return Situation.of(chooseInput(seat, options));
+    }
+
+    BotInput chooseInput(int seat, Event... options) {
+        return chooseInput(seat, Stream.of(options).map(Followup.Single::new).toArray(Followup[]::new));
+    }
+
+    Situation chooseOf(int seat, Followup... options) {
+        return Situation.of(chooseInput(seat, options));
+    }
+
+    private BotInput chooseInput(int seat, Followup... options) {
+        return input(seat, new PendingInput.AwaitingChoice(seat, new LinkedHashSet<>(List.of(options))));
     }
 
     private BotInput input(int seat, PendingInput pending) {

@@ -443,7 +443,7 @@ class BotDriverTest extends BackendTest {
         }
 
         @Override
-        public Optional<Proposal> propose(Situation situation) {
+        public List<Proposal> propose(Situation situation) {
             threw.set(true);
             throw new IllegalStateException("a bug in a policy");
         }
@@ -458,7 +458,7 @@ class BotDriverTest extends BackendTest {
         }
 
         @Override
-        public Optional<Proposal> propose(Situation situation) {
+        public List<Proposal> propose(Situation situation) {
             if (situation.asked() && thinking.getCount() > 0) {
                 thinking.countDown();
                 try {
@@ -467,7 +467,7 @@ class BotDriverTest extends BackendTest {
                     Thread.currentThread().interrupt();
                 }
             }
-            return Optional.empty();
+            return List.of();
         }
     }
 }

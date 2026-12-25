@@ -45,7 +45,7 @@ class InterruptPolicyTest extends PolicyHarness {
     private final InterruptPolicy policy = new InterruptPolicy();
 
     private BotMove move(Situation situation) {
-        val proposal = policy.propose(situation).orElseThrow();
+        val proposal = policy.propose(situation).getFirst();
         assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
         return proposal.move();
     }
@@ -231,5 +231,21 @@ class InterruptPolicyTest extends PolicyHarness {
 
         assertEquals(new BotMove.Submit(PlayInterruptCardEvent.play(2, 1, CALCULATE)),
                 move(decide(2, PlayInterruptCardEvent.class)));
+    }
+
+    // The others hold the cards to let Roslin out: a Cylon keeps her in the "Brig".
+    @Test
+    void aHiddenCylonPlaysPoliticalProwessOverTheBrig() {
+        moveTo(BRIG, LAURA_ROSLIN);
+        hiddenCylon(1);
+        for (int player = 2; player <= 4; player++) {
+            hand(player, new SkillCard(5, STRATEGIC_PLANNING), new SkillCard(5, STRATEGIC_PLANNING),
+                    new SkillCard(5, STRATEGIC_PLANNING), new SkillCard(5, STRATEGIC_PLANNING));
+        }
+        hand(1, PROWESS);
+        brigCheck(2);
+
+        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.play(1, PROWESS)),
+                move(decide(1, PlayInterruptCardEvent.class)));
     }
 }

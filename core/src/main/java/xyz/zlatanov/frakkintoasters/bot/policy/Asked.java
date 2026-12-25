@@ -10,8 +10,6 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 
-import java.util.Optional;
-
 /**
  * The answers of a decision on an action the seat is asked now, or that an option of its choice asks at once: an answer
  * to it is then the option with its intent.
@@ -43,8 +41,8 @@ record Asked(Integer option, LegalAnswers answers) {
         return option == null ? new BotMove.Submit(event) : new BotMove.Choose(option, event);
     }
 
-    Optional<Proposal> propose(Event event, String reason) {
-        return Optional.of(new Proposal(move(event), reason));
+    Proposal propose(Event event, String reason, int score) {
+        return new Proposal(move(event), reason, score);
     }
 
     /**

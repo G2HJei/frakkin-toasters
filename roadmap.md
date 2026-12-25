@@ -184,7 +184,8 @@ practice game, and answer from their seat's projection only what the engine list
 The arena (`./gradlew :core:arena`) plays them against each other and writes `bot-report.md`. Left:
 
 - **Playing well**: the bots look one move ahead, with heuristics and no search, and the human side falls short. Between
-  "Steady" bots the humans win about 14% of the Kobol games. No weight of the arena's coordinate search moves that past the
+  "Steady" bots the humans win about 21% of the Kobol games and 12% over the four objectives (2026-12-25). No weight of
+  the arena's coordinate search moves that past the
   noise, and the fixes that did (a lead into a skill check no longer counts the followers' cards against itself,
   "Strategic Planning" and "Calculations" on "FTL Control"'s roll; every action used, the vipers escorting the civilian
   ships in danger, "Launch Scout" for the distance, the weapons that clear many raiders when the battle goes badly; the
@@ -202,7 +203,9 @@ The arena (`./gradlew :core:arena`) plays them against each other and writes `bo
   pilots' launches (next to a heavy raider, nearer the civilian ships, one pilot in space at a time, the type each launch takes) none past the
   noise; the "Engine Room" kept for a threat, the cards of strength 0 put into checks for their abilities, the Destiny
   cards at 6 for a check of four colours, the Cylons kept out of hopeless checks and Cally's "Quick Fix" 1.4 points at
-  Kobol (0.7 over the four objectives): the losses come from everywhere at once (raiders reaching the civilian ships, skill checks the humans
+  Kobol (0.7 over the four objectives); the policies' scores pooled and the rules of
+  `bot-play-review.md` 3.2 points at Kobol (1.6 over the four): the losses come from everywhere at once (raiders
+  reaching the civilian ships, skill checks the humans
   hold the cards for and hold back from, Mutiny Cards sending humans to the "Brig", Personal Goals that never become
   revealable).
   Next: search with determinization over the hidden cards (rollouts of a turn and its checks), measured in the arena

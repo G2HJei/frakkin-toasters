@@ -20,17 +20,23 @@ import xyz.zlatanov.frakkintoasters.bot.policy.RevealedCylonPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.SetupPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.SkillCheckPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.TargetPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.TradePolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.TurnPolicy;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 
 /**
- * A bot answers from what its seat knows ({@link BotInput}) with one of the answers its projection lists. It never
- * throws: a policy that throws or answers something unlisted falls back to the default policy, and that to the first
- * listed answer, each fallback reported in the answer.
+ * A bot answers from what its seat knows ({@link BotInput}) with one of the answers its projection lists. Every policy
+ * scores the answers it would give from 0 to 100, and the bot draws one of the three highest, each as likely as its
+ * share of their scores: the same draw for the same position ({@link #random}). It takes the answer at
+ * {@link Policy#MUST}, or the action it moved for among the three, without a draw. It never throws: a policy that throws
+ * or answers something unlisted is left out, the default policy answers where nothing scored, and the first listed
+ * answer where that fails, each fallback reported in the answer.
  */
 public final class Bot {
 
@@ -42,6 +48,8 @@ public final class Bot {
     private static final String THREW         = "THREW";
     private static final String NOT_LISTED    = "NOT_LISTED";
     private static final String NOTHING_FOUND = "NOTHING";
+    // the answers drawn from: the highest scores
+    private static final int    TOP           = 3;
 
     private final List<Policy> policies;
     private final Policy       fallback = new DefaultPolicy();
@@ -57,7 +65,7 @@ public final class Bot {
         return new Bot(List.of(new MotivePolicy(), new SkillCheckPolicy(), new CrisisPolicy(), new InterruptPolicy(),
                 new TargetPolicy(), new NewCapricaPolicy(), new AccusePolicy(), new RevealPolicy(),
                 new RevealedCylonPolicy(), new CardsPolicy(), new SetupPolicy(), new CombatPolicy(), new JumpPolicy(),
-                new AbilityPolicy(), new IonianPolicy(), new TurnPolicy()));
+                new AbilityPolicy(), new IonianPolicy(), new TradePolicy(), new TurnPolicy()));
     }
 
     /**
@@ -100,25 +108,23 @@ public final class Bot {
         if (slips > 0 && (situation.decide() != null || situation.choose() != null)
                 && situation.random().nextDouble() < slips) {
             val slip = propose(fallback, situation, fallbacks);
-            if (slip.isPresent()) {
-                return answer(situation, slip.get(), SLIP, fallbacks);
+            if (!slip.isEmpty()) {
+                return answer(situation, slip.getFirst(), SLIP, fallbacks);
             }
         }
-        for (val policy : policies) {
-            val proposal = propose(policy, situation, fallbacks);
-            if (proposal.isPresent()) {
-                return answer(situation, proposal.get(), policy.name(), fallbacks);
-            }
+        val drawn = draw(situation, scored(situation, fallbacks));
+        if (drawn.isPresent()) {
+            return answer(situation, drawn.get().proposal(), drawn.get().policy(), fallbacks);
         }
         val proposal = propose(fallback, situation, fallbacks);
-        if (proposal.isPresent()) {
-            return answer(situation, proposal.get(), fallback.name(), fallbacks);
+        if (!proposal.isEmpty()) {
+            return answer(situation, proposal.getFirst(), fallback.name(), fallbacks);
         }
         if (!fallbacks.stream().map(Fallback::policy).toList().contains(fallback.name())) {
             fallbacks.add(new Fallback(fallback.name(), NOTHING_FOUND, "no proposal"));
         }
         val first = DefaultPolicy.firstListed(situation)
-                .orElse(new Proposal(new BotMove.Wait(), "no answer listed"));
+                .orElse(new Proposal(new BotMove.Wait(), "no answer listed", 0));
         return answer(situation, first, FIRST, fallbacks);
     }
 
@@ -132,21 +138,67 @@ public final class Bot {
         return new BotAnswer(proposal.move(), proposal.reason(), policy, fallbacks);
     }
 
-    // A proposal that is listed, or none: what failed is noted.
-    private static Optional<Proposal> propose(Policy policy, Situation situation, List<Fallback> fallbacks) {
+    private record Candidate(String policy, Proposal proposal) {
+    }
+
+    // Every policy's proposals above 0, the highest first, a move that several propose once.
+    private List<Candidate> scored(Situation situation, List<Fallback> fallbacks) {
+        val candidates = new LinkedHashMap<BotMove, Candidate>();
+        for (val policy : policies) {
+            for (val proposal : propose(policy, situation, fallbacks)) {
+                if (proposal.score() > 0) {
+                    candidates.merge(proposal.move(), new Candidate(policy.name(), proposal), Bot::higher);
+                }
+            }
+        }
+        return candidates.values().stream()
+                .sorted(Comparator.comparingInt((Candidate each) -> -each.proposal().score()))
+                .toList();
+    }
+
+    private static Candidate higher(Candidate one, Candidate other) {
+        val best = other.proposal().score() > one.proposal().score() ? other : one;
+        val planned = one.proposal().planned() || other.proposal().planned();
+        return new Candidate(best.policy(), new Proposal(best.proposal().move(), best.proposal().reason(),
+                best.proposal().score(), planned));
+    }
+
+    // One of the highest: one that has to be played, the action the seat moved for, or by chance in proportion to the
+    // scores.
+    private static Optional<Candidate> draw(Situation situation, List<Candidate> scored) {
+        if (scored.isEmpty() || scored.getFirst().proposal().score() >= Policy.MUST) {
+            return scored.stream().findFirst();
+        }
+        val top = scored.subList(0, Math.min(TOP, scored.size()));
+        val planned = top.stream().filter(each -> each.proposal().planned()).findFirst();
+        if (planned.isPresent()) {
+            return planned;
+        }
+        var at = situation.random().nextInt(top.stream().mapToInt(each -> each.proposal().score()).sum());
+        for (val each : top) {
+            at -= each.proposal().score();
+            if (at < 0) {
+                return Optional.of(each);
+            }
+        }
+        throw new IllegalStateException("A draw past the scores");
+    }
+
+    // The proposals that are listed: what failed is noted.
+    private static List<Proposal> propose(Policy policy, Situation situation, List<Fallback> fallbacks) {
+        val listed = new ArrayList<Proposal>();
         try {
-            val proposal = policy.propose(situation);
-            if (proposal.isEmpty()) {
-                return proposal;
+            for (val proposal : policy.propose(situation)) {
+                if (listed(situation, proposal.move())) {
+                    listed.add(proposal);
+                } else {
+                    fallbacks.add(new Fallback(policy.name(), NOT_LISTED, String.valueOf(proposal.move())));
+                }
             }
-            if (listed(situation, proposal.get().move())) {
-                return proposal;
-            }
-            fallbacks.add(new Fallback(policy.name(), NOT_LISTED, String.valueOf(proposal.get().move())));
         } catch (RuntimeException | StackOverflowError thrown) {
             fallbacks.add(new Fallback(policy.name(), THREW, String.valueOf(thrown)));
         }
-        return Optional.empty();
+        return listed;
     }
 
     // The answer picked with the option that asked this decision, as long as it is still listed.

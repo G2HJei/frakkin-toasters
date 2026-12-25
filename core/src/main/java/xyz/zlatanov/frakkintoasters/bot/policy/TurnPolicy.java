@@ -9,16 +9,21 @@ import xyz.zlatanov.frakkintoasters.engine.answer.Pick;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.ActivateUnmannedViperEvent;
 import xyz.zlatanov.frakkintoasters.event.ActivateViperEvent;
+import xyz.zlatanov.frakkintoasters.event.DrawQuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.LocationEvent;
 import xyz.zlatanov.frakkintoasters.event.action.MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.SkillCardEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.OrganizedLocationEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ConsolidatePowerEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.DiscardHeldQuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.LaunchReservesEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.LaunchScoutEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.NegotiationEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.PopularInfluenceEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.RepairEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.PresidentTitleActionEvent;
 import xyz.zlatanov.frakkintoasters.event.location.colonialone.PresidentsOfficeEvent;
 import xyz.zlatanov.frakkintoasters.event.location.colonialone.QuorumChamberEvent;
@@ -45,14 +50,14 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.ToIntFunction;
 
 /**
  * The turn's movement and action (agents/bots.md, "Policies"): every listed answer scored by {@link ActionValues}, the
- * movement by the best action at its destination less the Skill Card a move between ships costs, so the move carries
- * the action it is for, and picked for the seat's side ({@link Scored#best}). The Cylon locations, the "Brig" and the
+ * movement by the best action at its destination less the Skill Card a move between ships costs, so the move is made for
+ * the action, which the Action step then takes when it is one of the three highest. Where no action is worth moving for,
+ * the seat goes where another's "Executive Order" would serve it. The Cylon locations, the "Brig" and the
  * accusations are the policies before this one's.
  */
 public final class TurnPolicy implements Policy {
@@ -61,22 +66,21 @@ public final class TurnPolicy implements Policy {
 
     static final Set<Class<? extends Event>> TURN_ACTIONS = Set.of(ActionEvent.class, MoveEvent.class,
             MovementAbilityEvent.class, ActivateViperEvent.class, ActivateUnmannedViperEvent.class,
-            GrantedViperActivationEvent.class, LaunchViperEvent.class, LeaveBrigEvent.class, ProtectTheFleetEvent.class);
+            GrantedViperActivationEvent.class, LaunchViperEvent.class, LeaveBrigEvent.class, ProtectTheFleetEvent.class,
+            // the second step of the "Quorum Chamber", and the next location of "Organized"
+            DrawQuorumCardEvent.class, OrganizedLocationEvent.class);
 
     // A bot takes an action, an extra one too, rather than let it go: an action that spends no card counts this much
     // more than the pass. One that spends a card doesn't, so a card is kept rather than spent on little.
     private static final double ACT          = 0.25;
-    // the action at the location the bot moved to this turn counts this much more, more again where the move cost a card:
-    // it moved for it
-    private static final double PLANNED      = 0.3;
-    private static final double PLANNED_PAID = 0.6;
     // a Piloting card that attacks counts this much more than the fighter's plain attack it replaces
     private static final double PILOTING_FIRST = 0.05;
-    // a hidden Cylon's neutral actions: the draws, the looks and the cards whose good for the humans isn't sure
+    // a hidden Cylon's neutral actions: the draws, the looks and the cards whose good for the humans isn't sure (a
+    // Quorum Card by the board, CardPlays.neutral)
     private static final List<Class<? extends Event>> NEUTRAL_ACTIONS = List.of(ResearchLabEvent.class,
             PresidentsOfficeEvent.class, QuorumChamberEvent.class, TacticalPlotEvent.class, CaptainsCabinEvent.class,
-            HybridTankEvent.class, DatastreamEvent.class, PresidentTitleActionEvent.class, QuorumCardEvent.class,
-            MutinyCardEvent.class, LaunchScoutEvent.class, ConsolidatePowerEvent.class, PopularInfluenceEvent.class);
+            HybridTankEvent.class, DatastreamEvent.class, PresidentTitleActionEvent.class, DrawQuorumCardEvent.class, MutinyCardEvent.class,
+            LaunchScoutEvent.class, ConsolidatePowerEvent.class, PopularInfluenceEvent.class);
     private static final Set<Location> NEUTRAL_LOCATIONS = Set.of(Location.RESEARCH_LAB, Location.PRESIDENTS_OFFICE,
             Location.QUORUM_CHAMBER, Location.TACTICAL_PLOT, Location.CAPTAINS_CABIN, Location.HYBRID_TANK,
             Location.DATASTREAM);
@@ -87,27 +91,27 @@ public final class TurnPolicy implements Policy {
     }
 
     @Override
-    public Optional<Proposal> propose(Situation situation) {
+    public List<Proposal> propose(Situation situation) {
         if (situation.decide() != null) {
             return turnAction(situation.decide().action())
-                    ? decide(situation, situation.decide().answers()) : Optional.empty();
+                    ? decide(situation, situation.decide().answers()) : List.of();
         }
-        return situation.choose() == null ? Optional.empty() : choose(situation);
+        return situation.choose() == null ? List.of() : choose(situation);
     }
 
-    private static Optional<Proposal> decide(Situation situation, LegalAnswers answers) {
+    private static List<Proposal> decide(Situation situation, LegalAnswers answers) {
         val outcomes = new Outcomes(situation);
         val values = new ActionValues(situation, outcomes);
         val scored = new ArrayList<Scored>();
         for (val event : candidates(answers, outcomes::discardStrength)) {
             val value = values.of(event);
             if (!Double.isNaN(value)) {
-                scored.add(Scored.submit(event, value + planned(situation, event)));
+                scored.add(new Scored(-1, event, value, values.own(event), event instanceof NoOpEvent,
+                        planned(situation, values, event)));
             }
         }
-        return Scored.best(situation, outcomes, neutralFirst(situation, preferred(values, scored, List.of()), List.of(),
-                        false))
-                .map(best -> best.proposal(reason(best)));
+        return Scored.proposals(situation, neutralFirst(situation, values, preferred(values, scored, List.of()),
+                List.of(), false), TurnPolicy::reason);
     }
 
     /**
@@ -131,8 +135,7 @@ public final class TurnPolicy implements Policy {
         val instead = new ArrayList<Scored>();
         for (val score : kept) {
             if (score == card.get()) {
-                instead.add(new Scored(score.option(), score.then(),
-                        Math.max(score.value(), attack.getAsDouble() + PILOTING_FIRST)));
+                instead.add(score.worth(Math.max(score.value(), attack.getAsDouble() + PILOTING_FIRST), score.own()));
             } else if (!attacks.contains(score)) {
                 instead.add(score);
             }
@@ -165,16 +168,25 @@ public final class TurnPolicy implements Policy {
                 || event instanceof LaunchViperEvent launch && launch.pilot() == null;
     }
 
-    // The action the bot moved for: the one at the location it moved to in this turn and stands at.
-    private static double planned(Situation situation, Event event) {
-        val moved = situation.memory().moved();
-        if (moved == null || moved.turn() != situation.memory().turn()
-                || situation.projection().turn().currentPlayer() != situation.seat()
-                || situation.me().location() != moved.to()
-                || !(event instanceof LocationEvent action) || action.location() != moved.to()) {
-            return 0;
+    // The action the bot moved for: the one of the location it moved to in this turn and stands at, or its repair with a
+    // "Repair" in hand where it is damaged; none where it went without an action worth it there (ActionValues.LOW).
+    private static boolean planned(Situation situation, ActionValues values, Event event) {
+        val here = situation.me().location();
+        if (here == null || !movedTo(situation, here) || values.location(here) < ActionValues.LOW) {
+            return false;
         }
-        return moved.paid() ? PLANNED_PAID : PLANNED;
+        return event instanceof LocationEvent action && action.location() == here
+                || event instanceof RepairEvent repair && (repair.viperIds() == null || repair.viperIds().isEmpty());
+    }
+
+    /**
+     * Whether the seat moved to the location in its turn now and stands there.
+     */
+    static boolean movedTo(Situation situation, Location location) {
+        val moved = situation.memory().moved();
+        return moved != null && moved.turn() == situation.memory().turn() && moved.to() == location
+                && situation.projection().turn().currentPlayer() == situation.seat()
+                && situation.me().location() == location;
     }
 
     // An action that spends no card: a card's play, a move between ships, the "Engine Room" and a Personal Goal's
@@ -192,7 +204,7 @@ public final class TurnPolicy implements Policy {
         };
     }
 
-    private static Optional<Proposal> choose(Situation situation) {
+    private static List<Proposal> choose(Situation situation) {
         val options = situation.choose().options();
         // staying keeps the action where he stands for the Action step; where the choice offers the action itself (a
         // granted "movement or action"), staying lets it go
@@ -202,7 +214,7 @@ public final class TurnPolicy implements Policy {
                 && d.action() == ActionEvent.class);
         for (val option : options) {
             if (!turnOption(option)) {
-                return Optional.empty();
+                return List.of();
             }
         }
         // the pass lets an action go
@@ -218,7 +230,9 @@ public final class TurnPolicy implements Policy {
                 continue;
             }
             switch (options.get(at)) {
-                case Followup.Single(NoOpEvent ignored) -> scored.add(Scored.option(at, movement ? here : 0));
+                case Followup.Single(NoOpEvent ignored) -> scored.add(movement ? Scored.option(at, here) : Scored.pass(at));
+                // the Quorum Card "Popular Influence" left him goes unplayed
+                case Followup.Single(DiscardHeldQuorumCardEvent ignored) -> scored.add(Scored.pass(at));
                 case Followup.Single(PlayerDecisionEvent<?> ignored) -> {
                     val answers = situation.optionAnswers(at);
                     if (answers.isEmpty()) {
@@ -229,11 +243,12 @@ public final class TurnPolicy implements Policy {
                         if (!Double.isNaN(value)) {
                             // a movement ability takes the place of the move: the action is then where he stands
                             scored.add(new Scored(at, event, (event instanceof MovementAbilityEvent ? value + here : value)
-                                    + (letGo && free(event) ? ACT : 0) + planned(situation, event)));
+                                    + (letGo && free(event) ? ACT : 0), values.own(event), false,
+                                    planned(situation, values, event)));
                         }
                     }
                 }
-                case Followup.Single(Event event) -> scored.add(Scored.option(at, values.of(event)));
+                case Followup.Single(Event event) -> scored.add(Scored.option(at, values.of(event)).own(values.own(event)));
                 case Followup.AllOf(List<Followup> each) -> scored.add(Scored.option(at, each.stream()
                         .mapToDouble(single -> single instanceof Followup.Single(Event event)
                                 && !(event instanceof ViperActivationRoundEvent) ? values.of(event) : 0)
@@ -242,29 +257,54 @@ public final class TurnPolicy implements Policy {
                 }
             }
         }
-        return Scored.best(situation, outcomes, neutralFirst(situation, preferred(values, scored, options), options,
-                        movement))
-                .map(best -> best.proposal(reason(best)));
+        val answers = movement ? unplanned(situation, values, scored) : scored;
+        return Scored.proposals(situation, neutralFirst(situation, values, preferred(values, answers, options), options,
+                movement), TurnPolicy::reason);
+    }
+
+    /**
+     * The movement where no action is worth moving or staying for: every place by what another's "Executive Order" would
+     * have the seat do there, less what the move itself costs.
+     */
+    private static List<Scored> unplanned(Situation situation, ActionValues values, List<Scored> scored) {
+        val playing = situation.playing();
+        if (playing == Side.REVEALED_CYLON
+                || scored.stream().anyMatch(score -> score.value() >= ActionValues.LOW)) {
+            return scored;
+        }
+        return scored.stream().map(score -> switch (score.then()) {
+            case MoveEvent move when move.destination() != null -> score.worth(score.value()
+                    - values.location(move.destination()) + values.orderSpot(move.destination()), score.own());
+            case null -> score.worth(values.orderSpot(situation.me().location()), score.own());
+            default -> score;
+        }).toList();
     }
 
     /**
      * A hidden Cylon's answers: the neutral ones where any is listed, an action that draws him cards or does the humans
      * no sure good, and the move to one, that harm the humans in no way they see. His cover, without the help.
      */
-    private static List<Scored> neutralFirst(Situation situation, List<Scored> scored, List<Followup> options,
-                                             boolean movement) {
+    private static List<Scored> neutralFirst(Situation situation, ActionValues values, List<Scored> scored,
+                                             List<Followup> options, boolean movement) {
         if (situation.playing() != Side.HIDDEN_CYLON) {
             return scored;
         }
         val neutral = scored.stream()
-                .filter(score -> score.value() >= 0 && neutral(situation, score, options, movement))
+                .filter(score -> score.value() >= 0 && neutral(situation, values, score, options, movement)
+                        || excusable(score))
                 .toList();
         return neutral.isEmpty() ? scored : neutral;
     }
 
-    private static boolean neutral(Situation situation, Scored score, List<Followup> options, boolean movement) {
+    // the harm he can pass off as a bad card or a mistake (ActionValues.own)
+    private static boolean excusable(Scored score) {
+        return score.then() instanceof MutinyCardEvent || score.then() instanceof NegotiationEvent && score.value() < 0;
+    }
+
+    private static boolean neutral(Situation situation, ActionValues values, Scored score, List<Followup> options,
+                                   boolean movement) {
         if (score.then() != null) {
-            return neutral(score.then());
+            return neutral(values, score.then());
         }
         if (score.option() < 0 || score.option() >= options.size()) {
             return false;
@@ -273,12 +313,15 @@ public final class TurnPolicy implements Policy {
             // staying keeps the neutral action where he stands
             case Followup.Single(NoOpEvent ignored) -> movement && situation.me().location() != null
                     && NEUTRAL_LOCATIONS.contains(situation.me().location());
-            case Followup.Single(Event event) -> neutral(event);
+            case Followup.Single(Event event) -> neutral(values, event);
             default -> false;
         };
     }
 
-    static boolean neutral(Event event) {
+    static boolean neutral(ActionValues values, Event event) {
+        if (event instanceof QuorumCardEvent card) {
+            return values.plays().neutral(card);
+        }
         if (event instanceof MoveEvent move) {
             return move.destination() != null && NEUTRAL_LOCATIONS.contains(move.destination());
         }
@@ -291,6 +334,7 @@ public final class TurnPolicy implements Policy {
             case Followup.Single(NoOpEvent ignored) -> true;
             case Followup.Single(PlayerDecisionEvent<?> decision) -> turnAction(decision.action());
             case Followup.Single(GrantEvent ignored) -> true;
+            case Followup.Single(DiscardHeldQuorumCardEvent ignored) -> true;
             case Followup.Single(Event event) -> turnAction(event.getClass());
             // grants, or a viper's activation with the round's next one
             case Followup.AllOf(List<Followup> each) -> !each.isEmpty() && (each.stream()

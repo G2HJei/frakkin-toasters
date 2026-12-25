@@ -47,6 +47,10 @@ final class Outcomes {
     private static final double STRENGTH_UNIT = 6;
     // a Mutiny Card held: a human draws about one every three rounds, and the next sends him to the "Brig"
     private static final double MUTINY_CARD_HELD = 0.6;
+    // the same where the next one sends him there: he plays it even at a small loss
+    private static final double MUTINY_CARD_LAST = 0.9;
+    // the share of his patience from which a hidden Cylon plays safe
+    private static final double NEARLY_EXPOSED = 0.8;
     // what another's Mutiny Card costs the humans, of a human's: one holder in a few is a Cylon
     private static final double OTHERS_HELD      = 0.5;
     // the "Brig": his actions spent getting out, one card at most into each check
@@ -64,14 +68,11 @@ final class Outcomes {
     private static final double HIDDEN_WORTH  = 5;
     // stakes from which a check or a choice is worth being noticed for
     static final double         HIGH_STAKES   = 3;
-    private static final double NOISE         = 0.3;
     // Galactica is destroyed with 6 locations damaged
     private static final int    GALACTICA_DESTROYED = 6;
     // how much more a player counts as a target per title he holds and per Skill Card in his hand
     private static final double TITLE         = 0.75;
     private static final double HAND_CARD     = 0.05;
-    // from here a seat knows a player to be a Cylon: it saw his card or he revealed
-    private static final double KNOWN         = 0.99;
     // the rounds a distance unit takes, about a jump of 2 every 3 rounds; half as many with a resource at 2 or less
     private static final double ROUNDS_PER_DISTANCE = 1.5;
     private static final int    LOW_RESOURCE  = 2;
@@ -80,6 +81,8 @@ final class Outcomes {
     // those the evacuation takes after it; and how far toward the end the distance to the phase brings the game
     private static final double ROUNDS_PER_SPACE    = 0.7;
     private static final double EVACUATION_ROUNDS   = 2;
+    private static final double NEW_CAPRICA_ROUNDS  = JumpPreparation.values().length * ROUNDS_PER_SPACE
+            + EVACUATION_ROUNDS;
     private static final double PHASE_SHARE         = 0.7;
     private static final double RETURN_SHARE        = 0.2;
 
@@ -306,9 +309,6 @@ final class Outcomes {
     }
 
     /**
-     * What a Super Crisis Card drawn blind costs the humans, on the average of the cards.
-     */
-    /**
      * What jumping to the destination does for the humans: its effect and its distance.
      */
     double destination(DestinationCard card) {
@@ -316,6 +316,9 @@ final class Outcomes {
         return table.has(key) ? value(table.effect(key), null) - value() : 0;
     }
 
+    /**
+     * What a Super Crisis Card drawn blind costs the humans, on the average of the cards.
+     */
     double superCrisisWorth() {
         val now = value();
         double loss = 0;
@@ -368,11 +371,11 @@ final class Outcomes {
             return suspicion().exposure();
         }
         val known = suspicion().of(player);
-        if (known < KNOWN || situation.player(player).revealedCylon()) {
+        if (known < Suspicion.CERTAIN || situation.player(player).revealedCylon()) {
             return known;
         }
         return situation.projection().players().stream()
-                .filter(other -> other.number() != situation.seat() && suspicion().of(other.number()) < KNOWN)
+                .filter(other -> other.number() != situation.seat() && suspicion().of(other.number()) < Suspicion.CERTAIN)
                 .mapToDouble(other -> suspicion().of(other.number()))
                 .average()
                 .orElse(known);
@@ -382,7 +385,7 @@ final class Outcomes {
      * Whether the seat knows the player to be a Cylon, whom a Cylon never sends to the "Brig" or accuses.
      */
     boolean knownCylon(int player) {
-        return player != situation.seat() && suspicion().of(player) >= KNOWN;
+        return player != situation.seat() && suspicion().of(player) >= Suspicion.CERTAIN;
     }
 
     /**
@@ -405,7 +408,7 @@ final class Outcomes {
         }
         val occupation = position.occupation();
         if (occupation == null) {
-            return JumpPreparation.values().length * ROUNDS_PER_SPACE + EVACUATION_ROUNDS;
+            return NEW_CAPRICA_ROUNDS;
         }
         return occupation.away() ? spacesToReturn() * ROUNDS_PER_SPACE + EVACUATION_ROUNDS : EVACUATION_ROUNDS;
     }
@@ -430,6 +433,22 @@ final class Outcomes {
                 .filter(player -> player.character() != null && Objects.equals(player.character(), title))
                 .map(PlayerProjection::number)
                 .findFirst();
+    }
+
+    /**
+     * Whether a hidden Cylon's patience is nearly at its end: the table suspects him almost as much as he lets it.
+     */
+    boolean nearlyExposed() {
+        return suspicion().exposure() >= NEARLY_EXPOSED * situation.tuning().revealPatience();
+    }
+
+    /**
+     * How far toward its end the game is, 0 to 1: by the rounds it is likely to last, which a low resource cuts short.
+     */
+    double lateness() {
+        val whole = PositionValue.goalDistance(position.objective()) * ROUNDS_PER_DISTANCE
+                + (position.objective() == ObjectiveCard.NEW_CAPRICA ? NEW_CAPRICA_ROUNDS : 0);
+        return Math.clamp(1 - roundsLeft() / whole, 0, 1);
     }
 
     /**
@@ -541,7 +560,7 @@ final class Outcomes {
      * What playing a Mutiny Card the seat holds frees him from: the "Brig" its next draw may bring.
      */
     double mutinyCardPlayed() {
-        return situation.me().revealedCylon() ? 0 : MUTINY_CARD_HELD;
+        return situation.me().revealedCylon() ? 0 : drawsIntoBrig() ? MUTINY_CARD_LAST : MUTINY_CARD_HELD;
     }
 
     /**
@@ -603,12 +622,5 @@ final class Outcomes {
         val weight = situation.tuning().stealth() * worth
                 / (1 + Math.max(0, Math.abs(stakes) - HIGH_STAKES) / HIGH_STAKES);
         return weight * (after - now);
-    }
-
-    /**
-     * A little noise on a score, by the bot's temperature, so bots aren't predictable.
-     */
-    double noise() {
-        return situation.tuning().temperature() * NOISE * situation.random().nextGaussian();
     }
 }

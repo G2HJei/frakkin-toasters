@@ -9,6 +9,8 @@ import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.MoveCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.crossroads.ScanRaidersEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.CylonPowerDamagePilesEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.NukeBasestarEvent;
 import xyz.zlatanov.frakkintoasters.event.character.EscortEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaiderAreaEvent;
@@ -26,14 +28,14 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * The choices of combat (agents/bots.md, "Policies"): where a civilian ship is placed and which one is lost, which ship takes
  * a hit, which viper a raider attacks or is damaged, which area's raiders activate first, where a civilian ship moves,
  * "Escort" and the nuke's basestar. Each is scored by what it costs the humans, read from the board ({@link Board}),
- * and picked for the seat's side ({@link Scored#best}).
+ * and scored for the seat's side ({@link Scored#proposals}).
  */
 public final class CombatPolicy implements Policy {
 
@@ -41,13 +43,14 @@ public final class CombatPolicy implements Policy {
 
     private static final Set<Class<? extends Event>> CHOICES = Set.of(ActivateRaiderAreaEvent.class,
             DamageGalacticaEvent.class, DamagePegasusEvent.class, DestroyCivilianShipEvent.class, EscortEvent.class,
-            DamageChosenViperEvent.class, AttackViperEvent.class, MoveCivilianShipEvent.class, NukeBasestarEvent.class);
+            DamageChosenViperEvent.class, AttackViperEvent.class, MoveCivilianShipEvent.class, NukeBasestarEvent.class,
+            ScanRaidersEvent.class, CylonPowerDamagePilesEvent.class);
+    private static final Set<Class<? extends Event>> EXCUSABLE = Set.of(ScanRaidersEvent.class,
+            CylonPowerDamagePilesEvent.class);
 
     // an unseen civilian ship: the deck's 12 ships hold 12 population, 1 fuel and 1 morale
     private static final Cargo   AVERAGE_CARGO  = new Cargo(0, 0, 1);
     private static final double  AVERAGE_OTHER  = 1 / 12.0;
-    // "Escort" is once per game, and its viper is destroyed
-    private static final double  MIRACLE        = 0.6;
     // a viper already in space, where it is needed, over one of the "Reserves"
     private static final double  IN_SPACE       = 0.3;
     // a raider's attack on a viper: a hit on a Mark II at 5+, on a Mark VII at 6+; a piloted viper's pilot goes to
@@ -62,6 +65,7 @@ public final class CombatPolicy implements Policy {
             Location.GALACTICA_SPACE_2, Location.GALACTICA_SPACE_3, Location.GALACTICA_SPACE_4,
             Location.GALACTICA_SPACE_5_6, Location.GALACTICA_SPACE_7_8);
     private static final double  PLACING_STEP   = 0.01;
+    private static final double  PEGASUS_TOKEN  = 0.5;
 
     @Override
     public String name() {
@@ -69,15 +73,15 @@ public final class CombatPolicy implements Policy {
     }
 
     @Override
-    public Optional<Proposal> propose(Situation situation) {
+    public List<Proposal> propose(Situation situation) {
         val decide = situation.decide();
         if (decide != null) {
             return decide.action() == PlaceCivilianShipEvent.class ? place(situation, decide.answers().events())
-                    : Optional.empty();
+                    : List.of();
         }
         val choose = situation.choose();
         if (choose == null) {
-            return Optional.empty();
+            return List.of();
         }
         val events = new HashMap<Integer, Event>();
         for (int at = 0; at < choose.options().size(); at++) {
@@ -88,21 +92,25 @@ public final class CombatPolicy implements Policy {
                 case Followup.Single(NoOpEvent event) -> events.put(at, event);
                 case Followup.Single(Event event) when CHOICES.contains(event.getClass()) -> events.put(at, event);
                 default -> {
-                    return Optional.empty();
+                    return List.of();
                 }
             }
         }
         if (events.values().stream().allMatch(NoOpEvent.class::isInstance)) {
-            return Optional.empty();
+            return List.of();
         }
         val outcomes = new Outcomes(situation);
         val board = Board.of(situation.projection(), situation.tuning().value());
         val scored = new ArrayList<Scored>();
         for (val entry : events.entrySet()) {
-            scored.add(Scored.option(entry.getKey(), value(situation, outcomes, board, entry.getValue())));
+            scored.add(entry.getValue() instanceof NoOpEvent ? Scored.pass(entry.getKey())
+                    : Scored.option(entry.getKey(), value(situation, outcomes, board, entry.getValue()))
+                    .own(-Miracles.keep(outcomes, entry.getValue())));
         }
-        return Scored.best(situation, outcomes, scored).map(best -> best.proposal(
-                events.get(best.option()).getClass().getSimpleName().replace("Event", "")));
+        final Function<Scored, String> reason =
+                each -> events.get(each.option()).getClass().getSimpleName().replace("Event", "");
+        return events.values().stream().anyMatch(event -> EXCUSABLE.contains(event.getClass()))
+                ? Scored.excusable(situation, outcomes, scored, reason) : Scored.proposals(situation, scored, reason);
     }
 
     private static double value(Situation situation, Outcomes outcomes, Board board, Event event) {
@@ -115,14 +123,22 @@ public final class CombatPolicy implements Policy {
             case DamagePegasusEvent ignored -> outcomes.gain(Measure.PEGASUS_DAMAGE, 1);
             case DestroyCivilianShipEvent destroy -> -lost(outcomes, board.ship(destroy.shipId()).orElse(null));
             case EscortEvent escort -> -situation.tuning().value().viper()
-                    - (board.ship(escort.viperId()).isPresent() ? IN_SPACE : 0) - MIRACLE;
+                    - (board.ship(escort.viperId()).isPresent() ? IN_SPACE : 0);
             case DamageChosenViperEvent damage -> -viperWorth(situation, board, damage.humanFighterId());
             case AttackViperEvent attack -> -attacked(situation, board, attack.humanFighterId());
             case MoveCivilianShipEvent move -> board.ship(move.civilianShipId())
                     .map(ship -> board.moveCivilian(ship, move.location())).orElse(0.0);
             case NukeBasestarEvent nuke -> board.ship(nuke.basestarId()).map(board::kill).orElse(0.0);
+            // "Scanned": a raider off the board, the one that threatens the civilian ships most
+            case ScanRaidersEvent scan -> raiderGone(board, scan.area());
+            // Pegasus' tokens cost the humans less than Galactica's; a revealed Cylon picks Galactica's
+            case CylonPowerDamagePilesEvent piles -> piles.pegasusTokens() * PEGASUS_TOKEN;
             default -> Double.NaN;
         };
+    }
+
+    private static double raiderGone(Board board, Location area) {
+        return board.areas().contains(area) ? board.danger(area) - board.dangerWithout(area) : 0;
     }
 
     /**
@@ -154,8 +170,7 @@ public final class CombatPolicy implements Policy {
 
     // The civilian ship goes where the raiders reach it least, furthest from them (Board.raiderReach), and between
     // areas they reach alike, in the CAG's order.
-    private static Optional<Proposal> place(Situation situation, List<Event> events) {
-        val outcomes = new Outcomes(situation);
+    private static List<Proposal> place(Situation situation, List<Event> events) {
         val board = Board.of(situation.projection(), situation.tuning().value());
         val scored = new ArrayList<Scored>();
         for (val event : events) {
@@ -169,6 +184,6 @@ public final class CombatPolicy implements Policy {
                         - 0.15 * board.count(place.location(), ShipType.CIVILIAN)));
             }
         }
-        return Scored.best(situation, outcomes, scored).map(best -> best.proposal("places a civilian ship"));
+        return Scored.proposals(situation, scored, each -> "places a civilian ship");
     }
 }

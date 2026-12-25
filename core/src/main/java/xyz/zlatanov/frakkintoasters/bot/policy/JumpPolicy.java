@@ -26,8 +26,8 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Stream;
 
@@ -35,8 +35,8 @@ import java.util.stream.Stream;
  * The jump and the looks at a deck (agents/bots.md, "Policies"): the Admiral's destination by its effect
  * and distance (the effect table's rows), the risks of "Cylon Refinery", "Icy Moon" and "Tylium Planet" by their odds,
  * "Gas Giant"'s viper for fuel, the deck a look goes to, and the order a look leaves the Crisis or Destination Cards
- * in: the humans' best on top. Each is picked for the seat's side ({@link Scored#best}), so a hidden Cylon Admiral
- * jumps where it costs the humans a little more than it needs to, never to the worst.
+ * in: the humans' best on top. Each is scored for the seat's side ({@link Scored#proposals}), so a hidden Cylon
+ * Admiral jumps where it costs the humans a little more than it needs to, never to the worst.
  */
 public final class JumpPolicy implements Policy {
 
@@ -79,10 +79,10 @@ public final class JumpPolicy implements Policy {
     }
 
     @Override
-    public Optional<Proposal> propose(Situation situation) {
+    public List<Proposal> propose(Situation situation) {
         val choose = situation.choose();
         if (choose == null) {
-            return Optional.empty();
+            return List.of();
         }
         val events = new HashMap<Integer, Event>();
         for (int at = 0; at < choose.options().size(); at++) {
@@ -93,24 +93,26 @@ public final class JumpPolicy implements Policy {
                 case Followup.Single(NoOpEvent event) -> events.put(at, event);
                 case Followup.Single(Event event) when CHOICES.contains(event.getClass()) -> events.put(at, event);
                 default -> {
-                    return Optional.empty();
+                    return List.of();
                 }
             }
         }
         if (events.values().stream().allMatch(NoOpEvent.class::isInstance)) {
-            return Optional.empty();
+            return List.of();
         }
         val outcomes = new Outcomes(situation);
         val scored = new ArrayList<Scored>();
         val looks = new Looks(situation, outcomes);
         for (val entry : events.entrySet()) {
-            scored.add(Scored.option(entry.getKey(), value(situation, outcomes, looks, entry.getValue())));
+            scored.add(entry.getValue() instanceof NoOpEvent ? Scored.pass(entry.getKey())
+                    : Scored.option(entry.getKey(), value(situation, outcomes, looks, entry.getValue())));
         }
         // nobody sees the cards a look puts back, nor the one it looked at
         val unseen = events.values().stream().anyMatch(event -> event instanceof LookAtTopCardEvent
                 || event instanceof PlaceCrisisCardsEvent || event instanceof PlaceDestinationCardsEvent);
-        return (unseen ? Scored.unseen(situation, outcomes, scored) : Scored.best(situation, outcomes, scored))
-                .map(best -> best.proposal(events.get(best.option()).getClass().getSimpleName().replace("Event", "")));
+        final Function<Scored, String> reason =
+                each -> events.get(each.option()).getClass().getSimpleName().replace("Event", "");
+        return unseen ? Scored.unseen(situation, scored, reason) : Scored.proposals(situation, scored, reason);
     }
 
     private static double value(Situation situation, Outcomes outcomes, Looks looks, Event event) {

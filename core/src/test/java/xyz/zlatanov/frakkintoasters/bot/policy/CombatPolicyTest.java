@@ -21,7 +21,7 @@ class CombatPolicyTest extends PolicyHarness {
     private final CombatPolicy policy = new CombatPolicy();
 
     private BotMove move(Situation situation) {
-        val proposal = policy.propose(situation).orElseThrow();
+        val proposal = policy.propose(situation).getFirst();
         assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
         return proposal.move();
     }

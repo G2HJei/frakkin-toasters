@@ -6,6 +6,8 @@ import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
 import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.SkillCheckEffect;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.SkillCheckProjection;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
@@ -14,15 +16,14 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * What the skill check abilities of a human's cards of strength 0 do for the humans in the active check (agents/bots.md,
- * "Policies"): they add no strength, so a human puts one in for its ability where that helps. Each resolves once,
- * after the cards are revealed (rule 10.4.2), and none after "Restore Order". "Red Tape", "Dogfight" and "Force Their
- * Hand" are left out: they cost the humans as often as they help.
+ * What the skill check abilities of the cards of strength 0 do in the active check (agents/bots.md, "Policies"): they add
+ * no strength, so a player puts one in for its ability where that serves his side. Each resolves once, after the cards
+ * are revealed (rule 10.4.2), and none after "Restore Order".
  */
 final class CheckAbilities {
 
-    // the abilities a human puts a card in for
-    static final Set<SkillCardType> USED = Set.of(SkillCardType.IRON_WILL, SkillCardType.ALL_HANDS_ON_DECK,
+    // the abilities a human puts a card in for whatever the board (conditional() has the others)
+    private static final Set<SkillCardType> USED = Set.of(SkillCardType.IRON_WILL, SkillCardType.ALL_HANDS_ON_DECK,
             SkillCardType.TRUST_INSTINCTS, SkillCardType.ESTABLISH_NETWORK, SkillCardType.INSTALL_UPGRADES,
             SkillCardType.PROTECT_THE_FLEET, SkillCardType.QUICK_THINKING);
 
@@ -40,14 +41,123 @@ final class CheckAbilities {
     // "Quick Thinking": the current player takes a card of 3 or less back, his own or one against the check
     private static final double QUICK_THINKING     = 0.15;
 
+    // "Dogfight" takes a card of about this strength out of the check for a damaged viper
+    private static final int    DOGFIGHT           = 2;
+    private static final double VIPER_DAMAGED      = 0.25;
+    // "Force Their Hand": a human current player lays one more card into the check, or draws a Mutiny Card, which with
+    // one in hand sends him to the "Brig" (rule 6.7)
+    private static final double FORCED_CARD        = 0.25;
+    private static final double FORCED_TO_BRIG     = 0.8;
+    // "Red Tape" takes the cards of strength 5 and 6 out: about this much of the strength of each card others put in
+    private static final double RED_TAPE           = 0.3;
+    // "Dradis Contact" brings raiders, which hold the pursuit track back while there are none
+    private static final int    RAIDERS_PLACED     = 2;
+    private static final double PURSUIT_DELAYED    = 0.3;
+    // "Bait" draws many raiders with no civilian ship to go for off Galactica
+    private static final int    MANY_RAIDERS       = 3;
+    private static final double DRAWN_OFF          = 0.2;
+    // a card of strength 0 under "At Any Cost", and a Treachery card that hurts more than "Dradis Contact"
+    private static final double ANY_COST           = 0.2;
+    private static final int    HURTS_MORE         = 3;
+    // the areas "Dradis Contact" and "Bait" place their ships in
+    private static final Location IN_FRONT         = Location.GALACTICA_SPACE_7_8;
+    private static final Location BEHIND           = Location.GALACTICA_SPACE_1;
+
     private CheckAbilities() {
     }
 
     /**
-     * Whether a human would put the card in for its ability alone.
+     * Whether the seat would put the card in for its ability alone.
      */
-    static boolean usable(SkillCheckProjection active, SkillCard card) {
-        return card.value() == 0 && USED.contains(card.type()) && resolve(active);
+    static boolean usable(Situation situation, Outcomes outcomes, SkillCheckProjection active, SkillCard card) {
+        if (card.value() != 0 || !resolve(active)) {
+            return false;
+        }
+        if (situation.playing().cylon()) {
+            return sabotage(situation, outcomes, null, active, card.type()) > 0;
+        }
+        return USED.contains(card.type()) || conditional(situation, outcomes, null, null, active, List.of(), card.type()) > 0;
+    }
+
+    /**
+     * What the abilities of the set's cards of strength 0 do for a Cylon's side, each once.
+     */
+    static double sabotage(Situation situation, Outcomes outcomes, CheckOdds odds, SkillCheckProjection active,
+                           List<SkillCard> cards) {
+        if (!resolve(active)) {
+            return 0;
+        }
+        return cards.stream().filter(card -> card.value() == 0).map(SkillCard::type).distinct()
+                .mapToDouble(type -> sabotage(situation, outcomes, odds, active, type)).sum();
+    }
+
+    // odds null: whether it is worth weighing at all
+    private static double sabotage(Situation situation, Outcomes outcomes, CheckOdds odds, SkillCheckProjection active,
+                                   SkillCardType type) {
+        val board = Board.of(situation.projection(), situation.tuning().value());
+        return switch (type) {
+            case RED_TAPE -> {
+                if (odds == null) {
+                    yield 1;
+                }
+                val hit = active.targetPlayer() != null ? active.targetPlayer()
+                        : situation.projection().turn().currentPlayer();
+                yield -gain(odds, outcomes.results(active.type(), hit), List.of(), -RED_TAPE * odds.otherCards());
+            }
+            case FORCE_THEIR_HAND -> {
+                val current = situation.player(situation.projection().turn().currentPlayer());
+                yield current.number() == situation.seat() || current.revealedCylon() || current.mutinyCards().count() == 0
+                        ? 0 : FORCED_TO_BRIG * trust(situation, outcomes);
+            }
+            case DRADIS_CONTACT -> board.jumpNear() || hurtsMore(situation, active)
+                    || board.count(IN_FRONT, ShipType.RAIDER) + board.count(BEHIND, ShipType.RAIDER)
+                    + nextTo(board, IN_FRONT) + nextTo(board, BEHIND) == 0 ? 0
+                    : RAIDERS_PLACED * situation.tuning().value().raider()
+                    + Math.min(RAIDERS_PLACED, board.count(IN_FRONT, ShipType.CIVILIAN)) * board.civilianLoss();
+            case BAIT -> board.count(BEHIND, ShipType.RAIDER) + nextTo(board, BEHIND) == 0 ? 0
+                    : Math.min(1, board.raiderReach(BEHIND)) * board.civilianLoss();
+            default -> 0;
+        };
+    }
+
+    // The abilities a human puts a card in for only where the board or the current player asks for it, 0 where not; odds
+    // null: whether it is worth weighing at all.
+    private static double conditional(Situation situation, Outcomes outcomes, CheckOdds odds, double[] results,
+                                      SkillCheckProjection active, List<SkillCard> cards, SkillCardType type) {
+        val board = Board.of(situation.projection(), situation.tuning().value());
+        return switch (type) {
+            case DOGFIGHT -> {
+                if (!CheckOdds.counted(active).contains(SkillCardColor.PILOTING)) {
+                    yield 0;
+                }
+                yield odds == null ? 1 : Math.max(0, gain(odds, results, cards, DOGFIGHT) - VIPER_DAMAGED)
+                        * Math.max(0, trust(situation, outcomes));
+            }
+            case FORCE_THEIR_HAND -> {
+                val current = situation.player(situation.projection().turn().currentPlayer());
+                yield current.revealedCylon() || current.mutinyCards().count() > 0 ? 0 : FORCED_CARD;
+            }
+            case DRADIS_CONTACT -> board.count(IN_FRONT, ShipType.CIVILIAN) > 0
+                    || board.raiders() > 0 && !atAnyCost(active) ? 0 : PURSUIT_DELAYED;
+            case BAIT -> board.raiders() < MANY_RAIDERS || !board.civilians().isEmpty()
+                    || board.count(BEHIND, ShipType.RAIDER) > 0 ? 0 : DRAWN_OFF * board.raiders();
+            default -> 0;
+        };
+    }
+
+    private static int nextTo(Board board, Location area) {
+        return Board.nextTo(area).stream().mapToInt(next -> board.count(next, ShipType.RAIDER)).sum();
+    }
+
+    private static boolean atAnyCost(SkillCheckProjection active) {
+        return active.effects() != null && active.effects().contains(SkillCheckEffect.TREACHERY_COUNTS_POSITIVE);
+    }
+
+    // a strong Treachery card in hand against the check
+    private static boolean hurtsMore(Situation situation, SkillCheckProjection active) {
+        val hand = situation.me().skillCards().cards();
+        return hand != null && !CheckOdds.counted(active).contains(SkillCardColor.TREACHERY) && hand.stream()
+                .anyMatch(card -> card.type().color() == SkillCardColor.TREACHERY && card.value() >= HURTS_MORE);
     }
 
     /**
@@ -79,8 +189,9 @@ final class CheckAbilities {
                 }
                 case PROTECT_THE_FLEET -> protectTheFleet(situation, outcomes, odds, cards);
                 case QUICK_THINKING -> QUICK_THINKING * trust(situation, outcomes);
-                default -> 0;
+                default -> conditional(situation, outcomes, odds, results, active, cards, type);
             };
+            worth += atAnyCost(active) ? ANY_COST : 0;
         }
         return worth;
     }

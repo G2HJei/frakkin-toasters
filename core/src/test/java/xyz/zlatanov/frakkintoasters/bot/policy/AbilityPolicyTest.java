@@ -6,9 +6,14 @@ import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.AbusePowerChoiceEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.SkilledPoliticianChoiceEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.TreatmentGiveEvent;
 import xyz.zlatanov.frakkintoasters.event.character.FastLearnerEvent;
 import xyz.zlatanov.frakkintoasters.event.character.MysteriousIntuitionEvent;
 import xyz.zlatanov.frakkintoasters.event.character.QuickFixEvent;
+import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
+import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
@@ -24,7 +29,7 @@ class AbilityPolicyTest extends PolicyHarness {
     private final AbilityPolicy policy = new AbilityPolicy();
 
     private BotMove move(Situation situation) {
-        val proposal = policy.propose(situation).orElseThrow();
+        val proposal = policy.propose(situation).getFirst();
         assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
         return proposal.move();
     }
@@ -63,5 +68,31 @@ class AbilityPolicyTest extends PolicyHarness {
 
         assertEquals(new BotMove.Choose(1, null), move(choose(1, new QuickFixEvent(1, repair),
                 new QuickFixEvent(1, firepower), new NoOpEvent(1))));
+    }
+
+    // With food nearly out "Food Rationing" does more than "Encourage Mutiny", whichever of the cards comes first.
+    @Test
+    void skilledPoliticianPlaysTheCardThatHelpsMost() {
+        food(2);
+        assertEquals(new BotMove.Choose(1, null), move(choose(1,
+                new SkilledPoliticianChoiceEvent(1, QuorumCard.ENCOURAGE_MUTINY, List.of(QuorumCard.FOOD_RATIONING)),
+                new SkilledPoliticianChoiceEvent(1, QuorumCard.FOOD_RATIONING, List.of(QuorumCard.ENCOURAGE_MUTINY)))));
+    }
+
+    // "Feed the People" is worth its 2 jump spaces while food is nearly out; "Send a Message" only damages Galactica.
+    @Test
+    void abusePowerPlaysTheCardThatHelpsMost() {
+        food(1);
+        assertEquals(new BotMove.Choose(1, null), move(choose(1,
+                new AbusePowerChoiceEvent(1, MutinyCard.SEND_A_MESSAGE, List.of(MutinyCard.FEED_THE_PEOPLE)),
+                new AbusePowerChoiceEvent(1, MutinyCard.FEED_THE_PEOPLE, List.of(MutinyCard.SEND_A_MESSAGE)))));
+    }
+
+    // The Doc gives his weakest cards away.
+    @Test
+    void treatmentGivesTheWeakestCards() {
+        assertEquals(new BotMove.Choose(1, null), move(choose(1,
+                new TreatmentGiveEvent(1, 2, List.of(new SkillCard(5, REPAIR))),
+                new TreatmentGiveEvent(1, 2, List.of(new SkillCard(1, REPAIR))))));
     }
 }

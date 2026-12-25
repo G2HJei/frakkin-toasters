@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.bot.policy;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
+import xyz.zlatanov.frakkintoasters.bot.policy.Score.Weighed;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
@@ -18,8 +19,8 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection.CrossroadsSeat;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.ToDoubleFunction;
 
 import static xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard.DISTURBING_VISION;
@@ -36,41 +37,45 @@ public final class IonianPolicy implements Policy {
 
     public static final String NAME = "ionian";
 
+    // a trauma token the Trial may count against its holder, and a Skill Card
+    private static final double TOKEN = 0.4;
+    private static final double CARD  = 0.3;
+
     @Override
     public String name() {
         return NAME;
     }
 
     @Override
-    public Optional<Proposal> propose(Situation situation) {
+    public List<Proposal> propose(Situation situation) {
         val decide = situation.decide();
         if (decide != null) {
             val events = decide.answers().events();
             if (decide.action() == EncounterAllyEvent.class) {
-                return submit(events, EncounterAllyEvent.class, event -> encounter(situation, event),
+                return submit(situation, events, EncounterAllyEvent.class, event -> encounter(situation, event),
                         "the ally its token helps");
             }
             if (decide.action() == PlaceTraumaOnAllyEvent.class) {
-                return submit(events, PlaceTraumaOnAllyEvent.class, event -> event.token() == helping(situation) ? 1 : 0,
+                return submit(situation, events, PlaceTraumaOnAllyEvent.class, event -> event.token() == helping(situation) ? 1 : 0,
                         "the token that helps its side");
             }
             if (decide.action() == PlayCrossroadsTokenEvent.class) {
-                return submit(events, PlayCrossroadsTokenEvent.class, event -> play(situation, event.token()),
+                return submit(situation, events, PlayCrossroadsTokenEvent.class, event -> play(situation, event.token()),
                         "sheds a token the Trial counts against it");
             }
             if (decide.action() == DiscardTraumaEvent.class) {
-                return submit(events, DiscardTraumaEvent.class,
+                return submit(situation, events, DiscardTraumaEvent.class,
                         event -> event.tokens().stream().filter(token -> token == counted(situation)).count(),
                         "sheds the tokens the Trial counts against it");
             }
-            return Optional.empty();
+            return List.of();
         }
         val choose = situation.choose();
         if (choose == null) {
-            return Optional.empty();
+            return List.of();
         }
         val discard = mayDiscard(situation);
-        if (discard.isPresent()) {
+        if (!discard.isEmpty()) {
             return discard;
         }
         val outcomes = new Outcomes(situation);
@@ -88,12 +93,29 @@ public final class IonianPolicy implements Policy {
             case CrossroadsTargetEvent target when target.card() == THE_OPERA_HOUSE -> situation.playing().cylon()
                     ? -outcomes.cylon(target.targetPlayerNumber())
                     : outcomes.cylon(target.targetPlayerNumber());
+            case CrossroadsTargetEvent target -> crossroads(situation, outcomes, target);
             default -> Double.NaN;
         });
     }
 
+    // What a Crossroads Card's pick does for the seat's side, by who is hit: "Testimony"'s upper result costs him 2 Skill
+    // Cards and lets him shed 2 trauma tokens, its lower one gives him 2 of each; "Strange Music"'s lower one gives a
+    // human a Loyalty Card, which may make a Cylon of him and is lost on one already.
+    private static double crossroads(Situation situation, Outcomes outcomes, CrossroadsTargetEvent event) {
+        val target = situation.player(event.targetPlayerNumber());
+        val cards = Math.min(2, target.skillCards().count());
+        val trust = 1 - 2 * outcomes.cylon(target.number());
+        val humans = switch (event.card()) {
+            case TESTIMONY -> trust * (event.result() == BENEVOLENT
+                    ? TOKEN * Math.min(2, target.trauma().count()) - CARD * cards : 2 * CARD - 2 * TOKEN);
+            case STRANGE_MUSIC -> -trust;
+            default -> 0;
+        };
+        return outcomes.forSide(humans);
+    }
+
     // A discard it may make or pass ("Perjury"'s upper result): made while it holds a token the Trial counts against it.
-    private static Optional<Proposal> mayDiscard(Situation situation) {
+    private static List<Proposal> mayDiscard(Situation situation) {
         val options = situation.choose().options();
         for (int option = 0; option < options.size(); option++) {
             if (options.get(option) instanceof Followup.Single(PlayerDecisionEvent<?> decision)
@@ -102,14 +124,13 @@ public final class IonianPolicy implements Policy {
                 val holds = situation.me().trauma().cards().stream().anyMatch(token -> token == counted);
                 for (int pass = 0; pass < options.size() && !holds; pass++) {
                     if (options.get(pass) instanceof Followup.Single(NoOpEvent ignored)) {
-                        return Optional.of(new Proposal(new BotMove.Choose(pass, null), "keeps its tokens"));
+                        return Score.only(new BotMove.Choose(pass, null), "keeps its tokens", 1);
                     }
                 }
-                return Optional.of(new Proposal(new BotMove.Choose(option, null),
-                        "sheds a token the Trial counts against it"));
+                return Score.only(new BotMove.Choose(option, null), "sheds a token the Trial counts against it", 1);
             }
         }
-        return Optional.empty();
+        return List.of();
     }
 
     private static TraumaToken counted(Situation situation) {
@@ -173,34 +194,24 @@ public final class IonianPolicy implements Policy {
                 .orElse(null);
     }
 
-    private static <T extends Event> Optional<Proposal> submit(List<Event> events, Class<T> type, ToDoubleFunction<T> score,
-                                                                String reason) {
-        T best = null;
-        double most = Double.NEGATIVE_INFINITY;
-        for (val event : events) {
-            if (type.isInstance(event) && score.applyAsDouble(type.cast(event)) > most) {
-                best = type.cast(event);
-                most = score.applyAsDouble(best);
-            }
-        }
-        return best == null ? Optional.empty() : Optional.of(new Proposal(new BotMove.Submit(best), reason));
+    private static <T extends Event> List<Proposal> submit(Situation situation, List<Event> events, Class<T> type,
+                                                           ToDoubleFunction<T> score, String reason) {
+        return Score.of(situation, events.stream()
+                .filter(type::isInstance)
+                .map(event -> new Weighed(new BotMove.Submit(event), score.applyAsDouble(type.cast(event)), reason))
+                .toList());
     }
 
-    // The best option whose event the score knows; NaN marks an option it doesn't.
-    private static Optional<Proposal> choose(Situation situation, ToDoubleFunction<Event> score) {
+    // The options whose event the score knows; NaN marks an option it doesn't.
+    private static List<Proposal> choose(Situation situation, ToDoubleFunction<Event> score) {
         val options = situation.choose().options();
-        Integer best = null;
-        double most = Double.NEGATIVE_INFINITY;
+        val weighed = new ArrayList<Weighed>();
         for (int option = 0; option < options.size(); option++) {
             if (options.get(option) instanceof Followup.Single(Event event) && !situation.dead(option)) {
-                val value = score.applyAsDouble(event);
-                if (!Double.isNaN(value) && value > most) {
-                    best = option;
-                    most = value;
-                }
+                weighed.add(new Weighed(new BotMove.Choose(option, null), score.applyAsDouble(event),
+                        "the Ionian Nebula's pick"));
             }
         }
-        return best == null ? Optional.empty()
-                : Optional.of(new Proposal(new BotMove.Choose(best, null), "the Ionian Nebula's pick"));
+        return Score.of(situation, weighed);
     }
 }

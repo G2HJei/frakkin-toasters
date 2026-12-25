@@ -7,7 +7,7 @@ import xyz.zlatanov.frakkintoasters.bot.policy.Policy;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
 
-import java.util.Optional;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -18,7 +18,7 @@ class BotTest {
 
     private static final long SEED = 21;
 
-    private static Policy policy(Optional<Policy.Proposal> proposal) {
+    private static Policy policy(List<Policy.Proposal> proposal) {
         return new Policy() {
             @Override
             public String name() {
@@ -26,7 +26,7 @@ class BotTest {
             }
 
             @Override
-            public Optional<Proposal> propose(Situation situation) {
+            public List<Proposal> propose(Situation situation) {
                 return proposal;
             }
         };
@@ -41,7 +41,7 @@ class BotTest {
             }
 
             @Override
-            public Optional<Proposal> propose(Situation situation) {
+            public List<Proposal> propose(Situation situation) {
                 throw new IllegalStateException("a bug");
             }
         }));
@@ -57,8 +57,8 @@ class BotTest {
 
     @Test
     void anAnswerThatIsntListedFallsBackToo() {
-        val play = new BotPlay(4, SEED, Bot.of(policy(Optional.of(
-                new Policy.Proposal(new BotMove.Submit(new NoOpEvent(1)), "anything")))));
+        val play = new BotPlay(4, SEED, Bot.of(policy(List.of(
+                new Policy.Proposal(new BotMove.Submit(new NoOpEvent(1)), "anything", 50)))));
         val seat = play.asked();
 
         val answer = play.answer(seat);
@@ -70,7 +70,7 @@ class BotTest {
 
     @Test
     void aPolicyWithNothingToSayLeavesItToTheNextOne() {
-        val play = new BotPlay(4, SEED, Bot.of(policy(Optional.empty())));
+        val play = new BotPlay(4, SEED, Bot.of(policy(List.of())));
 
         val answer = play.answer(play.asked());
 

@@ -5,6 +5,7 @@ import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
+import xyz.zlatanov.frakkintoasters.bot.policy.Score.Weighed;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
@@ -25,16 +26,20 @@ import xyz.zlatanov.frakkintoasters.event.loyalty.CylonPowerSendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.GiveLoyaltyCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.PassMutineerCardEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.SendHumanOnNewCapricaEvent;
+import xyz.zlatanov.frakkintoasters.event.ally.AllyTargetEvent;
+import xyz.zlatanov.frakkintoasters.event.officials.MakeAdmiralEvent;
+import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEvent;
+import xyz.zlatanov.frakkintoasters.event.player.MoveFromBrigEvent;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEvent;
-import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.function.IntToDoubleFunction;
 
 /**
@@ -58,6 +63,8 @@ public final class TargetPolicy implements Policy {
     private static final double LOOK_BASE = 0.25;
     // what hitting a Cylon he knows of costs a Cylon: more than any target is worth
     private static final double PARTNER = 100;
+    // a player a human doesn't suspect enough stays out of the "Brig" where nobody has to go
+    private static final double UNSURE  = 0.5;
 
     @Override
     public String name() {
@@ -83,60 +90,75 @@ public final class TargetPolicy implements Policy {
         }
     }
 
-    @Override
-    public Optional<Proposal> propose(Situation situation) {
-        val events = events(situation);
-        if (events == null) {
-            return Optional.empty();
+    // an answer of the decision, or an option with the answer of the decision it asks at once
+    private record Answer(Integer option, Event then, Event event) {
+
+        BotMove move() {
+            return option == null ? new BotMove.Submit(event) : new BotMove.Choose(option, then);
         }
-        val hits = new ArrayList<List<Hit>>();
-        var targeted = false;
-        for (val event : events) {
-            val of = hits(situation, event);
-            if (of == null) {
-                return Optional.empty();
-            }
-            hits.add(of);
-            targeted |= !(event instanceof NoOpEvent);
-        }
-        if (!targeted) {
-            return Optional.empty();
-        }
-        val outcomes = new Outcomes(situation);
-        val scores = scores(situation, outcomes, hits);
-        Integer best = null;
-        for (int answer = 0; answer < scores.length; answer++) {
-            if (!Double.isNaN(scores[answer]) && (best == null || scores[answer] > scores[best])) {
-                best = answer;
-            }
-        }
-        if (best == null) {
-            return Optional.empty();
-        }
-        val reason = reason(situation, outcomes, hits.get(best));
-        val move = situation.decide() != null
-                ? new BotMove.Submit(events.get(best))
-                : new BotMove.Choose(best, null);
-        return Optional.of(new Proposal(move, reason));
     }
 
-    // The answers of a decision or the options of a choice, each a single event; null where it is something else.
-    private static List<Event> events(Situation situation) {
+    @Override
+    public List<Proposal> propose(Situation situation) {
+        val answers = answers(situation);
+        if (answers.size() < 2) {
+            return List.of();
+        }
+        val hits = new ArrayList<List<Hit>>();
+        var may = false;
+        for (val answer : answers) {
+            val of = hits(situation, answer.event());
+            if (of == null) {
+                return List.of();
+            }
+            hits.add(of);
+            may |= answer.event() instanceof NoOpEvent;
+        }
+        if (answers.stream().allMatch(answer -> answer.event() instanceof NoOpEvent)) {
+            return List.of();
+        }
+        val outcomes = new Outcomes(situation);
+        val scores = scores(situation, outcomes, hits, may);
+        val weighed = new ArrayList<Weighed>();
+        for (int at = 0; at < scores.length; at++) {
+            val pass = answers.get(at).event() instanceof NoOpEvent;
+            weighed.add(new Weighed(answers.get(at).move(), scores[at], reason(situation, outcomes, hits.get(at)),
+                    pass && situation.playing() != Side.HIDDEN_CYLON, false));
+        }
+        return Score.of(situation, weighed);
+    }
+
+    // The answers of a decision or of a choice, each naming one player at most; empty where one is something else.
+    private static List<Answer> answers(Situation situation) {
         if (situation.decide() != null) {
             val answers = situation.decide().answers();
-            return answers.shapes().isEmpty() && answers.events().size() > 1 ? answers.events() : null;
+            return answers.shapes().isEmpty()
+                    ? answers.events().stream().map(event -> new Answer(null, null, event)).toList() : List.of();
         }
-        if (situation.choose() == null || situation.choose().options().size() < 2) {
-            return null;
+        if (situation.choose() == null) {
+            return List.of();
         }
-        val events = new ArrayList<Event>();
-        for (val option : situation.choose().options()) {
-            if (!(option instanceof Followup.Single(Event event))) {
-                return null;
+        val answers = new ArrayList<Answer>();
+        for (int option = 0; option < situation.choose().options().size(); option++) {
+            if (situation.dead(option)) {
+                continue;
             }
-            events.add(event);
+            val at = option;
+            switch (situation.choose().options().get(option)) {
+                case Followup.Single(PlayerDecisionEvent<?> ignored) -> {
+                    val asked = situation.optionAnswers(option);
+                    if (asked.isEmpty() || !asked.get().shapes().isEmpty()) {
+                        return List.of();
+                    }
+                    asked.get().events().forEach(event -> answers.add(new Answer(at, event, event)));
+                }
+                case Followup.Single(Event event) -> answers.add(new Answer(at, null, event));
+                default -> {
+                    return List.of();
+                }
+            }
         }
-        return events;
+        return answers;
     }
 
     /**
@@ -170,6 +192,17 @@ public final class TargetPolicy implements Policy {
             case CylonDetectorEvent e -> List.of(Hit.of(e.targetPlayerNumber(), Kind.LOOK));
             case VisionsEvent e -> List.of(Hit.of(e.targetPlayerNumber(), Kind.LOOK));
             case ChooseCrisisTargetEvent e -> crisisTarget(situation, e);
+            // out of the "Brig" or "Detention", the seat itself above all
+            case MoveFromBrigEvent e -> List.of(new Hit(e.targetPlayerNumber(), Kind.BRIG,
+                    e.targetPlayerNumber() == situation.seat() ? -2 : -1));
+            case MakePresidentEvent e -> title(situation, e.character(), situation.projection().titles().president());
+            case MakeAdmiralEvent e -> title(situation, e.character(), situation.projection().titles().admiral());
+            case AllyTargetEvent e -> switch (e.card()) {
+                case HELENA_CAIN -> List.of(Hit.of(e.targetPlayerNumber(), Kind.EXECUTED));
+                case SAUL_TIGH -> List.of(Hit.of(e.targetPlayerNumber(), Kind.BRIG));
+                case GAIUS_BALTAR -> List.of(Hit.of(e.targetPlayerNumber(), Kind.LOOK));
+                default -> null;
+            };
             default -> null;
         };
     }
@@ -194,28 +227,37 @@ public final class TargetPolicy implements Policy {
 
     // The President's title moves to the target.
     private static List<Hit> presidency(Situation situation, int target) {
-        val president = situation.projection().titles().president();
-        val hits = new ArrayList<>(List.of(new Hit(target, Kind.BOON, TITLE)));
-        situation.projection().players().stream()
-                .filter(player -> player.character() != null && player.character() == president)
-                .map(PlayerProjection::number)
-                .filter(number -> number != target)
-                .findFirst()
-                .ifPresent(number -> hits.add(new Hit(number, Kind.BOON, -TITLE)));
+        return title(situation, situation.player(target).character(), situation.projection().titles().president());
+    }
+
+    // A title from its holder to a player, more to the seat itself: a Cylon wants it, and a human trusts nobody more.
+    private static List<Hit> title(Situation situation, Character to, Character from) {
+        val hits = new ArrayList<Hit>();
+        for (val player : situation.projection().players()) {
+            if (player.character() == null || to == from) {
+                continue;
+            }
+            if (player.character() == to) {
+                hits.add(new Hit(player.number(), Kind.BOON, player.number() == situation.seat() ? 2 * TITLE : TITLE));
+            } else if (player.character() == from) {
+                hits.add(new Hit(player.number(), Kind.BOON, -TITLE));
+            }
+        }
         return hits;
     }
 
-    // Each answer's score for the seat's side, NaN for an option that would leave it without an answer.
-    private static double[] scores(Situation situation, Outcomes outcomes, List<List<Hit>> hits) {
+    /**
+     * Each answer's score for the seat's side.
+     *
+     * @param may whether it may hit nobody: a human then sends or executes only a player he would accuse, and a Cylon
+     *            always takes the human
+     */
+    private static double[] scores(Situation situation, Outcomes outcomes, List<List<Hit>> hits, boolean may) {
         val scores = new double[hits.size()];
         val playing = situation.playing();
         val table = new double[hits.size()];
         double bestForTheTable = Double.NEGATIVE_INFINITY;
         for (int answer = 0; answer < hits.size(); answer++) {
-            if (situation.choose() != null && situation.dead(answer)) {
-                scores[answer] = Double.NaN;
-                continue;
-            }
             val of = hits.get(answer);
             val humans = humans(situation, outcomes, of, outcomes::cylon);
             val info = information(situation, outcomes, of);
@@ -223,8 +265,14 @@ public final class TargetPolicy implements Policy {
                 case HUMAN -> humans + info;
                 default -> -humans + info - partners(outcomes, of);
             };
+            if (may && playing == Side.HUMAN && of.stream().anyMatch(hit -> hit.weight() > 0
+                    && (hit.kind() == Kind.BRIG || hit.kind() == Kind.EXECUTED)
+                    && outcomes.cylon(hit.player()) < situation.tuning().accuse())) {
+                scores[answer] = Math.min(scores[answer], -UNSURE);
+            }
             // the seat's own trip to the "Brig" costs it the actions it spends getting out, whatever its side
-            if (of.stream().anyMatch(hit -> hit.kind() == Kind.BRIG && hit.player() == situation.seat())) {
+            if (of.stream().anyMatch(hit -> hit.kind() == Kind.BRIG && hit.weight() > 0
+                    && hit.player() == situation.seat())) {
                 scores[answer] -= Outcomes.SELF_TO_BRIG;
             }
             if (playing == Side.HIDDEN_CYLON) {
@@ -233,16 +281,12 @@ public final class TargetPolicy implements Policy {
             }
         }
         for (int answer = 0; answer < hits.size(); answer++) {
-            if (Double.isNaN(scores[answer])) {
-                continue;
-            }
-            if (playing == Side.HIDDEN_CYLON) {
+            if (playing == Side.HIDDEN_CYLON && !may) {
                 // what a human would have chosen in his place shows the choice for what it is
                 val gap = bestForTheTable - table[answer];
                 val evidence = Suspicion.choiceEvidence(situation.tuning().suspicion(), gap, false);
                 scores[answer] -= outcomes.exposureCost(evidence, gap);
             }
-            scores[answer] += outcomes.noise();
         }
         return scores;
     }
@@ -270,7 +314,7 @@ public final class TargetPolicy implements Policy {
     }
 
     // What the looks tell the seat: nothing of a player it knows, the most of a suspect with a title.
-    private static double information(Situation situation, Outcomes outcomes, List<Hit> hits) {
+    static double information(Situation situation, Outcomes outcomes, List<Hit> hits) {
         double value = 0;
         for (val hit : hits) {
             if (hit.kind() != Kind.LOOK || known(situation, hit.player())) {
@@ -292,7 +336,7 @@ public final class TargetPolicy implements Policy {
     private static double partners(Outcomes outcomes, List<Hit> hits) {
         double cost = 0;
         for (val hit : hits) {
-            if (hit.kind() != Kind.LOOK && hit.kind() != Kind.BOON && outcomes.knownCylon(hit.player())) {
+            if (hit.kind() != Kind.LOOK && hit.kind() != Kind.BOON && hit.weight() > 0 && outcomes.knownCylon(hit.player())) {
                 cost += PARTNER;
             }
         }

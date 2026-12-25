@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.bot.policy;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
+import xyz.zlatanov.frakkintoasters.bot.policy.Score.Weighed;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.player.BanCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceInSetupLocationEvent;
@@ -13,13 +14,12 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
  * Character selection, at setup and after an execution, and the setup location of a character with a choice (bots
  * plan, "Cards and windows"). The table wants a pilot, a military and a political leader, and one Engineering drawer
- * for repairs; a second political leader adds little, and a Cylon Leader is the last pick. The bot's noise is its
- * taste, which breaks the ties. The bans before the choices (a game option) go to whom the bot would choose last.
+ * for repairs; a second political leader adds little, and a Cylon Leader is the last pick. Among
+ * those worth about the same the bot's temperature draws. The bans before the choices (a game option) go to whom the bot would choose last.
  */
 public final class SetupPolicy implements Policy {
 
@@ -33,7 +33,6 @@ public final class SetupPolicy implements Policy {
     private static final double MORE_PILOTS     = 0.25;
     private static final double CYLON_LEADER    = -1;
     private static final double ENGINEERING     = 0.4;
-    private static final double TASTE           = 0.3;
 
     @Override
     public String name() {
@@ -41,10 +40,10 @@ public final class SetupPolicy implements Policy {
     }
 
     @Override
-    public Optional<Proposal> propose(Situation situation) {
+    public List<Proposal> propose(Situation situation) {
         val decide = situation.decide();
         if (decide == null) {
-            return Optional.empty();
+            return List.of();
         }
         if (decide.action() == SelectCharacterEvent.class) {
             return select(situation, decide.answers().events());
@@ -55,46 +54,30 @@ public final class SetupPolicy implements Policy {
         if (decide.action() == PlaceInSetupLocationEvent.class) {
             return place(situation, decide.answers().events());
         }
-        return Optional.empty();
+        return List.of();
     }
 
-    private static Optional<Proposal> select(Situation situation, List<Event> events) {
-        val outcomes = new Outcomes(situation);
+    private static List<Proposal> select(Situation situation, List<Event> events) {
         val table = situation.projection().players().stream()
                 .filter(player -> player.number() != situation.seat())
                 .map(player -> player.character())
                 .filter(Objects::nonNull)
                 .toList();
-        SelectCharacterEvent best = null;
-        double most = Double.NEGATIVE_INFINITY;
-        for (val event : events) {
-            if (event instanceof SelectCharacterEvent select) {
-                val score = worth(select.selectedCharacter(), table) + TASTE * outcomes.noise();
-                if (score > most) {
-                    most = score;
-                    best = select;
-                }
-            }
-        }
-        return best == null ? Optional.empty()
-                : Optional.of(new Proposal(new BotMove.Submit(best), "selects " + best.selectedCharacter()));
+        return Score.of(situation, events.stream()
+                .filter(SelectCharacterEvent.class::isInstance)
+                .map(event -> ((SelectCharacterEvent) event))
+                .map(select -> new Weighed(new BotMove.Submit(select), worth(select.selectedCharacter(), table),
+                        "selects " + select.selectedCharacter()))
+                .toList());
     }
 
-    private static Optional<Proposal> ban(Situation situation, List<Event> events) {
-        val outcomes = new Outcomes(situation);
-        BanCharacterEvent worst = null;
-        double least = Double.POSITIVE_INFINITY;
-        for (val event : events) {
-            if (event instanceof BanCharacterEvent ban) {
-                val score = worth(ban.character(), List.of()) + TASTE * outcomes.noise();
-                if (score < least) {
-                    least = score;
-                    worst = ban;
-                }
-            }
-        }
-        return worst == null ? Optional.empty()
-                : Optional.of(new Proposal(new BotMove.Submit(worst), "bans " + worst.character()));
+    private static List<Proposal> ban(Situation situation, List<Event> events) {
+        return Score.of(situation, events.stream()
+                .filter(BanCharacterEvent.class::isInstance)
+                .map(event -> ((BanCharacterEvent) event))
+                .map(ban -> new Weighed(new BotMove.Submit(ban), -worth(ban.character(), List.of()),
+                        "bans " + ban.character()))
+                .toList());
     }
 
     /**
@@ -126,21 +109,13 @@ public final class SetupPolicy implements Policy {
         return character.skillSet().stream().anyMatch(option -> option.colors().contains(SkillCardColor.ENGINEERING));
     }
 
-    private static Optional<Proposal> place(Situation situation, List<Event> events) {
-        val outcomes = new Outcomes(situation);
-        val values = new ActionValues(situation, outcomes);
-        PlaceInSetupLocationEvent best = null;
-        double most = Double.NEGATIVE_INFINITY;
-        for (val event : events) {
-            if (event instanceof PlaceInSetupLocationEvent place) {
-                val score = values.location(place.location()) + 0.1 * outcomes.noise();
-                if (score > most) {
-                    most = score;
-                    best = place;
-                }
-            }
-        }
-        return best == null ? Optional.empty()
-                : Optional.of(new Proposal(new BotMove.Submit(best), "starts at " + best.location()));
+    private static List<Proposal> place(Situation situation, List<Event> events) {
+        val values = new ActionValues(situation, new Outcomes(situation));
+        return Score.of(situation, events.stream()
+                .filter(PlaceInSetupLocationEvent.class::isInstance)
+                .map(event -> ((PlaceInSetupLocationEvent) event))
+                .map(place -> new Weighed(new BotMove.Submit(place), values.location(place.location()),
+                        "starts at " + place.location()))
+                .toList());
     }
 }

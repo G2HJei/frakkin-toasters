@@ -4,7 +4,9 @@ import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
+import xyz.zlatanov.frakkintoasters.bot.BotTuning;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
+import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
@@ -21,7 +23,7 @@ class AccusePolicyTest extends PolicyHarness {
     private final AccusePolicy policy = new AccusePolicy();
 
     private BotMove move(Situation situation) {
-        val proposal = policy.propose(situation).orElseThrow();
+        val proposal = policy.propose(situation).getFirst();
         assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
         return proposal.move();
     }
@@ -51,5 +53,21 @@ class AccusePolicyTest extends PolicyHarness {
 
         assertTrue(policy.propose(decide(GAETA, ActionEvent.class)).isEmpty());
         assertTrue(policy.propose(decide(GAETA, MoveEvent.class)).isEmpty());
+    }
+
+    // However sure a seat wants to be, the Cylon it saw is sure enough, for the "Airlock" too.
+    @Test
+    void aKnownCylonIsAccusedAtAnyThreshold() {
+        tuning = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 1.0, 0.6, Suspicion.CERTAIN);
+        moveTo(Location.ADMIRALS_QUARTERS, FELIX_GAETA);
+        hiddenCylon(APOLLO);
+        looksAt(GAETA, APOLLO);
+
+        val situation = decide(GAETA, ActionEvent.class);
+        val proposal = policy.propose(situation).getFirst();
+
+        assertEquals(new BotMove.Submit(new AdmiralsQuartersEvent(GAETA, APOLLO)), proposal.move());
+        assertEquals(95, proposal.score());
+        assertTrue(new Outcomes(situation).cylon(APOLLO) >= AccusePolicy.executes(situation));
     }
 }

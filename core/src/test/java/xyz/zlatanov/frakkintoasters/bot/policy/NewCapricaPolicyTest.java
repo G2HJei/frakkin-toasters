@@ -87,7 +87,7 @@ class NewCapricaPolicyTest extends PolicyHarness {
     private Optional<BotMove> ordered() {
         val situation = decide(ADAMA, ActionEvent.class);
         assertTrue(situation.decide().answers().events().contains(new OrderGalacticaToLeaveEvent(ADAMA)));
-        return policy.propose(situation).map(Policy.Proposal::move);
+        return policy.propose(situation).stream().findFirst().map(Policy.Proposal::move);
     }
 
     // What stays behind can't cost the game, and waiting only risks it.
@@ -171,7 +171,7 @@ class NewCapricaPolicyTest extends PolicyHarness {
 
         val situation = choose(GAETA, new PlayerDecisionEvent<>(GAETA, MoveToGalacticaEvent.class),
                 new NoOpEvent(GAETA));
-        val move = policy.propose(situation).orElseThrow().move();
+        val move = policy.propose(situation).getFirst().move();
         assertTrue(Bot.listed(situation, move), move.toString());
         assertInstanceOf(MoveToGalacticaEvent.class, ((BotMove.Choose) move).then());
     }
@@ -234,7 +234,7 @@ class NewCapricaPolicyTest extends PolicyHarness {
     }
 
     private Object chosen(Situation situation) {
-        val proposal = policy.propose(situation).orElseThrow();
+        val proposal = policy.propose(situation).getFirst();
         assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
         val option = ((BotMove.Choose) proposal.move()).option();
         return ((Followup.Single) situation.choose().options().get(option)).event();

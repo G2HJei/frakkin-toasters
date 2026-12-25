@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.bot.policy;
 
 import lombok.val;
 import org.junit.jupiter.api.Test;
+import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
@@ -27,7 +28,7 @@ class TargetPolicyTest extends PolicyHarness {
     private final TargetPolicy policy = new TargetPolicy();
 
     private Event chosen(Situation situation) {
-        val proposal = policy.propose(situation).orElseThrow();
+        val proposal = policy.propose(situation).getFirst();
         assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
         val option = ((BotMove.Choose) proposal.move()).option();
         return ((Followup.Single) situation.choose().options().get(option)).event();
@@ -108,5 +109,16 @@ class TargetPolicyTest extends PolicyHarness {
         val again = choose(GAETA, new LookAtLoyaltyCardEvent(GAETA, ROSLIN),
                 new LookAtLoyaltyCardEvent(GAETA, APOLLO));
         assertEquals(new LookAtLoyaltyCardEvent(GAETA, APOLLO), chosen(again));
+    }
+
+    // Where he may send nobody, a human sends only a player he would accuse; a Cylon always sends one.
+    @Test
+    void nobodyHasToGoToTheBrig() {
+        assertInstanceOf(NoOpEvent.class, chosen(choose(GAETA, new ChooseCharacterForBrigEvent(GAETA, ROSLIN),
+                new NoOpEvent(GAETA))));
+
+        hiddenCylon(GAETA);
+        assertEquals(ROSLIN, target(chosen(choose(GAETA, new ChooseCharacterForBrigEvent(GAETA, ROSLIN),
+                new NoOpEvent(GAETA)))));
     }
 }

@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.bot.eval.Effect;
 import xyz.zlatanov.frakkintoasters.bot.eval.EffectKey;
 import xyz.zlatanov.frakkintoasters.bot.eval.EffectTable;
 import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
+import xyz.zlatanov.frakkintoasters.bot.policy.Score.Weighed;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -38,7 +39,6 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 
 /**
  * The Cylon reveal (agents/bots.md, "Policies"): a hidden Cylon stays hidden, where his sabotage does the most, and
@@ -86,9 +86,10 @@ public final class RevealPolicy implements Policy {
     }
 
     /**
-     * @param card the card to reveal, {@code null} to stay hidden
+     * @param card  the card to reveal, {@code null} to stay hidden
+     * @param score the reveal's
      */
-    record Verdict(LoyaltyCard card, String reason) {
+    record Verdict(LoyaltyCard card, String reason, int score) {
 
         boolean reveals() {
             return card != null;
@@ -96,7 +97,7 @@ public final class RevealPolicy implements Policy {
     }
 
     @Override
-    public Optional<Proposal> propose(Situation situation) {
+    public List<Proposal> propose(Situation situation) {
         val events = singleEvents(situation);
         if (!events.isEmpty() && events.stream().allMatch(event -> event instanceof ChooseGalacticaDamageTokensEvent
                 || event instanceof ChooseBattlestarDamageTokensEvent)) {
@@ -107,14 +108,14 @@ public final class RevealPolicy implements Policy {
         }
         val power = powerOption(events);
         if (power != null) {
-            return Optional.of(new Proposal(new BotMove.Choose(power, null), "the power"));
+            return List.of(Proposal.must(new BotMove.Choose(power, null), "the power"));
         }
         if (situation.playing() != Side.HIDDEN_CYLON) {
-            return Optional.empty();
+            return List.of();
         }
         val reveals = reveals(situation);
         if (reveals.events().isEmpty()) {
-            return Optional.empty();
+            return List.of();
         }
         val verdict = verdict(situation, new Outcomes(situation), reveals.cards());
         if (verdict.reveals()) {
@@ -122,7 +123,7 @@ public final class RevealPolicy implements Policy {
             val move = reveals.option() == null
                     ? new BotMove.Submit(event)
                     : new BotMove.Choose(reveals.option(), event);
-            return Optional.of(new Proposal(move, verdict.reason()));
+            return List.of(new Proposal(move, verdict.reason(), verdict.score()));
         }
         return hold(situation, verdict.reason());
     }
@@ -192,15 +193,16 @@ public final class RevealPolicy implements Policy {
     static Verdict verdict(Situation situation, Outcomes outcomes, List<LoyaltyCard> cards) {
         val weighing = weigh(situation, outcomes, cards);
         if (weighing.card() == null) {
-            return new Verdict(null, "nothing to reveal");
+            return new Verdict(null, "nothing to reveal", 0);
         }
         if (weighing.atOnce() != null) {
-            return new Verdict(weighing.card(), weighing.atOnce());
+            return new Verdict(weighing.card(), weighing.atOnce(), MUST);
         }
         val power = weighing.power();
-        return power + outcomes.noise() >= SIGNIFICANT
-                ? new Verdict(weighing.card(), String.format(Locale.ROOT, "the power costs the humans %.1f", power))
-                : new Verdict(null, String.format(Locale.ROOT, "a power of %.1f", power));
+        return power >= SIGNIFICANT
+                ? new Verdict(weighing.card(), String.format(Locale.ROOT, "the power costs the humans %.1f", power),
+                Score.best(power))
+                : new Verdict(null, String.format(Locale.ROOT, "a power of %.1f", power), 0);
     }
 
     /**
@@ -412,18 +414,15 @@ public final class RevealPolicy implements Policy {
         return outcomes.knownCylon(next) && !situation.player(next).revealedCylon();
     }
 
-    // Staying hidden: the turn's answer, a neutral action where one is listed (TurnPolicy.neutralFirst); where the turn
-    // has none, the first listed answer but the reveal, acting before staying. A random answer let half his actions go
-    // where the choice was to act or stay.
-    private static Optional<Proposal> hold(Situation situation, String reason) {
-        val turn = new TurnPolicy().propose(situation);
-        if (turn.isPresent() && !revealing(situation, turn.get().move())) {
-            return Optional.of(new Proposal(turn.get().move(), "hidden: " + reason));
+    // Staying hidden is the turn's answer (TurnPolicy), which doesn't reveal; where the turn has none, the first listed
+    // answer but the reveal, acting before staying, or the default policy would reveal by chance.
+    private static List<Proposal> hold(Situation situation, String reason) {
+        if (!new TurnPolicy().propose(situation).isEmpty()) {
+            return List.of();
         }
         if (situation.decide() != null) {
             val event = Answers.first(withoutReveals(situation.decide().answers()));
-            return event == null ? Optional.empty()
-                    : Optional.of(new Proposal(new BotMove.Submit(event), "hidden: " + reason));
+            return event == null ? List.of() : Score.only(new BotMove.Submit(event), "hidden: " + reason, 0);
         }
         val options = situation.choose().options();
         // an option whose only answer is the reveal is no way to stay hidden
@@ -432,23 +431,12 @@ public final class RevealPolicy implements Policy {
                 .filter(each -> situation.optionAnswers(each).map(answers -> !withoutReveals(answers).isEmpty()).orElse(true))
                 .min(Comparator.comparing(each -> options.get(each) instanceof Followup.Single(NoOpEvent ignored)));
         if (picked.isEmpty()) {
-            return Optional.empty();
+            return List.of();
         }
         val then = situation.optionAnswers(picked.get())
                 .map(answers -> Answers.first(withoutReveals(answers)))
                 .orElse(null);
-        return Optional.of(new Proposal(new BotMove.Choose(picked.get(), then), "hidden: " + reason));
-    }
-
-    private static boolean revealing(Situation situation, BotMove move) {
-        return switch (move) {
-            case BotMove.Submit(var event) -> event instanceof RevealCylonEvent;
-            case BotMove.Choose(int option, var then) -> then instanceof RevealCylonEvent
-                    || situation.choose().options().get(option) instanceof Followup.Single(RevealCylonEvent ignored)
-                    || then == null && situation.optionAnswers(option).map(answers -> withoutReveals(answers).isEmpty())
-                    .orElse(false);
-            default -> false;
-        };
+        return Score.only(new BotMove.Choose(picked.get(), then), "hidden: " + reason, 0);
     }
 
     private static LegalAnswers withoutReveals(LegalAnswers answers) {
@@ -459,29 +447,24 @@ public final class RevealPolicy implements Policy {
 
     // The execution shows the card whose power he lost least, a choice among his "You Are a Cylon" cards: the others go
     // on to a human, who becomes a Cylon and can use them.
-    private static Optional<Proposal> execution(Situation situation, List<Event> events) {
+    private static List<Proposal> execution(Situation situation, List<Event> events) {
         val outcomes = new Outcomes(situation);
-        Integer weakest = null;
-        double least = Double.POSITIVE_INFINITY;
+        val weighed = new ArrayList<Weighed>();
         for (int option = 0; option < events.size(); option++) {
             if (situation.dead(option)) {
                 continue;
             }
-            val power = power(situation, outcomes, ((RevealCylonOnExecutionEvent) events.get(option)).card());
-            if (power < least) {
-                least = power;
-                weakest = option;
-            }
+            weighed.add(new Weighed(new BotMove.Choose(option, null), -power(situation, outcomes,
+                    ((RevealCylonOnExecutionEvent) events.get(option)).card()), "the weakest power"));
         }
-        return weakest == null ? Optional.empty()
-                : Optional.of(new Proposal(new BotMove.Choose(weakest, null), "the weakest power"));
+        return Score.of(situation, weighed);
     }
 
     // "Damage Galactica": the 2 tokens that hurt the humans most, Pegasus' too.
-    private static Optional<Proposal> damageTokens(Situation situation, List<Event> events) {
+    private static List<Proposal> damageTokens(Situation situation, List<Event> events) {
         val outcomes = new Outcomes(situation);
-        Integer worst = null;
-        double lowest = Double.POSITIVE_INFINITY;
+        val now = outcomes.value();
+        val weighed = new ArrayList<Weighed>();
         for (int option = 0; option < events.size(); option++) {
             if (situation.dead(option)) {
                 continue;
@@ -499,14 +482,10 @@ public final class RevealPolicy implements Policy {
                     && !battlestar.pegasusResolved().isEmpty()) {
                 deltas.merge(Measure.PEGASUS_DAMAGE, battlestar.pegasusResolved().size(), Integer::sum);
             }
-            val value = outcomes.value(Effect.of(deltas), null);
-            if (value < lowest) {
-                lowest = value;
-                worst = option;
-            }
+            weighed.add(new Weighed(new BotMove.Choose(option, null), now - outcomes.value(Effect.of(deltas), null),
+                    "the worst tokens"));
         }
-        return worst == null ? Optional.empty()
-                : Optional.of(new Proposal(new BotMove.Choose(worst, null), "the worst tokens"));
+        return Score.of(situation, weighed);
     }
 
     private static List<GalacticaDamage> galacticaResolved(Event event) {

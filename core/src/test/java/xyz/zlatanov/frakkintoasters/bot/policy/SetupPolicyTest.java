@@ -36,7 +36,7 @@ class SetupPolicyTest extends PolicyHarness {
     void theBanGoesToWhomTheBotWouldChooseLast() {
         setUpGame(Game.builder(4).options(GameOptions.builder().bansPerPlayer(1).build()).build());
 
-        val move = new SetupPolicy().propose(decide(1, BanCharacterEvent.class)).orElseThrow().move();
+        val move = new SetupPolicy().propose(decide(1, BanCharacterEvent.class)).getFirst().move();
 
         val ban = (BanCharacterEvent) ((BotMove.Submit) move).event();
         assertEquals(1, ban.playerNumber());
