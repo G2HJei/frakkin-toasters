@@ -3,6 +3,7 @@ import {Link} from 'react-router';
 import {useMe} from '../api/queries';
 import {assetUrl} from '../art/assets';
 import {type ArtRef, characterSheetArt, deckBackArt, dieArt, tokenArt} from '../art/images';
+import {useHoldReload} from '../live/newBuild';
 import {REPOSITORY_URL} from './Site';
 
 export const TRAILER_URL = 'https://www.youtube-nocookie.com/embed/8FTXibxVr8s?autoplay=1&rel=0';
@@ -103,6 +104,7 @@ const CHARACTERS = ['LAURA_ROSLIN', 'KARA_STARBUCK_THRACE', 'WILLIAM_ADAMA', 'GA
 // tracking")
 function Trailer() {
     const [playing, setPlaying] = useState(false);
+    useHoldReload(playing);
     return (
         <section className="trailer" aria-label="the trailer">
             {playing ? (

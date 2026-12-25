@@ -75,7 +75,14 @@ needs it), any other record is a civilian ship.
   handshake names the
   page's build, and a `4002` (the server serves another one, e.g. after a redeploy) reloads the page, once per tab and
   build (`mayReloadFrom`, in sessionStorage): should the reload bring the same build again (a cache in between), it
-  plays on without naming it; `gameStore` holds the
+  plays on without naming it. A page without an open game socket asks itself (`newBuild.ts`'s `useReloadOnNewBuild`, in
+  `Site`, and in `TablePage` once its socket is `disconnected`, as a redeploy may take longer than it tries; a
+  `replaced` or `idle` one stays down until the user connects, which gets the `4002`): it reads the stamp of
+  `/index.html` as it opens (a browser that restores a tab may take it from its cache unasked), when the user comes
+  back to the tab and every 30 s while the tab is visible, and reloads for another build, by `mayReloadFrom` too. It
+  waits while a mutation is under way and while a part of the page holds it with `useHoldReload(unsaved)`: the login's
+  email and code, a game's name, the lobby chat's draft, the settings' name, a new sandbox's form, the playing trailer.
+  A new form of the site holds it while it has something unsaved; `gameStore` holds the
   game, its token, the log, the last rejection and the `intent` (an answer to submit once the option just chosen asks
   its decision); `chatStore` the chat's messages from the lobby on (each once, by id, a `chatLog`'s line in place of
   the one it had: the start gives the lobby's lines the seats their writers play), the writers' names by user id (a

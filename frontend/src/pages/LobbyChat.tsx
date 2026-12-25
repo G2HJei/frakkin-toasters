@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { LOBBY_CHAT_MAX_LENGTH, useLobbyChat, useMe, useSayInLobby, type ListedUser, type LobbyLine } from '../api/queries';
+import { useHoldReload } from '../live/newBuild';
 import { useFollowBottom } from '../table/log/useFollowBottom';
 
 export function LobbyChat({ online }: { online: ListedUser[] }) {
@@ -8,6 +9,7 @@ export function LobbyChat({ online }: { online: ListedUser[] }) {
   const say = useSayInLobby();
   const me = useMe().data;
   const [draft, setDraft] = useState('');
+  useHoldReload(draft !== '');
   const lines = chat.data ?? [];
   const { scrollRef, contentRef, onScroll } = useFollowBottom(lines);
 

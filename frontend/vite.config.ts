@@ -67,8 +67,8 @@ function assetFiles(): Plugin {
 }
 
 // Stamps the build's id into index.html, where the page (live/build.ts) and the backend (FrontendBuild) read it: a
-// page of an older build reloads when it connects to a newer one. Every file the build makes is named by a hash of its
-// content, so their names tell the builds apart, and the same sources stamp the same id. The dev server stamps none.
+// page of an older build reloads once the server serves a newer one. Every file the build makes is named by a hash of
+// its content, so their names tell the builds apart, and the same sources stamp the same id. The dev server stamps none.
 function buildStamp(): Plugin {
   return {
     name: 'frakkin-build-stamp',

@@ -1,4 +1,5 @@
 import { type FormEvent, type MouseEvent, type PointerEvent, useEffect, useId, useRef, useState } from 'react';
+import { useHoldReload } from '../live/newBuild';
 
 // to tell the open lobbies apart: only this dialog asks for it, the server takes any name
 const MIN_GAME_NAME = 8;
@@ -26,6 +27,7 @@ export function GameNameDialog({ title, action, pending, error, onSubmit, onClos
   const heading = useId();
   const [name, setName] = useState('');
   const pressedOutside = useRef(false);
+  useHoldReload(true);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog || dialog.open) {

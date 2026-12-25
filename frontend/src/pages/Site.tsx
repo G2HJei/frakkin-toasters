@@ -3,6 +3,7 @@ import {Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType} from
 import {useQueryClient} from '@tanstack/react-query';
 import {setTabUser, tabUser} from '../api/devTab';
 import {type Me, useLogins, useLogout, useMe} from '../api/queries';
+import {useReloadOnNewBuild} from '../live/newBuild';
 
 export const REPOSITORY_URL = 'https://github.com/G2HJei/frakkin-toasters';
 // the footer's contact, and where the play page sends players to find a game or help test
@@ -22,6 +23,7 @@ export function SiteFrame({children}: { children: ReactNode }) {
 }
 
 export function Site() {
+    useReloadOnNewBuild();
     return (
         <SiteFrame>
             <ScrollToTop/>

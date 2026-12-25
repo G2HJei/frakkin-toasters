@@ -16,6 +16,7 @@ import {
 } from '../input/autoPass';
 import {abilityToggleOf, AutoPassToggles, cardToggles, quorumToggleOf, type Section} from '../input/AutoPassToggles';
 import {constantLabel} from '../labels/describe';
+import {useHoldReload} from '../live/newBuild';
 import {NotificationSwitches} from '../notifications/NotificationSwitches';
 import {enumValues} from '../wire/schema';
 
@@ -24,6 +25,7 @@ export function SettingsPage() {
     const update = useUpdateMe();
     const [name, setName] = useState<string | null>(null);
     const shown = name ?? me.data?.name ?? '';
+    useHoldReload(shown.trim() !== (me.data?.name ?? ''));
     const {hash} = useLocation();
     const filled = [useNotificationSettings(), useAutoPassDefaults()].every((query) => !query.isPending);
     // The router doesn't scroll to an anchor by itself: a notification mail links to #notifications. Once the panels are

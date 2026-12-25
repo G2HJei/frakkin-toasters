@@ -3,6 +3,7 @@ import {Link, Navigate, useNavigate, useSearchParams} from 'react-router';
 import {useQueryClient} from '@tanstack/react-query';
 import {setTabUser} from '../api/devTab';
 import {useDevLogin, useEmailLogin, useLogins, useMe, useRequestLoginCode} from '../api/queries';
+import {useHoldReload} from '../live/newBuild';
 
 const PROVIDER_NAMES: Record<string, string> = {google: 'Google', discord: 'Discord'};
 
@@ -124,6 +125,8 @@ function EmailLogin({onLoggedIn}: { onLoggedIn: () => void }) {
     const [sentTo, setSentTo] = useState<string | null>(null);
     const [code, setCode] = useState('');
     const [resent, setResent] = useState(false);
+    // the code is read in another tab or app, and coming back from it asks for a new build: a reload would lose this step
+    useHoldReload(email !== '' || sentTo !== null);
 
     if (sentTo === null) {
         return (

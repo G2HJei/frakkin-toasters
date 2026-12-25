@@ -5,8 +5,12 @@ import { ArtPreview } from '../art/Art';
 import { constantLabel } from '../labels/describe';
 import { DEFAULT_OPTIONS } from '../labels/gameOptions';
 import { sandboxName } from '../labels/sandboxName';
+import { useHoldReload } from '../live/newBuild';
 import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
 import { GameOptionsPicker } from './GameOptionsPicker';
+
+const PLAYERS = 4;
+const OBJECTIVE = 'KOBOL';
 
 export function NewSandboxPage() {
   const navigate = useNavigate();
@@ -14,10 +18,11 @@ export function NewSandboxPage() {
   const importJournal = useImportSandbox();
   const me = useMe().data;
   const name = () => (me ? sandboxName(me.name) : undefined);
-  const [players, setPlayers] = useState(4);
+  const [players, setPlayers] = useState(PLAYERS);
   const [seed, setSeed] = useState('');
-  const [objective, setObjective] = useState<ObjectiveCard>('KOBOL');
+  const [objective, setObjective] = useState<ObjectiveCard>(OBJECTIVE);
   const [options, setOptions] = useState(DEFAULT_OPTIONS);
+  useHoldReload(players !== PLAYERS || seed !== '' || objective !== OBJECTIVE || options !== DEFAULT_OPTIONS);
 
   return (
     <main className="page narrow">

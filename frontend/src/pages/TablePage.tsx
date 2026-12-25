@@ -13,6 +13,7 @@ import { GameSocket, isDown, type ConnectionState } from '../live/GameSocket';
 import { isChatMessage, useChatStore } from '../live/chatStore';
 import { cardsAheadMessage, chooseMessage, injectMessage, revealWaitedForMessage, submitMessage, undoMessage, useGameStore } from '../live/gameStore';
 import { paying, useClock } from '../live/clockStore';
+import { useReloadOnNewBuild } from '../live/newBuild';
 import { isRoomMessage, useRoomStore } from '../live/roomStore';
 import { BoardButtons } from '../table/board/BoardButtons';
 import { BoardSvg } from '../table/board/BoardSvg';
@@ -54,6 +55,8 @@ export function TablePage() {
   const socket = useGameSocket(id);
   const room = useRoomStore((state) => state.room);
   const connection = useGameStore((state) => state.connection);
+  // a redeploy may take longer than the socket tries; one that is replaced or idle stays down until the user connects
+  useReloadOnNewBuild(connection === 'disconnected');
   const rejected = useGameStore((state) => state.rejected);
   const me = useMe();
   const myId = me.data?.id;
