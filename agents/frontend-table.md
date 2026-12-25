@@ -240,6 +240,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   location, the check's card for a skill check's result; for a loss first what its own scope did, the civilian ship
   destroyed, the damage to Galactica, the execution, the elimination or the Personal Goal. "Major Victory" goes by its
   result (`INTERRUPT_RESULTS`), as the scopes of an interrupt card lead up to what it answers.
+  A civilian ship destroyed that carried nothing says so, "The fleet loses nothing [Civilian ship]", by the cargo the
+  table shows of it (`carriedNothing`), as no fact records it.
 - An only answer the server took is marked "automatic"; a tag names the card or ability a line comes from when its
   words don't. A look at the top card joins the line of what queued it where that line says it already (Recon's
   "looks at the top Crisis Card", Human Fleet's: `SAY_THE_LOOK`), which then flies and names its card ("looks at the

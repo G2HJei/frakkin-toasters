@@ -736,6 +736,35 @@ describe('logStory', () => {
       expect(causes(crisis, event(2, 1, { kind: 'ExecuteEvent', playerNumber: 2 }, loses('MORALE')))).toEqual(['Execution']);
     });
 
+    it('says that a civilian ship destroyed cost nothing, after the ship', () => {
+      const ship = (id: number, fuel: number, population: number) => ({ id, type: 'CIVILIAN', location: null, pilot: null, damage: [], cargo: { fuel, morale: 0, population } });
+      const table = { ...tableContext({ destroyedShips: [ship(2001, 0, 0), ship(2002, 0, 1), ship(2003, 0, 0)] } as unknown as GameProjection, false, null), ...CONTEXT };
+      const destroyed = (shipId: number, from = 'GALACTICA_SPACE') => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to: 'REMOVED', location: null });
+      const told = (...entries: LogEntry[]) =>
+        logStory(entries, table)
+          .flatMap((turn) => turn.steps.flatMap((step) => step.lines))
+          .map((line) => [line.actor, lineText(line), line.source?.text ?? null]);
+      const nothing = [null, 'The fleet loses nothing', 'Civilian ship'];
+      const population = [null, 'The fleet loses 1 population', 'Civilian ship'];
+      const destroy = { kind: 'DestroyCivilianShipEvent', shipId: 2001, escortOffered: false };
+      const chosen = { kind: 'ChoiceLog', scopeId: 1, chooser: 2, option: { kind: 'Single', event: destroy }, at: null } as unknown as LogEntry;
+
+      expect(told(event(2, 1, destroy, destroyed(2001)))).toEqual([[null, 'Civilian ship is destroyed', null], nothing]);
+      expect(told(event(2, 1, { ...destroy, shipId: 2002 }, destroyed(2002), loses('POPULATION')))).toEqual([[null, 'Civilian ship is destroyed', null], population]);
+      expect(told(chosen, event(2, 1, destroy, destroyed(2001)))).toEqual([[2, 'destroys Civilian ship', null], nothing]);
+      // one ship per scope, drawn from the deck
+      expect(
+        told(
+          event(2, 1, { kind: 'DrawAndDestroyCivilianShipsEvent', count: 2 }, destroyed(2001, 'CIVILIAN_DECK')),
+          event(3, 2, { kind: 'DrawAndDestroyCivilianShipsEvent', count: 1 }, destroyed(2002, 'CIVILIAN_DECK'), loses('POPULATION')),
+        ),
+      ).toEqual([[null, 'Civilian ship is drawn and destroyed', null], nothing, [null, 'Civilian ship is drawn and destroyed', null], population]);
+      // every ship of the New Caprica board's stacks in one scope
+      expect(
+        told(event(2, 1, { kind: 'LeaveNewCapricaEvent' }, destroyed(2001, 'LOCKED_CIVILIAN_SHIPS'), destroyed(2002, 'LOCKED_CIVILIAN_SHIPS'), loses('POPULATION'), destroyed(2003, 'PREPARED_CIVILIAN_SHIPS'))).slice(1),
+      ).toEqual([nothing, population, nothing]);
+    });
+
     it('says the card a gain came from, not the viper destroyed for it nor what an interrupt card answers', () => {
       const viper = shown({ kind: 'ShipFact.ShipMoved', shipId: 1, from: 'RESERVES', to: 'REMOVED', location: null });
       const gasGiant = event(1, 0, { kind: 'ResolveDestinationCardEvent', card: 'GAS_GIANT' });

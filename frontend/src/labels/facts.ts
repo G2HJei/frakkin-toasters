@@ -36,6 +36,8 @@ export interface Sentence {
   facts: FactProjection[];
   // ships that moved alike, which the next such sentence may join
   ships?: { names: Part[]; move: ShipMove };
+  // the civilian ship destroyed right before it carried nothing, which no fact tells
+  nothingLost?: boolean;
 }
 
 export type FactContext = LabelContext;
@@ -526,12 +528,21 @@ function pair(moves: Move[], facts: FactProjection[], at: number, out: Draft[], 
       if (factKind(fact) === 'ShipFact.ShipMoved' && fact.kind === 'Shown') {
         const one = shipMove(fact.fact as unknown as Record<string, unknown>, context);
         out.push(draft('ship', [fact], { ships: { names: [one.ship], move: one } }));
+        if (carriedNothing(fact.fact as unknown as { shipId: number; to: string | null }, context)) {
+          out.push(draft('losesNothing', []));
+        }
         return 1;
       }
       out.push(draft('other', [fact]));
       return 1;
     }
   }
+}
+
+// Whether a ship's move destroys a civilian ship that costs nothing (rule 13.6): the journal records only what is lost.
+function carriedNothing(moved: { shipId: number; to: string | null }, context: LabelContext): boolean {
+  const cargo = moved.to === 'REMOVED' ? context.ship?.(moved.shipId)?.cargo : null;
+  return !!cargo && cargo.fuel === 0 && cargo.morale === 0 && cargo.population === 0;
 }
 
 // A Cylon ship back in the supply from space and a centurion on the boarding party track right after it: the heavy
@@ -739,6 +750,8 @@ function sentence(one: Draft, context: FactContext): Sentence {
       const ships = one.ships!;
       return { parts: shipMovesParts(ships.names, ships.move), subject: null, given: [], facts: one.facts, ships };
     }
+    case 'losesNothing':
+      return { ...make(words('The fleet loses nothing'), null), nothingLost: true };
     case 'leavesCheck':
       return make(words(cards, ` ${many ? 'leave' : 'leaves'} the skill check`), null);
     case 'matching':

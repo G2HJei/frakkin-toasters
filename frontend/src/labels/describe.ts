@@ -5,7 +5,7 @@ import { humanizeConstant, humanizeType } from './humanize';
 import { CHECK_STAGE_WORDS, CONSTANT_LABELS, TYPE_LABELS } from './overrides';
 import { CARD_CHOICE_TITLES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES } from './templates';
 import { recordNamed, skillCardColor, typeNamed, type SourceRef, type TypeRef } from '../wire/schema';
-import type { FactProjection, Followup, ShownCards } from '../wire/types';
+import type { Cargo, FactProjection, Followup, ShownCards } from '../wire/types';
 
 export interface LabelContext {
   playerName(playerNumber: number): string;
@@ -15,6 +15,8 @@ export interface LabelContext {
   leftOnNewCaprica?(): LeftOnNewCaprica | null;
   shipName?(id: number): string;
   shipType?(id: number): string | null;
+  // a ship of the table, a destroyed one too, whose cargo everyone sees
+  ship?(id: number): { cargo: Cargo | null } | null;
   // the image a value names, for a name to hover (`Words`); the labels don't load images themselves
   artOf?(value: unknown, type: TypeRef): PartArt | null;
   iconOf?(enumName: string, constant: unknown): PartIcon | null;

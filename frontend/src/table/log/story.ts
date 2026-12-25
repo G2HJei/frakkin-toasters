@@ -13,6 +13,7 @@ import {
   isPlayerEvent,
   joinParts,
   locationTraumaParts,
+  LOSS_CAUSES,
   optionLabel,
   partsText,
   playerLabel,
@@ -436,9 +437,10 @@ const RESOURCE_LOST = 'BoardFact.ResourceDecreased';
 const CHANGES = new Set([RESOURCE_LOST, 'BoardFact.ResourceIncreased']);
 const RESOURCES = new Set([...CHANGES, 'GameFact.LossReduced']);
 
-// What the fleet gains or loses is told on its own line: "is executed", then "The fleet loses 1 morale".
+// What the fleet gains or loses is told on its own line: "is executed", then "The fleet loses 1 morale", also when a
+// civilian ship that carried nothing is destroyed: "The fleet loses nothing".
 function changesResource(one: Sentence): boolean {
-  return one.facts.some((fact) => RESOURCES.has(factKind(fact)));
+  return one.nothingLost === true || one.facts.some((fact) => RESOURCES.has(factKind(fact)));
 }
 
 // The Loyalty Cards a player reveals where his event doesn't name them: an executed human's, all of them (rule 7.1).
@@ -1553,7 +1555,8 @@ function withCostSource(lines: StoryLine[], player: number, context: FactContext
 }
 
 function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic: boolean }, context: FactContext): StoryLine {
-  return { ...base, key, actor: one.subject, words: sentenceParts(one, one.subject, context), source: null, toldByFacts: true, told: one.facts, art: [...unique(one.facts.flatMap(lineArt)), ...tokensSpent(one.facts)], ships: one.ships };
+  const source = one.nothingLost ? { text: LOSS_CAUSES.civilianShip } : null;
+  return { ...base, key, actor: one.subject, words: sentenceParts(one, one.subject, context), source, toldByFacts: true, told: one.facts, art: [...unique(one.facts.flatMap(lineArt)), ...tokensSpent(one.facts)], ships: one.ships };
 }
 
 const MIRACLE_TOKEN_LOST = 'PlayerFact.MiracleTokenLost';
@@ -1604,7 +1607,8 @@ function cardsAddedOnTop(facts: FactProjection[]): number {
 }
 
 function storyFirst(sentences: Sentence[]): Sentence[] {
-  return [...sentences.filter((one) => one.facts.some(isStoryFact)), ...sentences.filter((one) => !one.facts.some(isStoryFact))];
+  const isStory = (one: Sentence) => changesResource(one) || one.facts.some(isStoryFact);
+  return [...sentences.filter(isStory), ...sentences.filter((one) => !isStory(one))];
 }
 
 export function lineText(line: LogLine): string {
