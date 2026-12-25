@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The 0 to 100 score of what an answer is worth to the seat (agents/bots.md, "Scores"). The best answer of a policy
@@ -94,6 +95,15 @@ final class Score {
     // 1 for the best answer, less by the gap of the others: at a gap of the temperature about a third
     private static double share(double temperature, double gap) {
         return gap <= 1e-9 ? 1 : Math.exp(-gap / temperature);
+    }
+
+    /**
+     * The proposals without the pass where one of them is an answer that costs nothing: a free ability worth drawing is
+     * never let go.
+     */
+    static List<Proposal> unpassed(List<Proposal> proposals, Set<BotMove> passes, Set<BotMove> free) {
+        return proposals.stream().noneMatch(proposal -> free.contains(proposal.move())) ? proposals
+                : proposals.stream().filter(proposal -> !passes.contains(proposal.move())).toList();
     }
 
     /**

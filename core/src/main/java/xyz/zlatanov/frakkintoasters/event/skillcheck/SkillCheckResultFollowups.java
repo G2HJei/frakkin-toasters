@@ -56,6 +56,7 @@ import java.util.stream.Stream;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.*;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.*;
+import static xyz.zlatanov.frakkintoasters.event.newcaprica.MoveFromDetentionEventProcessor.hasDestination;
 import static xyz.zlatanov.frakkintoasters.event.newcaprica.MoveFromDetentionEventProcessor.inDetention;
 import static xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEventProcessor.canBecomePresident;
 import static xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEventProcessor.anyoneToExamine;
@@ -107,7 +108,8 @@ public class SkillCheckResultFollowups {
             // "a character on New Caprica, human or Cylon": a Cylon player too, as at "Resistance Bombing"
             // (rule A2.3.11.1)
             case RESISTANCE_HQ -> single(new ExecuteEvent(target(), false, false, true));
-            case DETENTION -> inDetention(game, game.player(target())) || RemoteActions.actsAt(game, target(), Location.DETENTION)
+            case DETENTION -> (inDetention(game, game.player(target())) || RemoteActions.actsAt(game, target(), Location.DETENTION))
+                    && hasDestination(game, game.player(target()))
                     ? single(new PlayerDecisionEvent<>(target(), MoveFromDetentionEvent.class))
                     : NONE;
             case COLONIAL_DAY, IN_THE_RING, JOES_BAR -> single(gain(MORALE, 1));

@@ -3,20 +3,36 @@ package xyz.zlatanov.frakkintoasters.bot;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.InterruptFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
+import xyz.zlatanov.frakkintoasters.event.ActionEvent;
+import xyz.zlatanov.frakkintoasters.event.AttackCylonShipEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.action.CharacterActionEvent;
+import xyz.zlatanov.frakkintoasters.event.action.MovementAbilityEvent;
+import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
+import xyz.zlatanov.frakkintoasters.event.action.SkillCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseSuperCrisisSectionEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.CloseInterruptWindowEvent;
+import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
+import xyz.zlatanov.frakkintoasters.event.jump.ResolveDestinationCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
+import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.SleeperAgentPhaseEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.ResolveSkillCheckAbilityEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.ResolveSkillCheckResultEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TiebreakCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.FactProjection;
@@ -27,6 +43,7 @@ import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.TimeAddedLog
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.UndoLog;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.WaitRevealedLog;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
@@ -34,6 +51,7 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
+import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
@@ -49,6 +67,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
@@ -60,7 +79,17 @@ import java.util.TreeSet;
 public final class BotMemory {
 
     // how far up the parents a cause is looked for
-    private static final int CAUSE_DEPTH = 12;
+    private static final int CAUSE_DEPTH = 20;
+    // a destination from this distance on is a far one
+    private static final int FAR         = 3;
+    // what "Strategic Planning" adds to a roll
+    private static final int STRATEGIC_PLANNING = 2;
+
+    // What follows from these is no longer the doing of whoever played what led there: a check or a crisis resolves,
+    // the fleet arrives, a Mutiny Card is drawn, or a card of an interrupt window takes effect.
+    private static final Set<Class<? extends Event>> OUT_OF_HIS_HANDS = Set.of(ResolveSkillCheckResultEvent.class,
+            ResolveSkillCheckAbilityEvent.class, ResolveCrisisCardEvent.class, ChooseCrisisSectionEvent.class,
+            ResolveDestinationCardEvent.class, DrawMutinyCardEvent.class, CloseInterruptWindowEvent.class);
 
     @Getter
     private final int seat;
@@ -87,6 +116,12 @@ public final class BotMemory {
     private final List<SectionChoice>           sectionChoices = new ArrayList<>();
     private final List<Draw>                    draws          = new ArrayList<>();
     private final List<Cabin>                   cabins         = new ArrayList<>();
+    private final List<Deed>                    deeds          = new ArrayList<>();
+    // what the die roll under way decides
+    private       RollFor                       roll;
+    private final List<RollCard>                rollCards      = new ArrayList<>();
+    // the scope of the latest repair
+    private       int                           repairScope    = -1;
     // the space area of each ship around Galactica
     private final Map<Integer, Location>        shipAt         = new HashMap<>();
     // the ships the seat moved from one space area to another in this turn
@@ -145,6 +180,32 @@ public final class BotMemory {
     }
 
     /**
+     * What a player did for the fleet where everyone sees it.
+     */
+    public enum DeedType {
+        EXECUTIVE_ORDER,
+        PREVENTIVE_POLICY,
+        MAJOR_VICTORY,
+        CHANGE_OF_PLANS,
+        CYLON_SHIP, // destroyed one, or a centurion
+        RESOURCE,   // played a card or an ability that raised one
+        REPAIR,     // repaired a location or fighters
+        FAR_DESTINATION
+    }
+
+    public record Deed(int player, DeedType type, int turn) {
+    }
+
+    /**
+     * "Strategic Planning" or "Calculations" played on a die roll.
+     *
+     * @param modifier what it added to the roll
+     * @param roll     what the roll decided
+     */
+    public record RollCard(int player, int modifier, RollFor roll, int turn) {
+    }
+
+    /**
      * A move of the seat's character.
      *
      * @param paid whether it discarded a card for it, as a move between ships costs
@@ -166,6 +227,25 @@ public final class BotMemory {
      */
     public record Confinement(int player, Location location, int turn, List<Class<? extends Event>> causes,
                               List<Integer> actors) {
+
+        /**
+         * Who chose to send him to the "Brig": the player of the "Admiral's Quarters" action, the Quorum Card or the
+         * ability that did it; {@code null} where a Crisis Card, a Mutiny Card or anything else did.
+         */
+        public Integer accuser() {
+            for (int i = 0; i < causes.size(); i++) {
+                val cause = causes.get(i);
+                if (cause == AdmiralsQuartersEvent.class || QuorumCardEvent.class.isAssignableFrom(cause)
+                        || CharacterActionEvent.class.isAssignableFrom(cause)) {
+                    return actors.get(i);
+                }
+                // the check of the "Admiral's Quarters" resolves on the way
+                if (OUT_OF_HIS_HANDS.contains(cause) && cause != ResolveSkillCheckResultEvent.class) {
+                    return null;
+                }
+            }
+            return null;
+        }
     }
 
     /**
@@ -180,6 +260,11 @@ public final class BotMemory {
         private final Map<Integer, Integer>     cardsIn       = new TreeMap<>();
         private final List<SkillCard>           ownCards      = new ArrayList<>();
         private       int                       destinyCards;
+        // the Destiny cards everyone saw going in ("Trust Instincts")
+        private final List<SkillCard>           openDestiny   = new ArrayList<>();
+        // the abilities that change what a card counts for
+        private       boolean                   engineeringDoubled;
+        private       boolean                   zerosCount;
         private final Map<Integer, Integer>     playedBefore  = new TreeMap<>();
         private final Map<Integer, List<SkillCard>> revealedBefore = new TreeMap<>();
         // the cards played before it that lost the tiebreak and went back to their hands
@@ -246,6 +331,17 @@ public final class BotMemory {
          */
         public boolean helping(SkillCard card) {
             return matching.contains(card) || nonMatching.contains(card) && counted().contains(card.type().color());
+        }
+
+        /**
+         * What a card counts for in the check: twice its value for an Engineering Card under "Establish Network", 1 for
+         * a 0 under "All Hands on Deck". "Blind Devotion" comes after the cards, so it says nothing of who put them in.
+         */
+        public int strength(SkillCard card) {
+            if (card.value() == 0) {
+                return zerosCount ? 1 : 0;
+            }
+            return engineeringDoubled && card.type().color() == SkillCardColor.ENGINEERING ? 2 * card.value() : card.value();
         }
 
         private static void countAlso(List<SkillCardColor> colors, SkillCardColor color) {
@@ -328,6 +424,14 @@ public final class BotMemory {
 
     public List<Cabin> cabins() {
         return Collections.unmodifiableList(cabins);
+    }
+
+    public List<Deed> deeds() {
+        return Collections.unmodifiableList(deeds);
+    }
+
+    public List<RollCard> rollCards() {
+        return Collections.unmodifiableList(rollCards);
     }
 
     public void intent(Event intent) {
@@ -446,6 +550,85 @@ public final class BotMemory {
                 && move.from() == area);
     }
 
+    /**
+     * @return who played the card, used the ability or the location or attacked, as the scope came of it; {@code null}
+     * for what nobody chose to do
+     */
+    private Integer doer(ScopeLog scope) {
+        var summary = scopes.get(scope.scopeId());
+        for (int depth = 0; summary != null && depth < CAUSE_DEPTH; depth++) {
+            val event = summary.event();
+            if (event != null && OUT_OF_HIS_HANDS.contains(event)) {
+                return null;
+            }
+            if (event == AttackCylonShipEvent.class || event != null && (ActionEvent.class.isAssignableFrom(event)
+                    || SkillCardEvent.class.isAssignableFrom(event) || MovementAbilityEvent.class.isAssignableFrom(event))) {
+                return summary.actor();
+            }
+            summary = scopes.get(summary.parentId());
+        }
+        return null;
+    }
+
+    private void deed(ScopeLog scope, DeedType type) {
+        val doer = doer(scope);
+        if (doer != null) {
+            deeds.add(new Deed(doer, type, turn));
+        }
+    }
+
+    // one repair, however many fighters it brings back
+    private void repaired(ScopeLog scope) {
+        if (repairScope != scope.scopeId()) {
+            repairScope = scope.scopeId();
+            deed(scope, DeedType.REPAIR);
+        }
+    }
+
+    private void shipDeed(ScopeLog scope, ShipFact.ShipMoved moved) {
+        if (moved.to() == ShipZone.CYLON_SUPPLY || moved.to() == ShipZone.CENTURION_SUPPLY) {
+            deed(scope, DeedType.CYLON_SHIP);
+        } else if (moved.to() == ShipZone.RESERVES && (moved.from() == ShipZone.DAMAGED || moved.from() == ShipZone.REMOVED)) {
+            repaired(scope);
+        }
+    }
+
+    // who picked the destination: the Admiral or the Mission Specialist
+    private void destination(ScopeLog scope, GameFact.DestinationReached reached) {
+        val chosen = scopes.get(scope.parentId());
+        if (chosen != null && chosen.event() == ChooseDestinationEvent.class && reached.card().distance() >= FAR) {
+            deeds.add(new Deed(chosen.actor(), DeedType.FAR_DESTINATION, turn));
+        }
+    }
+
+    private void skillCardPlayed(GameFact.SkillCardPlayed played) {
+        val type = switch (played.card().type()) {
+            case EXECUTIVE_ORDER -> DeedType.EXECUTIVE_ORDER;
+            case PREVENTIVE_POLICY -> DeedType.PREVENTIVE_POLICY;
+            default -> null;
+        };
+        if (type != null) {
+            deeds.add(new Deed(played.playerNumber(), type, turn));
+        }
+    }
+
+    private void interruptCardResolved(PlayedInterruptCard played) {
+        switch (played.card().type()) {
+            case MAJOR_VICTORY -> deeds.add(new Deed(played.playerNumber(), DeedType.MAJOR_VICTORY, turn));
+            case CHANGE_OF_PLANS -> deeds.add(new Deed(played.playerNumber(), DeedType.CHANGE_OF_PLANS, turn));
+            case STRATEGIC_PLANNING -> rollCard(played.playerNumber(), STRATEGIC_PLANNING);
+            case CALCULATIONS -> rollCard(played.playerNumber(), played.calculationsModifier());
+            default -> {
+            }
+        }
+    }
+
+    private void rollCard(int player, Integer modifier) {
+        if (roll != null && modifier != null) {
+            rollCards.add(new RollCard(player, modifier, roll, turn));
+        }
+    }
+
     // The cards each player played before the check, shown to everyone once all have chosen.
     private void revealedBefore(Shown shown) {
         if (check == null || !(shown.fact() instanceof SkillCheckFact.PlayedBeforeRevealed)
@@ -463,7 +646,16 @@ public final class BotMemory {
                 turn = f.turn();
                 spaceMoves.clear();
             }
-            case ShipFact.ShipMoved f -> shipMoved(scope, f);
+            case ShipFact.ShipMoved f -> {
+                shipMoved(scope, f);
+                shipDeed(scope, f);
+            }
+            case BoardFact.LocationRepaired ignored -> repaired(scope);
+            case BoardFact.ResourceIncreased ignored -> deed(scope, DeedType.RESOURCE);
+            case GameFact.DestinationReached f -> destination(scope, f);
+            case GameFact.SkillCardPlayed f -> skillCardPlayed(f);
+            case GameFact.DieRollStarted f -> roll = f.rollFor();
+            case InterruptFact.InterruptCardResolved f -> interruptCardResolved(f.card());
             case PlayerFact.CharacterSelected f -> playerOf.put(f.character(), f.playerNumber());
             case PlayerFact.CharacterRemoved f -> playerOf.remove(f.character());
             case PlayerFact.CharacterMoved f when f.to() == Location.BRIG || f.to() == Location.SICKBAY -> confine(scope, f);
@@ -551,6 +743,9 @@ public final class BotMemory {
                 if (source != null && source.player() > 0) {
                     return putIn(source, f.cards().size(), f.cards());
                 }
+                if (source != null) {
+                    check.openDestiny.addAll(f.cards());
+                }
             }
             case SkillCheckFact.CardsPlayedBefore f -> {
                 check.playedBefore.merge(f.playerNumber(), f.cards().size(), Integer::sum);
@@ -568,6 +763,10 @@ public final class BotMemory {
                 }
             }
             case SkillCheckFact.PoliticsCountPositive ignored -> check.politicsCountPositive = true;
+            case SkillCheckFact.AbilityResolved f when f.type() == SkillCardType.ESTABLISH_NETWORK ->
+                    check.engineeringDoubled = true;
+            case SkillCheckFact.AbilityResolved f when f.type() == SkillCardType.ALL_HANDS_ON_DECK ->
+                    check.zerosCount = true;
             case SkillCheckFact.TotalStrengthDetermined f -> check.strength = f.totalStrength();
             case SkillCheckFact.ResultDetermined f -> check.result = f.result();
             case SkillCheckFact.SkillCheckEnded ignored -> {

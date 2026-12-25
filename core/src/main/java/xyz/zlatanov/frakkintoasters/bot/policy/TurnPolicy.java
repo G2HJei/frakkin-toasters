@@ -107,7 +107,7 @@ public final class TurnPolicy implements Policy {
             val value = values.of(event);
             if (!Double.isNaN(value)) {
                 scored.add(new Scored(-1, event, value, values.own(event), event instanceof NoOpEvent,
-                        planned(situation, values, event)));
+                        planned(situation, values, event), free(outcomes, event)));
             }
         }
         return Scored.proposals(situation, neutralFirst(situation, values, preferred(values, scored, List.of()),
@@ -191,7 +191,7 @@ public final class TurnPolicy implements Policy {
 
     // An action that spends no card: a card's play, a move between ships, the "Engine Room" and a Personal Goal's
     // discards do.
-    private static boolean free(Event event) {
+    private static boolean spendsNoCard(Event event) {
         return switch (event) {
             case NoOpEvent ignored -> false;
             case SkillCardEvent ignored -> false;
@@ -202,6 +202,11 @@ public final class TurnPolicy implements Policy {
             case RevealPersonalGoalEvent goal -> goal.discards() == null || goal.discards().isEmpty();
             default -> true;
         };
+    }
+
+    // neither a card nor a once-per-game use
+    private static boolean free(Outcomes outcomes, Event event) {
+        return spendsNoCard(event) && Miracles.keep(outcomes, event) == 0;
     }
 
     private static List<Proposal> choose(Situation situation) {
@@ -224,9 +229,11 @@ public final class TurnPolicy implements Policy {
         val outcomes = new Outcomes(situation);
         val values = new ActionValues(situation, outcomes);
         val here = values.location(situation.me().location());
+        val twice = options.stream().anyMatch(TurnPolicy::twoActions) && values.actsHere();
         val scored = new ArrayList<Scored>();
         for (int at = 0; at < options.size(); at++) {
-            if (situation.dead(at)) {
+            // two actions are always better than a move and one, but for him who has none where he stands
+            if (situation.dead(at) || twice && !twoActions(options.get(at))) {
                 continue;
             }
             switch (options.get(at)) {
@@ -243,8 +250,8 @@ public final class TurnPolicy implements Policy {
                         if (!Double.isNaN(value)) {
                             // a movement ability takes the place of the move: the action is then where he stands
                             scored.add(new Scored(at, event, (event instanceof MovementAbilityEvent ? value + here : value)
-                                    + (letGo && free(event) ? ACT : 0), values.own(event), false,
-                                    planned(situation, values, event)));
+                                    + (letGo && spendsNoCard(event) ? ACT : 0), values.own(event), false,
+                                    planned(situation, values, event), letGo && free(outcomes, event)));
                         }
                     }
                 }
@@ -260,6 +267,13 @@ public final class TurnPolicy implements Policy {
         val answers = movement ? unplanned(situation, values, scored) : scored;
         return Scored.proposals(situation, neutralFirst(situation, values, preferred(values, answers, options), options,
                 movement), TurnPolicy::reason);
+    }
+
+    // the two actions of an "Executive Order"
+    private static boolean twoActions(Followup option) {
+        return option instanceof Followup.AllOf(List<Followup> each) && each.size() == 2 && each.stream()
+                .allMatch(single -> single instanceof Followup.Single(GrantEvent grant)
+                        && grant.grant() == GrantEvent.Grant.ACTION);
     }
 
     /**

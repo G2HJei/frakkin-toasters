@@ -8,7 +8,9 @@ import xyz.zlatanov.frakkintoasters.event.action.character.OrganizedLocationEven
 import xyz.zlatanov.frakkintoasters.event.action.character.QuarantineChoiceEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.ReorderTopQuorumCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.SkilledPoliticianChoiceEvent;
+import xyz.zlatanov.frakkintoasters.event.character.DutifulEvent;
 import xyz.zlatanov.frakkintoasters.event.character.FastLearnerIntoCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.character.PoliticallyAdroitEvent;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 
 import java.util.Optional;
@@ -27,6 +29,9 @@ final class Miracles {
             SkilledPoliticianChoiceEvent.class, AbusePowerChoiceEvent.class, QuarantineChoiceEvent.class,
             OrganizedLocationEvent.class, ReorderTopQuorumCardsEvent.class);
 
+    // the abilities that take a card of the player's hand
+    private static final Set<Class<? extends Event>> PAID = Set.of(DutifulEvent.class, PoliticallyAdroitEvent.class);
+
     private Miracles() {
     }
 
@@ -38,6 +43,14 @@ final class Miracles {
                 .filter(CharacterAbility::isMiracle)
                 .map(ability -> keep(outcomes, ability))
                 .orElse(0.0);
+    }
+
+    /**
+     * Whether the event uses an ability that costs its player nothing: no card and no once-per-game use.
+     */
+    static boolean free(Event event) {
+        return !PAID.contains(event.getClass())
+                && ability(event).filter(ability -> !ability.isMiracle()).isPresent();
     }
 
     // by the event's own source, then by its name

@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.TreeSet;
 import java.util.function.IntToDoubleFunction;
-import java.util.stream.Stream;
 
 /**
  * The chance of each result of a skill check (agents/bots.md, "Evaluation"). Its total is a sum of contributions, each a
@@ -33,10 +32,9 @@ import java.util.stream.Stream;
 public final class CheckOdds {
 
     // a check draws two Destiny cards
-    static final int DESTINY_CARDS = 2;
+    public static final int DESTINY_CARDS = 2;
     // the Destiny deck: two cards of each of these
-    private static final List<SkillCardColor> DESTINY_COLORS = List.of(SkillCardColor.POLITICS,
-            SkillCardColor.LEADERSHIP, SkillCardColor.TACTICS, SkillCardColor.PILOTING, SkillCardColor.ENGINEERING);
+    private static final List<SkillCardColor> DESTINY_COLORS = List.of(SkillCardColor.values());
     // The Destiny cards' total as the bots count it: even in a check of three colors, 6 against one of fewer and 6 for
     // one of more, which leaves the matching cards a margin either way
     private static final int    EVEN_COLORS     = 3;
@@ -106,8 +104,7 @@ public final class CheckOdds {
         double variance = 0;
         double committed = mean;
         val matching = meanOf(check.colors());
-        val against = meanOf(Stream.concat(DESTINY_COLORS.stream(), Stream.of(SkillCardColor.TREACHERY))
-                .filter(color -> !check.colors().contains(color)).toList());
+        val against = meanOf(DESTINY_COLORS.stream().filter(color -> !check.colors().contains(color)).toList());
         val spread = DeckStats.variance(SkillCardColor.POLITICS);
         for (val cards : check.others()) {
             val s = cards.suspicion();
@@ -142,7 +139,7 @@ public final class CheckOdds {
      * more to one of more. Their spread stays the decks'.
      */
     static double destiny(List<SkillCardColor> colors) {
-        val counted = (int) DESTINY_COLORS.stream().filter(colors::contains).count();
+        val counted = (int) colors.stream().filter(color -> color != SkillCardColor.TREACHERY).count();
         return counted < EVEN_COLORS ? DESTINY_AGAINST : counted == EVEN_COLORS ? 0 : DESTINY_FOR;
     }
 

@@ -106,7 +106,7 @@ public final class CrisisPolicy implements Policy {
                     yield Score.only(new BotMove.Choose(worst, null),
                             String.format(Locale.ROOT, "the worse section by %.1f, decisive", gap), gap);
                 }
-                val evidence = Suspicion.choiceEvidence(situation.tuning().suspicion(), gap, checkOnTop);
+                val evidence = Suspicion.choiceEvidence(Suspicion.CHOICE_JUDGED, gap, checkOnTop);
                 val tuning = situation.tuning();
                 val allowance = ALLOWANCE * tuning.sabotageBoldness() / tuning.stealth()
                         * (1 - outcomes.suspicion().exposure()) * (1 - LATE * outcomes.progress());

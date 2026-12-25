@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.bot.policy.Score.Weighed;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -59,6 +60,21 @@ class ScoreTest extends PolicyHarness {
                 new Weighed(new BotMove.Choose(1, null), -0.01, "a loss")));
 
         assertEquals(List.of(0), options(proposals));
+    }
+
+    // A free ability among the best answers takes the pass out; one that isn't worth drawing leaves it in.
+    @Test
+    void aFreeAnswerWorthDrawingIsNeverPassed() {
+        tuning = WARM;
+        val pass = new BotMove.Choose(0, null);
+        val free = new BotMove.Choose(1, null);
+
+        val drawn = Score.of(situation(), List.of(Weighed.pass(pass), new Weighed(free, 0.01, "a little")));
+        assertEquals(2, drawn.size());
+        assertEquals(List.of(1), options(Score.unpassed(drawn, Set.of(pass), Set.of(free))));
+
+        val worse = Score.of(situation(), List.of(Weighed.pass(pass), new Weighed(free, -0.01, "a loss")));
+        assertEquals(List.of(0), options(Score.unpassed(worse, Set.of(pass), Set.of(free))));
     }
 
     @Test

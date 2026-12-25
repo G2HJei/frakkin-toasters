@@ -59,9 +59,15 @@ an undo: fold anew from 0; a host's reveal of whom a secret pause waits for and 
   (the seat's own when it plays them, everyone's at the reveal, `PlayedBeforeRevealed`), the colors that count
   (`counted`: its own, Engineering after "Scientific Research", Treachery after "At Any Cost" unless it lost the
   tiebreak, Politics for the Chief of Staff), the divided piles (`against` and `helping` judge a card put in as the
-  engine totals it: the pile it lies on, a non-matching card of a color that counts helping), cards
-  shown or looked at, the strength and the result;
-- who went to the "Brig" or "Sickbay" (`Confinement`), with the events that led there and their actors;
+  engine totals it: the pile it lies on, a non-matching card of a color that counts helping), the two Destiny cards
+  "Trust Instincts" lays face up (`openDestiny`), cards shown or looked at, the strength and the result;
+- who went to the "Brig" or "Sickbay" (`Confinement`), with the events that led there and their actors, and its
+  `accuser`: who sent him by the "Admiral's Quarters", a Quorum Card or a character's action, nobody for a Crisis or a
+  Mutiny Card;
+- what each player did for the fleet (`Deed`, by `DeedType`: "Executive Order", "Preventive Policy", "Major Victory",
+  "Change of Plans", a Cylon ship or centurion destroyed, a resource gained, a repair, a destination of 3 distance) and
+  the cards he played on die rolls (`RollCard`), each found by walking up its scope's causes to the action it came from,
+  so that nobody is credited for what a crisis or a skill check did;
 - the Loyalty Cards the seat saw, the ones revealed, the Final Five cards shown, the Motive Cards revealed, the
   revealed Cylons, the Sleeper Agent phase, and the intent;
 - the looks at Loyalty Cards with their turn (`Look`): the seat's own, and the others' at the seat's cards
@@ -114,7 +120,7 @@ folding it as it went gave.
   (exact), each player's cards put in (from the memory; a card's strength from the decks, `DeckStats`, for the check
   from a human and against it from a Cylon, mixed by his suspicion), the cards whose source the log didn't show, the
   players still to play (after the one asked, the current player last: `helpRate` times his hand, one at most in the
-  "Brig", none from a revealed Cylon, their count spread as well) and the two Destiny cards (two of each of five
+  "Brig", none from a revealed Cylon, their count spread as well) and the two Destiny cards (two of each of the six
   colors: their spread, at 6 against a check of fewer than three colors, a margin for the matching cards, nothing for
   three and 6 for more). The cards put in face up ("Investigative Committee") count as they are, the seat's own cards
   and those still to come besides. `odds(added)` is the same with cards the bot would add, `chance(threshold, added)`
@@ -136,22 +142,38 @@ folding it as it went gave.
   (`pilot`: it works on his own fighter too). `Dice`: the eight faces, a roll's outcome by its steps
   (`DieRollProjection.steps`), its expectation with a modifier, of the outcomes or of a value for each, and whether a
   higher roll helps the humans (`forHumans`: not on a raider's or a basestar's attack).
-- `Suspicion.of(projection, memory, seat, tuning)`: the chance that each other player is a hidden Cylon. The prior is
-  the Loyalty deck's composition (`LoyaltyDeckComposition`, the extra cards of Boomer and Baltar included) less the
-  cards the seat knows, over the cards he holds that nobody showed the seat; a Cylon Leader starts even. A revealed
-  Cylon or a Cylon card the seat saw is certain, a human card it saw since his last deal clears him. Evidence in
-  log-odds (`Suspicion.Weights` in `BotTuning.suspicion`): strength against a divided check that the seat's own
-  cards, the Destiny cards' average and the cards shown don't explain (each card by `CheckMemory.against` at its face
-  value, the Destiny cards by the colors that count), shared by the cards each put in and raised by
-  the check's stakes; a clean pass clears its helpers a little; cards shown or looked at; a section that cost the
-  humans beyond the other by the table (half for a check's top, its odds unknown); sending to the "Brig" a player the
-  seat knows to be human; ◆ helping before the Sleeper Agent phase and holding back after it; ◆ keeping out of a
-  failed check of a color drawn in the round before; a card played before a check clears a little (a Cylon plays one
-  only to send a human to the "Brig" or the "Airlock"; "Investigative Committee", which would show his own cards,
-  counts twice). What came before the Sleeper Agent phase counts half after it. `exposure()` is the same model on the
-  seat from what everyone sees (its own cards not taken out), certain once another player looked at a Cylon card of it.
-  The seat `suspects` a player it knows to be a Cylon, or whose odds what it saw at least doubled (evidence of ln 2),
-  whatever his prior.
+- `Suspicion.of(projection, memory, seat, tuning)`: the chance that each other player is a hidden Cylon. It starts from
+  the deals still possible: the Loyalty deck (`LoyaltyDeckComposition`, the extra cards of Boomer and Baltar included)
+  less the cards the seat knows, dealt among the cards nobody showed it and the rest of the deck, each deal weighed by
+  the evidence against the players it makes Cylons (`posterior`). The Cylon cards are only so many, so what clears one
+  player speaks against the others and a Cylon found clears them. A Cylon Leader counts apart, from even. A revealed
+  Cylon or a Cylon card the seat saw is `CERTAIN`, a human card it saw since his last deal clears him, and evidence
+  alone stays below 0.99. The evidence is a sum of log-odds (`Suspicion.Weights` in `BotTuning.suspicion`):
+  - the cards against a divided check beyond those its Destiny cards explain (`sabotage`, 0.8 a card): the Destiny cards
+    in it (2, none after "Guts and Initiative", the two "Trust Instincts" lays face up taken out as they are) times the
+    share of the six colors that don't count, a color made to count included; less the seat's own cards and the ones
+    shown. Each card is shared, by how many cards they put in, among the players who put cards in and can hold its color
+    (`canHold`: in his skill set, or drawn within two rounds), and a color none of them can hold was the Destiny deck's;
+  - a check, passed or failed, with no more against it than that clears each by the cards he put in (`clear`, 0.02 a
+    card); cards shown or looked at by their strength (`CheckMemory.strength`: 0 as 1 under "All Hands on Deck",
+    Engineering twice under "Establish Network"), 1.2 a point against and 0.05 a point for;
+  - sending to the "Brig" by the "Admiral's Quarters", a Quorum Card or a character's action (`Confinement.accuser`) a
+    player the seat knows to be human (1.2), as much less for a known Cylon; a crisis or a Mutiny Card says nothing;
+  - a card played before a check (1.3; "Jury Rigged" and "At Any Cost" into the "Admiral's Quarters" or the "Airlock"
+    say nothing), "Investigative Committee" 2;
+  - the deeds (`Weights.deeds`, each against his being a Cylon): "Executive Order" 1.3, "Preventive Policy" 1, "Major
+    Victory" 0.4, "Change of Plans" 0.4, a Cylon ship or centurion destroyed 0.4, a resource gained 0.4, a repair 0.8, a
+    destination of 3 distance 0.8, "Strategic Planning" or "Calculations" for the humans 1.2 (against them as much more
+    suspect);
+  - a section that cost the humans beyond the other by the table (0.05 a resource, half for a check's top, its odds
+    unknown; a hidden Cylon judges his own by 0.3, `CHOICE_JUDGED`, as a person at the table would); ◆ helping before
+    the Sleeper Agent phase and holding back after it (0.7); ◆ keeping out of a failed check of a color drawn in the
+    round before (0.4).
+
+  What came before the Sleeper Agent phase counts a quarter after it (`sleeperDecay`). `exposure()` is the same model on
+  the seat from what everyone sees (its own cards not taken out), certain once another player looked at a Cylon card of
+  it. The seat `suspects` a player it knows to be a Cylon, or whose odds what it saw at least doubled (evidence of
+  ln 2), whatever his prior. How the values were found is in [Arena](#arena).
 
 The unit tests (`PositionValueTest`, `CheckOddsTest`, `SuspicionTest`) set up a `TestHarness` game, project it for a
 seat, and fold a hand-built log where they need one.
@@ -189,7 +211,9 @@ resource at 2 or less). The side plays for the humans' value or against it.
   20 on, what decides the game, so the policies compare;
 - the next two fall from it by the gap over `BotTuning.temperature`, to about a third at a gap of the temperature
   (0.15 for "Steady"), and a policy gives no more than three;
-- an answer worth less than the policy's pass scores 0.
+- an answer worth less than the policy's pass scores 0;
+- a pass is taken out where one of the three spends no card and no once-per-game use (`Score.unpassed`,
+  `Miracles.free`): a free ability worth drawing is never let go.
 
 `Bot.draw` pools the listed answers of every policy with a score above 0 (one two policies give counts once, at its
 higher score) and takes the three highest: one at 100 at once; else the one the seat planned (`Proposal.planned`, the
@@ -234,38 +258,40 @@ humans; `ActionValues.byName` finds a card by its event's name (every card is te
   Their cards' cost is theirs to weigh when they put them in: counted against the lead as well, the first players held
   back and the table passed fewer checks. A hidden Cylon any card but Treachery (unless the stakes are 10 or more),
   scored by the humans' loss times `sabotageBoldness`, less the exposure cost of the evidence the others will read
-  (`Suspicion.expectedEvidence`: the strength against the check that the Destiny cards don't explain, shared by
-  everyone's cards and raised by the stakes, or seen directly under "Investigative Committee"; keeping out of a check of
-  a color he just drew); a revealed Cylon by the humans' loss. Now and then a hidden Cylon covers, so that a helping
-  card doesn't clear its player: a set of helping cards alone gains him 0.5 a card, in a check in 0.2 to 0.7 times his
-  `stealth` face down (more the less a fail costs the humans, from stakes of 3 down to none), for one card up to a
-  human's share as the fail costs less, and in 0.8 times under "Investigative Committee", for a human's share (2 at
-  least). He covers where his help changes little. One who plays right after the current player can reveal at his Action
-  step before anyone acts on the check: the exposure costs him only what staying hidden would still bring beyond that
-  (`RevealPolicy.stayingHidden`), and where he would reveal then anyway he tanks the check, his Treachery cards too, the
-  cards beyond the 3 the reveal keeps for free. So a human lets a hopeless check go and adds nothing once a pass is
-  likely, and a Cylon sabotages where it pays. A human puts in no more than the check needs: once `committed()` reaches
-  the difficulty, or the miracle token's 4 more under "A Second Chance" (`miracleFrom`) where he trusts the current
-  player, he adds nothing, and a set that reaches it without its weakest card gives way to the sets that need every card
-  (unless only such sets are listed). The miracle token counts in every set's score (0.6 by its chance, against the
-  humans for a suspected current player). A hidden Cylon isn't held to it: he sabotages a check that holds enough where
-  the humans' loss is worth the exposure. Under "At Any Cost" a human puts every Treachery card that adds strength into
-  a check he wants passed (`ALL_IN`): it has no other use in his hand. A human puts a card of strength 0 in for its
-  skill check ability (`CheckAbilities`, none after "Restore Order"), each ability once and by what it does with the set
-  in: "Iron Will" by the fail it prevents from 4 under the difficulty against the morale lost at 0 or less, "All Hands
-  on Deck" by the set's cards of 0 as 1 each, "Trust Instincts" by two Destiny cards at their deck mean for the counted
-  colors, "Establish Network" by the set's Engineering strength again, "Install Upgrades" by its 1 or 2 Engineering
-  draws, "Protect the Fleet" by an unmanned viper's activation with 3 Piloting strength in, "Quick Thinking" a little;
-  the last three for a trusted current player; "Dogfight" by its 2 strength where the check counts Piloting, less the
-  viper it may damage; "Force Their Hand" for a current player without a Mutiny Card; "Dradis Contact" into a space
-  without raiders, which holds the pursuit track back, but not with a civilian ship in front of Galactica; "Bait"
-  against 3 raiders or more with no civilian ship for them; any card of 0 a little under "At Any Cost". Such a card
-  doesn't count toward the lead or toward what the check needs, so "Install Upgrades" still goes into a check that holds
-  enough. "Red Tape" is a Cylon's card. A Cylon puts his own in by `CheckAbilities.sabotage`: "Red Tape" by the strength
-  it takes off the others' cards, "Dradis Contact" where raiders are already in front of Galactica or next to it (more
-  with civilian ships there) and no jump is near nor a Treachery card in his hand that hurts more, "Bait" where raiders
-  reach the civilian ship it places, "Force Their Hand" on another current player who holds a Mutiny Card. The best set
-  the decision covers is filled; a filling a rule refuses gives way to the next.
+  (`Suspicion.expectedEvidence`: the cards against the check that the Destiny cards don't explain, shared by the cards
+  of everyone who can hold their colors, or seen directly under "Investigative Committee"; keeping out of a check of a
+  color he just drew), so one strong card may hide among the Destiny cards; a revealed Cylon by the humans' loss. Now
+  and then a hidden Cylon covers, so that a helping card doesn't clear its player: a set of helping cards alone gains
+  him 0.5 a card, in a check in 0.2 to 0.7 times his `stealth` face down (more the less a fail costs the humans, from
+  stakes of 3 down to none), for one card up to a human's share as the fail costs less, and in 0.8 times under
+  "Investigative Committee", for a human's share (2 at least). He covers where his help changes little. One who plays
+  right after the current player can reveal at his Action step before anyone acts on the check: the exposure costs him
+  only what staying hidden would still bring beyond that (`RevealPolicy.stayingHidden`), and where he would reveal then
+  anyway he tanks the check, his Treachery cards too, the cards beyond the 3 the reveal keeps for free. So a human lets
+  a hopeless check go and adds nothing once a pass is likely, and a Cylon sabotages where it pays. A human puts in no
+  more than the check needs: once `committed()` reaches the difficulty, or the miracle token's 4 more under "A Second
+  Chance" (`miracleFrom`) where he trusts the current player, he adds nothing, and a set that reaches it without its
+  weakest card gives way to the sets that need every card (unless only such sets are listed). The miracle token counts
+  in every set's score (0.6 by its chance, against the humans for a suspected current player). A hidden Cylon isn't held
+  to it: he sabotages a check that holds enough where the humans' loss is worth the exposure. Under "At Any Cost" a
+  human puts every Treachery card that adds strength into a check he wants passed (`ALL_IN`): it has no other use in his
+  hand. A human puts a card of strength 0 in for its skill check ability (`CheckAbilities`, none after "Restore Order"),
+  each ability once and by what it does with the set in: "Iron Will" by the fail it prevents from 4 under the difficulty
+  against the morale lost at 0 or less, "All Hands on Deck" by the set's cards of 0 as 1 each, "Trust Instincts" by two
+  Destiny cards at their deck mean for the counted colors, "Establish Network" by the set's Engineering strength again,
+  "Install Upgrades" by its 1 or 2 Engineering draws, "Protect the Fleet" by an unmanned viper's activation with 3
+  Piloting strength in, "Quick Thinking" a little; the last three for a trusted current player; "Dogfight" by its 2
+  strength where the check counts Piloting, less the viper it may damage; "Force Their Hand" for a current player
+  without a Mutiny Card; "Dradis Contact" into a space without raiders, which holds the pursuit track back, but not with
+  a civilian ship in front of Galactica, and half as gladly with both boards nearly empty (`Board.quiet`: fewer than 3
+  raiders and at most 1 basestar on each) or the jump one icon away; "Bait" against 3 raiders or more with no civilian
+  ship for them; any card of 0 a little under "At Any Cost". Such a card doesn't count toward the lead or toward what
+  the check needs, so "Install Upgrades" still goes into a check that holds enough. "Red Tape" is a Cylon's card. A
+  Cylon puts his own in by `CheckAbilities.sabotage`: "Red Tape" by the strength it takes off the others' cards, "Dradis
+  Contact" where raiders are already in front of Galactica or next to it (more with civilian ships there) and no jump is
+  near nor a Treachery card in his hand that hurts more, "Bait" where raiders reach the civilian ship it places, "Force
+  Their Hand" on another current player who holds a Mutiny Card. The best set the decision covers is filled; a filling a
+  rule refuses gives way to the next.
 - The cards before a check (`PlayCardsBeforeSkillCheckEvent`): a human plays every card whose effect beats its cost and
   the card's strength put into the check instead, one of each and one Reckless or "Restore Order" card at most (rule
   10.4.4). Each by the check's odds it changes: "Investigative Committee" by `inSight()`, "Jury Rigged" by the 4 it
@@ -445,61 +471,66 @@ humans; `ActionValues.byName` finds a card by its event's name (every card is te
   both), but with an ability that needs one there ("Cult Leader", "Discharge of a Firearm") and to the "Armory" with a
   centurion two spaces or less from the end of its track; staying is worth the best action where he stands; a movement
   ability adds to it, and where the choice offers the action itself (a granted "movement or action") staying lets the
-  action go. An action offered with a pass is taken rather than let go: 0.25 more for one that spends no card (`ACT`),
-  and the action at the location the seat moved to in this turn (`BotMemory.moved`), or the "Repair" of it, is the
-  planned answer: the bot takes it when it is one of the three highest scores, so it does what it moved for. A hidden
-  Cylon picks among the neutral answers where any is listed that harms the humans in no way they see (`neutralFirst`):
-  the draws and looks ("Research Lab", "President's Office", "Quorum Chamber", "Captain's Cabin", "Tactical Plot",
-  "Hybrid Tank", "Datastream", the President's title), the neutral Quorum Cards, the Mutiny Cards, "Launch Scout",
-  "Consolidate Power" and "Popular Influence", and the move to a location with one of those actions, or staying at one;
-  his cover without the help a plausible action gives. The "Engine Room" is worth the jump track's space, half in a calm
-  game (no Cylon ship around Galactica, nobody the seat suspects or knows to be a Cylon, before the Sleeper Agent phase:
-  the cards are worth keeping for the checks), and nothing once activated in this turn
-  (`PegasusProjection.engineRoomActivated`: the next Crisis Card takes one). A card paid for something (a move, the
-  Engine Room, a Personal Goal) is a chosen discard (`Outcomes.discardCost`, at the strength a discard counts it at: a
-  human's Treachery of some strength free, and a pick filled with the cards cheapest by it), a Mutiny Card besides for a
-  "Bait"; an answer of its own that sends the seat to the "Brig" (a Mutiny Card past those it may keep, from
-  "Administration" or a "Bait") is `INTO_BRIG`, never taken. A pilot in his fighter stays in space: his area is worth
-  his fighter's best attack there (by its type) or escort, and 0.4 more for the fighter kept in space (`IN_FIGHTER`),
-  and his move takes the fighter out of its area, to another by its arrival, or back to the "Reserves" when he lands
-  aboard. A fighter the seat moved out of an area in this turn doesn't go straight back there (`BotMemory.leftThisTurn`:
-  the move, the activation or "Full Throttle" is no answer), as nothing changed there since. A Piloting card that
-  attacks with his own fighter ("Maximum Firepower", "Full Throttle" with a Cylon ship at its destination, valued by its
-  move and that attack) takes the place of the fighter's plain attack: the best one listed is worth at least what the
-  attack was (`PILOTING_FIRST`), and the plain attack goes. From an assault raptor he lands only with Galactica's space
-  clear (`Board.mayLand`: no Cylon ship in it and 2 civilian ships at most); otherwise a move aboard is no answer for
-  him. He launches in an assault raptor first (0.3), which raiders destroy only on a 7 or 8 and which hits a basestar
-  twice as often, then in a Mark II (0.15), leaving the Mark VIIs to the unmanned launches, next to a heavy raider in a
-  launch area (his attack on it before it boards Galactica at its next activation) and else nearer the civilian ships
-  (`Board.nearCivilians`: 0.05 for each in the area, halved for each area between). One pilot in space is enough: while
-  another flies, a pilot takes neither the "Hangar Deck"'s action nor a crisis's offer to launch himself (a forced
-  launch is the default policy's). `ActionValues` holds one small function per action from the threats on the board:
-  "Weapons Control" by its hit odds on the most dangerous Cylon ship, "Command" by the two best activations (an attack,
-  an escort or a move), a viper's launch or move by its arrival less its departure, an unmanned viper launched only
-  where it has work (`Board.vipersNeeded`: a civilian ship with a raider in its area or the next, or a basestar in its
-  area, or 3 civilian ships in space) and kept in the "Reserves" otherwise (also by "Command", "Launch Reserves" and the
-  CAG's action, whose other action adds nothing to an activation not worth doing), a Mark VII first, then a Mark II, an
-  assault raptor last (0.02 and 0.01, a tie-break: the "Reserves" offer each type to each launch area), its escort by
-  `Board.escort`, and where an escort is listed no unmanned launch is taken, the "Hangar Deck" for a pilot by the
-  launch, the action it adds and the best his viper does then (in a launch area now, or an attack or escort anywhere
-  later) and the fighter kept, "Communications" by the two civilian ships it moves furthest from danger, a move to
-  "Communications" or "Command" a third more while civilian ships are in space (an "Executive Order" may send him back
-  to them, and one counts a tenth more per civilian ship for a target there), the "Brig"'s check for a human at least
-  the little an unknown action is worth (a fail costs nothing, so he tries it rather than let the action go), "Main
-  Batteries" by its roll (raiders only, by `Board.pressure`: two on 4 to 6, four on 7 or 8; a fighter there hit on 2 or
-  3, a civilian ship on 1), "Launch Scout" by `JumpPolicy.scouting` on a roll of 3 or more against the raptor lost below
-  it, "FTL Control" by the crises the track would still take and the Cylon ships a jump puts off (they go to the Cylon
-  Fleet board, and the pursuit track brings them back) against the population the roll risks, less with the seat's own
-  "Strategic Planning" or "Calculations" in hand, divided by `riskAppetite` (the final jump always, unless its roll may
-  take the last population; from the -3 space only with the Cylon ships pressing: 7 around Galactica, a basestar
-  counting 2, and 2 fewer for each of raiders next to a civilian ship, a heavy raider in a launch area and Galactica
-  damaged 3 times), the Research Lab by the color's need, "Captain's Cabin" by the card of the color the seat names to
-  each player (a Treachery card costs a human; the color is `cabinColor`'s, see below), the Armory by the steps the
-  centurion has come times its urgency (1, 1.5 and 2.5 on the first three spaces; on the last the loss it prevents,
-  which only a jump that wins comes before), "Administration" by the Mutiny Card it draws, "Attorney" by the prisoner's
-  release (by trust, the seat itself above all) and the action where he goes, less the miracle kept, "Critical
-  Situation" 0.6 less than the action where he stands (the card kept for a turn that needs it), "Executive Order" by its
-  target's trust and the action where he stands, as he would take it, the nuke by what it destroys times
+  action go. The target of an "Executive Order" acts twice rather than move and act, unless nothing where he stands is
+  worth an action and he holds no card with one (`ActionValues.actsHere`), and what guards the civilian ships (an
+  escort, an attack on a raider next to one, "Command", "Communications") counts twice for him (`ORDERED`). An action
+  offered with a pass is taken rather than let go: 0.25 more for one that spends no card (`ACT`), and the action at the
+  location the seat moved to in this turn (`BotMemory.moved`), or the "Repair" of it, is the planned answer: the bot
+  takes it when it is one of the three highest scores, so it does what it moved for. A hidden Cylon picks among the
+  neutral answers where any is listed that harms the humans in no way they see (`neutralFirst`): the draws and looks
+  ("Research Lab", "President's Office", "Quorum Chamber", "Captain's Cabin", "Tactical Plot", "Hybrid Tank",
+  "Datastream", the President's title), the neutral Quorum Cards, the Mutiny Cards, "Launch Scout", "Consolidate Power"
+  and "Popular Influence", and the move to a location with one of those actions, or staying at one; his cover without
+  the help a plausible action gives. The "Engine Room" is worth the jump track's space, half in a calm game (no Cylon
+  ship around Galactica, nobody the seat suspects or knows to be a Cylon, before the Sleeper Agent phase: the cards are
+  worth keeping for the checks), and nothing once activated in this turn (`PegasusProjection.engineRoomActivated`: the
+  next Crisis Card takes one). A card paid for something (a move, the Engine Room, a Personal Goal) is a chosen discard
+  (`Outcomes.discardCost`, at the strength a discard counts it at: a human's Treachery of some strength free, and a pick
+  filled with the cards cheapest by it), a Mutiny Card besides for a "Bait"; an answer of its own that sends the seat to
+  the "Brig" (a Mutiny Card past those it may keep, from "Administration" or a "Bait") is `INTO_BRIG`, never taken. A
+  pilot in his fighter stays in space: his area is worth his fighter's best attack there (by its type) or escort, and
+  0.4 more for the fighter kept in space (`IN_FIGHTER`), and his move takes the fighter out of its area, to another by
+  its arrival, or back to the "Reserves" when he lands aboard. A fighter the seat moved out of an area in this turn
+  doesn't go straight back there (`BotMemory.leftThisTurn`: the move, the activation or "Full Throttle" is no answer),
+  as nothing changed there since. A Piloting card that attacks with his own fighter ("Maximum Firepower", "Full
+  Throttle" with a Cylon ship at its destination, valued by its move and that attack) takes the place of the fighter's
+  plain attack: the best one listed is worth at least what the attack was (`PILOTING_FIRST`), and the plain attack goes.
+  From an assault raptor he lands only with Galactica's space clear (`Board.mayLand`: no Cylon ship in it and 2 civilian
+  ships at most); otherwise a move aboard is no answer for him. He launches in an assault raptor first (0.3), which
+  raiders destroy only on a 7 or 8 and which hits a basestar twice as often, then in a Mark II (0.15), leaving the Mark
+  VIIs to the unmanned launches, next to a heavy raider in a launch area (his attack on it before it boards Galactica at
+  its next activation) and else nearer the civilian ships (`Board.nearCivilians`: 0.05 for each in the area, halved for
+  each area between). One pilot in space is enough: while another flies, a pilot takes neither the "Hangar Deck"'s
+  action nor a crisis's offer to launch himself (a forced launch is the default policy's). `ActionValues` holds one
+  small function per action from the threats on the board: "Weapons Control" by its hit odds on the most dangerous Cylon
+  ship, "Command" by the two best activations (an attack, an escort or a move), a viper's launch or move by its arrival
+  less its departure, an unmanned viper launched only where it has work (`Board.vipersNeeded`: a civilian ship with a
+  raider in its area or the next, or a basestar in its area, or 3 civilian ships in space) and kept in the "Reserves"
+  otherwise (also by "Command", "Launch Reserves" and the CAG's action, whose other action adds nothing to an activation
+  not worth doing), a Mark VII first, then a Mark II, an assault raptor last (0.02 and 0.01, a tie-break: the "Reserves"
+  offer each type to each launch area), its escort by `Board.escort`, and where an escort is listed no unmanned launch
+  is taken, the "Hangar Deck" for a pilot by the launch, the action it adds and the best his viper does then (in a
+  launch area now, or an attack or escort anywhere later) and the fighter kept, "Communications" by the two civilian
+  ships it moves furthest from danger, a move to "Communications" or "Command" a third more while civilian ships are in
+  space (an "Executive Order" may send him back to them, and one counts a tenth more per civilian ship for a target
+  there), the "Brig"'s check for a human at least the little an unknown action is worth (a fail costs nothing, so he
+  tries it rather than let the action go), "Main Batteries" by its roll (raiders only, by `Board.pressure`: two on 4 to
+  6, four on 7 or 8; a fighter there hit on 2 or 3, a civilian ship on 1), "Launch Scout" by `JumpPolicy.scouting` on a
+  roll of 3 or more against the raptor lost below it, "FTL Control" by the crises the track would still take and the
+  Cylon ships a jump puts off (they go to the Cylon Fleet board, and the pursuit track brings them back) against the
+  population the roll risks, less with the seat's own "Strategic Planning" or "Calculations" in hand, divided by
+  `riskAppetite` (the final jump always, unless its roll may take the last population; from the -3 space only with the
+  Cylon ships pressing: 7 around Galactica, a basestar counting 2, and 2 fewer for each of raiders next to a civilian
+  ship, a heavy raider in a launch area and Galactica damaged 3 times), the Research Lab by the color's need, "Captain's
+  Cabin" by the card of the color the seat names to each player (a Treachery card costs a human; the color is
+  `cabinColor`'s, see below), the Armory by the steps the centurion has come times its urgency (1, 1.5 and 2.5 on the
+  first three spaces; on the last the loss it prevents, which only a jump that wins comes before), "Administration" by
+  the Mutiny Card it draws, "Attorney" by the prisoner's release (by trust, the seat itself above all) and the action
+  where he goes, less the miracle kept, "Critical Situation" 0.6 less than the action where he stands (the card kept for
+  a turn that needs it), "Executive Order" by its target's trust and the action where he stands, as he would take it,
+  and in a battle (`Board.battle`: 1 with 5 Cylon ships around Galactica, a basestar counting 2, or 3 civilian ships
+  there, 2 once raiders reach a civilian ship) 0.5 more each for one who flies (in a fighter, a pilot at the "Hangar
+  Deck" with no other in space, or anyone at "Command" or "Communications"), the nuke by what it destroys times
   `Board.pressure`, a Skill Card's action, a Quorum and a Mutiny Card ([Card plays](#card-plays)), "Negotiation" for a
   human only with no Cylon ship around Galactica (the pursuit track stands still), "Preventive Policy" for a human only
   on a resource at 2 or less or the fuel of a jump that is near, "Maximum Firepower" for 2 ships to hit at least,
@@ -774,13 +805,32 @@ pilots' launches below):
   ends 17% of the games instead of 22%, population at 0 51% instead of 44%: a civilian ship the raiders destroy is the
   last loss of 6,958 games instead of 5,809. The usage of every card and ability before and after is in
   `bot-play-review.md`. Two games stopped, on engine findings the baseline's seeds missed: a queued `ExecuteEvent` found
-  invalid after the order to leave New Caprica, and a `MoveFromDetentionEvent` without a legal answer (2 fallbacks).
+  invalid after the order to leave New Caprica, and a `MoveFromDetentionEvent` without a legal answer (2 fallbacks);
+  both are fixed since.
 - The accusation threshold (`accuse`, the humans' only, 1,000 games per player count a step on the seeds from 20001):
   the humans won 12.1% at 65%, 11.9%, 12.0%, 12.2%, 12.4%, 12.3%, 12.7% at 95% and 13.0% accusing only known Cylons, a
   standard error of 0.7 points between two steps. An accusation named a Cylon 27% of the time at 65% and 33% at 95%, a
-  random player being one 26% of the time. The suspicion is overconfident: a player it gave 10% to 20% was a Cylon 16%
-  of the time, 30% to 50% 27%, 50% to 70% 30%, 70% to 85% 22% and 85% to 99% 19%, partly because an exposed Cylon
+  random player being one 26% of the time. The suspicion was overconfident then: a player it gave 10% to 20% was a Cylon
+  16% of the time, 30% to 50% 27%, 50% to 70% 30%, 70% to 85% 22% and 85% to 99% 19%, partly because an exposed Cylon
   reveals (40% in the last band when they never do). Hence the executions only on known Cylons.
+- The second round of `bot-play-review.md` (2026-12-25: the suspicion by what each player did, "Executive Order" for the
+  fight in space, two actions before a move and one, free abilities never passed; the same 20,000 games as the round
+  before): the humans won 2,638 games instead of 2,369 (13.2% from 11.8%, about four standard errors): Kobol 23.7% from
+  21.0%, Earth 9.2% from 8.7%, Ionian Nebula 12.6% from 10.7%, New Caprica 7.3% from 6.9%. Population at 0 ends 44% of
+  the games instead of 51%, morale at 0 19% instead of 17%. No game stopped and no answer fell back.
+- The suspicion's weights (the same day) were fitted by the log-likelihood of the true Cylons over the deals still
+  possible, on the evidence of 3,000 games, then moved one after the other, 5,000 games a step on the seeds from 10001.
+  A hidden Cylon looks more suspect than a random human 87% of the time (65% in the round before, 71% with the first
+  values), a suspicion of 50% to 70% is a Cylon 68% of the time and one of 85% to 99% 91%, and the "Admiral's Quarters"
+  names a Cylon 96% of the time (34%), 45 times in 1,000 games (136). The win rate doesn't follow: 13.2% with the first
+  values and with the fitted ones. Nor does a lower `accuse`: 12.5% at 95%, 12.2% at 85% and 70%, 12.0% at 60% and 11.5%
+  at 50%, though 69% of the accusations at 50% name a Cylon.
+- Some of the fit is the bots' own habits, so the weights stay below it: a hidden Cylon bot hardly plays an "Executive
+  Order", a card on a roll or a card before a check, shows more helping cards than a human under "Investigative
+  Committee" (its cover), and as Admiral picks 3 distance as often as a human. A person may do otherwise.
+- "Dradis Contact" went into nine in ten of the checks it suits whatever its worth: each Treachery card of strength 0 in
+  a set counted `ALL_IN` (10), which is for the Treachery cards a human holds back under "At Any Cost" (fixed the same
+  day; it now goes into 72%, and 54% to 61% in a quiet game).
 - What the search found and fixed besides: a fighter shields the civilian ships beside it (`Board`), "Main Batteries"
   hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
   take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis

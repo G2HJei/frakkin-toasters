@@ -184,7 +184,7 @@ practice game, and answer from their seat's projection only what the engine list
 The arena (`./gradlew :core:arena`) plays them against each other and writes `bot-report.md`. Left:
 
 - **Playing well**: the bots look one move ahead, with heuristics and no search, and the human side falls short. Between
-  "Steady" bots the humans win about 21% of the Kobol games and 12% over the four objectives (2026-12-25). No weight of
+  "Steady" bots the humans win about 24% of the Kobol games and 13% over the four objectives (2026-12-25). No weight of
   the arena's coordinate search moves that past the
   noise, and the fixes that did (a lead into a skill check no longer counts the followers' cards against itself,
   "Strategic Planning" and "Calculations" on "FTL Control"'s roll; every action used, the vipers escorting the civilian

@@ -237,12 +237,24 @@ class SkillCheckPolicyTest extends PolicyHarness {
         tuning = COVERING;
         hiddenCylon(1);
         waterSabotaged(8, 6);
-        hand(1, new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(3, EXECUTIVE_ORDER), new SkillCard(5, REPAIR),
-                new SkillCard(5, MAXIMUM_FIREPOWER));
+        hand(1, new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(3, EXECUTIVE_ORDER));
 
         val cards = cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class));
 
         assertEquals(List.of(new SkillCard(1, CONSOLIDATE_POWER)), cards);
+    }
+
+    // One card against a check of three colors may be a Destiny card, so he slips one in, and no second.
+    @Test
+    void aHiddenCylonHidesOneCardAmongTheDestinyCards() {
+        tuning = COVERING;
+        hiddenCylon(1);
+        waterSabotaged(8, 6);
+        hand(1, new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(5, REPAIR), new SkillCard(5, MAXIMUM_FIREPOWER));
+
+        val cards = cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class));
+
+        assertEquals(1, cards.stream().filter(card -> card.value() == 5).count(), cards.toString());
     }
 
     // 2 food of 12 cost the humans little.
@@ -371,6 +383,37 @@ class SkillCheckPolicyTest extends PolicyHarness {
 
         civilianShipAt(Location.GALACTICA_SPACE_7_8);
         assertFalse(putsIn(1, SkillCardType.DRADIS_CONTACT));
+    }
+
+    // With both boards nearly empty the raiders it brings hold back a pursuit that isn't pressing.
+    @Test
+    void dradisContactIsWorthLessWithNoCylonShipsAnywhere() {
+        waterSabotaged(8, 0);
+        val quiet = worth(SkillCardType.DRADIS_CONTACT);
+        basestarAt(Location.GALACTICA_SPACE_1);
+        basestarAt(Location.GALACTICA_SPACE_2);
+
+        assertEquals(2 * quiet, worth(SkillCardType.DRADIS_CONTACT), 1e-9);
+    }
+
+    // A Treachery card of strength 0 is worth its ability and no more: with no cards to spare, "Dradis Contact" brings
+    // too little into a quiet game.
+    @Test
+    void dradisContactStaysInTheHandWhereItsRaidersBringLittle() {
+        waterSabotaged(8, 0);
+        hand(1, new SkillCard(0, SkillCardType.DRADIS_CONTACT));
+        assertEquals(List.of(), cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)));
+
+        basestarAt(Location.GALACTICA_SPACE_1);
+        basestarAt(Location.GALACTICA_SPACE_2);
+        assertEquals(List.of(new SkillCard(0, SkillCardType.DRADIS_CONTACT)),
+                cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)));
+    }
+
+    private double worth(SkillCardType type) {
+        val situation = decide(1, PlayCardsIntoSkillCheckEvent.class);
+        return CheckAbilities.worth(situation, new Outcomes(situation), null, null, situation.projection().skillCheck(),
+                List.of(new SkillCard(0, type)));
     }
 
     @Test

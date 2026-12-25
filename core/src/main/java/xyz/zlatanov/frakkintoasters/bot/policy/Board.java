@@ -65,6 +65,11 @@ final class Board {
     // the battle goes badly with this many raiders in space and a civilian ship in their reach, or with Galactica this
     // damaged: the weapons that clear many raiders at once count more, and more again with the population low
     private static final int    MANY_RAIDERS    = 4;
+    // the Cylon ships around Galactica, a basestar counting two, that make a battle
+    private static final int    BATTLE          = 5;
+    // a board with fewer raiders than this and no more basestars than that is nearly empty
+    private static final int    FEW_RAIDERS     = 3;
+    private static final int    FEW_BASESTARS   = 1;
     private static final int    BADLY_DAMAGED   = 3;
     private static final double PRESSED         = 0.5;
     private static final int    LOW_POPULATION  = 5;
@@ -96,6 +101,7 @@ final class Board {
     private final double                civilianThreat;
     private final double                pressure;
     private final boolean               jumpNear;
+    private final boolean               quiet;
 
     private Board(List<ShipProjection> ships, CylonFleetProjection fleet, PositionValue.Weights weights,
                   double civilianLoss, Position position) {
@@ -123,6 +129,8 @@ final class Board {
         }
         this.pressure = pressure(position);
         this.jumpNear = position.level(Measure.JUMP) >= JumpPreparation.MINUS_1.ordinal();
+        this.quiet = nearlyEmpty(ships.stream().filter(ship -> areas.containsKey(ship.location())).toList())
+                && (fleet == null || nearlyEmpty(fleet.ships()));
     }
 
     static Board of(GameProjection game, PositionValue.Weights weights) {
@@ -153,6 +161,31 @@ final class Board {
      */
     double pressure() {
         return pressure;
+    }
+
+    private static boolean nearlyEmpty(List<ShipProjection> ships) {
+        val basestars = ships.stream().filter(ship -> ship.type() == ShipType.BASESTAR).count();
+        val raiders = ships.stream()
+                .filter(ship -> ship.type() == ShipType.RAIDER || ship.type() == ShipType.HEAVY_RAIDER).count();
+        return raiders < FEW_RAIDERS && basestars <= FEW_BASESTARS;
+    }
+
+    /**
+     * Whether both Galactica's space and the Cylon Fleet board are nearly empty of Cylon ships.
+     */
+    boolean quiet() {
+        return quiet;
+    }
+
+    /**
+     * How much the fight in space needs the humans who fly: nothing in a calm game, 1 with many Cylon ships or many
+     * civilian ships around Galactica, 2 once raiders reach a civilian ship.
+     */
+    int battle() {
+        if (raidersReachCivilians()) {
+            return 2;
+        }
+        return cylonShipCount() >= BATTLE || civilians().size() >= MANY_CIVILIANS ? 1 : 0;
     }
 
     /**

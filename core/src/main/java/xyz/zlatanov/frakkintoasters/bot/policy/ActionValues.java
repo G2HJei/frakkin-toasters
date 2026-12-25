@@ -146,6 +146,10 @@ final class ActionValues {
     private static final double STANDBY          = 0.3;
     // an "Executive Order" for a human at "Communications" or "Command" counts this much more per civilian ship in space
     private static final double ORDER_CIVILIANS  = 0.1;
+    // and for one who flies, in a battle, once or twice this (Board.battle)
+    private static final double ORDER_BATTLE     = 0.5;
+    // what the target of an "Executive Order" does for the civilian ships counts this many times over
+    private static final double ORDERED          = 2;
     // "Launch Scout" looks on a roll of 3 or more, and loses its raptor otherwise
     private static final double SCOUTS           = 6 / 8.0;
     private static final double MIRACLE          = 0.6;
@@ -334,8 +338,8 @@ final class ActionValues {
         return switch (event) {
             case WeaponsControlEvent weapons -> board.ship(weapons.cylonShipId())
                     .map(ship -> hit((ShipType) null, ship) * board.kill(ship)).orElse(0.0);
-            case CommandEvent ignored -> command();
-            case CommunicationsEvent comms -> communications(comms);
+            case CommandEvent ignored -> board.civilians().isEmpty() ? command() : guarding(command());
+            case CommunicationsEvent comms -> guarding(communications(comms));
             case ResearchLabEvent lab -> draw(lab.skillCardColor());
             case ArmoryEvent armory -> armory(armory.centurionId());
             // an accusation is the accuse policy's, past the seat's threshold
@@ -650,7 +654,9 @@ final class ActionValues {
         }
         if (activation.attackCylonShipId() != null) {
             val fighter = activation.humanFighterId() == null ? null : board.ship(activation.humanFighterId()).orElse(null);
-            return board.ship(activation.attackCylonShipId()).map(ship -> hit(fighter, ship) * board.kill(ship)).orElse(0.0);
+            return board.ship(activation.attackCylonShipId())
+                    .map(ship -> threatens(ship) ? guarding(hit(fighter, ship) * board.kill(ship))
+                            : hit(fighter, ship) * board.kill(ship)).orElse(0.0);
         }
         if (activation.launchLocation() != null) {
             return unmannedLaunch(activation.launchLocation(), activation.launchShipType());
@@ -661,9 +667,14 @@ final class ActionValues {
             return board.arrival(activation.moveLocation()) - board.departure(from);
         }
         if (activation.escortCivilianShipId() != null) {
-            return board.ship(activation.escortCivilianShipId()).map(board::escort).orElse(0.0);
+            return board.ship(activation.escortCivilianShipId()).map(board::escort).map(this::guarding).orElse(0.0);
         }
         return 0;
+    }
+
+    // a raider with a civilian ship in its area
+    private boolean threatens(ShipProjection ship) {
+        return ship.type() == ShipType.RAIDER && board.count(ship.location(), ShipType.CIVILIAN) > 0;
     }
 
     // An unmanned viper launched where it has work in space (Board.vipersNeeded); with none it stays in the "Reserves".
@@ -1322,6 +1333,7 @@ final class ActionValues {
 
     // "Executive Order": two actions for a trusted player where he stands, as he would take them, a gift to a Cylon. At
     // "Communications" or "Command" they move or escort the civilian ships, more of them the more there are in space.
+    // With a battle in space, or civilian ships in danger there, it goes to one who flies.
     private double executiveOrder(int target) {
         val cylon = outcomes.cylon(target);
         val player = situation.player(target);
@@ -1330,7 +1342,46 @@ final class ActionValues {
                 && !damaged(player.location())) {
             there *= 1 + ORDER_CIVILIANS * board.civilians().size();
         }
+        if (flies(player)) {
+            there += ORDER_BATTLE * board.battle();
+        }
         return (1 - cylon) * EXECUTIVE_ORDER * there - cylon * EXECUTIVE_ORDER * there;
+    }
+
+    // a human who does something for the ships in space where he stands: in his fighter, a pilot in the "Hangar Deck",
+    // or anyone at "Command" or "Communications"
+    private boolean flies(PlayerProjection player) {
+        if (player.location() == null || damaged(player.location())) {
+            return false;
+        }
+        return switch (player.location()) {
+            case COMMAND, COMMUNICATIONS -> true;
+            case HANGAR_DECK -> player.character() != null && player.character().canPilot()
+                    && !board.otherPilotInSpace(player.character());
+            default -> board.piloted(player.character()).isPresent();
+        };
+    }
+
+    /**
+     * Whether the seat acts in another player's turn, on his "Executive Order".
+     */
+    boolean ordered() {
+        return situation.playing() == Side.HUMAN
+                && situation.projection().turn().currentPlayer() != situation.seat();
+    }
+
+    // what guards the civilian ships counts more for the target of an "Executive Order", who is there for them
+    private double guarding(double worth) {
+        return worth > 0 && ordered() ? ORDERED * worth : worth;
+    }
+
+    /**
+     * Whether an action where the seat stands is worth something, or a card in its hand is one.
+     */
+    boolean actsHere() {
+        val hand = situation.me().skillCards().cards();
+        return location(situation.me().location(), situation.me()) > 0
+                || hand != null && hand.stream().anyMatch(card -> card.type().isAction());
     }
 
     // "Full Throttle": the seat's fighter moves to the area, however far, then attacks the best target there.

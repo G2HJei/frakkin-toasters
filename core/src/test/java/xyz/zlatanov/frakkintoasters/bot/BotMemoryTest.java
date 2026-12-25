@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.bot;
 import lombok.val;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
 import xyz.zlatanov.frakkintoasters.event.Event;
@@ -128,6 +129,27 @@ class BotMemoryTest {
         return sent;
     }
 
+    // Everyone sees who played an "Executive Order" and who destroyed a raider, whoever's cards and dice were in between.
+    @Test
+    void eachSeatRemembersWhatThePlayersDidForTheFleet() {
+        val orders = new HashMap<Integer, Integer>();
+        for (val fact : play.engine.journal().facts()) {
+            if (fact instanceof GameFact.SkillCardPlayed(int player, var card) && card.type() == SkillCardType.EXECUTIVE_ORDER) {
+                orders.merge(player, 1, Integer::sum);
+            }
+        }
+        assertFalse(orders.isEmpty());
+        for (int seat = 1; seat <= PLAYERS; seat++) {
+            val memory = play.memories[seat];
+            val remembered = new HashMap<Integer, Integer>();
+            memory.deeds().stream().filter(deed -> deed.type() == BotMemory.DeedType.EXECUTIVE_ORDER)
+                    .forEach(deed -> remembered.merge(deed.player(), 1, Integer::sum));
+            assertEquals(orders, remembered, "seat " + seat);
+            assertTrue(memory.deeds().stream().anyMatch(deed -> deed.type() == BotMemory.DeedType.CYLON_SHIP), "seat " + seat);
+            assertEquals(List.copyOf(play.memories[1].deeds()), List.copyOf(memory.deeds()));
+        }
+    }
+
     // Everyone sees which deck a player draws from, and every crisis with a choice names its chooser.
     @Test
     void eachSeatRemembersTheDrawsAndTheSectionsChosen() {
@@ -193,6 +215,8 @@ class BotMemoryTest {
         summary.put("looksAtMe", List.copyOf(memory.looksAtMe()));
         summary.put("sections", List.copyOf(memory.sectionChoices()));
         summary.put("draws", List.copyOf(memory.draws()));
+        summary.put("deeds", List.copyOf(memory.deeds()));
+        summary.put("rollCards", memory.rollCards().toString());
         return summary;
     }
 }

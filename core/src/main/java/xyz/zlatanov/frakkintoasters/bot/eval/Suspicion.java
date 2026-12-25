@@ -3,11 +3,13 @@ package xyz.zlatanov.frakkintoasters.bot.eval;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.BotMemory;
 import xyz.zlatanov.frakkintoasters.bot.BotMemory.CheckMemory;
+import xyz.zlatanov.frakkintoasters.bot.BotMemory.DeedType;
 import xyz.zlatanov.frakkintoasters.bot.BotMemory.SectionChoice;
 import xyz.zlatanov.frakkintoasters.bot.BotTuning;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyDeckComposition;
@@ -18,34 +20,42 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 
 /**
- * The chance that each other player is a hidden Cylon, as the seat reads the game (agents/bots.md, "Evaluation"): a prior
- * from the Loyalty deck's composition and the cards each player holds, moved in log-odds by what the seat's log
- * showed. The same model on the seat itself, from what everyone sees, is its exposure: how suspect the others may
- * find it.
+ * The chance that each other player is a hidden Cylon, as the seat reads the game (agents/bots.md, "Evaluation"): the
+ * deals of the Loyalty deck's Cylon cards that are still possible, weighed by what the seat's log showed of each player
+ * in log-odds. The Cylon cards are only so many, so what clears one player speaks against the others. The same model on
+ * the seat itself, from what everyone sees, is its exposure: how suspect the others may find it.
  */
 public final class Suspicion {
 
     /**
      * Each piece of evidence in log-odds.
      *
-     * @param sabotage     per point of strength against a check that the Destiny cards and the known cards don't explain,
-     *                     shared among those who put cards in
-     * @param clear        per card put into a check that passed with nothing against it unexplained
+     * @param sabotage     per card against a check beyond those the Destiny cards explain, shared among the players who
+     *                     put cards in and can draw its color
+     * @param clear        per card put into a check with no more against it than the Destiny cards explain
      * @param shownAgainst per point of a card shown or looked at that went against the check
      * @param shownFor     per point of a card shown or looked at that helped the check
      * @param choice       per resource a chooser's section cost the humans beyond the other one
-     * @param accusation   sending to the "Brig" a player the seat knows to be human
+     * @param accusation   choosing to send to the "Brig" a player the seat knows to be human, and as much less for a
+     *                     Cylon
      * @param holdBack     helping the checks before the Sleeper Agent phase and holding back after it
      * @param withheld     keeping out of a failed check that counts a color drawn just before
      * @param sleeperDecay how much what a player did before the Sleeper Agent phase still counts after it
      * @param before       per card played before a check, which a Cylon only plays to send a human to the "Brig" or the
-     *                     "Airlock" ("Investigative Committee", which would show his own cards, counts twice)
+     *                     "Airlock"
+     * @param committee    playing "Investigative Committee", which would show a Cylon's own cards
+     * @param deeds        what a player did for the fleet, each of these against his being a Cylon
      */
     public record Weights(double sabotage,
                           double clear,
@@ -56,16 +66,57 @@ public final class Suspicion {
                           double holdBack,
                           double withheld,
                           double sleeperDecay,
-                          double before) {
+                          double before,
+                          double committee,
+                          Deeds deeds) {
 
-        public static final Weights DEFAULT = new Weights(0.25, 0.08, 0.6, 0.15, 0.3, 1.2, 0.7, 0.4, 0.5, 0.3);
+        public static final Weights DEFAULT =
+                new Weights(0.8, 0.02, 1.2, 0.05, 0.05, 1.2, 0.7, 0.4, 0.25, 1.3, 2, Deeds.DEFAULT);
     }
 
     /**
-     * The chance of a player the seat knows to be a Cylon: it saw his card or he revealed. No evidence reaches it.
+     * @param roll "Strategic Planning" or "Calculations" for the humans on a die roll, and as much more suspect against
+     *             them
+     */
+    public record Deeds(double executiveOrder,
+                        double preventivePolicy,
+                        double majorVictory,
+                        double changeOfPlans,
+                        double cylonShip,
+                        double resource,
+                        double repair,
+                        double farDestination,
+                        double roll) {
+
+        public static final Deeds DEFAULT = new Deeds(1.3, 1, 0.4, 0.4, 0.4, 0.4, 0.8, 0.8, 1.2);
+
+        double of(DeedType type) {
+            return switch (type) {
+                case EXECUTIVE_ORDER -> executiveOrder;
+                case PREVENTIVE_POLICY -> preventivePolicy;
+                case MAJOR_VICTORY -> majorVictory;
+                case CHANGE_OF_PLANS -> changeOfPlans;
+                case CYLON_SHIP -> cylonShip;
+                case RESOURCE -> resource;
+                case REPAIR -> repair;
+                case FAR_DESTINATION -> farDestination;
+            };
+        }
+    }
+
+    /**
+     * The chance of a player the seat knows to be a Cylon: it saw his card or he revealed. Evidence alone stays below it.
      */
     public static final double CERTAIN = 0.999;
 
+    /**
+     * What a hidden Cylon takes a costly choice of his to say, by resource: a person at the table holds it against him more
+     * than the bots read into it ({@link Weights#choice}), since a human often has to take the costlier section too.
+     */
+    public static final double CHOICE_JUDGED = 0.3;
+
+    // the most evidence alone says
+    private static final double SUSPICIOUS   = 0.99;
     private static final double NEVER        = 0.001;
     // a section's cost below this says nothing: the sections are close, or the table's estimate is
     private static final double TOLERANCE    = 1;
@@ -79,8 +130,8 @@ public final class Suspicion {
     private static final double EVEN         = 0.5;
     // the stakes from which keeping out of a failed check says something
     private static final double WITHHELD_STAKES = 1.5;
-    private static final List<SkillCardColor> FIVE = List.of(SkillCardColor.POLITICS, SkillCardColor.LEADERSHIP,
-            SkillCardColor.TACTICS, SkillCardColor.PILOTING, SkillCardColor.ENGINEERING);
+    // the rounds a card drawn from outside the skill set may still be in the hand
+    private static final int    HELD_ROUNDS  = 2;
 
     private final Map<Integer, Double> chances;
     private final Map<Integer, Double> evidence;
@@ -112,7 +163,12 @@ public final class Suspicion {
      * odds of being one, beyond what his Loyalty Cards alone give him.
      */
     public boolean suspects(int player) {
-        return of(player) >= CERTAIN || evidence.getOrDefault(player, 0.0) >= SUSPECTED;
+        return of(player) >= CERTAIN || evidence(player) >= SUSPECTED;
+    }
+
+    // what the seat saw speak against him, less what spoke for him, in log-odds
+    double evidence(int player) {
+        return evidence.getOrDefault(player, 0.0);
     }
 
     public double exposure() {
@@ -125,65 +181,140 @@ public final class Suspicion {
      * @param against      the strength of its cards of colors the check doesn't count
      * @param helping      the strength of its cards the check counts
      * @param cards        how many it puts in
-     * @param otherCards   the cards the others put in or are expected to, the Destiny cards not counted
+     * @param blamable     how many of them the check doesn't count and the seat can draw, as far as the others know
+     * @param otherCards   the cards the others put in or are expected to who can draw those colors too
+     * @param destinyCards the Destiny cards face down in the check
      * @param pass         the chance that the check passes with them
      * @param stakes       how much better a pass leaves the humans than a fail
      * @param shown        whether everyone sees the cards as they go in ("Investigative Committee")
      * @param drewTheColor whether the seat drew two cards or more of the check's colors in the round before
      */
-    public record Contribution(List<SkillCardColor> colors, double against, double helping, int cards,
-                               double otherCards, double pass, double stakes, boolean shown, boolean drewTheColor) {
+    public record Contribution(List<SkillCardColor> colors, double against, double helping, int cards, int blamable,
+                               double otherCards, int destinyCards, double pass, double stakes, boolean shown,
+                               boolean drewTheColor) {
     }
 
     /**
      * The evidence the others will find in a contribution once the check ends ({@code Reader.checkEvidence}, in
-     * log-odds), averaged over the Destiny cards and the result.
+     * log-odds), averaged over the Destiny cards.
      */
     public static double expectedEvidence(Weights weights, Contribution contribution) {
-        val direct = contribution.shown()
-                ? weights.shownAgainst() * contribution.against() - weights.shownFor() * contribution.helping()
-                : 0;
-        val stakesScale = Math.clamp(1 + Math.abs(contribution.stakes()) / STAKES_UNIT, 1, STAKES_MOST);
         if (contribution.cards() == 0) {
             // kept out of a check of a color drawn just before, which may fail
-            val withheld = contribution.drewTheColor() && stakesScale >= WITHHELD_STAKES ? weights.withheld() : 0;
-            return direct + (1 - contribution.pass()) * withheld;
+            val withheld = contribution.drewTheColor() && stakesScale(contribution.stakes()) >= WITHHELD_STAKES
+                    ? weights.withheld() : 0;
+            return (1 - contribution.pass()) * withheld;
         }
-        // the others take the Destiny cards' average off: what is left is the seat's, and their spread
-        val sd = Math.sqrt(CheckOdds.DESTINY_CARDS * destinyVariance(contribution.colors()));
-        val against = contribution.against();
-        val unexplained = sd < 1e-9 ? Math.max(0, against)
-                : against * CheckOdds.phi(against / sd) + sd * Math.exp(-against * against / (2 * sd * sd)) / Math.sqrt(2 * Math.PI);
-        val clean = sd < 1e-9 ? (against <= 1 ? 1 : 0) : CheckOdds.phi((1 - against) / sd);
-        val share = contribution.cards() / Math.max(contribution.cards(), contribution.cards() + contribution.otherCards());
-        val blamed = weights.sabotage() * unexplained * share * stakesScale;
-        val cleared = -weights.clear() * Math.min(contribution.cards(), 3);
-        val passed = clean * cleared + (1 - clean) * blamed;
-        return direct + contribution.pass() * passed + (1 - contribution.pass()) * blamed;
+        if (contribution.shown()) {
+            return weights.shownAgainst() * contribution.against() - weights.shownFor() * contribution.helping();
+        }
+        val chance = nonMatching(contribution.colors());
+        val share = contribution.cards() / (contribution.cards() + contribution.otherCards());
+        double evidence = 0;
+        for (int destiny = 0; destiny <= contribution.destinyCards(); destiny++) {
+            val beyond = contribution.blamable() + destiny - contribution.destinyCards() * chance;
+            evidence += binomial(contribution.destinyCards(), destiny, chance)
+                    * (beyond > 0 ? weights.sabotage() * beyond * share : -weights.clear() * contribution.cards());
+        }
+        return evidence;
+    }
+
+    /**
+     * The chance that each player holds one of the Cylon cards left, dealt at random among the players' hidden cards and
+     * the rest of the deck, given the evidence against each.
+     *
+     * @param hidden     how many cards nobody has seen each player holds
+     * @param rest       the cards left that no player holds
+     * @param cylonCards how many of all of them are "You Are a Cylon" cards
+     * @param evidence   against each player, in log-odds
+     */
+    static double[] posterior(int[] hidden, int rest, int cylonCards, double[] evidence) {
+        val sets = 1 << hidden.length;
+        // the ways to deal every Cylon card to the rest of the deck and players of the set
+        val within = new double[sets];
+        for (int set = 0; set < sets; set++) {
+            int cards = rest;
+            for (int at = 0; at < hidden.length; at++) {
+                cards += (set & 1 << at) != 0 ? hidden[at] : 0;
+            }
+            within[set] = ways(cards, cylonCards);
+        }
+        val chances = new double[hidden.length];
+        double total = 0;
+        for (int set = 0; set < sets; set++) {
+            // those that give each player of the set one: without any of them left out
+            double ways = 0;
+            for (int part = set; ; part = part - 1 & set) {
+                ways += (Integer.bitCount(set ^ part) % 2 == 0 ? 1 : -1) * within[part];
+                if (part == 0) {
+                    break;
+                }
+            }
+            if (ways < 0.5) {
+                continue;
+            }
+            double against = 0;
+            for (int at = 0; at < hidden.length; at++) {
+                against += (set & 1 << at) != 0 ? evidence[at] : 0;
+            }
+            val weight = ways * Math.exp(against);
+            total += weight;
+            for (int at = 0; at < hidden.length; at++) {
+                chances[at] += (set & 1 << at) != 0 ? weight : 0;
+            }
+        }
+        for (int at = 0; at < hidden.length; at++) {
+            chances[at] = total == 0 ? 0 : chances[at] / total;
+        }
+        return chances;
+    }
+
+    private static double ways(int n, int k) {
+        double ways = 1;
+        for (int i = 0; i < k; i++) {
+            ways = ways * (n - i) / (i + 1);
+        }
+        return Math.max(0, ways);
+    }
+
+    private static double binomial(int n, int k, double chance) {
+        return ways(n, k) * Math.pow(chance, k) * Math.pow(1 - chance, n - k);
+    }
+
+    /**
+     * The chance that a Destiny card is of none of the colors: the deck holds as many cards of each color.
+     */
+    private static double nonMatching(List<SkillCardColor> colors) {
+        val all = SkillCardColor.values();
+        return (double) Arrays.stream(all).filter(color -> !colors.contains(color)).count() / all.length;
+    }
+
+    private static double stakesScale(double stakes) {
+        return Math.clamp(1 + Math.abs(stakes) / STAKES_UNIT, 1, STAKES_MOST);
+    }
+
+    /**
+     * Whether the player can hold a card of the color, as far as everyone knows: his skill set has it, or he drew one in
+     * the last two rounds.
+     */
+    public static boolean canHold(GameProjection game, BotMemory memory, PlayerProjection player, SkillCardColor color,
+                                  int turn) {
+        return player.character() != null
+                && player.character().skillSet().stream().anyMatch(option -> option.colors().contains(color))
+                || memory.draws().stream().anyMatch(draw -> draw.player() == player.number() && draw.color() == color
+                && draw.turn() <= turn && draw.turn() > turn - HELD_ROUNDS * game.players().size());
     }
 
     /**
      * The evidence a section choice gives, in log-odds.
      *
+     * @param weight     of each resource it cost
      * @param cost       what the section chosen cost the humans beyond the other one
      * @param checkOnTop whether the other section is a skill check, whose odds nobody knows afterwards
      */
-    public static double choiceEvidence(Weights weights, double cost, boolean checkOnTop) {
+    public static double choiceEvidence(double weight, double cost, boolean checkOnTop) {
         val certainty = checkOnTop ? EVEN : 1;
-        return cost <= TOLERANCE ? 0 : Math.min(MOST_EVIDENCE, weights.choice() * certainty * (cost - TOLERANCE));
-    }
-
-    // the spread of what one Destiny card puts against a check of these colors
-    private static double destinyVariance(List<SkillCardColor> colors) {
-        double mean = 0;
-        double square = 0;
-        for (val color : FIVE) {
-            if (!colors.contains(color)) {
-                mean += DeckStats.mean(color) / FIVE.size();
-                square += (DeckStats.variance(color) + DeckStats.mean(color) * DeckStats.mean(color)) / FIVE.size();
-            }
-        }
-        return square - mean * mean;
+        return cost <= TOLERANCE ? 0 : Math.min(MOST_EVIDENCE, weight * certainty * (cost - TOLERANCE));
     }
 
     private static final class Reader {
@@ -208,12 +339,7 @@ public final class Suspicion {
         }
 
         Suspicion read() {
-            val chances = new TreeMap<Integer, Double>();
-            for (val player : game.players()) {
-                if (player.number() != seat) {
-                    chances.put(player.number(), chance(player, false));
-                }
-            }
+            val chances = chances(false);
             val exposure = exposure();
             chances.put(seat, exposure);
             return new Suspicion(chances, evidence, exposure);
@@ -221,42 +347,65 @@ public final class Suspicion {
 
         // As the others may read the seat: no card of its own known, unless one of them looked at a Cylon card of it.
         private double exposure() {
-            val me = player(seat);
-            val cylon = cards(me).stream().anyMatch(LoyaltyCard::isCylon);
+            val cylon = cards(player(seat)).stream().anyMatch(LoyaltyCard::isCylon);
             if (cylon && memory.looksAtMe().stream().anyMatch(look -> look.card().isCylon())) {
                 return CERTAIN;
             }
-            return chance(me, true);
+            return chances(true).get(seat);
         }
 
-        private double chance(PlayerProjection player, boolean exposure) {
-            if (player.revealedCylon() || memory.revealedCylons().contains(player.number())) {
-                return CERTAIN;
+        // Every player's chance, but the seat's own for itself: the ways to deal the "You Are a Cylon" cards nobody
+        // showed to the players and the rest of the Loyalty deck, each as likely as the evidence against those it makes
+        // Cylons.
+        private Map<Integer, Double> chances(boolean exposure) {
+            val chances = new TreeMap<Integer, Double>();
+            val unknown = new ArrayList<PlayerProjection>();
+            int cylonsSeen = 0;
+            for (val player : game.players()) {
+                if (!exposure && player.number() == seat) {
+                    continue;
+                }
+                val revealed = player.revealedCylon() || memory.revealedCylons().contains(player.number());
+                if (revealed || !exposure && seenCylon(player.number())) {
+                    chances.put(player.number(), CERTAIN);
+                    cylonsSeen += revealed ? 0 : 1;
+                } else if (player.character() != null && player.character().type() == CharacterType.CYLON_LEADER) {
+                    // his side is in his Motive Cards
+                    chances.put(player.number(), Math.clamp(1 / (1 + Math.exp(-weigh(player, exposure))), NEVER, SUSPICIOUS));
+                } else if (hiddenCards(player) - (exposure ? 0 : humanLooks(player.number())) <= 0) {
+                    chances.put(player.number(), NEVER);
+                } else {
+                    unknown.add(player);
+                }
             }
-            if (!exposure && seenCylon(player.number())) {
-                return CERTAIN;
+            val hidden = unknown.stream()
+                    .mapToInt(player -> hiddenCards(player) - (exposure ? 0 : humanLooks(player.number()))).toArray();
+            val seen = unknown.stream().mapToDouble(player -> weigh(player, exposure)).toArray();
+            val left = left(exposure);
+            val posterior = posterior(hidden, Math.max(0, left.size() - cylonsSeen - Arrays.stream(hidden).sum()),
+                    Math.max(0, left.cylonCards() - cylonsSeen), seen);
+            for (int at = 0; at < hidden.length; at++) {
+                // certain where no other deal is left
+                chances.put(unknown.get(at).number(), posterior[at] > 1 - 1e-9 ? CERTAIN
+                        : Math.clamp(posterior[at], NEVER, SUSPICIOUS));
             }
-            val prior = prior(player, exposure);
-            if (prior <= NEVER) {
-                return NEVER;
-            }
+            return chances;
+        }
+
+        private double weigh(PlayerProjection player, boolean exposure) {
             val seen = evidence(player.number(), exposure);
             if (!exposure) {
                 evidence.put(player.number(), seen);
             }
-            val logOdds = Math.log(prior / (1 - prior)) + seen;
-            return Math.clamp(1 / (1 + Math.exp(-logOdds)), NEVER, CERTAIN);
+            return seen;
         }
 
         private boolean seenCylon(int player) {
             return memory.looks().stream().anyMatch(look -> look.player() == player && look.card().isCylon());
         }
 
-        // The chance that one of his cards nobody has shown the seat is a Cylon card.
-        private double prior(PlayerProjection player, boolean exposure) {
-            if (player.character() != null && player.character().type() == CharacterType.CYLON_LEADER) {
-                return EVEN; // his side is in his Motive Cards
-            }
+        // The Loyalty deck without the cards revealed, the seat's own and the human ones it saw.
+        private LoyaltyDeckComposition left(boolean exposure) {
             val withLeader = game.players().stream()
                     .anyMatch(p -> p.character() != null && p.character().type() == CharacterType.CYLON_LEADER);
             val extra = (int) game.players().stream()
@@ -264,24 +413,22 @@ public final class Suspicion {
                     .count();
             val deck = LoyaltyDeckComposition.of(game.players().size(), withLeader, extra);
             int known = 0;
-            int knownCylon = 0;
-            for (val other : game.players()) {
-                val revealed = other.loyaltyCards().revealed() == null ? List.<LoyaltyCard>of() : other.loyaltyCards().revealed();
+            int cylon = 0;
+            for (val player : game.players()) {
+                val revealed = player.loyaltyCards().revealed() == null ? List.<LoyaltyCard>of() : player.loyaltyCards().revealed();
                 known += revealed.size();
-                knownCylon += (int) revealed.stream().filter(LoyaltyCard::isCylon).count();
+                cylon += (int) revealed.stream().filter(LoyaltyCard::isCylon).count();
+                if (!exposure && player.number() != seat) {
+                    known += Math.min(hiddenCards(player), humanLooks(player.number()));
+                }
             }
             if (!exposure) {
                 val own = cards(player(seat));
                 known += own.size();
-                knownCylon += (int) own.stream().filter(LoyaltyCard::isCylon).count();
+                cylon += (int) own.stream().filter(LoyaltyCard::isCylon).count();
             }
-            val unknownCards = Math.max(1, deck.size() - known);
-            val perCard = Math.clamp((double) (deck.cylonCards() - knownCylon) / unknownCards, 0, 1);
-            val hidden = hiddenCards(player) - (exposure ? 0 : humanLooks(player.number()));
-            if (hidden <= 0) {
-                return NEVER;
-            }
-            return 1 - Math.pow(1 - perCard, hidden);
+            return new LoyaltyDeckComposition(Math.max(0, deck.size() - known - deck.cylonCards() + cylon),
+                    Math.max(0, deck.cylonCards() - cylon), false);
         }
 
         // his cards not revealed
@@ -311,7 +458,12 @@ public final class Suspicion {
             if (!exposure) {
                 sum += accusations(player);
             }
-            sum += holdBack(player) + withheld(player) - before(player);
+            for (val deed : memory.deeds()) {
+                if (deed.player() == player) {
+                    sum -= decayed(deed.turn(), weights.deeds().of(deed.type()));
+                }
+            }
+            sum += holdBack(player) + withheld(player) - before(player) - rolls(player);
             return Math.clamp(sum, -MOST_EVIDENCE * 2, MOST_EVIDENCE * 2);
         }
 
@@ -320,60 +472,76 @@ public final class Suspicion {
             return sleeper != null && turn < sleeper ? evidence * weights.sleeperDecay() : evidence;
         }
 
-        // What went against a divided check that nothing known explains, shared by the cards each put in.
+        // The cards against a check beyond those its Destiny cards explain, shared among those who put cards in and can
+        // hold their colors by how many each put in. A check without any speaks for whoever put cards in.
         private double checkEvidence(CheckMemory check, int player, boolean exposure) {
             if (!check.divided() || !check.ended()) {
                 return 0;
             }
-            double against = against(check, check.nonMatching());
+            val against = new ArrayList<>(check.nonMatching().stream().filter(check::against).toList());
+            check.openDestiny().forEach(against::remove);
             if (!exposure) {
-                against -= against(check, check.ownCards());
+                check.ownCards().forEach(against::remove);
             }
-            against -= check.destinyCards() * destinyAgainst(check.counted());
+            // the cards each put in whose face the seat doesn't know
+            val unknown = new TreeMap<>(check.cardsIn());
             double direct = 0;
-            for (val shown : List.of(check.shown(), check.lookedAt())) {
-                for (val entry : shown.entrySet()) {
-                    val cardsAgainst = against(check, entry.getValue());
-                    against -= cardsAgainst;
+            // the seat's own look at another player's cards isn't what the others see of it
+            for (val faces : exposure ? List.of(check.shown()) : List.of(check.shown(), check.lookedAt())) {
+                for (val entry : faces.entrySet()) {
+                    if (!exposure && entry.getKey() == seat) {
+                        continue;
+                    }
+                    entry.getValue().forEach(against::remove);
+                    unknown.merge(entry.getKey(), -entry.getValue().size(), Integer::sum);
                     if (entry.getKey() == player) {
-                        direct += weights.shownAgainst() * cardsAgainst - weights.shownFor() * helping(check, entry.getValue());
+                        direct += weights.shownAgainst() * strength(check, entry.getValue(), check::against)
+                                - weights.shownFor() * strength(check, entry.getValue(), check::helping);
                     }
                 }
             }
-            val contributors = check.cardsIn().entrySet().stream()
-                    .filter(entry -> exposure || entry.getKey() != seat)
-                    .mapToInt(Map.Entry::getValue)
-                    .sum();
-            val mine = check.cardsIn(player);
-            if (contributors == 0 || mine == 0) {
+            if (!exposure) {
+                unknown.remove(seat);
+            }
+            val mine = unknown.getOrDefault(player, 0);
+            if (mine <= 0) {
                 return direct;
             }
-            val share = (double) mine / contributors;
-            if (against <= 1 && check.result() == SkillCheckResult.PASS) {
-                return direct - weights.clear() * Math.min(mine, 3);
+            // a color nobody who put cards in can hold came from the Destiny deck
+            val holders = new EnumMap<SkillCardColor, Integer>(SkillCardColor.class);
+            for (val card : against) {
+                holders.computeIfAbsent(card.type().color(), color -> unknown.entrySet().stream()
+                        .filter(entry -> entry.getValue() > 0 && canHold(entry.getKey(), color, check.turn()))
+                        .mapToInt(Map.Entry::getValue).sum());
             }
-            return direct + weights.sabotage() * Math.max(0, against) * share * stakesScale(check);
+            val blamable = against.stream().filter(card -> holders.get(card.type().color()) > 0).toList();
+            val explained = Math.max(0, check.destinyCards() - (against.size() - blamable.size()))
+                    * nonMatching(check.counted());
+            val beyond = blamable.size() - explained;
+            if (beyond <= 0) {
+                return direct - weights.clear() * mine;
+            }
+            double share = 0;
+            for (val card : blamable) {
+                if (canHold(player, card.type().color(), check.turn())) {
+                    share += (double) mine / holders.get(card.type().color()) / blamable.size();
+                }
+            }
+            return direct + weights.sabotage() * beyond * share;
+        }
+
+        private boolean canHold(int player, SkillCardColor color, int turn) {
+            return Suspicion.canHold(game, memory, player(player), color, turn);
         }
 
         private double stakesScale(CheckMemory check) {
-            val stakes = Math.abs(PositionValue.stakes(position, table.effect(EffectKey.check(check.type(), SkillCheckResult.FAIL)),
+            return Suspicion.stakesScale(PositionValue.stakes(position,
+                    table.effect(EffectKey.check(check.type(), SkillCheckResult.FAIL)),
                     table.effect(EffectKey.check(check.type(), SkillCheckResult.PASS)), values));
-            return Math.clamp(1 + stakes / STAKES_UNIT, 1, STAKES_MOST);
         }
 
-        // Each card by its face value: what its player chose to put in, before "Blind Devotion" or "Establish Network"
-        // changed its strength.
-        private static double against(CheckMemory check, List<SkillCard> cards) {
-            return cards.stream().filter(check::against).mapToInt(SkillCard::value).sum();
-        }
-
-        private static double helping(CheckMemory check, List<SkillCard> cards) {
-            return cards.stream().filter(check::helping).mapToInt(SkillCard::value).sum();
-        }
-
-        // what a Destiny card puts against a check of these colors, on average
-        private static double destinyAgainst(List<SkillCardColor> colors) {
-            return FIVE.stream().filter(color -> !colors.contains(color)).mapToDouble(DeckStats::mean).sum() / FIVE.size();
+        private static double strength(CheckMemory check, List<SkillCard> cards, Predicate<SkillCard> counted) {
+            return cards.stream().filter(counted).mapToInt(check::strength).sum();
         }
 
         // A section that cost the humans well beyond the other one, by the table in the current position.
@@ -381,7 +549,7 @@ public final class Suspicion {
             val chosen = sectionEffect(choice, choice.section());
             val other = sectionEffect(choice, choice.section() == Section.TOP ? Section.BOTTOM : Section.TOP);
             val cost = PositionValue.stakes(position, other, chosen, values);
-            return Suspicion.choiceEvidence(weights, cost, choice.crisis() != null && choice.crisis().skillCheck() != null);
+            return Suspicion.choiceEvidence(weights.choice(), cost, choice.crisis() != null && choice.crisis().skillCheck() != null);
         }
 
         private Effect sectionEffect(SectionChoice choice, Section section) {
@@ -397,23 +565,45 @@ public final class Suspicion {
             return table.effect(EffectKey.crisis(card, section));
         }
 
-        // He sent to the "Brig" a player the seat knows to be human: itself, as a human, or one it looked at.
+        // He chose to send to the "Brig" a player the seat knows: itself or one it looked at as humans, or a Cylon.
         private double accusations(int player) {
             double sum = 0;
             for (val confinement : memory.confinements()) {
-                if (confinement.location() != Location.BRIG || confinement.actors().isEmpty()
-                        || confinement.actors().getFirst() != player || confinement.player() == player) {
+                val target = confinement.player();
+                if (confinement.location() != Location.BRIG || target == player
+                        || !Objects.equals(confinement.accuser(), player)) {
                     continue;
                 }
-                val target = confinement.player();
-                val human = target == seat
-                        ? cards(player(seat)).stream().noneMatch(LoyaltyCard::isCylon)
+                val cylon = target == seat ? cards(player(seat)).stream().anyMatch(LoyaltyCard::isCylon)
+                        : player(target).revealedCylon() || seenCylon(target);
+                val human = target == seat ? !cylon
                         : hiddenCards(player(target)) > 0 && humanLooks(target) >= hiddenCards(player(target));
-                if (human) {
-                    sum += decayed(confinement.turn(), weights.accusation());
+                sum += decayed(confinement.turn(), cylon ? -weights.accusation() : human ? weights.accusation() : 0);
+            }
+            return sum;
+        }
+
+        // The cards he played on die rolls, for the humans or against them.
+        private double rolls(int player) {
+            double sum = 0;
+            for (val card : memory.rollCards()) {
+                if (card.player() == player) {
+                    sum += decayed(card.turn(), weights.deeds().roll() * Math.signum(card.modifier() * higher(card.roll())));
                 }
             }
             return sum;
+        }
+
+        // whether the humans want the roll high (above 0) or low, by the table where it knows its outcomes
+        private double higher(RollFor roll) {
+            if (roll.source() != null && roll.steps() != null) {
+                val worst = EffectKey.roll(roll.source(), 0);
+                val best = EffectKey.roll(roll.source(), roll.steps().size());
+                if (table.has(worst) && table.has(best)) {
+                    return PositionValue.stakes(position, table.effect(best), table.effect(worst), values);
+                }
+            }
+            return Dice.forHumans(roll.kind());
         }
 
         // He helped the checks before the Sleeper Agent phase and holds back since.
@@ -444,8 +634,8 @@ public final class Suspicion {
                             && (card.type() == SkillCardType.JURY_RIGGED || card.type() == SkillCardType.AT_ANY_COST)) {
                         continue;
                     }
-                    val weight = card.type() == SkillCardType.INVESTIGATIVE_COMMITTEE ? 2 : 1;
-                    sum += decayed(check.turn(), weight * weights.before());
+                    sum += decayed(check.turn(), card.type() == SkillCardType.INVESTIGATIVE_COMMITTEE
+                            ? weights.committee() : weights.before());
                 }
             }
             return sum;

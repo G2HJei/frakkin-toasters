@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEv
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TiebreakCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -130,6 +131,28 @@ public final class SkillCheckPolicy implements Policy {
         }
     }
 
+    private static boolean canHold(Situation situation, PlayerProjection player, SkillCardColor color) {
+        return Suspicion.canHold(situation.projection(), situation.memory(), player, color,
+                situation.projection().turn().number());
+    }
+
+    // the share of the other players who can hold a card of the colors, so who may have put it in as well
+    private static double alsoHolding(Situation situation, List<SkillCardColor> colors) {
+        val others = situation.projection().players().stream()
+                .filter(player -> player.number() != situation.seat())
+                .toList();
+        return colors.stream()
+                .mapToDouble(color -> (double) others.stream().filter(player -> canHold(situation, player, color)).count()
+                        / others.size())
+                .average()
+                .orElse(1);
+    }
+
+    private static int destinyCards(Situation situation) {
+        val check = situation.memory().check();
+        return check != null ? check.destinyCards() : CheckOdds.DESTINY_CARDS;
+    }
+
     private List<Proposal> intoCheck(Situation situation, LegalAnswers answers) {
         val game = situation.projection();
         val active = game.skillCheck();
@@ -167,8 +190,9 @@ public final class SkillCheckPolicy implements Policy {
                 ? cover(situation, active.investigated(), stakes) : 0;
         val allTreachery = situation.playing() == Side.HUMAN && stakes > 0
                 && colors.contains(SkillCardColor.TREACHERY);
-        val treachery = allTreachery ? situation.me().skillCards().cards().stream()
-                .filter(card -> isTreachery(card) && odds.strength(card) > 0).count() : 0;
+        final Predicate<SkillCard> goesIn = card -> allTreachery && isTreachery(card) && odds.strength(card) > 0;
+        val treachery = situation.me().skillCards().cards() == null ? 0
+                : situation.me().skillCards().cards().stream().filter(goesIn).count();
         // "A Second Chance": the current player gains a miracle token from 4 above the difficulty
         val miracleFrom = active.miracleFrom();
         val miracle = miracleFrom == null ? 0 : MIRACLE * (1 - 2 * outcomes.cylon(game.turn().currentPlayer()));
@@ -196,7 +220,7 @@ public final class SkillCheckPolicy implements Policy {
                     val lead = Math.clamp(strong / Math.max(1, share), LEAST_LEAD, MOST_LEAD);
                     val following = odds.following(lead);
                     val followed = following.odds(candidate.cards());
-                    val left = treachery - candidate.cards().stream().filter(SkillCheckPolicy::isTreachery).count();
+                    val left = treachery - candidate.cards().stream().filter(goesIn).count();
                     val abilities = strong < candidate.cards().size()
                             ? CheckAbilities.worth(situation, outcomes, following, results, active, candidate.cards())
                             : 0;
@@ -215,9 +239,14 @@ public final class SkillCheckPolicy implements Policy {
                     val helping = candidate.cards().stream()
                             .filter(card -> colors.contains(card.type().color()))
                             .mapToInt(SkillCard::value).sum();
+                    val blamable = candidate.cards().stream()
+                            .map(card -> card.type().color())
+                            .filter(color -> !colors.contains(color) && canHold(situation, situation.me(), color))
+                            .toList();
                     val evidence = Suspicion.expectedEvidence(situation.tuning().suspicion(),
-                            new Suspicion.Contribution(colors, against, helping, candidate.cards().size(),
-                                    odds.otherCards(), chances.pass(), stakes, active.investigated(), drewTheColor));
+                            new Suspicion.Contribution(colors, against, helping, candidate.cards().size(), blamable.size(),
+                                    odds.otherCards() * alsoHolding(situation, blamable), destinyCards(situation),
+                                    chances.pass(), stakes, active.investigated(), drewTheColor));
                     val covered = candidate.cards().stream().allMatch(card -> odds.strength(card) > 0)
                             ? Math.min(cover, candidate.cards().size()) : 0;
                     val abilities = CheckAbilities.sabotage(situation, outcomes, odds, active, candidate.cards());

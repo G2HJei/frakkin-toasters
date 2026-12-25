@@ -42,11 +42,16 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
 
     @Override
     protected boolean isValid() {
-        return event.cylonToo() || canBeExecuted(game, event.playerNumber());
+        return event.cylonToo() || event.leftBehind() || canBeExecuted(game, event.playerNumber());
     }
 
     @Override
     public Followup process() {
+        // Queued with the others left behind, and overtaken: what Galactica left there cost the morale that executed Dee
+        // ("Emotionally Fragile"), which revealed her as a Cylon.
+        if (event.leftBehind() && !(player.isHuman() && game.onNewCaprica(player))) {
+            return NONE;
+        }
         // His hand's discard is one "For Love" may make smaller (FAQ): she is asked first, then the execution goes on.
         if (!event.handDiscarded() && !player.skillCards().isEmpty()
                 && ForLoveEventProcessor.athenaFor(game, player.number(), HAND, 0).isPresent()) {

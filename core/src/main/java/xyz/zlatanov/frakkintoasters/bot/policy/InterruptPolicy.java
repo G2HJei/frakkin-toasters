@@ -32,9 +32,11 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * The interrupt windows (agents/bots.md, "Policies"): each card the window takes is worth what it changes for the
@@ -417,6 +419,7 @@ public final class InterruptPolicy implements Policy {
         val roll = situation.projection().turn().dieRoll();
         val pass = UseRollAbilityEvent.pass(situation.seat());
         val weighed = new ArrayList<Weighed>();
+        val free = new HashSet<BotMove>();
         if (answers.covers(pass)) {
             weighed.add(Weighed.pass(new BotMove.Submit(pass)));
         }
@@ -429,9 +432,12 @@ public final class InterruptPolicy implements Policy {
             if (gain > 0) {
                 weighed.add(new Weighed(new BotMove.Submit(use), gain,
                         String.format(Locale.ROOT, "%s, worth %.1f", use.ability(), gain)));
+                if (use.card() == null && !use.ability().isMiracle()) {
+                    free.add(new BotMove.Submit(use));
+                }
             }
         }
-        return Score.of(situation, weighed);
+        return Score.unpassed(Score.of(situation, weighed), Set.of(new BotMove.Submit(pass)), free);
     }
 
     private static double rollAbility(DieRollProjection roll, double[] values, UseRollAbilityEvent use) {

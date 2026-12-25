@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.ViperActivation;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.action.GrantEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.AttorneyEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ConsolidatePowerEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ExecutiveOrderEvent;
@@ -51,6 +52,7 @@ import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON_USE_
 import static xyz.zlatanov.frakkintoasters.state.character.Character.FELIX_GAETA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARA_STARBUCK_THRACE;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLIN;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.LEE_APOLLO_ADAMA;
 
 class TurnPolicyTest extends PolicyHarness {
 
@@ -285,6 +287,57 @@ class TurnPolicyTest extends PolicyHarness {
         raiderAt(GALACTICA_SPACE_1);
 
         assertTrue(value(ROSLIN, order) > one, one + " against " + value(ROSLIN, order));
+    }
+
+    // In a battle an "Executive Order" goes to one who flies: the pilot in the "Hangar Deck", not one who is elsewhere.
+    @Test
+    void anExecutiveOrderInABattleCountsMoreForThePilotInTheHangarDeck() {
+        val order = new ExecutiveOrderEvent(ROSLIN, new SkillCard(1, SkillCardType.EXECUTIVE_ORDER), APOLLO);
+        for (int raider = 0; raider < 5; raider++) {
+            raiderAt(GALACTICA_SPACE_1);
+        }
+        val pilot = value(ROSLIN, order);
+        moveTo(RESEARCH_LAB, LEE_APOLLO_ADAMA);
+
+        assertTrue(pilot > value(ROSLIN, order), pilot + " against " + value(ROSLIN, order));
+    }
+
+    // On another player's turn he acts on an "Executive Order", for the civilian ships before anything else.
+    @Test
+    void theTargetOfAnExecutiveOrderCountsWhatGuardsTheCivilianShipsMore() {
+        civilianShipAt(GALACTICA_SPACE_2);
+        raiderAt(GALACTICA_SPACE_2);
+        moveTo(COMMUNICATIONS, LEE_APOLLO_ADAMA);
+        moveTo(ARMORY, FELIX_GAETA);
+        val command = new CommandEvent(APOLLO);
+        viperAt(GALACTICA_SPACE_2);
+        val ordered = value(APOLLO, command);
+        game.turn().currentPlayerNumber(APOLLO);
+
+        assertTrue(ordered > value(APOLLO, command), ordered + " against " + value(APOLLO, command));
+    }
+
+    @Test
+    void twoActionsAreBetterThanAMoveAndOne() {
+        hand(GAETA, new SkillCard(1, SkillCardType.CONSOLIDATE_POWER));
+
+        assertEquals(1, orderedOption(FELIX_GAETA, COMMAND));
+    }
+
+    // Where nothing is worth an action he moves first.
+    @Test
+    void whoHasNoActionWhereHeStandsMovesFirst() {
+        assertEquals(0, orderedOption(LEE_APOLLO_ADAMA, SICKBAY));
+    }
+
+    // which option of an "Executive Order" its target takes: 0 to move and act, 1 to act twice
+    private int orderedOption(Character target, Location at) {
+        moveTo(at, target);
+        val seat = target == FELIX_GAETA ? GAETA : APOLLO;
+        val act = new Followup.Single(new GrantEvent(seat, GrantEvent.Grant.ACTION, GrantEvent.GrantedBy.EXECUTIVE_ORDER));
+        val move = new Followup.Single(new GrantEvent(seat, GrantEvent.Grant.MOVE, GrantEvent.GrantedBy.EXECUTIVE_ORDER));
+        return ((BotMove.Choose) policy.propose(chooseOf(seat, new Followup.AllOf(List.of(move, act)),
+                new Followup.AllOf(List.of(act, act)))).getFirst().move()).option();
     }
 
     // Apollo launches from the "Hangar Deck" to escort the civilian ship the raiders are next to.

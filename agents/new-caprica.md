@@ -57,7 +57,8 @@ cards and rules are silent are in `choices.md` ("New Caprica"). The BSG Campaign
   only through effects (`MoveEventProcessor`). While Galactica is away only they are open (rules 14.4.3, 14.5.3); as
   one area, a move among them needs no discard. After the return the general rule holds again. With Galactica away
   Leoben's "Clouded" can leave him nowhere to go, others at the four open locations: the Movement step offers a move
-  only to a player with a destination (`MoveEventProcessor.hasDestination`).
+  only to a player with a destination (`MoveEventProcessor.hasDestination`), and "Detention"'s pass leaves him there
+  without one (`MoveFromDetentionEventProcessor.hasDestination`).
 
 ## The board's actions
 
@@ -161,7 +162,8 @@ cards and rules are silent are in `choices.md` ("New Caprica"). The BSG Campaign
   and its Motive Cards (rule 16).
 - `ExecuteEvent.leftBehind` is such an execution: as any it costs a morale, discards and reveals a hidden Cylon, but
   the player chooses no new character, and rule 7.2's check is left out (choices.md). An Infiltrating Leader's
-  Infiltration ends there too; a revealed Cylon stays where he is.
+  Infiltration ends there too; a revealed Cylon stays where he is, and one revealed since the executions were queued
+  (Dee, whom the lost ships' morale executed first) isn't executed again.
 - `EndGame.winners` counts a player without a character once the step is `LEFT`: he was left behind, and wins with his
   side (choices.md). The Personal Goal of an executed human went with his Loyalty Cards.
 - The results tell the leaving: `GameStory` keeps who ordered it and, through `LeaveNewCapricaEvent`'s scope, the

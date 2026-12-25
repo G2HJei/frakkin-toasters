@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
@@ -171,6 +172,23 @@ class LeaveNewCapricaTest extends NewCapricaHarness {
         play(new ExecuteEvent(4, false, false, false, true));
         assertAt(RESURRECTION_SHIP, CAVIL);
         assertEquals(CAVIL, player(4).character());
+    }
+
+    // The morale of the ships left behind executes Dee first ("Emotionally Fragile"), which reveals her as a Cylon: her
+    // execution with the others, already queued, does nothing.
+    @Test
+    void aCylonRevealedBeforeHerExecution() {
+        ops.player(3).removeCharacter();
+        seat(3, ANASTASIA_DEE_DUALLA, SHIPYARD);
+        player(3).loyaltyCards().addOnTop(CYLON_REDUCE_MORALE);
+        run(new ExecuteEvent(3, true));
+        run(new RevealCylonOnExecutionEvent(3, CYLON_REDUCE_MORALE));
+        assertTrue(player(3).isRevealedCylon());
+        val morale = galacticaBoard.morale();
+
+        assertEquals(NONE, run(new ExecuteEvent(3, false, false, false, true)));
+        assertEquals(morale, galacticaBoard.morale());
+        assertEquals(ANASTASIA_DEE_DUALLA, player(3).character());
     }
 
     // With every human left behind, the President's reveal at the last execution hands the title to nobody: it stays

@@ -427,7 +427,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   A Cylon player may be chosen, and is executed as rule 7.1 says: the location names "a character on New Caprica, human
   or Cylon", and "Resistance Bombing"'s execution is one a revealed Cylon may not ignore either (A2.3.11.1).
 - "Detention"'s pass moves the player who took the action to a New Caprica location that isn't hazardous: the "Medical
-  Center" is no place he chose to go. If someone freed him during the check, the pass does nothing.
+  Center" is no place he chose to go. If someone freed him during the check, the pass does nothing, nor for
+  Leoben ("Clouded") with others at all four open locations: he stays.
 - An activation of the occupation forces places a token only on a board that has none when it begins, not on one its
   moves emptied. "Occupation Authority"'s Cylon Action on an empty board so leaves 2 tokens there, and with tokens on it
   activates one of them, its player's pick, not all as rule 8.6.1.2 says (FFG in the BoardGameGeek FAQ).

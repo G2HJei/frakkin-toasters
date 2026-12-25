@@ -181,7 +181,7 @@ public final class AbilityPolicy implements Policy {
                 return List.of();
             }
             scored.add(new Scored(answer.option(), answer.then(), value, -Miracles.keep(outcomes, event),
-                    event instanceof NoOpEvent, false));
+                    event instanceof NoOpEvent, false, Miracles.free(event)));
         }
         return Scored.proposals(situation, scored, best -> (best.then() != null ? best.then()
                 : ((Followup.Single) choose.options().get(best.option())).event()).getClass().getSimpleName()

@@ -19,10 +19,12 @@ import xyz.zlatanov.frakkintoasters.event.player.MoveEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.player.ReturnToResurrectionShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.SkillCheckResultFollowups;
 import xyz.zlatanov.frakkintoasters.event.turn.EndOfActionStepEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.List;
@@ -257,6 +259,25 @@ class NewCapricaAbilitiesTest extends NewCapricaHarness {
         assertTrue(MoveEventProcessor.hasDestination(game, player(1)));
         assertInstanceOf(Followup.OneOf.class, Actions.offerMovement(game, 1));
         assertTrue(((Followup.OneOf) Actions.offerMovement(game, 1)).options().contains(move));
+    }
+
+    // With a fourth player at "Occupation Authority" too, "Detention"'s pass leaves him there: there is nowhere to go.
+    @Test
+    void cloudedLeobenStaysInDetention() {
+        newGame(5);
+        seat(1, LEOBEN_CONOY, DETENTION);
+        seat(2, WILLIAM_ADAMA, SHIPYARD);
+        seat(3, LAURA_ROSLIN, RESISTANCE_HQ);
+        seat(4, KARA_STARBUCK_THRACE, BREEDERS_CANYON);
+        seat(5, CHIEF_GALEN_TYROL, DETENTION);
+        occupy();
+        assertTrue(MoveFromDetentionEventProcessor.hasDestination(game, player(1)));
+
+        moveTo(OCCUPATION_AUTHORITY, CHIEF_GALEN_TYROL);
+        assertFalse(MoveFromDetentionEventProcessor.hasDestination(game, player(1)));
+        ops.skillCheck().start(SkillCheckType.DETENTION, 1);
+        game.activeSkillCheck().result(SkillCheckResult.PASS);
+        assertEquals(NONE, new SkillCheckResultFollowups(game).followup());
     }
 
     private void replace(Character character, Location location) {

@@ -53,6 +53,8 @@ final class CheckAbilities {
     // "Dradis Contact" brings raiders, which hold the pursuit track back while there are none
     private static final int    RAIDERS_PLACED     = 2;
     private static final double PURSUIT_DELAYED    = 0.3;
+    // the share of it left with both boards nearly empty or the jump one icon away
+    private static final double UNPRESSED          = 0.5;
     // "Bait" draws many raiders with no civilian ship to go for off Galactica
     private static final int    MANY_RAIDERS       = 3;
     private static final double DRAWN_OFF          = 0.2;
@@ -138,7 +140,8 @@ final class CheckAbilities {
                 yield current.revealedCylon() || current.mutinyCards().count() > 0 ? 0 : FORCED_CARD;
             }
             case DRADIS_CONTACT -> board.count(IN_FRONT, ShipType.CIVILIAN) > 0
-                    || board.raiders() > 0 && !atAnyCost(active) ? 0 : PURSUIT_DELAYED;
+                    || board.raiders() > 0 && !atAnyCost(active) ? 0
+                    : PURSUIT_DELAYED * (board.quiet() || board.jumpNear() ? UNPRESSED : 1);
             case BAIT -> board.raiders() < MANY_RAIDERS || !board.civilians().isEmpty()
                     || board.count(BEHIND, ShipType.RAIDER) > 0 ? 0 : DRAWN_OFF * board.raiders();
             default -> 0;

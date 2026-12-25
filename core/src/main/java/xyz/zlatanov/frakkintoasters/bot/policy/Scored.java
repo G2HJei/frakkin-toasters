@@ -10,6 +10,8 @@ import xyz.zlatanov.frakkintoasters.event.Event;
 
 import java.util.*;
 import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * An answer with what it is worth to the humans: {@code option} -1 for a decision's event, else the option chosen, with
@@ -19,8 +21,9 @@ import java.util.function.Function;
  *                once-per-game use it spends
  * @param pass    whether it lets the offer go
  * @param planned whether the seat moved for it in this turn
+ * @param free    whether it spends no card and no once-per-game use
  */
-record Scored(int option, Event then, double value, double own, boolean pass, boolean planned) {
+record Scored(int option, Event then, double value, double own, boolean pass, boolean planned, boolean free) {
 
     // a hidden Cylon's answer: about this share of the best one, so it looks like a human's
     private static final double PLAUSIBLE    = 0.5;
@@ -28,7 +31,7 @@ record Scored(int option, Event then, double value, double own, boolean pass, bo
     static final double         VISIBLE_HARM = 3;
 
     Scored(int option, Event then, double value) {
-        this(option, then, value, 0, false, false);
+        this(option, then, value, 0, false, false, false);
     }
 
     static Scored submit(Event event, double value) {
@@ -40,19 +43,23 @@ record Scored(int option, Event then, double value, double own, boolean pass, bo
     }
 
     static Scored pass(int option) {
-        return new Scored(option, null, 0, 0, true, false);
+        return new Scored(option, null, 0, 0, true, false, false);
     }
 
     Scored worth(double value, double own) {
-        return new Scored(option, then, value, own, pass, planned);
+        return new Scored(option, then, value, own, pass, planned, free);
     }
 
     Scored own(double own) {
-        return new Scored(option, then, value, own, pass, planned);
+        return new Scored(option, then, value, own, pass, planned, free);
     }
 
     Scored planned(boolean planned) {
-        return new Scored(option, then, value, own, pass, planned);
+        return new Scored(option, then, value, own, pass, planned, free);
+    }
+
+    Scored free(boolean free) {
+        return new Scored(option, then, value, own, pass, planned, free);
     }
 
     BotMove move() {
@@ -99,7 +106,11 @@ record Scored(int option, Event then, double value, double own, boolean pass, bo
                     String.format(Locale.ROOT, "%s (%.2f)", reason.apply(score), score.value() + score.own()),
                     score.pass() && playing != Side.HIDDEN_CYLON, score.planned()));
         }
-        return Score.of(situation, weighed);
+        return Score.unpassed(Score.of(situation, weighed), moves(scored, Scored::pass), moves(scored, Scored::free));
+    }
+
+    private static Set<BotMove> moves(List<Scored> scored, Predicate<Scored> each) {
+        return scored.stream().filter(each).map(Scored::move).collect(Collectors.toSet());
     }
 
     // The best answers for the side, one of each kind: the same play paid with another Skill Card is no other answer.

@@ -40,7 +40,10 @@ import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.IntToDoubleFunction;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * The choice of the player an effect lands on (agents/bots.md, "Policies"): the "Brig", "Sickbay",
@@ -125,7 +128,12 @@ public final class TargetPolicy implements Policy {
             weighed.add(new Weighed(answers.get(at).move(), scores[at], reason(situation, outcomes, hits.get(at)),
                     pass && situation.playing() != Side.HIDDEN_CYLON, false));
         }
-        return Score.of(situation, weighed);
+        return Score.unpassed(Score.of(situation, weighed), moves(answers, NoOpEvent.class::isInstance),
+                moves(answers, Miracles::free));
+    }
+
+    private static Set<BotMove> moves(List<Answer> answers, Predicate<Event> each) {
+        return answers.stream().filter(answer -> each.test(answer.event())).map(Answer::move).collect(Collectors.toSet());
     }
 
     // The answers of a decision or of a choice, each naming one player at most; empty where one is something else.
@@ -284,7 +292,7 @@ public final class TargetPolicy implements Policy {
             if (playing == Side.HIDDEN_CYLON && !may) {
                 // what a human would have chosen in his place shows the choice for what it is
                 val gap = bestForTheTable - table[answer];
-                val evidence = Suspicion.choiceEvidence(situation.tuning().suspicion(), gap, false);
+                val evidence = Suspicion.choiceEvidence(Suspicion.CHOICE_JUDGED, gap, false);
                 scores[answer] -= outcomes.exposureCost(evidence, gap);
             }
         }
