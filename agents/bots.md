@@ -62,9 +62,10 @@ an undo: fold anew from 0; a host's reveal of whom a secret pause waits for and 
   tiebreak, Politics for the Chief of Staff), the divided piles (`against` and `helping` judge a card put in as the
   engine totals it: the pile it lies on, a non-matching card of a color that counts helping), the two Destiny cards
   "Trust Instincts" lays face up (`openDestiny`), cards shown or looked at, the strength and the result;
-- who went to the "Brig" or "Sickbay" (`Confinement`), with the events that led there and their actors, and its
-  `accuser`: who sent him by the "Admiral's Quarters", a Quorum Card or a character's action, nobody for a Crisis or a
-  Mutiny Card;
+- who went to the "Brig" or "Sickbay" (`Confinement`), with the events that led there and their actors;
+- who chose whom for the "Brig", "Sickbay" or an execution (`Accusation`): the vote of the "Admiral's Quarters" or the
+  "Airlock", whatever its result, a Quorum Card or a character's action that sent him, and a Crisis Card's pick, with
+  the others he could have picked where he had to pick somebody (`others`; nobody chose for a Mutiny Card);
 - what each player did for the fleet (`Deed`, by `DeedType`: "Executive Order", "Preventive Policy", "Major Victory",
   "Change of Plans", a Cylon ship or centurion destroyed, a resource gained, a repair) and
   the cards he played on die rolls (`RollCard`), each found by walking up its scope's causes to the action it came from,
@@ -159,8 +160,10 @@ folding it as it went gave.
   - a check, passed or failed, with no more against it than that clears each by the cards he put in (`clear`, 0.02 a
     card); cards shown or looked at by their strength (`CheckMemory.strength`: 0 as 1 under "All Hands on Deck",
     Engineering twice under "Establish Network"), 1.2 a point against and 0.05 a point for;
-  - sending to the "Brig" by the "Admiral's Quarters", a Quorum Card or a character's action (`Confinement.accuser`) a
-    player the seat knows to be human (1.2), as much less for a known Cylon; a crisis or a Mutiny Card says nothing;
+  - accusing a player or sending him to the "Brig" or "Sickbay" (`Accusation`, `accusationEvidence`): 1.2 for one the
+    seat trusts fully, nothing for one as likely a Cylon as not, 1.2 less for a known Cylon. Who had to pick somebody is
+    judged only by how much more suspect the one he spared was. The players he chose among count as everything but the
+    accusations shows them (a first pass over the deals), as of now, not as of then;
   - a card played before a check (1.3; "Jury Rigged" and "At Any Cost" into the "Admiral's Quarters" or the "Airlock"
     say nothing), "Investigative Committee" 2;
   - the deeds (`Weights.deeds`, each against his being a Cylon): "Executive Order" 1.3, "Preventive Policy" 1, "Major
@@ -202,13 +205,15 @@ Cylon's exposure cost (the exposure an act adds by `stealth`, less where the sta
 whether a hidden Cylon is nearly exposed (`nearlyExposed`, 0.8 of his `revealPatience`: he plays safe); and for the
 Cylon policies a Super Crisis Card's value played now and drawn blind (`superCrisisWorth`), whether a human
 takes a player for a Cylon (`distrusts`, from `BotTuning.distrust`: 60%, "Bold" 50%, "Wary" 80%; not surely enough to
-accuse him, but he loses his titles, gets the Mutiny Cards and belongs in the "Brig") and what a Mutiny Card on such a
-player is worth (`mutinyCardOn`: the "Brig" where he holds the ones he may keep, 0.3 of it where it is his first), the
-chance another trusted player plays a card (`playedByTrusted`, his hand guessed by its size and the colors he drew in
-the last 8 turns), whether an effect ends the game (`loses`), a player's weight as a target (`importance`: his titles
-and his hand), the suspicion the table gives a player as far as the seat can tell (`tableCylon`: its exposure for
-itself, and for a Cylon it knows of the average of the others), and the rounds left (`roundsLeft`, the distance to go
-at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for the humans' value or against it.
+spend a turn on him, but where the choice comes up he loses his titles, gets the Mutiny Cards and belongs in the
+"Brig"), whom a human picks for the "Brig", "Sickbay" or a Mutiny Card (`mostSuspect`: the most suspect of those he may
+pick, 5 points less as good; `spares` for a play that deals the Mutiny Card) and what a Mutiny Card on such a player is
+worth (`mutinyCardOn`: the "Brig" where he holds the ones he may keep, 0.3 of it where it is his first), the chance
+another trusted player plays a card (`playedByTrusted`, his hand guessed by its size and the colors he drew in the last
+8 turns), whether an effect ends the game (`loses`), a player's weight as a target (`importance`: his titles and his
+hand), the suspicion the table gives a player as far as the seat can tell (`tableCylon`: its exposure for itself, and
+for a Cylon it knows of the average of the others), and the rounds left (`roundsLeft`, the distance to go at 1.5 rounds
+a unit, half with a resource at 2 or less). The side plays for the humans' value or against it.
 
 ### Scores
 
@@ -345,27 +350,37 @@ humans; `ActionValues.byName` finds a card by its event's name (every card is te
   player he takes for human in.
 - `TargetPolicy`: the player an effect lands on, where a decision's answers or a choice's options are each one event
   (`hits`): the "Brig" (`ChooseCharacterForBrigEvent`, "Arrest Order", the "Admiral's Quarters", the "Send to Brig"
-  power), a Mutiny Card ("Secret Meetings"), "Sickbay", an execution ("Execute Prisoner", the "Airlock"), a burden (the
-  Mutineer card, a Loyalty Card more, a revealed Cylon's Loyalty Cards handed on), a boon (a title an "Assign ..." card
-  hands on, a miracle token, the presidency "The Circle" and "Requested Resignation" move), a look at a Loyalty Card
-  ("Cylon Detector", "Visions", "Interrogation"'s). Each hit is worth the position value's own weight times the player's
-  importance, by the chance he is a Cylon: the "Brig", an execution or a burden is as good on a Cylon as it is bad on a
-  human, "Sickbay" only costs, a boon is the reverse; a look is worth more on a suspect with a title, nothing on a
-  player the seat knows. A human plays for the humans and a Cylon against them, never hitting a Cylon he knows of; a
-  hidden Cylon also pays the exposure of the gap between his pick and the one the table's suspicion would make; the
-  seat's own trip to the "Brig" costs it `SELF_TO_BRIG` besides. So a revealed Cylon's Loyalty Cards go to a title
-  holder, and a title to a player the seat knows to be human; a Cylon takes a title himself where he may. Where a card
-  says somebody "may" go to the "Brig", a human sends a player he distrusts, executes one past his `accuse` threshold,
-  and a Cylon always takes a human. A release from the "Brig" or "Detention" goes to a trusted player, an ally's effect
-  by whether it helps or hurts.
+  power), a Mutiny Card ("Secret Meetings"), "Sickbay" (`SendToSickbayEvent`, "Interrogation"), an execution ("Execute
+  Prisoner", the "Airlock"), a burden (the Mutineer card, a Loyalty Card more, a revealed Cylon's Loyalty Cards handed
+  on), a boon (a title an "Assign ..." card hands on, a miracle token, the presidency "The Circle" and "Requested
+  Resignation" move), a look at a Loyalty Card ("Cylon Detector", "Visions", "Interrogation"'s). Each hit is worth the
+  position value's own weight times the player's importance, by the chance he is a Cylon: the "Brig", an execution or a
+  burden is as good on a Cylon as it is bad on a human, "Sickbay" only costs, a boon is the reverse; a look is worth
+  more on a suspect with a title, nothing on a player the seat knows. A human plays for the humans and a Cylon against
+  them, never hitting a Cylon he knows of. A human's "Brig", "Sickbay" or Mutiny Card goes to the most suspect player
+  (`Outcomes.mostSuspect`) whatever his titles; the worth only decides between players as suspect, or against picking
+  nobody. A hidden Cylon also pays the exposure of the gap between his pick and the one the table's suspicion would
+  make, and of accusing a player the table trusts (`accusationEvidence`), also where he needn't pick anyone; the seat's
+  own trip to the "Brig" costs it `SELF_TO_BRIG` besides. So a revealed Cylon's Loyalty Cards go to a title holder, and
+  a title to a player the seat knows to be human; a Cylon takes a title himself where he may. Where a card says somebody
+  "may" go to the "Brig", a human sends a player he distrusts, executes one past his `accuse` threshold, and a Cylon
+  always takes a human. A release from the "Brig" or "Detention" goes to a trusted player, an ally's effect by whether
+  it helps or hurts.
 - `AccusePolicy`, at the Movement and Action steps (a decision, or an option whose decision it is): a human in the
-  "Brig" tries its check when it passes at 40% (his exposure against the others' help); a human accuses the most suspect
-  player past `BotTuning.accuse`, the Admiral from `BotTuning.distrust` on (he loses the title in the "Brig"), with
-  "Arrest Order" or the "Admiral's Quarters" (moving there to do it, from an assault raptor only as `Board.mayLand` lets
-  him), and the "Airlock" only for one in the "Brig" or a player 0.1 past the threshold (`AccusePolicy.executes`), a
-  known Cylon at the latest. "Steady" accuses from 95%, "Bold" from 85%, "Rookie" from 90% and "Wary" known Cylons (see
-  "Arena"). A hidden Cylon who doesn't reveal accuses the human the table suspects most past the same threshold, or the
-  Admiral or the President once his exposure nears his patience.
+  "Brig" tries its check when it passes at 40% (his exposure against the others' help). From `BotTuning.accuse` on
+  ("Steady" 95%, "Bold" 85%, "Rookie" 90%, "Wary" known Cylons; the Admiral and the President as anyone) a human works
+  against a player, the most suspect first, and these steps come before the turn's other plans (`Proposal.planned`):
+  - `unseat`: he takes the title of such a President by "Administration" where the President holds a Mutiny Card,
+    otherwise gives him one in the "Press Room". He starts there too with a Mutiny Card of his own past which the one
+    "Administration" draws would send him to the "Brig": the "Press Room" lets his go;
+  - `accuse`: "Arrest Order", or the vote of the "Admiral's Quarters" (not William Adama, "Emotionally Attached"). The
+    "Airlock" is only for one in the "Brig" or a player 0.1 past the threshold (`AccusePolicy.executes`), a known Cylon
+    at the latest.
+
+  At the Movement step he goes there, for the cheapest card where it costs one, or stays where he stands there already;
+  not to a damaged location, and a pilot leaves his fighter only with Galactica's space clear (`Board.clear`). A hidden
+  Cylon who doesn't reveal accuses the human the table suspects past `accuse`, or the Admiral or the President once his
+  exposure nears his patience, and spends no card on the way.
 - `RevealPolicy`: a hidden Cylon stays hidden, where his sabotage does the most, and with a reveal listed (in the Action
   step's decision or an option's) reveals only once the humans have found him out or where his power hurts them badly
   (`verdict`). At once where it wins now (morale to 0, Galactica destroyed), past `revealPatience` or once a human saw
@@ -400,7 +415,7 @@ humans; `ActionValues.byName` finds a card by its event's name (every card is te
   draws a Mutiny Card: the "Brig" at once for a player who holds the Mutiny Cards he may keep, otherwise the risk of
   it), the President's of his weakest Quorum Cards (`CardPlays.held`), "Popular Influence"'s played or discarded by it
   too, and of two Mutiny Cards a human keeps the one that harms the humans least, a Cylon the one that harms them most
-  (`CardPlays.mutiny`).
+  (`CardPlays.mutiny`); the one the "Press Room" lets go goes, unless playing it is worth more than the risk it holds.
 - `SetupPolicy`: character selection (`worth`): a pilot if nobody flies, a military and a political leader, one
   Engineering drawer, a second political leader adds little and a Cylon Leader is the last pick, the draw breaking ties;
   a setup location with a choice by its action's value.
@@ -454,12 +469,12 @@ humans; `ActionValues.byName` finds a card by its event's name (every card is te
   one, "Moral Compass" takes the better section, "Mysterious Intuition" a pass or a fail by the check's value,
   "Modifications" the activation by `RevealedCylonPolicy.fleet`, "Fast Learner" by the color's need, "Blind Devotion"
   zeroes a color the check doesn't count (its own and those the cards before it add), "Friends in Low Places" by trust
-  in the checked player, "Necessary Steps" the Mutiny Card that harms least and "Exploit a Weakness" the card to a
-  distrusted player, best to one it sends to the "Brig", otherwise to where it harms least (not to a trusted player it
-  sends there), "Dogfight", "Quick Thinking", "Force Their Hand" and Cally's "Quick Fix" by what the card does to the
-  check's odds (exact once the cards are divided, by `CheckOdds.strengthIn`, so an Engineering card after "Scientific
-  Research" helps) plus a little for the margin, a new President by trust; "Skilled Politician" and "Abuse Power" play
-  the best of the cards seen (`CardPlays`), "Set the Agenda" buries the cards that would do the least good, "Treatment"
+  in the checked player, "Necessary Steps" the Mutiny Card that harms least and "Exploit a Weakness" the card to the
+  most suspect player, between players as suspect to where it harms least, "Dogfight", "Quick Thinking", "Force Their
+  Hand" and Cally's "Quick Fix" by what the card does to the check's odds (exact once the cards are divided, by
+  `CheckOdds.strengthIn`, so an Engineering card after "Scientific Research" helps) plus a little for the margin, a new
+  President by trust; "Skilled Politician" and "Abuse Power" play the best of the cards seen (`CardPlays`), "Set the
+  Agenda" buries the cards that would do the least good, "Treatment"
   gives the Doc's weakest cards; any other optional ability helps its owner a little. A once-per-game use
   (`CharacterAbility.isMiracle`) costs `Miracles.keep`.
 - `IonianPolicy`, the Ionian Nebula's decisions, first policies on the tokens the seat knows: the Trial counts a human's
@@ -562,7 +577,9 @@ humans; `ActionValues.byName` finds a card by its event's name (every card is te
   short of 7 distance while its resource is above 3 (revealed before, the card goes into the Loyalty deck for a new one,
   rule 5.3.1.1), "Sickbay" and the "Brig" by that reveal for the holder of "Self Destruction" (so he doesn't move out
   first), the Cylon locations through `RevealedCylonPolicy.harm`; an action it doesn't know is worth a little. The
-  accusations ("Admiral's Quarters", the "Airlock", "Arrest Order") are `AccusePolicy`'s, past the seat's threshold;
+  accusations ("Admiral's Quarters", the "Airlock", "Arrest Order") are `AccusePolicy`'s, past the seat's threshold, as
+  is the planned way to the title of a President past it; a Mutiny Card dealt by the "Press Room", "Make a Deal" or
+  "Ruined Reputation" goes to nobody but the most suspect (`Outcomes.spares`);
   "Execute Prisoner" and "Discharge of a Firearm" are for a player it knows to be a Cylon (`CardPlays`), a hidden
   Cylon's shot for a human. At "Captain's Cabin" (`cabinColor`) a human names the color the characters at the table draw
   least of (its share of their skill sets), in general Politics before Leadership, Tactics, Engineering and Piloting,
@@ -865,6 +882,18 @@ pilots' launches below):
   won 12.5% with it, 12.5% with half of it and 13.8% with the second round's nuke rule, and population at 0 ended 46.0%,
   44.5% and 43.5% of the games. The 13.8% is about 2.7 standard errors, but the best of three runs and not confirmed on
   other seeds.
+- The fourth round of play rules (2026-12-26: the "Brig", "Sickbay" and Mutiny Cards for the most suspect player,
+  planned accusations and the planned way to a President's title from `accuse` on, accusing a trusted player counted
+  against the accuser; 10,000 games, 500 per player count and objective on the seeds from 1): no measurable change,
+  1,228 games won by the humans instead of 1,255 (12.3% from 12.6%, a standard error of 0.5 points): Kobol 21.3% from
+  21.3%, Earth 9.0% from 10.0%, Ionian Nebula 11.4% from 11.4%, New Caprica 7.4% from 7.5%. No game stopped and no
+  answer fell back.
+- The same rules acting from `distrust` on won 11.7% (1,166 games, about 1.9 standard errors below the 12.6%, 1.3 below
+  the 12.3%), so the user chose `accuse`. In 300 Kobol games the humans called the "Admiral's Quarters" 179 times from
+  `distrust` on, 82% of them on a Cylon, and 32 times from `accuse` on, each on a Cylon (44 times, 84%, before the
+  round). An accused Cylon reveals in the "Brig": 2,657 in the 10,000 games from `distrust` on, 982 from `accuse` on,
+  902 before. From `accuse` on the way to the title is hardly ever planned: 6 of the 25 "Press Room" actions and none
+  of the 9 "Administration" actions in the 300 games.
 - What the search found and fixed besides: a fighter shields the civilian ships beside it (`Board`), "Main Batteries"
   hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
   take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis

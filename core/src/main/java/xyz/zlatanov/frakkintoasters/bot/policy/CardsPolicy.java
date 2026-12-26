@@ -81,7 +81,11 @@ public final class CardsPolicy implements Policy {
         }
         if (situation.choose() != null) {
             val draw = chooseDraw(situation);
-            return draw.isEmpty() ? chooseDiscard(situation) : draw;
+            if (!draw.isEmpty()) {
+                return draw;
+            }
+            val mutiny = chooseMutinyDiscard(situation);
+            return mutiny.isEmpty() ? chooseDiscard(situation) : mutiny;
         }
         return List.of();
     }
@@ -103,6 +107,34 @@ public final class CardsPolicy implements Policy {
             }
         }
         return draw == null ? List.of() : Score.only(new BotMove.Choose(draw, null), "draws", 1);
+    }
+
+    // The Mutiny Card the "Press Room" lets go: held, it brings the "Brig" nearer, so it goes unless it is worth more.
+    private static List<Proposal> chooseMutinyDiscard(Situation situation) {
+        val options = situation.choose().options();
+        Integer discard = null;
+        Integer pass = null;
+        for (int at = 0; at < options.size(); at++) {
+            val alive = !situation.dead(at);
+            switch (options.get(at)) {
+                case Followup.Single(PlayerDecisionEvent<?> decision)
+                        when decision.action() == Discard1MutinyCardEvent.class && alive -> discard = at;
+                case Followup.Single(NoOpEvent ignored) -> pass = at;
+                default -> {
+                    return List.of();
+                }
+            }
+        }
+        val held = situation.me().mutinyCards().cards();
+        if (discard == null || pass == null || held == null || held.isEmpty()) {
+            return List.of();
+        }
+        val outcomes = new Outcomes(situation);
+        val plays = new ActionValues(situation, outcomes).plays();
+        val least = held.stream().mapToDouble(card -> outcomes.forSide(plays.mutiny(card, null))).min().orElse(0);
+        return Score.of(situation, List.of(new Weighed(new BotMove.Choose(discard, null),
+                        outcomes.mutinyCardPlayed() - Math.max(0, least), "lets a Mutiny Card go"),
+                Weighed.pass(new BotMove.Choose(pass, null))));
     }
 
     private static List<Proposal> draw(Situation situation, LegalAnswers answers) {

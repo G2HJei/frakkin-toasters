@@ -307,10 +307,14 @@ final class Board {
      * clear, no Cylon ship in it and 2 civilian ships at most.
      */
     boolean mayLand(Character pilot) {
-        return piloted(pilot).map(fighter -> fighter.type() != ShipType.ASSAULT_RAPTOR
-                        || areas.keySet().stream().allMatch(area -> cylonShips(area) == 0)
-                        && civilians().size() <= CLEAR_CIVILIANS)
-                .orElse(true);
+        return piloted(pilot).map(fighter -> fighter.type() != ShipType.ASSAULT_RAPTOR || clear()).orElse(true);
+    }
+
+    /**
+     * Whether Galactica's space needs no fighter: no Cylon ship in it and 2 civilian ships at most.
+     */
+    boolean clear() {
+        return areas.keySet().stream().allMatch(area -> cylonShips(area) == 0) && civilians().size() <= CLEAR_CIVILIANS;
     }
 
     /**

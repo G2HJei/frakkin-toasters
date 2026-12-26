@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import xyz.zlatanov.frakkintoasters.state.character.SkillSetOption;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisChooser;
@@ -29,11 +30,14 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -60,6 +64,8 @@ final class Outcomes {
     // again for the Admiral, whose title passes on (rule 4.4.2.3)
     private static final double CONFINED         = 2.5;
     private static final double ADMIRAL_CONFINED = 3.5;
+    // a player this little less suspect than the most suspect one is as suspect
+    private static final double AS_SUSPECT       = 0.05;
     // a player's hand is guessed by what he drew in this many turns
     private static final int    DRAWS_RECALLED   = 8;
     // a Mutiny Card for one who holds none, a step to the "Brig": this share of it
@@ -179,6 +185,32 @@ final class Outcomes {
     boolean distrusts(int player) {
         return situation.playing() == Side.HUMAN && player != situation.seat()
                 && !situation.player(player).revealedCylon() && cylon(player) >= situation.tuning().distrust();
+    }
+
+    /**
+     * The most suspect of the players: whom a human gives a Mutiny Card or sends to the "Brig" or "Sickbay" where he picks
+     * somebody, whatever else it does. More than one where he hardly tells them apart, and all of them for a Cylon, who
+     * goes by what it does.
+     */
+    Set<Integer> mostSuspect(Collection<Integer> players) {
+        if (situation.playing() != Side.HUMAN) {
+            return Set.copyOf(players);
+        }
+        val most = players.stream().mapToDouble(this::cylon).max().orElse(0);
+        return players.stream().filter(player -> cylon(player) >= most - AS_SUSPECT).collect(Collectors.toSet());
+    }
+
+    /**
+     * Whether the seat, a human, spares the player a Mutiny Card he picks the drawer of: another one who may draw it is
+     * more suspect, or it is the seat itself.
+     */
+    boolean spares(int player) {
+        val others = situation.projection().players().stream()
+                .filter(other -> other.number() != situation.seat() && other.character() != null
+                        && other.character().type() != CharacterType.CYLON_LEADER && !other.revealedCylon())
+                .map(PlayerProjection::number)
+                .toList();
+        return situation.playing() == Side.HUMAN && !others.isEmpty() && !mostSuspect(others).contains(player);
     }
 
     /**

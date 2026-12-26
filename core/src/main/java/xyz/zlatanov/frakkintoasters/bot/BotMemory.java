@@ -21,15 +21,20 @@ import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.SkillCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
+import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseSuperCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.CloseInterruptWindowEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ResolveDestinationCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
+import xyz.zlatanov.frakkintoasters.event.location.pegasus.AirlockEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.SleeperAgentPhaseEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ResolveSkillCheckAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ResolveSkillCheckResultEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TiebreakCardsBeforeSkillCheckEvent;
@@ -103,6 +108,11 @@ public final class BotMemory {
     private final List<CheckMemory>             checks        = new ArrayList<>();
     private       CheckMemory                   check;
     private final List<Confinement>             confinements  = new ArrayList<>();
+    private final List<Accusation>              accusations   = new ArrayList<>();
+    // where each character went last, its setup location aside
+    private final Map<Character, Location>      movedTo       = new EnumMap<>(Character.class);
+    // whether the player about to pick somebody for the "Brig" could have sent nobody
+    private       boolean                       maySendNobody;
     private final Map<Integer, List<LoyaltyCard>> seenLoyalty   = new TreeMap<>();
     private final Map<Integer, List<LoyaltyCard>> revealedLoyalty = new TreeMap<>();
     private final Map<Integer, List<LoyaltyCard>> finalFiveShown = new TreeMap<>();
@@ -224,24 +234,31 @@ public final class BotMemory {
     public record Confinement(int player, Location location, int turn, List<Class<? extends Event>> causes,
                               List<Integer> actors) {
 
-        /**
-         * Who chose to send him to the "Brig": the player of the "Admiral's Quarters" action, the Quorum Card or the
-         * ability that did it; {@code null} where a Crisis Card, a Mutiny Card or anything else did.
-         */
-        public Integer accuser() {
+        // The player whose Quorum Card or ability sent him there, null where anything else did: the "Admiral's Quarters"
+        // accuses before its check, and a Crisis Card's pick is an event of its own.
+        private Integer sender() {
             for (int i = 0; i < causes.size(); i++) {
                 val cause = causes.get(i);
-                if (cause == AdmiralsQuartersEvent.class || QuorumCardEvent.class.isAssignableFrom(cause)
-                        || CharacterActionEvent.class.isAssignableFrom(cause)) {
+                if (QuorumCardEvent.class.isAssignableFrom(cause) || CharacterActionEvent.class.isAssignableFrom(cause)) {
                     return actors.get(i);
                 }
-                // the check of the "Admiral's Quarters" resolves on the way
-                if (OUT_OF_HIS_HANDS.contains(cause) && cause != ResolveSkillCheckResultEvent.class) {
+                if (OUT_OF_HIS_HANDS.contains(cause)) {
                     return null;
                 }
             }
             return null;
         }
+    }
+
+    /**
+     * A player who chose another one for the "Brig", "Sickbay" or his execution: he called the check of the "Admiral's
+     * Quarters" or the "Airlock", whatever its result, played a Quorum Card or an ability on him, or picked him for a
+     * Crisis Card.
+     *
+     * @param others whom he could have picked instead where he had to pick somebody, {@code null} where nothing made
+     *               him accuse anyone
+     */
+    public record Accusation(int accuser, int target, int turn, List<Integer> others) {
     }
 
     /**
@@ -362,6 +379,10 @@ public final class BotMemory {
         return Collections.unmodifiableList(confinements);
     }
 
+    public List<Accusation> accusations() {
+        return Collections.unmodifiableList(accusations);
+    }
+
     /**
      * The Loyalty Cards the seat looked at, by the player who holds them.
      */
@@ -469,6 +490,10 @@ public final class BotMemory {
                     sectionChoices.add(new SectionChoice(choice.chooser(), event.card(), null, event.section(), turn));
             case Followup.Single(ChooseSuperCrisisSectionEvent event) ->
                     sectionChoices.add(new SectionChoice(choice.chooser(), null, event.card(), event.section(), turn));
+            case Followup.Single(PlayerDecisionEvent<?> decision) ->
+                    maySendNobody = decision.action() == ChooseCharacterForBrigEvent.class;
+            case Followup.Single(SendToSickbayEvent event) -> accuse(choice.chooser(), event.targetPlayerNumber(),
+                    othersOutOf(Location.SICKBAY, choice.chooser(), event.targetPlayerNumber()));
             // a choice the seat doesn't see
             case null, default -> {
             }
@@ -496,10 +521,46 @@ public final class BotMemory {
         if (scope.event() == MoveEvent.class && scope.actor() == seat) {
             moved(scope);
         }
+        accused(scope);
         // everyone draws the color named, from the deck everyone sees
         if (scope.event() == CaptainsCabinEvent.class && draws.size() > drawn) {
             cabins.add(new Cabin(draws.get(drawn).color(), turn));
         }
+    }
+
+    // Who chose whom, by the events that name him.
+    private void accused(ScopeLog scope) {
+        switch (scope.details()) {
+            case AdmiralsQuartersEvent event -> accuse(event.playerNumber(), event.targetPlayer(), null);
+            case AirlockEvent event -> accuse(event.playerNumber(), event.targetPlayer(), null);
+            case ChooseCharacterForBrigEvent event -> {
+                val target = event.targetPlayerNumber();
+                accuse(event.playerNumber(), target, maySendNobody ? null
+                        : othersOutOf(Location.BRIG, event.playerNumber(), target));
+                maySendNobody = false;
+            }
+            case ChooseCrisisTargetEvent event when event.card() == CrisisCard.INTERROGATION
+                    && event.targetPlayerNumber() != null -> accuse(event.playerNumber(), event.targetPlayerNumber(),
+                    othersOutOf(Location.SICKBAY, event.playerNumber(), event.targetPlayerNumber()));
+            case null, default -> {
+            }
+        }
+    }
+
+    private void accuse(int accuser, int target, List<Integer> others) {
+        if (accuser != target) {
+            accusations.add(new Accusation(accuser, target, turn, others));
+        }
+    }
+
+    // Who else could be sent there: nobody who is there already, and no revealed Cylon (rules 9.2.3 and 9.3.2).
+    private List<Integer> othersOutOf(Location location, int chooser, int target) {
+        return playerOf.entrySet().stream()
+                .filter(entry -> entry.getValue() != chooser && entry.getValue() != target
+                        && !revealedCylons.contains(entry.getValue()) && movedTo.get(entry.getKey()) != location)
+                .map(Map.Entry::getValue)
+                .sorted()
+                .toList();
     }
 
     // The seat's move: where its character went (a move moves the actor's own), and whether a card of its hand paid
@@ -645,7 +706,12 @@ public final class BotMemory {
             case InterruptFact.InterruptCardResolved f -> interruptCardResolved(f.card());
             case PlayerFact.CharacterSelected f -> playerOf.put(f.character(), f.playerNumber());
             case PlayerFact.CharacterRemoved f -> playerOf.remove(f.character());
-            case PlayerFact.CharacterMoved f when f.to() == Location.BRIG || f.to() == Location.SICKBAY -> confine(scope, f);
+            case PlayerFact.CharacterMoved f -> {
+                movedTo.put(f.character(), f.to());
+                if (f.to() == Location.BRIG || f.to() == Location.SICKBAY) {
+                    confine(scope, f);
+                }
+            }
             case PlayerFact.LoyaltyCardSeen f when f.playerNumber() == seat -> {
                 seenLoyalty.computeIfAbsent(f.targetPlayerNumber(), ignored -> new ArrayList<>()).add(f.card());
                 looks.add(new Look(seat, f.targetPlayerNumber(), f.card(), turn));
@@ -819,6 +885,11 @@ public final class BotMemory {
             }
             summary = scopes.get(summary.parentId());
         }
-        confinements.add(new Confinement(player, moved.to(), turn, List.copyOf(causes), List.copyOf(actors)));
+        val confinement = new Confinement(player, moved.to(), turn, List.copyOf(causes), List.copyOf(actors));
+        confinements.add(confinement);
+        val sender = confinement.sender();
+        if (sender != null) {
+            accuse(sender, player, null);
+        }
     }
 }

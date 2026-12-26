@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CardWorth;
+import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.Discard1MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -198,6 +199,16 @@ class CardsPolicyTest extends PolicyHarness {
     }
 
     // Roslin draws 3 Politics and 2 Leadership cards a turn, and her 3 before the first turn from them.
+    // The "Press Room" lets the Mutiny Card go that the next one would send its holder to the "Brig" for.
+    @Test
+    void aMutinyCardThatMayGoGoes() {
+        player(1).mutinyCards().addOnTop(MutinyCard.BAIT_AND_SWITCH);
+        val situation = chooseOf(1, new Followup.Single(new PlayerDecisionEvent<>(1, Discard1MutinyCardEvent.class)),
+                new Followup.Single(new NoOpEvent(1)));
+
+        assertEquals(new BotMove.Choose(0, null), policy.propose(situation).getFirst().move());
+    }
+
     @Test
     void theCardsBeforeTheFirstTurnArePoliticsFirst() {
         val pick = (PickDrawEvent) ((BotMove.Submit) move(decide(2, PickDrawEvent.class, DRAW_EXACTLY_3))).event();

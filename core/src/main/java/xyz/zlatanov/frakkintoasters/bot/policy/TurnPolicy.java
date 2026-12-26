@@ -374,7 +374,7 @@ public final class TurnPolicy implements Policy {
     }
 
     // the turn's picks are the cards it pays: the cheapest by the strength a discard counts them at
-    private static List<Event> candidates(LegalAnswers answers, ToIntFunction<SkillCard> strength) {
+    static List<Event> candidates(LegalAnswers answers, ToIntFunction<SkillCard> strength) {
         val events = new ArrayList<>(answers.events());
         for (val shape : answers.shapes()) {
             events.add(shape.pick() instanceof Pick.SkillCardPick

@@ -10,7 +10,6 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Sectio
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
-import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyDeckComposition;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
@@ -26,7 +25,6 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.TreeMap;
 import java.util.function.Predicate;
 
@@ -47,8 +45,8 @@ public final class Suspicion {
      * @param shownAgainst per point of a card shown or looked at that went against the check
      * @param shownFor     per point of a card shown or looked at that helped the check
      * @param choice       per resource a chooser's section cost the humans beyond the other one
-     * @param accusation   choosing to send to the "Brig" a player the seat knows to be human, and as much less for a
-     *                     Cylon
+     * @param accusation   accusing a player the seat knows to be human or sending him to the "Brig" or "Sickbay" by
+     *                     choice, less the less it trusts him, and as much less for a Cylon ({@link #accusationEvidence})
      * @param holdBack     helping the checks before the Sleeper Agent phase and holding back after it
      * @param withheld     keeping out of a failed check that counts a color drawn just before
      * @param sleeperDecay how much what a player did before the Sleeper Agent phase still counts after it
@@ -315,6 +313,18 @@ public final class Suspicion {
         return cost <= TOLERANCE ? 0 : Math.min(MOST_EVIDENCE, weight * certainty * (cost - TOLERANCE));
     }
 
+    /**
+     * The evidence an accusation gives against the accuser, in log-odds.
+     *
+     * @param weight of accusing a player surely human
+     * @param target the chance that the player he chose is a Cylon
+     * @param others that of the most suspect player he could have picked instead where he had to pick one: only sparing
+     *               him says something then. {@code null} where nothing made him accuse anyone
+     */
+    public static double accusationEvidence(double weight, double target, Double others) {
+        return weight * (others == null ? 1 - 2 * target : Math.clamp(2 * (others - target), 0, 1));
+    }
+
     private static final class Reader {
 
         private final GameProjection game;
@@ -326,6 +336,8 @@ public final class Suspicion {
         private final PositionValue.Weights values;
         // what the seat saw of each other player, in log-odds
         private final Map<Integer, Double> evidence = new TreeMap<>();
+        // the chance of each player by everything but the accusations, which are judged by it; null while it is reckoned
+        private Map<Integer, Double> accused;
 
         Reader(GameProjection game, BotMemory memory, int seat, BotTuning tuning) {
             this.game = game;
@@ -352,10 +364,22 @@ public final class Suspicion {
             return chances(true).get(seat);
         }
 
+        private Map<Integer, Double> chances(boolean exposure) {
+            accused = null;
+            if (!memory.accusations().isEmpty()) {
+                val before = deals(exposure);
+                if (!exposure) {
+                    before.put(seat, cards(player(seat)).stream().anyMatch(LoyaltyCard::isCylon) ? CERTAIN : 0);
+                }
+                accused = before;
+            }
+            return deals(exposure);
+        }
+
         // Every player's chance, but the seat's own for itself: the ways to deal the "You Are a Cylon" cards nobody
         // showed to the players and the rest of the Loyalty deck, each as likely as the evidence against those it makes
         // Cylons.
-        private Map<Integer, Double> chances(boolean exposure) {
+        private Map<Integer, Double> deals(boolean exposure) {
             val chances = new TreeMap<Integer, Double>();
             val unknown = new ArrayList<PlayerProjection>();
             int cylonsSeen = 0;
@@ -453,9 +477,7 @@ public final class Suspicion {
                     sum += decayed(choice.turn(), choiceEvidence(choice));
                 }
             }
-            if (!exposure) {
-                sum += accusations(player);
-            }
+            sum += accusations(player);
             for (val deed : memory.deeds()) {
                 if (deed.player() == player) {
                     sum -= decayed(deed.turn(), weights.deeds().of(deed.type()));
@@ -563,20 +585,17 @@ public final class Suspicion {
             return table.effect(EffectKey.crisis(card, section));
         }
 
-        // He chose to send to the "Brig" a player the seat knows: itself or one it looked at as humans, or a Cylon.
+        // Whom he chose to accuse or to send to the "Brig" or "Sickbay", by what the seat makes of them now.
         private double accusations(int player) {
             double sum = 0;
-            for (val confinement : memory.confinements()) {
-                val target = confinement.player();
-                if (confinement.location() != Location.BRIG || target == player
-                        || !Objects.equals(confinement.accuser(), player)) {
+            for (val accusation : memory.accusations()) {
+                if (accused == null || accusation.accuser() != player) {
                     continue;
                 }
-                val cylon = target == seat ? cards(player(seat)).stream().anyMatch(LoyaltyCard::isCylon)
-                        : player(target).revealedCylon() || seenCylon(target);
-                val human = target == seat ? !cylon
-                        : hiddenCards(player(target)) > 0 && humanLooks(target) >= hiddenCards(player(target));
-                sum += decayed(confinement.turn(), cylon ? -weights.accusation() : human ? weights.accusation() : 0);
+                val others = accusation.others() == null ? null : accusation.others().stream()
+                        .mapToDouble(other -> accused.getOrDefault(other, 0.0)).max().orElse(0);
+                sum += decayed(accusation.turn(), accusationEvidence(weights.accusation(),
+                        accused.getOrDefault(accusation.target(), 0.0), others));
             }
             return sum;
         }

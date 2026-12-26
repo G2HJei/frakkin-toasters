@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
 import xyz.zlatanov.frakkintoasters.event.AttackCylonShipEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.ArrestOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.RepairEvent;
@@ -24,10 +25,13 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ResolveDestinationCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
+import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ResolveSkillCheckResultEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.ChoiceLog;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.FactProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.Hidden;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.LogEntry;
@@ -39,6 +43,7 @@ import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
@@ -210,7 +215,7 @@ class SuspicionTest extends TestHarness {
     }
 
     // Player 3 sent the seat, a human, to the "Brig" by the "Admiral's Quarters", player 2 by a Quorum Card; a Crisis
-    // Card's choice says nothing of who made it.
+    // Card that nobody picked him for says nothing of whose turn it was.
     @Test
     void whoSendsAHumanToTheBrigIsSuspectUnlessACrisisDidIt() {
         scope(new Shown(new PlayerFact.CharacterSelected(SEAT, FELIX_GAETA)));
@@ -218,7 +223,7 @@ class SuspicionTest extends TestHarness {
         scope(3, scopes, SendToBrigEvent.class, new Shown(new PlayerFact.CharacterMoved(FELIX_GAETA, BRIG)));
         assertEquals(0, suspicion().evidence(3), 1e-9);
 
-        scope(3, 0, AdmiralsQuartersEvent.class);
+        scope(3, 0, new AdmiralsQuartersEvent(3, SEAT));
         scope(4, scopes, ResolveSkillCheckResultEvent.class);
         scope(4, scopes, SendToBrigEvent.class, new Shown(new PlayerFact.CharacterMoved(FELIX_GAETA, BRIG)));
         scope(2, 0, ArrestOrderEvent.class);
@@ -229,6 +234,57 @@ class SuspicionTest extends TestHarness {
         assertTrue(suspicion.evidence(3) > 0, suspicion.all().toString());
         assertTrue(suspicion.evidence(2) > 0, suspicion.all().toString());
         assertEquals(0, suspicion.evidence(4), 1e-9);
+    }
+
+    // The vote alone counts, whatever its result: against the accuser of a player the seat knows to be human, less
+    // against that of one it knows little of, and for that of a Cylon.
+    @Test
+    void whoAccusesATrustedPlayerIsSuspectEvenWhenTheVoteFails() {
+        looked(4, NOT_CYLON);
+        scope(3, 0, new AdmiralsQuartersEvent(3, 4));
+        val ofAHuman = suspicion().evidence(3);
+        assertEquals(1.2, ofAHuman, 0.01);
+        assertEquals(0, suspicion().evidence(4), 1e-9);
+
+        log.subList(1, log.size()).clear();
+        scope(3, 0, new AdmiralsQuartersEvent(3, 4));
+        val ofAnyone = suspicion().evidence(3);
+        assertTrue(ofAnyone > 0 && ofAnyone < ofAHuman, "" + ofAnyone);
+
+        log.subList(1, log.size()).clear();
+        looked(4, CYLON_REDUCE_MORALE);
+        scope(3, 0, new AdmiralsQuartersEvent(3, 4));
+        assertEquals(-1.2, suspicion().evidence(3), 0.01);
+    }
+
+    // Player 3 had to send somebody: sparing the Cylon the seat saw speaks against him, sending him doesn't, nor does
+    // picking one of two the seat knows as little of.
+    @Test
+    void whoHasToPickSomebodyIsJudgedByWhomHeSpares() {
+        for (int player = 1; player <= 4; player++) {
+            scope(new Shown(new PlayerFact.CharacterSelected(player, player(player).character())));
+        }
+        val selected = log.size();
+        log.add(new ChoiceLog(0, 3, new Followup.Single(new SendToSickbayEvent(4)), Instant.EPOCH));
+        assertEquals(0, suspicion().evidence(3), 1e-9);
+
+        looked(2, CYLON_REDUCE_MORALE);
+        assertEquals(1.2, suspicion().evidence(3), 0.01);
+
+        log.subList(selected, log.size()).clear();
+        looked(2, CYLON_REDUCE_MORALE);
+        scope(3, 0, new ChooseCharacterForBrigEvent(3, 2));
+        assertEquals(0, suspicion().evidence(3), 1e-9);
+    }
+
+    // The table reads the seat's own accusations too.
+    @Test
+    void accusingATrustedPlayerExposesTheSeat() {
+        val before = suspicion().exposure();
+
+        scope(SEAT, 0, new AdmiralsQuartersEvent(SEAT, 4));
+
+        assertTrue(suspicion().exposure() > before, suspicion().exposure() + " from " + before);
     }
 
     // What a player does for the fleet speaks for him.
@@ -561,6 +617,15 @@ class SuspicionTest extends TestHarness {
     private void scope(int actor, int parent, Class<? extends Event> event, FactProjection... facts) {
         scopes++;
         log.add(new ScopeLog(scopes, parent, actor, event, null, List.of(facts), false, Instant.EPOCH));
+    }
+
+    private void scope(int actor, int parent, Event event, FactProjection... facts) {
+        scopes++;
+        log.add(new ScopeLog(scopes, parent, actor, event.getClass(), event, List.of(facts), false, Instant.EPOCH));
+    }
+
+    private void looked(int player, LoyaltyCard card) {
+        scope(new Shown(new PlayerFact.LoyaltyCardSeen(SEAT, player, card)));
     }
 
     private Suspicion suspicion() {

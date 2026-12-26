@@ -34,12 +34,15 @@ import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveFromBrigEvent;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.IntToDoubleFunction;
 import java.util.function.Predicate;
@@ -68,6 +71,10 @@ public final class TargetPolicy implements Policy {
     private static final double PARTNER = 100;
     // a player a human doesn't suspect enough stays out of the "Brig" where nobody has to go
     private static final double UNSURE  = 0.5;
+    // what a human keeps for the most suspect player
+    private static final Set<Kind> TROUBLE  = EnumSet.of(Kind.BRIG, Kind.SICKBAY, Kind.MUTINY);
+    // what the table holds against whoever does it to a player it trusts
+    private static final Set<Kind> ACCUSING = EnumSet.of(Kind.BRIG, Kind.SICKBAY);
 
     @Override
     public String name() {
@@ -183,6 +190,7 @@ public final class TargetPolicy implements Policy {
             case AdmiralsQuartersEvent e -> List.of(Hit.of(e.targetPlayer(), Kind.BRIG));
             case CylonPowerSendToBrigEvent e -> List.of(Hit.of(e.targetPlayerNumber(), Kind.BRIG));
             case CylonPowerSendToSickbayEvent e -> List.of(Hit.of(e.targetPlayerNumber(), Kind.SICKBAY));
+            case SendToSickbayEvent e -> List.of(Hit.of(e.targetPlayerNumber(), Kind.SICKBAY));
             // a New Caprica Crisis Card's send: "Detention" as the "Brig", the "Medical Center" as "Sickbay" (rule 9.8)
             case SendHumanOnNewCapricaEvent e -> List.of(Hit.of(e.targetPlayerNumber(),
                     e.location() == Location.MEDICAL_CENTER ? Kind.SICKBAY : Kind.BRIG));
@@ -255,8 +263,15 @@ public final class TargetPolicy implements Policy {
         return hits;
     }
 
+    // The player the hits do one of these to, null for nobody.
+    private static Integer target(List<Hit> hits, Set<Kind> kinds) {
+        return hits.stream().filter(hit -> hit.weight() > 0 && kinds.contains(hit.kind())).map(Hit::player)
+                .findFirst().orElse(null);
+    }
+
     /**
-     * Each answer's score for the seat's side.
+     * Each answer's score for the seat's side. A human's Mutiny Card, "Brig" or "Sickbay" goes to the most suspect player
+     * he may pick, and what it is worth only decides between players as suspect, or against picking nobody.
      *
      * @param may whether it may hit nobody: a human then sends only a player he takes for a Cylon, executes only one he
      *            would accuse, and a Cylon always takes the human
@@ -266,8 +281,14 @@ public final class TargetPolicy implements Policy {
         val playing = situation.playing();
         val table = new double[hits.size()];
         double bestForTheTable = Double.NEGATIVE_INFINITY;
+        val suspects = outcomes.mostSuspect(hits.stream().map(of -> target(of, TROUBLE)).filter(Objects::nonNull).toList());
         for (int answer = 0; answer < hits.size(); answer++) {
             val of = hits.get(answer);
+            val troubled = target(of, TROUBLE);
+            if (troubled != null && !suspects.contains(troubled)) {
+                scores[answer] = Double.NEGATIVE_INFINITY;
+                continue;
+            }
             val humans = humans(situation, outcomes, of, outcomes::cylon);
             val info = information(situation, outcomes, of);
             scores[answer] = switch (playing) {
@@ -290,15 +311,27 @@ public final class TargetPolicy implements Policy {
                 bestForTheTable = Math.max(bestForTheTable, table[answer]);
             }
         }
-        for (int answer = 0; answer < hits.size(); answer++) {
-            if (playing == Side.HIDDEN_CYLON && !may) {
-                // what a human would have chosen in his place shows the choice for what it is
-                val gap = bestForTheTable - table[answer];
-                val evidence = Suspicion.choiceEvidence(Suspicion.CHOICE_JUDGED, gap, false);
-                scores[answer] -= outcomes.exposureCost(evidence, gap);
-            }
+        for (int answer = 0; answer < hits.size() && playing == Side.HIDDEN_CYLON; answer++) {
+            // what a human would have chosen in his place shows the choice for what it is, where he has to choose
+            val gap = may ? 0 : bestForTheTable - table[answer];
+            val evidence = Suspicion.choiceEvidence(Suspicion.CHOICE_JUDGED, gap, false)
+                    + accusation(situation, outcomes, hits, answer, may);
+            scores[answer] -= outcomes.exposureCost(evidence, gap);
         }
         return scores;
+    }
+
+    // What the table reads into whom a hidden Cylon sends to the "Brig" or "Sickbay".
+    private static double accusation(Situation situation, Outcomes outcomes, List<List<Hit>> hits, int answer, boolean may) {
+        val accused = target(hits.get(answer), ACCUSING);
+        if (accused == null || accused == situation.seat()) {
+            return 0;
+        }
+        val others = may ? null : hits.stream().map(of -> target(of, ACCUSING))
+                .filter(player -> player != null && player != situation.seat() && !player.equals(accused))
+                .mapToDouble(outcomes::tableCylon).max().orElse(0);
+        return Suspicion.accusationEvidence(situation.tuning().suspicion().accusation(), outcomes.tableCylon(accused),
+                others);
     }
 
     /**

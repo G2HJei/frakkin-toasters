@@ -621,7 +621,7 @@ final class ActionValues {
                     && !board.otherPilotInSpace(me.character()) ? hangarDeck() : 0;
             case SICKBAY -> SICKBAY;
             case BRIG -> BRIG;
-            case PRESS_ROOM -> others().mapToDouble(this::pressRoom).max().orElse(0);
+            case PRESS_ROOM -> others().mapToDouble(this::pressRoom).filter(worth -> !Double.isNaN(worth)).max().orElse(0);
             case PRESIDENTS_OFFICE -> presidentsOffice();
             case QUORUM_CHAMBER -> president ? quorumChamber() : 0;
             case ADMINISTRATION -> administration();
@@ -990,7 +990,7 @@ final class ActionValues {
                 .noneMatch(player -> player.revealedCylon() || outcomes.suspicion().suspects(player.number()));
     }
 
-    private boolean intoBrig(SkillCard card) {
+    boolean intoBrig(SkillCard card) {
         return card != null && outcomes.discardsIntoBrig(List.of(card));
     }
 
@@ -1091,6 +1091,9 @@ final class ActionValues {
     // "Press Room": a Mutiny Card for another player, who keeps one of his. Nobody goes to the "Brig" by it, but it
     // brings one the seat takes for a Cylon a card from it, and as President opens him to "Administration".
     private double pressRoom(int target) {
+        if (outcomes.spares(target)) {
+            return Double.NaN;
+        }
         val cylon = outcomes.cylon(target);
         if (outcomes.distrusts(target)) {
             return situation.player(target).mutinyCards().count() > 0 ? 0 : outcomes.mutinyCardOn(target)
@@ -1575,7 +1578,7 @@ final class ActionValues {
                 .map(player -> player.number());
     }
 
-    private boolean damaged(Location location) {
+    boolean damaged(Location location) {
         val game = situation.projection();
         val lists = new ArrayList<List<LocationProjection>>();
         lists.add(game.galactica().locations());

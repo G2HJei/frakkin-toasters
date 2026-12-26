@@ -268,17 +268,18 @@ final class CardPlays {
                     - 5 / 8.0 * TREACHERY_HELD * situation.projection().players().size();
             case FEED_THE_PEOPLE -> gain(Map.of(Measure.FOOD, 1, Measure.JUMP, -2));
             // the prisoner's release, and a Mutiny Card for a player of the seat's choice
-            case MAKE_A_DEAL -> event instanceof MakeADealEvent deal ? freed(deal.targetPlayerNumber())
-                    + mutinyCard(deal.drawerPlayerNumber()) : 0;
+            case MAKE_A_DEAL -> !(event instanceof MakeADealEvent deal) ? 0
+                    : outcomes.spares(deal.drawerPlayerNumber()) ? Double.NaN
+                    : freed(deal.targetPlayerNumber()) + mutinyCard(deal.drawerPlayerNumber());
             case NECESSARY_RISK -> gain(Measure.FOOD, 1) + gain(Map.of(Measure.BASESTARS, 1, Measure.RAIDERS, 3))
                     - (event instanceof NecessaryRiskEvent risk
                     ? board.civilianThreat() * Math.min(3, board.count(risk.area(), ShipType.CIVILIAN)) : 0);
             case PANIC -> actions.command(1) - board.civilianThreat() * Math.min(1,
                     board.raiderReach(Location.GALACTICA_SPACE_1));
             case PEACEFUL_RESISTANCE -> sent(situation.seat(), Kind.SICKBAY) + 4 / 8.0 * sent(admiral(), Kind.BRIG);
-            case RUINED_REPUTATION -> event instanceof RuinedReputationEvent ruined
-                    ? 2 * DRAW * trust(ruined.targetPlayerNumber()) + 4 / 8.0 * sent(ruined.targetPlayerNumber(), Kind.BRIG)
-                    : 0;
+            case RUINED_REPUTATION -> !(event instanceof RuinedReputationEvent ruined) ? 0
+                    : outcomes.spares(ruined.targetPlayerNumber()) ? Double.NaN
+                    : 2 * DRAW * trust(ruined.targetPlayerNumber()) + 4 / 8.0 * sent(ruined.targetPlayerNumber(), Kind.BRIG);
             case SCAVENGING_FOR_PARTS -> gain(Measure.GALACTICA_DAMAGE, 1)
                     + (event instanceof ScavengingForPartsEvent parts && parts.civilianShipId() != null
                     ? board.ship(parts.civilianShipId()).map(board::escort).orElse(0.0) : 0);
@@ -526,7 +527,7 @@ final class CardPlays {
                 || measure == Measure.FUEL && objective == ObjectiveCard.EARTH ? OBJECTIVE_NEED : 1;
     }
 
-    private Integer president() {
+    Integer president() {
         return holder(situation.projection().titles().president());
     }
 

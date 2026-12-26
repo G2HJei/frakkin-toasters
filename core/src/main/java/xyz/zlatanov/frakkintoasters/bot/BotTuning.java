@@ -17,10 +17,12 @@ import java.util.Random;
  * @param sabotageBoldness how far a hidden Cylon goes to flip a skill check
  * @param stealth          how much a hidden Cylon's exposure costs him, and how often he helps a check for cover
  * @param revealPatience   the exposure from which a hidden Cylon reveals while his power still counts
- * @param accuse           the suspicion from which a human accuses a player
- * @param distrust         the suspicion from which a human takes a player for a Cylon, if not surely enough to spend an
- *                         accusation on him: he takes his titles away, gives him the Mutiny Cards and wants him in the
- *                         "Brig"
+ * @param accuse           the suspicion from which a human acts against a player: he calls the vote of the "Admiral's
+ *                         Quarters", and works at taking the President's title. A hidden Cylon joins the table's
+ *                         accusation of a human from it
+ * @param distrust         the suspicion from which a human takes a player for a Cylon, if not surely enough to spend a
+ *                         turn on him: where the choice comes up he takes his titles away, gives him the Mutiny Cards
+ *                         and wants him in the "Brig"
  * @param slips            the share of its answers the bot leaves to the default policy, as a new player slips: the
  *                         weights above change how a bot plays more than how often it wins
  * @param value            how much each part of the humans' position counts ({@link PositionValue})

@@ -42,7 +42,6 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.LetCrisisCardStandEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisSectionEvent;
-import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.LaunchRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ResolveSkillCheckAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.DogfightEvent;
@@ -82,7 +81,7 @@ public final class AbilityPolicy implements Policy {
             LaunchRaidersEvent.class, ReluctantDiscardEvent.class);
     // choices among events that aren't abilities but come with them
     private static final Set<Class<? extends Event>> OTHERS = Set.of(ResolveSkillCheckAbilityEvent.class,
-            SendToSickbayEvent.class, PopularInfluenceChoiceEvent.class, LoseResourceEvent.class,
+            PopularInfluenceChoiceEvent.class, LoseResourceEvent.class,
             FastLearnerIntoCheckEvent.class, SkilledPoliticianChoiceEvent.class, AbusePowerChoiceEvent.class,
             TreatmentGiveEvent.class);
     private static final Set<Class<? extends Event>> DECISIONS = Set.of(ExploitAWeaknessEvent.class,
@@ -112,7 +111,6 @@ public final class AbilityPolicy implements Policy {
     // "Fast Learner"'s three cards, by their need
     private static final double FAST_LEARNER  = 0.5;
     private static final double BLIND         = 0.4;
-    private static final double SICKBAY       = 0.3;
     // a card drawn, and how much a dear card given away counts
     private static final double CARD          = 0.3;
     private static final double CHEAP         = 0.1;
@@ -258,9 +256,9 @@ public final class AbilityPolicy implements Policy {
             case QuickFixEvent fix -> -strength(situation, outcomes, fix.card());
             case ForceTheirHandEvent force -> force.skillCard() == null ? -mutiny(outcomes, force.playerNumber())
                     : strength(situation, outcomes, force.skillCard());
-            case ExploitAWeaknessEvent exploit -> -mutiny(outcomes, exploit.targetHumanPlayer());
-            case SendToSickbayEvent sickbay -> SICKBAY * (outcomes.cylon(sickbay.targetPlayerNumber())
-                    - (1 - outcomes.cylon(sickbay.targetPlayerNumber())) * outcomes.importance(sickbay.targetPlayerNumber()));
+            // a human gives it to the most suspect player, never himself while another may draw it
+            case ExploitAWeaknessEvent exploit -> outcomes.spares(exploit.targetHumanPlayer()) ? Double.NaN
+                    : -mutiny(outcomes, exploit.targetHumanPlayer());
             case PopularInfluenceChoiceEvent influence -> popularInfluence(situation, outcomes, influence);
             case SkilledPoliticianChoiceEvent politician -> new ActionValues(situation, outcomes).plays().held(politician.chosen());
             case AbusePowerChoiceEvent abuse -> new ActionValues(situation, outcomes).plays().mutiny(abuse.chosen(), null);

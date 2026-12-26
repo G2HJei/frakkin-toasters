@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.bot.policy;
 
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
@@ -8,8 +9,11 @@ import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.LocationEvent;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.ArrestOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
+import xyz.zlatanov.frakkintoasters.event.location.colonialone.AdministrationEvent;
+import xyz.zlatanov.frakkintoasters.event.location.colonialone.PressRoomEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.BrigEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.AirlockEvent;
@@ -17,21 +21,24 @@ import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Accusations and the "Brig" at the Movement and Action steps (agents/bots.md, "Policies"). A human in the "Brig" tries
- * its check when it is likely to pass, the likelier the higher its score. A human accuses the most suspect player once
- * his suspicion passes {@code BotTuning.accuse}, the Admiral, who loses the title there, from
- * {@code BotTuning.distrust} on: "Arrest Order", the "Admiral's Quarters", which he moves to, and the
- * "Airlock" only for a player nearly sure to be a Cylon or already in the "Brig". A hidden Cylon who stays hidden does
- * the same where it looks like the table's own: against the human it suspects, or the Admiral or the President once
- * he is nearly exposed anyway.
+ * its check when it is likely to pass, the likelier the higher its score. A human acts on every player whose suspicion
+ * passes {@code BotTuning.accuse}, the most suspect first, and goes where he has to for it: he calls the vote of the
+ * "Admiral's Quarters" or plays "Arrest Order", and takes the title from a President by a Mutiny Card in the "Press
+ * Room", then "Administration". The "Airlock" is only for a player nearly sure to be a Cylon or already in the "Brig".
+ * A hidden Cylon who stays hidden accuses where it looks like the table's own: the human it suspects, or the Admiral or
+ * the President once he is nearly exposed anyway.
  */
 public final class AccusePolicy implements Policy {
 
@@ -39,12 +46,15 @@ public final class AccusePolicy implements Policy {
 
     // the chance of its check from which a player in the "Brig" tries to leave it
     private static final double LIKELY      = 0.4;
-    // the score of an accusation at the threshold, from which it grows with the suspicion, and of the check out of the
-    // "Brig" at LIKELY
-    private static final int    SUSPECTED   = 60;
+    // the score of an accusation at the threshold, a hidden Cylon's and a human's, from which it grows with the
+    // suspicion, and of the check out of the "Brig" at LIKELY
+    private static final int    COVER       = 60;
+    private static final int    SUSPECTED   = 80;
     private static final int    SURE        = 95;
     private static final int    BRIG_CHECK  = 50;
-    // how much surer of a player a human wants to be to execute him than to accuse him
+    // of two steps against as suspect players, the one where the seat stands comes first
+    private static final int    HERE        = 1;
+    // how much surer of a player a human wants to be to execute him out of the "Brig"
     private static final double SURER       = 0.1;
 
     @Override
@@ -81,43 +91,13 @@ public final class AccusePolicy implements Policy {
                 }
             }
         }
-        val suspect = suspect(situation, outcomes);
-        if (suspect == null) {
-            return List.of();
+        val turn = new Turn(situation, outcomes, new ActionValues(situation, outcomes), actions, moves);
+        val proposals = new ArrayList<Proposal>();
+        if (playing == Side.HUMAN) {
+            turn.unseat().ifPresent(proposals::add);
         }
-        val target = suspect.number();
-        val chance = playing == Side.HUMAN ? outcomes.cylon(target) : outcomes.tableCylon(target);
-        val reason = String.format(Locale.ROOT, "accuses %d, %.0f%%", target, 100 * chance);
-        val threshold = threshold(situation, suspect);
-        val score = Score.between(SUSPECTED, SURE,
-                chance >= Suspicion.CERTAIN ? 1 : (chance - threshold) / (1 - threshold));
-        val inBrig = suspect.location() == Location.BRIG;
-        if (actions != null) {
-            val accusations = new ArrayList<Event>();
-            if (!inBrig) {
-                accusations.add(new ArrestOrderEvent(situation.seat(), target));
-                accusations.add(new AdmiralsQuartersEvent(situation.seat(), target));
-            }
-            if (playing == Side.HUMAN && (inBrig || chance >= executes(situation))) {
-                accusations.add(new AirlockEvent(situation.seat(), target));
-            }
-            for (val accusation : accusations) {
-                if (actions.answers().covers(accusation)) {
-                    return List.of(new Proposal(actions.move(accusation), reason, score,
-                            accusation instanceof AdmiralsQuartersEvent
-                                    && TurnPolicy.movedTo(situation, Location.ADMIRALS_QUARTERS)));
-                }
-            }
-        }
-        // a pilot in an assault raptor lands for it only with Galactica's space clear
-        if (moves != null && !inBrig && situation.me().location() != Location.ADMIRALS_QUARTERS
-                && Board.of(situation.projection(), situation.tuning().value()).mayLand(situation.me().character())) {
-            val move = new MoveEvent(situation.seat(), Location.ADMIRALS_QUARTERS, null);
-            if (moves.answers().covers(move)) {
-                return List.of(moves.propose(move, "to the Admiral's Quarters: " + reason, score));
-            }
-        }
-        return List.of();
+        turn.accuse().ifPresent(proposals::add);
+        return proposals;
     }
 
     /**
@@ -128,15 +108,6 @@ public final class AccusePolicy implements Policy {
         return Math.min(Suspicion.CERTAIN, situation.tuning().accuse() + SURER);
     }
 
-    /**
-     * The suspicion from which the player is accused: a human takes the title from an Admiral he takes for a Cylon.
-     */
-    static double threshold(Situation situation, PlayerProjection player) {
-        return situation.playing() == Side.HUMAN && player.character() != null
-                && player.character() == situation.projection().titles().admiral()
-                ? situation.tuning().distrust() : situation.tuning().accuse();
-    }
-
     private static boolean reveals(Situation situation, Outcomes outcomes, LegalAnswers answers) {
         val cards = answers.events().stream()
                 .filter(RevealCylonEvent.class::isInstance)
@@ -145,40 +116,123 @@ public final class AccusePolicy implements Policy {
         return !cards.isEmpty() && RevealPolicy.verdict(situation, outcomes, cards).reveals();
     }
 
-    /**
-     * The player the seat accuses: for a human the most suspect one past his threshold, for a hidden Cylon the human the
-     * table suspects most past it, or else the Admiral or the President once he is nearly exposed; {@code null} for
-     * nobody.
-     */
-    private static PlayerProjection suspect(Situation situation, Outcomes outcomes) {
-        val human = situation.playing() == Side.HUMAN;
-        PlayerProjection suspect = null;
-        double highest = 0;
-        for (val player : candidates(situation, outcomes)) {
-            val chance = human ? outcomes.cylon(player.number()) : outcomes.tableCylon(player.number());
-            if (chance >= highest && chance >= threshold(situation, player)) {
-                highest = chance;
-                suspect = player;
-            }
-        }
-        if (suspect != null || human || !outcomes.nearlyExposed()) {
-            return suspect;
-        }
-        val titles = situation.projection().titles();
-        return candidates(situation, outcomes).stream()
-                .filter(player -> player.character() == titles.admiral() || player.character() == titles.president())
-                .findFirst()
-                .orElse(null);
-    }
+    private record Turn(Situation situation, Outcomes outcomes, ActionValues values, Asked actions, Asked moves) {
 
-    // The players an accusation may aim at: not the seat, nor a Cylon everyone knows, nor a Cylon the seat knows of when
-    // it is one. One the seat knows to be human has no suspicion to pass the threshold.
-    private static List<PlayerProjection> candidates(Situation situation, Outcomes outcomes) {
-        val cylon = situation.playing().cylon();
-        return situation.projection().players().stream()
-                .filter(player -> player.number() != situation.seat() && player.character() != null)
-                .filter(player -> !player.revealedCylon() && player.character().type() != CharacterType.CYLON_LEADER)
-                .filter(player -> !cylon || !outcomes.knownCylon(player.number()))
-                .toList();
+        /**
+         * The next step to the title of a President the seat, a human, would accuse: "Administration" once he holds a
+         * Mutiny Card, the "Press Room" to give him one. That one also lets the seat's own Mutiny Card go, with which
+         * "Administration" would send it to the "Brig".
+         */
+        Optional<Proposal> unseat() {
+            val plays = values.plays();
+            val president = plays.president();
+            if (president == null || chance(president) < threshold() || plays.presidentReplaced() <= 0) {
+                return Optional.empty();
+            }
+            val step = plays.presidentMutinous() && !outcomes.drawsIntoBrig()
+                    ? new AdministrationEvent(situation.seat()) : new PressRoomEvent(situation.seat(), president);
+            return step(step, "takes the title from", president);
+        }
+
+        Optional<Proposal> accuse() {
+            for (val suspect : suspects()) {
+                val target = suspect.number();
+                val inBrig = suspect.location() == Location.BRIG || suspect.location() == Location.DETENTION;
+                val steps = new ArrayList<Event>();
+                if (!inBrig) {
+                    steps.add(new ArrestOrderEvent(situation.seat(), target));
+                    if (situation.me().character() != CharacterAbility.EMOTIONALLY_ATTACHED.character()) {
+                        steps.add(new AdmiralsQuartersEvent(situation.seat(), target));
+                    }
+                }
+                if (human() && (inBrig || chance(target) >= executes(situation))) {
+                    steps.add(new AirlockEvent(situation.seat(), target));
+                }
+                for (val step : steps) {
+                    val proposal = step(step, "accuses", target);
+                    if (proposal.isPresent()) {
+                        return proposal;
+                    }
+                }
+            }
+            return Optional.empty();
+        }
+
+        // The step itself where the seat acts now; at its move the way there, or staying where it stands there already.
+        private Optional<Proposal> step(Event step, String what, int target) {
+            val reason = String.format(Locale.ROOT, "%s %d, %.0f%%", what, target, 100 * chance(target));
+            val score = score(target);
+            if (actions != null) {
+                return !actions.answers().covers(step) ? Optional.empty() : Optional.of(new Proposal(actions.move(step),
+                        reason, score, human() || step instanceof AdmiralsQuartersEvent
+                        && TurnPolicy.movedTo(situation, Location.ADMIRALS_QUARTERS)));
+            }
+            // nobody moves for a card, nor to the "Airlock", which waits for one who happens to stand there
+            if (!(step instanceof LocationEvent there) || step instanceof AirlockEvent || values.damaged(there.location())) {
+                return Optional.empty();
+            }
+            val location = there.location();
+            if (situation.me().location() == location) {
+                val stay = Asked.noOp(situation);
+                return !human() || stay == null ? Optional.empty() : Optional.of(new Proposal(
+                        new BotMove.Choose(stay, null), "stays: " + reason, score + HERE, true));
+            }
+            if (values.board().piloted(situation.me().character()).isPresent() && !values.board().clear()) {
+                return Optional.empty(); // a pilot in space is needed there
+            }
+            return TurnPolicy.candidates(moves.answers(), outcomes::discardStrength).stream()
+                    .filter(MoveEvent.class::isInstance).map(MoveEvent.class::cast)
+                    .filter(move -> move.destination() == location && (move.discardCard() == null
+                            || human() && !values.intoBrig(move.discardCard())))
+                    .min(Comparator.comparingDouble(move -> move.discardCard() == null ? 0
+                            : outcomes.discardCost(List.of(move.discardCard()))))
+                    .map(move -> new Proposal(moves.move(move), "to " + location + ": " + reason, score, human()));
+        }
+
+        private boolean human() {
+            return situation.playing() == Side.HUMAN;
+        }
+
+        private double chance(int player) {
+            return human() ? outcomes.cylon(player) : outcomes.tableCylon(player);
+        }
+
+        private double threshold() {
+            return situation.tuning().accuse();
+        }
+
+        private int score(int target) {
+            val chance = chance(target);
+            return Score.between(human() ? SUSPECTED : COVER, SURE,
+                    chance >= Suspicion.CERTAIN ? 1 : (chance - threshold()) / (1 - threshold()));
+        }
+
+        // Whom the seat accuses, the most suspect first: for a human everyone past his threshold, for a hidden Cylon the
+        // humans the table suspects past it, or else the Admiral or the President once he is nearly exposed.
+        private List<PlayerProjection> suspects() {
+            val suspects = candidates().stream()
+                    .filter(player -> chance(player.number()) >= threshold())
+                    .sorted(Comparator.comparingDouble((PlayerProjection player) -> -chance(player.number())))
+                    .toList();
+            if (!suspects.isEmpty() || human() || !outcomes.nearlyExposed()) {
+                return suspects;
+            }
+            val titles = situation.projection().titles();
+            return candidates().stream()
+                    .filter(player -> player.character() == titles.admiral() || player.character() == titles.president())
+                    .limit(1)
+                    .toList();
+        }
+
+        // The players an accusation may aim at: not the seat, nor a Cylon everyone knows, nor a Cylon the seat knows of
+        // when it is one. One the seat knows to be human has no suspicion to pass the threshold.
+        private List<PlayerProjection> candidates() {
+            val cylon = situation.playing().cylon();
+            return situation.projection().players().stream()
+                    .filter(player -> player.number() != situation.seat() && player.character() != null)
+                    .filter(player -> !player.revealedCylon() && player.character().type() != CharacterType.CYLON_LEADER)
+                    .filter(player -> !cylon || !outcomes.knownCylon(player.number()))
+                    .toList();
+        }
     }
 }

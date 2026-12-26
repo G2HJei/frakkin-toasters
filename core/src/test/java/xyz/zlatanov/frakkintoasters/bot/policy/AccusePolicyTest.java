@@ -14,10 +14,12 @@ import xyz.zlatanov.frakkintoasters.state.board.Location;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.FELIX_GAETA;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.WILLIAM_ADAMA;
 
 class AccusePolicyTest extends PolicyHarness {
 
     private static final int GAETA  = 1;
+    private static final int ADAMA  = 3;
     private static final int APOLLO = 4;
 
     private final AccusePolicy policy = new AccusePolicy();
@@ -45,6 +47,26 @@ class AccusePolicyTest extends PolicyHarness {
 
         assertEquals(new BotMove.Submit(new MoveEvent(GAETA, Location.ADMIRALS_QUARTERS, null)),
                 move(decide(GAETA, MoveEvent.class)));
+    }
+
+    // "Emotionally Attached": the move there would be for nothing.
+    @Test
+    void williamAdamaDoesntGoToTheAdmiralsQuarters() {
+        moveTo(Location.COMMAND, WILLIAM_ADAMA);
+        hiddenCylon(APOLLO);
+        looksAt(ADAMA, APOLLO);
+        game.turn().currentPlayerNumber(ADAMA);
+
+        assertTrue(policy.propose(decide(ADAMA, MoveEvent.class)).isEmpty());
+    }
+
+    @Test
+    void nobodyGoesToADamagedAdmiralsQuarters() {
+        hiddenCylon(APOLLO);
+        looksAt(GAETA, APOLLO);
+        galacticaBoard.damage(Location.ADMIRALS_QUARTERS);
+
+        assertTrue(policy.propose(decide(GAETA, MoveEvent.class)).isEmpty());
     }
 
     @Test
