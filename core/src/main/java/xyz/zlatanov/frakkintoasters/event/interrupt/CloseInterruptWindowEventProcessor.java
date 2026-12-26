@@ -67,14 +67,14 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
         if (!conflicts.isEmpty()) {
             return all(
                     one(tiebreaks(conflicts).stream().map(TiebreakInterruptCardsEvent::new).toArray(Event[]::new)),
-                    single(new CloseInterruptWindowEvent()));
+                    single(event));
         }
         val rerolls = FirstRerollEventProcessor.rerollsInWindow(game);
         if (rerolls.size() > 1) {
             // "If both wish to, the current player ... decides who has the first opportunity to reroll the die" (FAQ).
             return all(
                     one(rerolls.stream().map(used -> new FirstRerollEvent(used.ability())).toArray(Event[]::new)),
-                    single(new CloseInterruptWindowEvent()));
+                    single(event));
         }
         val changeOfPlans = KeepChangeOfPlansEventProcessor.besideIntolerant(game);
         if (changeOfPlans.isPresent()) {
@@ -117,6 +117,9 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
             rerolled |= rerolls(ability.ability());
         }
         ops.interrupts().closeWindow();
+        if (event.abilitiesNext() && !rerolled) { // after a reroll the window opens again on the new roll and asks there
+            effects.add(RollAbilities.askAfterCards(game, window));
+        }
         return allOf(effects.toArray(Followup[]::new));
     }
 

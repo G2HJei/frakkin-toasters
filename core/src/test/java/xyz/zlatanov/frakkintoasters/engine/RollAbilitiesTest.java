@@ -14,7 +14,9 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.CloseInterruptWindowEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.OpenRollAbilityWindowEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.RollDieEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.FirstRerollEvent;
@@ -24,8 +26,10 @@ import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
@@ -48,6 +52,7 @@ import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CONSOLIDATE_POWER;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
 
 /**
  * "Keep Tabs on Visitor" fails with a die roll: on 4 or lower, -2 population. Player 1 is the current player.
@@ -61,6 +66,8 @@ class RollAbilitiesTest {
     private static final SkillCard CALCULATIONS_1 = new SkillCard(1, CALCULATIONS);
     // its first roll is a 5, where "Calculations" changes what "Keep Tabs on Visitor" does, so it is offered
     private static final long      ON_THE_EDGE    = 7;
+
+    private static final GameOptions WAIT = GameOptions.builder().waitForInterrupts(true).build();
 
     private GameEngine engine;
 
@@ -105,15 +112,12 @@ class RollAbilitiesTest {
         assertPopulationAfterKeepTabsOnVisitor();
     }
 
-    // Kara Thrace holds a "Calculations" too, so she is asked at the same time as Helo, who answers his card, then his
-    // ability. "Only 1 "Calculations" card may be used per die roll", so she isn't asked again on the new roll.
+    // In a game that waits for interrupt cards, Kara Thrace holds a "Calculations" too, so she is asked at the same time
+    // as Helo, who answers his card, then his ability. "Only 1 "Calculations" card may be used per die roll", so she isn't asked again on the new roll.
     @Test
     void aPlayerAnswersHisCardThenHisAbilityWhileAnotherHolderIsAsked() {
         val karas = new SkillCard(2, CALCULATIONS);
-        start(all(setUp(KARL_HELO_AGATHON, LAURA_ROSLIN, KARA_STARBUCK_THRACE),
-                all(new GiveSkillCardEvent(1, CALCULATIONS_1), new GiveSkillCardEvent(3, karas)),
-                single(new KeepTabsOnVisitorFailEvent()),
-                CYLONS_WIN), ON_THE_EDGE);
+        startWithTwoCalculations(WAIT, karas);
         val heloCard = new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class);
         val heloAbility = new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class);
         val karaCard = new PlayerDecisionEvent<>(3, PlayInterruptCardEvent.class);
@@ -239,7 +243,7 @@ class RollAbilitiesTest {
     @Test
     void hotshotTakesTheBestOfTheBestShePlaysOnAnotherPlayersAttack() {
         val discarded = new SkillCard(2, CONSOLIDATE_POWER);
-        attackInKatsActionStep(discarded);
+        attackInKatsActionStep(GameOptions.DEFAULT, discarded);
 
         assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class)));
         play(engine -> engine.submit(1, new PlayInterruptCardEvent(1, List.of(BEST_OF_THE_BEST_5), null)));
@@ -252,11 +256,12 @@ class RollAbilitiesTest {
         assertTrue(engine.journal().facts().stream().noneMatch(DieRolled.class::isInstance));
     }
 
-    // Without her "Best of the Best" player 2 rolls, so there is only a pass left, which the engine takes.
+    // Asked for the card and the ability at once, she passes on her "Best of the Best": player 2 rolls, so there is only a
+    // pass left, which the engine takes.
     @Test
     void hotshotDoesNotTakeAnotherPlayersAttack() {
         val kept = new SkillCard(2, CONSOLIDATE_POWER);
-        attackInKatsActionStep(kept);
+        attackInKatsActionStep(WAIT, kept);
         engine.takeOnlyAnswers();
 
         play(engine -> engine.submit(1, PlayInterruptCardEvent.pass(1)));
@@ -267,8 +272,87 @@ class RollAbilitiesTest {
         assertTrue(engine.view().player(1).skillCards().cards().contains(kept));
     }
 
-    private void attackInKatsActionStep(SkillCard card) {
-        start(all(setUp(LOUANNE_KAT_KATRAINE, LAURA_ROSLIN, WILLIAM_ADAMA),
+    // Without the option "Wait for interrupt cards" Kara Thrace's card closes the window to Helo's card, but not to his
+    // ability: he is asked for it once her card has resolved.
+    @Test
+    void anAbilityIsUsedAfterAnotherPlayersInstantCard() {
+        val karas = new SkillCard(2, CALCULATIONS);
+        startWithTwoCalculations(GameOptions.DEFAULT, karas);
+        engine.takeOnlyAnswers();
+
+        play(engine -> engine.submit(3, PlayInterruptCardEvent.play(3, 1, karas)));
+        assertEquals(List.of(CALCULATIONS), engine.view().turn().dieRoll().cards());
+        assertEquals(1, count(scopesOpened(), CloseInterruptWindowEvent.class));
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class)));
+        play(engine -> engine.submit(1, UseRollAbilityEvent.use(1, ECO_OFFICER)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        val dieRoll = engine.view().turn().dieRoll();
+        assertEquals(List.of(CALCULATIONS), dieRoll.cards());
+        assertEquals(List.of(ECO_OFFICER), dieRoll.abilities());
+        assertEquals(Math.clamp(dieRoll.value() + 1, 1, 8), dieRoll.result());
+        assertEquals(List.of(CALCULATIONS_1), engine.view().player(1).skillCards().cards());
+        assertEquals(2, count(scopesOpened(), RollDieEvent.class));
+    }
+
+    @Test
+    void anAbilityPassedAfterACardIsNotAskedForAgain() {
+        val karas = new SkillCard(2, CALCULATIONS);
+        startWithTwoCalculations(GameOptions.DEFAULT, karas);
+        engine.takeOnlyAnswers();
+
+        play(engine -> engine.submit(3, PlayInterruptCardEvent.play(3, 1, karas)));
+        play(engine -> engine.submit(1, UseRollAbilityEvent.pass(1)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        assertEquals(1, count(scopesOpened(), RollDieEvent.class));
+        assertEquals(1, count(scopesOpened(), OpenRollAbilityWindowEvent.class));
+    }
+
+    // The card has resolved by then, so it is spent, and the result is still the one Anders chose.
+    @Test
+    void longshotAfterAnInstantStrategicPlanningSpendsTheCard() {
+        val planning = new SkillCard(3, STRATEGIC_PLANNING);
+        start(all(setUp(SAMUEL_T_ANDERS, LAURA_ROSLIN, WILLIAM_ADAMA),
+                single(new GiveSkillCardEvent(2, planning)),
+                single(new KeepTabsOnVisitorFailEvent()),
+                CYLONS_WIN));
+
+        play(engine -> engine.submit(2, PlayInterruptCardEvent.play(2, planning)));
+        play(engine -> engine.submit(1, new UseRollAbilityEvent(1, LONGSHOT, null, 5)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        assertEquals(5, engine.view().turn().dieRoll().result());
+        assertEquals(List.of(), engine.view().player(2).skillCards().cards());
+    }
+
+    // Helo's own card closes it to Kara Thrace, and he is still asked for his ability.
+    @Test
+    void anInstantCardLeavesItsPlayerHisAbility() {
+        val karas = new SkillCard(2, CALCULATIONS);
+        startWithTwoCalculations(GameOptions.DEFAULT, karas);
+        engine.takeOnlyAnswers();
+
+        play(engine -> engine.submit(1, PlayInterruptCardEvent.play(1, 1, CALCULATIONS_1)));
+        assertEquals(EngineStatus.waiting(new AwaitingDecision(new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class))),
+                engine.status(1));
+        assertEquals(EngineStatus.waiting(), engine.status(3));
+        play(engine -> engine.submit(1, UseRollAbilityEvent.use(1, ECO_OFFICER)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        assertEquals(List.of(ECO_OFFICER), engine.view().turn().dieRoll().abilities());
+        assertEquals(List.of(karas), engine.view().player(3).skillCards().cards());
+    }
+
+    private void startWithTwoCalculations(GameOptions options, SkillCard karas) {
+        start(options, ON_THE_EDGE, all(setUp(KARL_HELO_AGATHON, LAURA_ROSLIN, KARA_STARBUCK_THRACE),
+                all(new GiveSkillCardEvent(1, CALCULATIONS_1), new GiveSkillCardEvent(3, karas)),
+                single(new KeepTabsOnVisitorFailEvent()),
+                CYLONS_WIN));
+    }
+
+    private void attackInKatsActionStep(GameOptions options, SkillCard card) {
+        start(options, 42, all(setUp(LOUANNE_KAT_KATRAINE, LAURA_ROSLIN, WILLIAM_ADAMA),
                 all(new GiveSkillCardEvent(1, card), new GiveSkillCardEvent(1, BEST_OF_THE_BEST_5)),
                 single(new ActionStepEvent()),
                 all(new OpenInterruptWindowEvent(new BeforePilotedViperAttack(RollFor.OTHER, 2)), new RollDieEvent()),
@@ -294,7 +378,11 @@ class RollAbilitiesTest {
     }
 
     private void start(Followup script, long seed) {
-        engine = new GameEngine(3, Randomness.seeded(seed), new ScriptEvent(script));
+        start(GameOptions.DEFAULT, seed, script);
+    }
+
+    private void start(GameOptions options, long seed, Followup script) {
+        engine = new GameEngine(3, Randomness.seeded(seed), ObjectiveCard.KOBOL, options, new ScriptEvent(script));
         assertRestoresTheSameGame();
     }
 

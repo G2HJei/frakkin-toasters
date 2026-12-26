@@ -83,6 +83,10 @@ describe('pauseOf', () => {
     // the window after the roll reads what it is for from the roll under way
     const underWay = { ...CONTEXT, rollFor: () => ({ kind: 'OTHER', source: 'NUKE' }) };
     expect(waiting(window('AfterDieRoll'), underWay)).toBe("Someone may play an interrupt card or use an ability after the die roll for the Admiral's nuke");
+    // the abilities on it, asked for after the cards in a game that doesn't wait for interrupt cards
+    const abilities = { event: 'OpenRollAbilityWindowEvent', details: { kind: 'OpenRollAbilityWindowEvent', window: { kind: 'AfterDieRoll' } } } as unknown as Topic;
+    expect(waiting(abilities, underWay)).toBe("Someone may use an ability after the die roll for the Admiral's nuke");
+    expect(asked(abilities, underWay)).toContain("Abilities may be used after the die roll for the Admiral's nuke");
     // a roll from a journal before the sources says only that it is one
     expect(asked(window('BeforeDieRoll', { kind: 'OTHER', steps: [], source: null }))).toBe('Play an interrupt card · Interrupt cards may be played before the die roll');
   });

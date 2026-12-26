@@ -1,5 +1,7 @@
 package xyz.zlatanov.frakkintoasters.event.interrupt;
 
+import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
@@ -71,7 +73,7 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
                 single(new SimultaneousDecisionsEvent(List.of(
                         new PlayerDecisionEvent<>(3, PlayInterruptCardEvent.class),
                         new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class)))),
-                single(new CloseInterruptWindowEvent())));
+                single(new CloseInterruptWindowEvent(true))));
         assertEquals(Optional.of(new BeforeDieRoll()), game.turn().interruptWindow());
     }
 
@@ -159,6 +161,7 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
     // "Best of the Best" makes its player roll, so Kat is asked for a "Hotshot" after her cards on another's attack.
     @Test
     void shouldAskForHotshotWithBestOfTheBestOnAnotherPlayersAttack() {
+        waitForInterrupts();
         katsActionStep();
         player(1).skillCards().addOnTop(new SkillCard(5, BEST_OF_THE_BEST), calculations);
 
@@ -170,12 +173,35 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
 
     @Test
     void shouldNotAskForHotshotWithoutACardBesidesBestOfTheBest() {
+        waitForInterrupts();
         katsActionStep();
         player(1).skillCards().addOnTop(new SkillCard(5, BEST_OF_THE_BEST));
 
         execute(new OpenInterruptWindowEvent(new BeforePilotedViperAttack(RollFor.OTHER, 2)));
 
         assertFollowup(all(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class), new CloseInterruptWindowEvent()));
+    }
+
+    // A game that doesn't wait for interrupt cards asks for the abilities once the cards have resolved.
+    @Test
+    void shouldAskForTheCardsAloneBeforeTheAbilities() {
+        katsActionStep();
+        player(1).skillCards().addOnTop(strategicPlanning);
+
+        execute(new OpenInterruptWindowEvent(new BeforeDieRoll(RollFor.OTHER, 1)));
+
+        assertFollowup(all(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class), new CloseInterruptWindowEvent(true)));
+    }
+
+    @Test
+    void shouldAskForTheAbilitiesRightAwayWithoutACard() {
+        katsActionStep();
+        player(1).skillCards().addOnTop(calculations); // for "Hotshot" to discard
+
+        execute(new OpenInterruptWindowEvent(new BeforeDieRoll(RollFor.OTHER, 1)));
+
+        assertFollowup(new OpenRollAbilityWindowEvent(new BeforeDieRoll(RollFor.OTHER, 1)));
+        assertEquals(Optional.empty(), game.turn().interruptWindow());
     }
 
     @Test
@@ -193,6 +219,11 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
         ops.interrupts().openWindow(new BeforeDieRoll());
 
         assertInvalid(new OpenInterruptWindowEvent(new AfterDieRoll()));
+    }
+
+    private void waitForInterrupts() {
+        setUpGame(Game.builder().options(GameOptions.builder().waitForInterrupts(true).build()).build());
+        setUpCharacters();
     }
 
     private void katsActionStep() {

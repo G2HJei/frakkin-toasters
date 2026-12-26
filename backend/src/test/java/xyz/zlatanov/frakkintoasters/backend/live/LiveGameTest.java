@@ -28,6 +28,8 @@ import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.ArrayList;
@@ -149,12 +151,12 @@ class LiveGameTest {
         clients.stream().filter(client -> client != sender).forEach(TestClient::assertNothingCame);
     }
 
-    // Both holders are asked at once. Neither hears of the other's answer, and the last one answers with the token he
+    // Both holders are asked at once, in a game that waits for both. Neither hears of the other's answer, and the last one answers with the token he
     // was asked with.
     @Test
     void duringAnInterruptWindowTheOthersGetNoFrame() {
         val planning = new SkillCard(3, STRATEGIC_PLANNING);
-        startGame(TestEngines.start(3, 7L, new ScriptEvent(all(
+        startGame(TestEngines.start(3, 7L, ObjectiveCard.KOBOL, GameOptions.builder().waitForInterrupts(true).build(), new ScriptEvent(all(
                 all(new SelectCharacterEvent(1, WILLIAM_ADAMA), new SelectCharacterEvent(2, LAURA_ROSLIN),
                         new SelectCharacterEvent(3, KARA_STARBUCK_THRACE), new CreateDestinyDeckEvent()),
                 all(new GiveSkillCardEvent(2, planning), new GiveSkillCardEvent(3, new SkillCard(4, STRATEGIC_PLANNING))),

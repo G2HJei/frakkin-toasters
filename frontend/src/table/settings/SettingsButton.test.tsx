@@ -192,11 +192,12 @@ describe('SettingsButton', () => {
   });
 
   it('tells everyone the options the game started with and whom the players banned, a watcher of a sandbox too', () => {
-    const options = { ...DEFAULT_OPTIONS, cylonHandicap: true };
+    const options = { ...DEFAULT_OPTIONS, cylonHandicap: true, waitForInterrupts: true };
     for (const watching of [false, true]) {
       const { unmount } = renderButton({ options, watching });
       const list = settings().getByRole('region', { name: 'game options', hidden: true });
       expect(list).toHaveTextContent('Solo Cylon handicap');
+      expect(list).toHaveTextContent('Wait for interrupt cards');
       expect(within(list).getByRole('list', { name: 'Banned by the players', hidden: true })).toHaveTextContent('Cavil');
       unmount();
     }

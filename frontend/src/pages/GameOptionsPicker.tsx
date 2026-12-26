@@ -1,8 +1,10 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type ElementType } from 'react';
 import { previewHandlers } from '../art/Art';
 import { isTap } from '../art/closeOnClick';
 import { Glyph } from '../art/Glyph';
-import { cardArt, characterArt, resourceIconArt, type ArtRef } from '../art/images';
+import { cardArt, characterArt, resourceIconArt, skillTypeArt, type ArtRef } from '../art/images';
+import { Words } from '../art/Words';
+import { INTERRUPT_CARDS } from '../input/autoPass';
 import { constantLabel } from '../labels/describe';
 import {
   bansSummary,
@@ -10,6 +12,7 @@ import {
   charactersOf,
   DEFAULT_OPTIONS,
   GAME_OPTIONS,
+  INTERRUPT_CARDS_NAMED,
   isOn,
   modifierOf,
   nextBans,
@@ -23,10 +26,12 @@ import {
   type GameOption,
   type GameOptions,
 } from '../labels/gameOptions';
-import { startingResources } from '../wire/schema';
+import { sortSkillCards } from '../table/skillCards';
+import { skillCardColor, startingResources } from '../wire/schema';
 import { Resource_VALUES, type Character, type Resource } from '../wire/types';
 import { CharacterSheetDialog } from './CharacterSheetDialog';
 import { CycleButton } from './CycleButton';
+import { useInfoTip } from './InfoTip';
 
 export interface GameOptionsPickerProps {
   options: GameOptions;
@@ -98,14 +103,58 @@ function OptionRow({ option, name, options, onChange }: GameOptionsPickerProps &
             </CycleButton>
           )}
         </div>
-        <p id={text}>{optionText(option, options)}</p>
+        <OptionText as="p" id={text} option={option} options={options} />
       </div>
       <span className="option-switch" aria-hidden />
     </div>
   );
 }
 
+interface OptionTextProps {
+  as: ElementType;
+  id?: string;
+  option: GameOption;
+  options: GameOptions;
+}
+
+function OptionText({ as: Text, id, option, options }: OptionTextProps) {
+  return option === 'waitForInterrupts' ? (
+    <InterruptCardsText as={Text} id={id} option={option} options={options} />
+  ) : (
+    <Text id={id}>{optionText(option, options)}</Text>
+  );
+}
+
+// the interrupt cards as a hand lies (table/skillCards.ts): by color, then by name
+const INTERRUPT_CARD_NAMES = sortSkillCards(INTERRUPT_CARDS.map((type) => ({ type, value: 0 }))).map(({ type }) => ({
+  text: constantLabel('SkillCardType', type),
+  skillColor: skillCardColor(type),
+}));
+
+// It names the interrupt cards, which a hover over the words lists.
+function InterruptCardsText({ as: Text, id, option, options }: OptionTextProps) {
+  const { anchor, tip } = useInfoTip<HTMLSpanElement>(
+    <div className="interrupt-cards">
+      <Words parts={INTERRUPT_CARD_NAMES} />
+    </div>,
+  );
+  const [before, after] = optionText(option, options).split(INTERRUPT_CARDS_NAMED);
+  return (
+    <>
+      <Text id={id}>
+        {before}
+        <span className="named" tabIndex={0} {...anchor}>
+          {INTERRUPT_CARDS_NAMED}
+        </span>
+        {after}
+      </Text>
+      {tip}
+    </>
+  );
+}
+
 const OPTION_PICTURES: Record<GameOption, () => (ArtRef | null)[]> = {
+  waitForInterrupts: () => [skillTypeArt('STRATEGIC_PLANNING')],
   personalGoals: () => [cardArt('LoyaltyCard', 'NOT_CYLON_SELFISH')],
   finalFive: () => [cardArt('LoyaltyCard', 'FINAL_FIVE_YOU_ARE_EXECUTED')],
   balancedMotives: () => [cardArt('MotiveCard', 'SAVOR_THEIR_DEMISE'), cardArt('MotiveCard', 'IMPROVE_EFFICIENCY')],
@@ -267,7 +316,7 @@ export function GameOptionsList({ options, playerBans = [] }: { options: GameOpt
       )}
       {GAME_OPTIONS.filter(({ option }) => isOn(options, option)).map(({ option, name }) => (
         <li key={option}>
-          <strong>{name}</strong> <span>{optionText(option, options)}</span>
+          <strong>{name}</strong> <OptionText as="span" option={option} options={options} />
         </li>
       ))}
       {options.bannedCharacters.length > 0 && <BannedFaces title="Banned characters" characters={options.bannedCharacters} />}

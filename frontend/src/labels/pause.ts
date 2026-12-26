@@ -42,6 +42,7 @@ const PLACED_TOPICS = new Set(['MovementStepEvent']);
 // what a secret input is about: the event that asked everyone it asks
 const SECRET_TOPICS: Record<string, string> = {
   OpenInterruptWindowEvent: 'Someone may play an interrupt card or use an ability',
+  OpenRollAbilityWindowEvent: 'Someone may use an ability',
   MakeSkillCheckEvent: 'Someone may play cards before the skill check',
 };
 
@@ -52,11 +53,17 @@ const SECRET_WINDOWS: Record<string, string> = {
   AfterSkillCheckPassed: 'Someone may play Change of Plans',
 };
 
+// the windows' own topics, for whom they ask
+const WINDOW_WORDS: Record<string, string> = {
+  OpenInterruptWindowEvent: 'Interrupt cards may be played',
+  OpenRollAbilityWindowEvent: 'Abilities may be used',
+};
+
 // a window about a die roll also says the roll ("… before the die roll for Food Rationing"), which everyone sees
 function secretTopic(topic: Topic | null | undefined, context: LabelContext): Part[] {
   const window = (topic?.details as unknown as { window?: WindowWords | null } | null)?.window;
   const words = SECRET_WINDOWS[window?.kind ?? ''] ?? SECRET_TOPICS[topic?.event ?? ''] ?? 'Someone may play a card';
-  if (topic?.event !== 'OpenInterruptWindowEvent' || !window || SECRET_WINDOWS[window.kind ?? '']) {
+  if (!WINDOW_WORDS[topic?.event ?? ''] || !window || SECRET_WINDOWS[window.kind ?? '']) {
     return [{ text: words }];
   }
   return [{ text: `${words} ` }, ...windowParts(window, context)];
@@ -82,9 +89,9 @@ export function topicLabel(topic: Topic | null | undefined, context: LabelContex
 }
 
 function ownWords(event: string, details: Record<string, unknown> | null, context: LabelContext): Part[] {
-  if (event === 'OpenInterruptWindowEvent' && details) {
+  if (WINDOW_WORDS[event] && details) {
     const window = details.window as WindowWords | null;
-    return [{ text: 'Interrupt cards may be played ' }, ...windowParts(window, context)];
+    return [{ text: `${WINDOW_WORDS[event]} ` }, ...windowParts(window, context)];
   }
   if (TOPICS[event]) {
     return [{ text: TOPICS[event] }];

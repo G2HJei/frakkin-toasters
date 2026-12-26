@@ -40,7 +40,7 @@ and the session around a game (played by email or live, against a clock per play
 by sound, email and push to the installed app, results and rematch, the
 auto-pass toggles the engine passes for, the cards a player chooses ahead for a skill check, a player's own notes in a game, and each player's page of
 finished games), the game options a host picks (bans by the host or by the players in turn, starting resources, the truly
-blind jump, the solo Cylon handicap, balanced Motives, the Personal Goals and the Final Five, which are off by default),
+blind jump, the solo Cylon handicap, balanced Motives, the Personal Goals, the Final Five and the wait for everyone's interrupt cards, which are off by default),
 and the bots of roadmap J (seats a bot holds in a lobby or a running game, practice games, and the
 arena that plays bots against bots, `./gradlew :core:arena`). The bots look one move ahead: between "Steady" bots the
 humans win about 21% at Kobol, and playing well (search) is what is left of J.
@@ -111,7 +111,7 @@ applies the facts again. The projections cut the game per viewer, the backend se
 - **Followups chain the events.** `Followup` is `None`, `Single`, `AllOf` or `OneOf`; the engine's `Agenda` runs them
   depth first and pauses at a `PlayerDecisionEvent` (the player submits a concrete event), a `OneOf` (he picks an
   option) or a `SimultaneousDecisionsEvent` (decisions of several players, all secret or all open, answered at once in
-  any order, whose answers change only what is their own player's). Each step queues the next, deciding from the state when it runs; an
+  any order, whose answers change only what is their own player's, but an interrupt card where the game doesn't wait for them, which leaves the others a pass). Each step queues the next, deciding from the state when it runs; an
   offer that depends on what the effects before it did is an event that builds the offer when it runs.
 - **The engine holds no game rules**: processors decide. Anything thrown after an accepted input rolls the call back.
 - **The journal is fact-sourced.** Every change is a fact that applies exactly what it says, with every random or

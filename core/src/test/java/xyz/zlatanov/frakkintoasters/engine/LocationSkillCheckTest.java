@@ -50,6 +50,7 @@ import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.*;
 import xyz.zlatanov.frakkintoasters.event.turn.StartTurnEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
@@ -618,7 +619,7 @@ class LocationSkillCheckTest {
     void twoPoliticalProwessCardsGoToTheCurrentPlayer() {
         val second = new SkillCard(6, POLITICAL_PROWESS);
         val third = new SkillCard(7, POLITICAL_PROWESS);
-        start(all(
+        start(GameOptions.builder().waitForInterrupts(true).build(), all(
                 setUp(),
                 all(new GiveSkillCardEvent(2, second), new GiveSkillCardEvent(3, third)),
                 single(new PlayerDecisionEvent<>(1, ActionEvent.class)),
@@ -718,7 +719,11 @@ class LocationSkillCheckTest {
     }
 
     private void start(Followup script) {
-        engine = new GameEngine(3, Randomness.seeded(42), new ScriptEvent(script));
+        start(GameOptions.DEFAULT, script);
+    }
+
+    private void start(GameOptions options, Followup script) {
+        engine = TestEngines.start(3, Randomness.seeded(42), options, new ScriptEvent(script));
         assertRestoresTheSameGame();
     }
 

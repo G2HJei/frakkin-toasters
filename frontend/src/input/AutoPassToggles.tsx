@@ -15,6 +15,7 @@ import {
     MODE_LABELS,
     modeOf,
     modesFor,
+    NO_TIES_TIP,
     OTHER_ROLL,
     OTHER_ROLL_TIP,
     type PassMode,
@@ -34,6 +35,8 @@ export interface Toggle {
     contexts: string[];
     // what the name says on hover, where it names no card
     tip?: string;
+    // shown but not to change: it decides nothing in this game
+    disabled?: boolean;
 }
 
 export interface Section {
@@ -85,10 +88,21 @@ export function cardsIntoCheckToggle(): Toggle {
     return {toggle: CARDS_INTO_CHECK, parts: [{text: label}], label, contexts: []};
 }
 
-// which of the tied interrupt cards stays: "Keep first" for the closest other player's
-export function tiebreakToggle(): Toggle {
+/**
+ * Which of the tied interrupt cards stays: "Keep first" for the closest other player's.
+ *
+ * @param noTies in a game that doesn't wait for interrupt cards, where it is disabled
+ */
+export function tiebreakToggle(noTies = false): Toggle {
     const label = toggleLabel(TIEBREAK_POLICY);
-    return {toggle: TIEBREAK_POLICY, parts: [{text: label}], label, contexts: [], tip: TIEBREAK_TIP};
+    return {
+        toggle: TIEBREAK_POLICY,
+        parts: [{text: label}],
+        label,
+        contexts: [],
+        tip: noTies ? NO_TIES_TIP : TIEBREAK_TIP,
+        disabled: noTies,
+    };
 }
 
 export function quorumToggleOf(card: string): Toggle {
@@ -183,16 +197,17 @@ function SectionHead({heading, label, toggles, modes, offered, onChange}: Toggle
 }
 
 // a card or an ability with its narrower toggles under it
-function ModeRow({toggle, parts, label, contexts, tip, modes, offered, onChange}: Toggle & ToggleProps) {
+function ModeRow({toggle, parts, label, contexts, tip, disabled, modes, offered, onChange}: Toggle & ToggleProps) {
     const mode = modeOf(modes, toggle);
     const optionsOf = (key: string) => modesFor(key).filter((option) => offered.includes(option));
     return (
         <div className="auto-pass-card">
-            <div className="auto-pass-row">
+            <div className={`auto-pass-row${disabled ? ' disabled' : ''}`}>
                 {tip
                     ? <TipName label={label} tip={tip}/>
                     : <span className="auto-pass-name"><Words parts={parts}/></span>}
-                <ModeSwitch label={label} mode={mode} options={optionsOf(toggle)} onChange={(option) => onChange([toggle], option)}/>
+                <ModeSwitch label={label} mode={mode} options={optionsOf(toggle)} disabled={disabled}
+                            onChange={(option) => onChange([toggle], option)}/>
             </div>
             {contexts.length > 0 && (
                 <div className="auto-pass-contexts" role="group" aria-label={`${label}: pass only…`}>
@@ -228,18 +243,19 @@ function TipName({label, tip: text}: { label: string; tip: string }) {
 
 // Ask, Pass once, Pass, Keep first, those offered that the toggles take, as one control; none of them chosen for a section whose
 // options differ
-function ModeSwitch({label, mode, options, onChange}: {
+function ModeSwitch({label, mode, options, disabled = false, onChange}: {
     label: string;
     mode: PassMode | null;
     options: PassMode[];
+    disabled?: boolean;
     onChange(mode: PassMode): void
 }) {
     const name = useId();
     return (
-        <div className="pass-modes" role="radiogroup" aria-label={label}>
+        <div className="pass-modes" role="radiogroup" aria-label={label} aria-disabled={disabled || undefined}>
             {options.map((option) => (
                 <label key={option} className={option === mode ? 'on' : undefined}>
-                    <input type="radio" name={name} value={option} checked={option === mode}
+                    <input type="radio" name={name} value={option} checked={option === mode} disabled={disabled}
                            onChange={() => onChange(option)}/>
                     {MODE_LABELS[option]}
                 </label>

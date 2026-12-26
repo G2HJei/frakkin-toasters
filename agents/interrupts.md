@@ -22,10 +22,20 @@ windows, in `event/interrupt/`.
   `PlayInterruptCardEvent(cards, calculationsModifier)` plays a card of each type the window takes that its player
   likes, never two of a type: "Strategic Planning" with "Best of the Best", "Calculations" (the +1 or -1 is its
   `calculationsModifier`) with "Evasive Maneuvers". The answers list every such set once (`Shapes`). An answer only
-  lays its cards or ability into the window, so none depends on another's. Without holders the window doesn't open and
+  lays its cards or ability into the window, so in a game that waits none depends on another's. Without holders the window doesn't open and
   the game doesn't pause.
 - `PlayInterruptCardEvent` and `UseRollAbilityEvent` are `SecretEvent`s, so `PendingInput.secret()` is true while one
   is pending, and `GameEngine.status` shows it only to the player who answers. The others get a plain `Waiting`.
+- Without the option "Wait for interrupt cards" (`GameOptions.waitForInterrupts`, off in a new game) the first player who
+  lays a card into the window closes it to the others (`PlayInterruptCardEventProcessor.isClosedTo`, which `canPlay`
+  asks), so a pass is their only answer left, and the engine takes it for them as any only answer. A pass closes nothing.
+  So two cards never tie, and what is said here of ties and of several players' cards is for a game that waits. No card
+  closes a window to a character ability: the window on a die roll asks for the cards alone, and once they have resolved
+  `CloseInterruptWindowEvent(abilitiesNext)`, or the window that nobody holds a card for, queues
+  `OpenRollAbilityWindowEvent` (`RollAbilities.askAfterCards`), which opens the window again for the abilities, all of
+  them at once. After a card that rerolls it doesn't: the window that opens on the new roll asks there. A "Strategic
+  Planning" before a "Longshot" or a "Hotshot" has resolved by then, so it is spent. A card that crossed the first one on its way is turned down as stale and
+  stays in its player's hand (`GameSessionsTest`).
 - `CloseInterruptWindowEvent` runs once everyone has answered. Two cards of a type conflict ("Run Interference" only in
   the same space area), and the current player keeps one, choosing among `TiebreakInterruptCardsEvent` options, one per
   way to keep a card of each conflict (rule 13.3): the options show him the cards. His tiebreak policy "Keep first", the

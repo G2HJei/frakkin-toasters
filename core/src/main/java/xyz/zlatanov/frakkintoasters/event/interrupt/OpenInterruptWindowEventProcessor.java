@@ -31,18 +31,20 @@ public class OpenInterruptWindowEventProcessor extends EventProcessor<OpenInterr
         } else if (window.followsDieRoll() && game.turn().dieRoll().fixed()) {
             return NONE; // "Longshot", "Hotshot": nothing modifies or rerolls the face (rule A2.1.1.13)
         }
+        val abilitiesNext = !game.options().waitForInterrupts() && (window.startsDieRoll() || window.followsDieRoll());
         val decisions = playersFrom(game, game.turn().currentPlayerNumber()).stream()
                 .flatMap(player -> Stream.of(
                                 holdsCardFor(game, player, window) ? PlayInterruptCardEvent.class : null,
-                                hasAbilityFor(game, player, window) ? UseRollAbilityEvent.class : null)
+                                !abilitiesNext && hasAbilityFor(game, player, window) ? UseRollAbilityEvent.class : null)
                         .filter(Objects::nonNull)
                         .<PlayerDecisionEvent<?>>map(answer -> new PlayerDecisionEvent<>(player.number(), answer)))
                 .toList();
         if (decisions.isEmpty()) {
-            return NONE; // no pause, so a pause shows only that someone holds a card or an ability
+            // no pause, so a pause shows only that someone holds a card or an ability
+            return abilitiesNext ? RollAbilities.askAfterCards(game, window) : NONE;
         }
         ops.interrupts().openWindow(window);
         // Every holder answers at once; the close settles what they played between them (rule 13.3).
-        return all(simultaneous(decisions), single(new CloseInterruptWindowEvent()));
+        return all(simultaneous(decisions), single(new CloseInterruptWindowEvent(abilitiesNext)));
     }
 }

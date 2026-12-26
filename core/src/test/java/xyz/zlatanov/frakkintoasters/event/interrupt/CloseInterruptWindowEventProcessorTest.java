@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEvent;
+import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
@@ -269,6 +271,48 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
         assertTrue(game.turn().hasUsed(1, ECO_OFFICER));
         assertEquals(List.of(), game.turn().windowAbilities());
         assertEquals(Optional.empty(), game.turn().interruptWindow());
+    }
+
+    // A game that doesn't wait for interrupt cards: the cards have resolved, and Kat rolls in her Action step.
+    @Test
+    void shouldAskForTheAbilitiesAfterTheCards() {
+        ops.changeCurrentPlayer(2);
+        ops.changeStep(GameStep.ACTION);
+        ops.startDieRoll(RollFor.OTHER, 2);
+        player(2).skillCards().addOnTop(new SkillCard(4, CONSOLIDATE_POWER));
+        val window = new BeforeDieRoll(RollFor.OTHER, 2);
+        open(window, 1, STRATEGIC_PLANNING, null);
+
+        execute(new CloseInterruptWindowEvent(true));
+
+        assertFollowup(new OpenRollAbilityWindowEvent(window));
+        assertEquals(2, game.turn().dieRoll().modifier());
+        assertEquals(Optional.empty(), game.turn().interruptWindow());
+    }
+
+    @Test
+    void shouldNotAskForAbilitiesNobodyHas() {
+        ops.startDieRoll(RollFor.OTHER, 1);
+        open(new BeforeDieRoll(), 1, STRATEGIC_PLANNING, null);
+
+        execute(new CloseInterruptWindowEvent(true));
+
+        assertFollowup(NONE);
+    }
+
+    // The window opens again on the new roll, which asks for the abilities then.
+    @Test
+    void shouldNotAskForAbilitiesOnARollACardRerolls() {
+        ops.player(1).removeCharacter();
+        player(1).character(KARL_HELO_AGATHON);
+        val viper = viperAt(GALACTICA_SPACE_2);
+        rolled(7);
+        open(new AfterViperAttacked(viper.id()), 2, EVASIVE_MANOEUVRES, null);
+
+        execute(new CloseInterruptWindowEvent(true));
+
+        assertFollowup(all(new OpenInterruptWindowEvent(new BeforeReroll()), new RollDieEvent(),
+                new OpenInterruptWindowEvent(new AfterViperAttacked(viper.id()))));
     }
 
     // One reroll a window: the ability stays unused, for the window that opens again on the new roll.

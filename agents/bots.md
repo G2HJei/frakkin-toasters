@@ -686,7 +686,7 @@ pilots' launches below):
   22 to the ships it leaves behind. The occupation forces destroying Locked ships end 105 games; a human takes the
   "Shipyard" 2.1 times a game and "Detention" 1.1 times, a Cylon "Breeder's Canyon" 1.1 times.
 - The runs before 2026-12-22 had the Personal Goals and the Final Five in the Loyalty deck, which the arena's games, on
-  the lobby's default options, leave out since. Kobol without them (200 games per player count, seeds 1 to 200):
+  the lobby's default options, leave out since. Those up to 2026-12-26 waited for everyone's interrupt cards. Kobol without them (200 games per player count, seeds 1 to 200):
   "Steady" humans win 143 games in 1,000, no fallback and no finding.
 - Where the humans lose: the population (10.2 a game of 12; raiders reaching civilian ships 4.5, "FTL Control"'s roll
   1.7) ends a third of the games, a raider's attack on a civilian ship being the last loss in 324 of 1,000; morale 7.6

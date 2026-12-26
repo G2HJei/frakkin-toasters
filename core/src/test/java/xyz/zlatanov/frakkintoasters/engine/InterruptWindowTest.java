@@ -27,7 +27,9 @@ import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -60,6 +62,8 @@ class InterruptWindowTest {
     private static final SkillCard STRATEGIC_PLANNING_4 = new SkillCard(4, STRATEGIC_PLANNING);
     private static final SkillCard EVASIVE_MANOEUVRES_1 = new SkillCard(1, EVASIVE_MANOEUVRES);
     private static final SkillCard CALCULATIONS_1       = new SkillCard(1, CALCULATIONS);
+
+    private static final GameOptions WAIT = GameOptions.builder().waitForInterrupts(true).build();
 
     private static final PassModes KEEP_FIRST = new PassModes(Map.of(PassToggles.TIEBREAK_POLICY, PassMode.KEEP_FIRST));
 
@@ -198,7 +202,7 @@ class InterruptWindowTest {
     // What the holders play lies clockwise from the current player, whoever answered first, so the game is the same.
     @Test
     void theHoldersAnswersGiveTheSameGameInAnyOrder() {
-        val inOrder = new GameEngine(3, Randomness.seeded(42), new ScriptEvent(TWO_HOLDERS));
+        val inOrder = new GameEngine(3, Randomness.seeded(42), ObjectiveCard.KOBOL, WAIT, new ScriptEvent(TWO_HOLDERS));
         start(TWO_HOLDERS);
 
         inOrder.submit(2, PlayInterruptCardEvent.play(2, STRATEGIC_PLANNING_3));
@@ -252,6 +256,49 @@ class InterruptWindowTest {
         assertEquals(List.of(), engine.view().player(2).skillCards().cards());
     }
 
+    // Without the option "Wait for interrupt cards" the first card played counts, and the engine passes for the other holder.
+    @Test
+    void anInstantCardClosesTheWindowToTheOthers() {
+        startInstant(TWO_HOLDERS);
+        engine.takeOnlyAnswers();
+
+        play(engine -> engine.submit(3, PlayInterruptCardEvent.play(3, STRATEGIC_PLANNING_4)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        assertEquals(List.of(STRATEGIC_PLANNING), engine.view().turn().dieRoll().cards());
+        assertEquals(2, engine.view().turn().dieRoll().modifier());
+        assertEquals(List.of(STRATEGIC_PLANNING_3), engine.view().player(2).skillCards().cards());
+        assertEquals(List.of(), engine.view().player(3).skillCards().cards());
+        assertEquals(0, count(scopesOpened(), TiebreakInterruptCardsEvent.class));
+    }
+
+    @Test
+    void aPassLeavesAnInstantWindowOpenToTheOthers() {
+        startInstant(TWO_HOLDERS);
+        engine.takeOnlyAnswers();
+
+        play(engine -> engine.submit(3, PlayInterruptCardEvent.pass(3)));
+        assertEquals(EngineStatus.waiting(new AwaitingDecision(new PlayerDecisionEvent<>(2, PlayInterruptCardEvent.class))),
+                engine.status(2));
+        play(engine -> engine.submit(2, PlayInterruptCardEvent.play(2, STRATEGIC_PLANNING_3)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        assertEquals(List.of(STRATEGIC_PLANNING), engine.view().turn().dieRoll().cards());
+        assertEquals(List.of(STRATEGIC_PLANNING_4), engine.view().player(3).skillCards().cards());
+    }
+
+    @Test
+    void anInstantCardLeavesTheOthersOnlyAPass() {
+        startInstant(TWO_HOLDERS);
+        play(engine -> engine.submit(3, PlayInterruptCardEvent.play(3, STRATEGIC_PLANNING_4)));
+
+        assertThrows(InvalidActionException.class,
+                () -> engine.submit(2, PlayInterruptCardEvent.play(2, STRATEGIC_PLANNING_3)));
+        play(engine -> engine.submit(2, PlayInterruptCardEvent.pass(2)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+    }
+
     @Test
     void anAnswerNamesACardForTheWindow() {
         start(all(setUp(), single(new GiveSkillCardEvent(2, STRATEGIC_PLANNING_3)), single(new KeepTabsOnVisitorFailEvent()),
@@ -303,7 +350,12 @@ class InterruptWindowTest {
     }
 
     private void start(long seed, Followup script) {
-        engine = new GameEngine(3, Randomness.seeded(seed), new ScriptEvent(script));
+        engine = new GameEngine(3, Randomness.seeded(seed), ObjectiveCard.KOBOL, WAIT, new ScriptEvent(script));
+        assertRestoresTheSameGame();
+    }
+
+    private void startInstant(Followup script) {
+        engine = new GameEngine(3, Randomness.seeded(42), ObjectiveCard.KOBOL, GameOptions.DEFAULT, new ScriptEvent(script));
         assertRestoresTheSameGame();
     }
 

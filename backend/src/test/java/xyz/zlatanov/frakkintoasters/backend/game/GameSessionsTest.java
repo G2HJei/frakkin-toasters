@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Participants;
 import xyz.zlatanov.frakkintoasters.engine.AnytimeTestEvent;
 import xyz.zlatanov.frakkintoasters.engine.FailingEvent;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
+import xyz.zlatanov.frakkintoasters.engine.GiveSkillCardEvent;
 import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
 import xyz.zlatanov.frakkintoasters.engine.ScriptedTurns;
 import xyz.zlatanov.frakkintoasters.engine.SecretTestEvent;
@@ -28,10 +29,12 @@ import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Choose;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Waiting;
@@ -41,7 +44,9 @@ import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -268,6 +273,31 @@ class GameSessionsTest extends BackendTest {
 
         assertFalse(liveGame().player(2).hasMiracleToken());
         assertEquals(GameStatus.FINISHED, bundles.find(game).orElseThrow().status());
+    }
+
+    // Without the option "Wait for interrupt cards" player 3's card closes the window, so player 2's, which crossed it,
+    // comes too late and stays in his hand.
+    @Test
+    void theFirstInterruptCardTurnsDownTheOneThatCrossedIt() {
+        val second = new SkillCard(3, SkillCardType.STRATEGIC_PLANNING);
+        val third = new SkillCard(4, SkillCardType.STRATEGIC_PLANNING);
+        sessions.start(game, TestEngines.start(3, Randomness.seeded(42), new ScriptEvent(all(
+                all(new SelectCharacterEvent(1, Character.WILLIAM_ADAMA), new SelectCharacterEvent(2, Character.LAURA_ROSLIN),
+                        new SelectCharacterEvent(3, Character.KARA_STARBUCK_THRACE)),
+                all(new GiveSkillCardEvent(2, second), new GiveSkillCardEvent(3, third)),
+                single(new KeepTabsOnVisitorFailEvent()),
+                one(new NoOpEvent(1), new CylonsWinEvent())))).takeOnlyAnswers());
+        assertEquals(List.of(2, 3), bundles.find(game).orElseThrow().waitingForPlayerNumbers());
+        val asked = token(2);
+
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(3), token(3),
+                codec.writeEvent(PlayInterruptCardEvent.play(3, third))));
+        assertEquals(List.of(1), bundles.find(game).orElseThrow().waitingForPlayerNumbers());
+        val late = sessions.submit(game, Viewer.player(2), asked, codec.writeEvent(PlayInterruptCardEvent.play(2, second)));
+
+        assertEquals(Reason.STALE, ((Rejected) late).reason());
+        assertEquals(List.of(second), liveGame().player(2).skillCards().cards());
+        assertEquals(List.of(SkillCardType.STRATEGIC_PLANNING), liveGame().turn().dieRoll().cards());
     }
 
     // Player 2's pick shows player 3 a new game, but his own crossed it: he is still asked the same.

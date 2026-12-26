@@ -320,7 +320,8 @@ option of a choice, and an option that asks a decision first into one per answer
   puts one in too), Ask or Pass once only (`modesFor`, the catalog's `modes`; a section's switch offers the modes
   all its options take). First under "Interrupt cards" stands the "Tiebreak policy" (`TIEBREAK_POLICY`, `Section.policy`),
   Ask or Keep first, which its name explains on hover (`TIEBREAK_TIP`): it passes none of the cards, so the section's
-  switch leaves it alone, and a revealed Cylon has it too, without the cards, for the ties of his turn. Without a toggle the button isn't shown. Under the input's heading, from the start of a
+  switch leaves it alone, and a revealed Cylon has it too, without the cards, for the ties of his turn. In a game without
+  the option "Wait for interrupt cards" it is shown but disabled, and its hover says why (`NO_TIES_TIP`). Without a toggle the button isn't shown. Under the input's heading, from the start of a
   skill check until the viewer's players put their cards in (`SkipCheckCards`: no `PlayCardsIntoSkillCheckEvent` of
   theirs in the log since its `SkillCheckStarted`), while others are asked (not while the viewer is), "Don't play cards
   **into** this skill check" (a button like "Auto-play cards into the skill check", its checkbox inside, amber while
@@ -448,7 +449,8 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   a row, with the level it starts with, green above the default and red below it, which a click moves from +1 to +3, then
   from -3 back to nothing, as a scale under its name shows; a
   row per option with a picture cut out of its card or standees in CSS (the players' bans' with one struck out), its name, what it does and a switch, all of it one
-  checkbox; the players' bans per player on a button beside their name, from 1 to 5 and again; "Character bans", over the whole row, names up to three
+  checkbox, but the words "interrupt cards" in the text of "Wait for interrupt cards", which list the 9 cards on hover
+  (`InterruptCardsText`, at the table too), each marked in its color as in the log; the players' bans per player on a button beside their name, from 1 to 5 and again; "Character bans", over the whole row, names up to three
   banned characters and counts more, and opens the portraits, which stay open until "Clear the bans": the faces alone, two types to a row, one on a phone. A
   face shows its character sheet, which names it, on hover and bans on a click; a tap opens the sheet in a dialog with
   the ban's button under it (`CharacterSheetDialog`). A mouse's sheet is capped to fit beside the pointer, as one over

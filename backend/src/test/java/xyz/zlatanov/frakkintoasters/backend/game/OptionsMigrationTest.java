@@ -20,14 +20,16 @@ import xyz.zlatanov.frakkintoasters.state.ResourceModifiers;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * V61 moves the games of format 76, which all had the Personal Goals and the Final Five, to the format with options, and
- * V63 those of format 78, whose players banned until none was to spare, to a number of bans each. They run on a schema of
- * their own, from V60.
+ * V63 those of format 78, whose players banned until none was to spare, to a number of bans each. V68 and V69 let
+ * the started games of format 82 go on waiting for interrupt cards, and an open lobby not, and V70 stops the running ones
+ * from waiting. They run on a schema of their own, from V60.
  */
 class OptionsMigrationTest extends BackendTest {
 
@@ -129,6 +131,68 @@ class OptionsMigrationTest extends BackendTest {
         migrate("63");
 
         assertEquals(GameOptions.builder().finalFive(true).build(), bundles().find(lobby).orElseThrow().options());
+    }
+
+    @Test
+    void aStartedGameGoesOnWaitingForInterruptCardsAndAnOpenLobbyDoesnt() {
+        migrate("67");
+        val lobby = bundle("LOBBY", null);
+        val game = bundle("RUNNING", 82);
+        scratchJdbc.update("UPDATE game_bundle SET options = '{\"finalFive\": true}'");
+        val began = GameOptions.builder().finalFive(true).build();
+        val store = new JournalStore(scratchJdbc, codec);
+        store.append(game, 1, GameEngine.start(3, 1L, ObjectiveCard.KOBOL, began).journal().entries(), Instant.now());
+
+        migrate("69");
+
+        assertEquals(began, bundles().find(lobby).orElseThrow().options());
+        val waits = began.toBuilder().waitForInterrupts(true).build();
+        val bundle = bundles().find(game).orElseThrow();
+        assertEquals(waits, bundle.options());
+        assertEquals(84, bundle.formatVersion());
+        assertEquals(new GameStarted(3, ObjectiveCard.KOBOL, waits), store.load(game).journal().facts().getFirst());
+    }
+
+    @Test
+    void aGameOfFormat83WithInstantInterruptCardsKeepsThem() {
+        migrate("68");
+        val lobby = bundle("LOBBY", null);
+        val game = bundle("RUNNING", 83);
+        scratchJdbc.update("UPDATE game_bundle SET options = '{\"instantInterrupts\": true}' WHERE id = ?", game);
+        val store = new JournalStore(scratchJdbc, codec);
+        store.append(game, 1, GameEngine.start(3, 1L).journal().entries(), Instant.now());
+        assertEquals(1, scratchJdbc.update("UPDATE journal_entry "
+                + "SET entry = jsonb_set(entry, '{fact,options}', '{\"instantInterrupts\": true}') "
+                + "WHERE entry -> 'fact' ->> 'kind' = 'GameFact.GameStarted'"));
+
+        migrate("69");
+
+        assertEquals(GameOptions.DEFAULT, bundles().find(game).orElseThrow().options());
+        assertEquals(new GameStarted(3, ObjectiveCard.KOBOL), store.load(game).journal().facts().getFirst());
+        assertEquals(GameOptions.builder().waitForInterrupts(true).build(), bundles().find(lobby).orElseThrow().options(),
+                "its host had turned them off");
+    }
+
+    @Test
+    void aRunningGameStopsWaitingForInterruptCardsAndAFinishedOneKeepsWhatItWasPlayedWith() {
+        migrate("69");
+        val waits = GameOptions.builder().finalFive(true).waitForInterrupts(true).build();
+        val running = bundle("RUNNING", 84);
+        val finished = bundle("FINISHED", 84);
+        val store = new JournalStore(scratchJdbc, codec);
+        for (val game : List.of(running, finished)) {
+            scratchJdbc.update("UPDATE game_bundle SET options = '{\"finalFive\": true, \"waitForInterrupts\": true}' WHERE id = ?", game);
+            store.append(game, 1, GameEngine.start(3, 1L, ObjectiveCard.KOBOL, waits).journal().entries(), Instant.now());
+        }
+
+        migrate("70");
+
+        val instant = GameOptions.builder().finalFive(true).build();
+        assertEquals(instant, bundles().find(running).orElseThrow().options());
+        assertEquals(85, bundles().find(running).orElseThrow().formatVersion());
+        assertEquals(new GameStarted(3, ObjectiveCard.KOBOL, instant), store.load(running).journal().facts().getFirst());
+        assertEquals(waits, bundles().find(finished).orElseThrow().options());
+        assertEquals(new GameStarted(3, ObjectiveCard.KOBOL, waits), store.load(finished).journal().facts().getFirst());
     }
 
     private GameBundles bundles() {

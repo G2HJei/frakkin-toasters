@@ -87,7 +87,7 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
 
 `GameOptions` (`state/`) is what the host changes of the rules, beside the objective: `GameEngine.start(playerCount, seed,
 objective, options)`, `GameOptions.DEFAULT` without them (nothing changed, and neither the Personal Goals nor the Final
-Five in the Loyalty deck). `GameStarted` journals them, `GameView.options()` reads them, and every viewer sees them
+Five in the Loyalty deck, and no wait for every player's interrupt cards). `GameStarted` journals them, `GameView.options()` reads them, and every viewer sees them
 (`GameProjection.options`). `GameOptions.problem(playerCount)` says why a game can't start with them, and the engine
 refuses to; the lobby asks the same.
 
@@ -108,3 +108,6 @@ refuses to; the lobby asks the same.
   (`PlayerOps.drawBalancedMotiveCards`); the one of the Sleeper Agent phase is any.
 - `personalGoals`, `finalFive`: whether these cards are shuffled among the "You Are Not a Cylon" cards the Loyalty deck
   is built from (`CreateLoyaltyDeckEventProcessor`).
+- `waitForInterrupts`: an interrupt window waits for everyone who can play a card for it (rule 13.3); without it the
+  first card played closes the window to the other players, and the character abilities on a die roll are asked for after
+  the cards ([interrupts.md](interrupts.md)).

@@ -24,7 +24,9 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   interrupt window or before a check, and Crossroads tokens, are secret; draws and discards (`PickDrawEvent`,
   `PickDiscardEvent`) are open. An answer queues nothing (its followup, win
   checks and triggers included, has to be `NONE`): the others answer whether they saw it or not, so it may change only what is
-  its own player's, and what the answers settle between them waits for the event after the set. `pendingInput()` is
+  its own player's, and what the answers settle between them waits for the event after the set. The one exception is
+  an interrupt card in a game that doesn't wait for them, which leaves the others only their pass
+  ([interrupts.md](interrupts.md)). `pendingInput()` is
   `AwaitingDecisions` (the decisions left), `pendingInput(player)` and `PendingInput.asks(player)` what one player
   answers now, and `status(player)` his own decision, or a `Waiting` for the others, answered or not.
 - The chooser of a `OneOf` is the player of the `PlayerEvent`s in its options, otherwise the current player
@@ -134,7 +136,7 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   toggles, but passes nothing: where the current player would choose among `TiebreakInterruptCardsEvent` options (rule
   13.3), `AutoPass.tiebreak` picks the one that keeps, of each conflict, the card of the closest other player in turn
   order, his own last. The engine takes it as it does a pass (`AutoPassed` before the `ChoiceMade`, no input), by the
-  chooser's policy, and it is never used up. It is no `AutoPass.offer`, so the projection shows no pass for the choice.
+  chooser's policy, and it is never used up. A game that doesn't wait for interrupt cards never ties, so there it decides nothing. It is no `AutoPass.offer`, so the projection shows no pass for the choice.
   The cards played before a check have their own tiebreak (`TiebreakCardsBeforeSkillCheckEvent`), which no toggle settles.
 - Cards ahead (`chooseCardsAhead(seat, cards)`, `cardsAhead(seat)`, `engine/pass/CardsAhead`): a seat whose decision on
   the cards into the skill check under way (`PlayCardsIntoSkillCheckEvent`) waits under another input

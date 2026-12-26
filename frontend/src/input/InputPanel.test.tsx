@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePreview } from '../art/Art';
 import { useResults } from '../table/results/ResultsDialog';
 import { InputPanel } from './InputPanel';
-import { CARDS_INTO_CHECK, cardToggle, contextToggle, OTHER_ROLL_TIP, RECOMMENDED, TIEBREAK_POLICY, TIEBREAK_TIP, useAutoPass } from './autoPass';
+import { CARDS_INTO_CHECK, cardToggle, contextToggle, NO_TIES_TIP, OTHER_ROLL_TIP, RECOMMENDED, TIEBREAK_POLICY, TIEBREAK_TIP, useAutoPass } from './autoPass';
+import { DEFAULT_OPTIONS } from '../labels/gameOptions';
 import { useGameStore } from '../live/gameStore';
 import { AutoPassDialog } from './AutoPassDialog';
 import { Table, tableContext } from '../table/tableContext';
@@ -82,7 +83,7 @@ describe('the auto-pass toggles', () => {
 
   // it passes none of the cards, so the switch for all of them leaves it alone
   it('ask about the ties of interrupt cards or keep the first, apart from the switch for all the cards', () => {
-    renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+    renderInput({ ...asked({ kind: 'PlayerViewer', playerNumber: 1 }), options: { ...DEFAULT_OPTIONS, waitForInterrupts: true } });
     openToggles();
     const policy = within(screen.getByRole('radiogroup', { name: 'Tiebreak policy' }));
     expect(policy.getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)).toEqual(['Ask', 'Keep first']);
@@ -96,6 +97,18 @@ describe('the auto-pass toggles', () => {
     fireEvent.click(all.getByRole('radio', { name: 'Pass' }));
     fireEvent.click(all.getByRole('radio', { name: 'Ask' }));
     expect(useAutoPass.getState().modes).toEqual({ [TIEBREAK_POLICY]: 'KEEP_FIRST' });
+  });
+
+  it("leave no tie to settle in a game that doesn't wait for interrupt cards", () => {
+    useAutoPass.getState().received({ [TIEBREAK_POLICY]: 'KEEP_FIRST' });
+    renderInput({ ...asked({ kind: 'PlayerViewer', playerNumber: 1 }), options: { ...DEFAULT_OPTIONS } });
+    openToggles();
+
+    const policy = within(screen.getByRole('radiogroup', { name: 'Tiebreak policy' }));
+    expect(policy.getAllByRole('radio').map((radio) => (radio as HTMLInputElement).disabled)).toEqual([true, true]);
+    expect(policy.getByRole('radio', { name: 'Keep first' })).toBeChecked();
+    expect(screen.getByText('Tiebreak policy')).toHaveAccessibleDescription(NO_TIES_TIP);
+    expect(within(screen.getByRole('radiogroup', { name: 'Strategic Planning' })).getByRole('radio', { name: 'Pass' })).toBeEnabled();
   });
 
   // a check at a time: the settings' or the table's "Pass once" passes the next one

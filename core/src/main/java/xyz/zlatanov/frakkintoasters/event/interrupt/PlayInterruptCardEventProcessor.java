@@ -58,6 +58,9 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
         if (!player.isHuman() || !window.cards().contains(type)) {
             return false; // revealed Cylons can't use the abilities of Skill Cards (rule 6.1.2.3)
         }
+        if (isClosedTo(game, player)) {
+            return false;
+        }
         return switch (type) {
             // "Limit of 1 "Strategic Planning" card used per die roll", which a reroll doesn't change.
             case STRATEGIC_PLANNING -> !(window instanceof BeforeReroll)
@@ -88,6 +91,15 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
                     && declareEmergencyChangesOutcome(game);
             default -> true;
         };
+    }
+
+    /**
+     * @return whether another player's card closed the open window to the player, as it does without the option "Wait
+     * for interrupt cards": a pass is all that is left to answer there
+     */
+    public static boolean isClosedTo(GameView game, PlayerView player) {
+        return !game.options().waitForInterrupts()
+                && game.turn().windowCards().stream().anyMatch(played -> played.playerNumber() != player.number());
     }
 
     public static Optional<Location> pilotedFighterArea(GameView game, PlayerView player) {

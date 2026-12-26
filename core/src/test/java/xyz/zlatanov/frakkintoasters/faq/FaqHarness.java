@@ -86,7 +86,8 @@ abstract class FaqHarness {
     }
 
     protected void newGame(int players, ObjectiveCard objective) {
-        newGame(players, objective, GameOptions.DEFAULT);
+        // as printed: every player may answer in an interrupt window
+        newGame(players, objective, GameOptions.builder().waitForInterrupts(true).build());
     }
 
     protected void newGame(int players, ObjectiveCard objective, GameOptions options) {

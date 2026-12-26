@@ -2661,7 +2661,7 @@ details[open] > summary::before {
 /* a Skill Card or a type of them named in words: its color as an edge and a tint behind its light name, like the
    card's color band, so a Leadership card never reads as good news nor a Piloting card as bad news, which are colored
    bold words */
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card, .skill-type) {
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults, .interrupt-cards) :is(.skill-card, .skill-type) {
     --card-color: var(--steel-500);
     padding: 0 0.3em 0 0.25em;
     border-left: 3px solid var(--card-color);
@@ -2672,28 +2672,28 @@ details[open] > summary::before {
     white-space: nowrap;
 }
 
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card-politics, .skill-type-politics) {
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults, .interrupt-cards) :is(.skill-card-politics, .skill-type-politics) {
     --card-color: var(--politics);
 }
 
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card-leadership, .skill-type-leadership) {
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults, .interrupt-cards) :is(.skill-card-leadership, .skill-type-leadership) {
     --card-color: var(--leadership);
 }
 
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card-tactics, .skill-type-tactics) {
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults, .interrupt-cards) :is(.skill-card-tactics, .skill-type-tactics) {
     --card-color: var(--tactics);
 }
 
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card-piloting, .skill-type-piloting) {
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults, .interrupt-cards) :is(.skill-card-piloting, .skill-type-piloting) {
     --card-color: var(--piloting);
 }
 
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card-engineering, .skill-type-engineering) {
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults, .interrupt-cards) :is(.skill-card-engineering, .skill-type-engineering) {
     --card-color: var(--engineering);
 }
 
 /* the brown is too dark for a tint on the panel: a warmer one */
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card-treachery, .skill-type-treachery) {
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults, .interrupt-cards) :is(.skill-card-treachery, .skill-type-treachery) {
     --card-color: color-mix(in srgb, var(--treachery) 70%, #f0c08a);
 }
 
@@ -4980,6 +4980,15 @@ button.playable.picked .art {
     text-decoration: underline dotted;
     text-underline-offset: 3px;
     cursor: help;
+}
+
+/* a policy that decides nothing in this game; its name still says why on hover */
+.auto-pass-dialog .auto-pass-row.disabled > :is(.auto-pass-name, .pass-modes) {
+    opacity: 0.5;
+}
+
+.auto-pass-dialog .auto-pass-row.disabled .pass-modes :is(label, input) {
+    pointer-events: none;
 }
 
 /* the interrupt cards in a column of their own beside the rest, one under the other where the dialog has no room */
@@ -9699,6 +9708,20 @@ a.announcement-name:hover {
     min-height: 28px;
 }
 
+/* so is "interrupt cards" in the row's text, for its hover */
+.option-row p .named {
+    position: relative;
+    z-index: 2;
+}
+
+/* the cards it lists (InterruptCardsText) */
+.interrupt-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 13px;
+}
+
 /* the cards' pictures alone, cut out of the cards: each size and position is a crop for the box's proportions */
 .option-picture {
     --c: 7px;
@@ -9721,6 +9744,11 @@ a.announcement-name:hover {
 .option-picture > span {
     flex: 1 1 0;
     background-repeat: no-repeat;
+}
+
+.option-picture.waitForInterrupts > span {
+    background-position: 53% 21.1%;
+    background-size: 122% auto;
 }
 
 .option-picture.personalGoals > span {
