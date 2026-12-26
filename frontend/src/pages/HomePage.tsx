@@ -4,6 +4,7 @@ import {useMe} from '../api/queries';
 import {assetUrl} from '../art/assets';
 import {type ArtRef, characterSheetArt, deckBackArt, dieArt, tokenArt} from '../art/images';
 import {useHoldReload} from '../live/newBuild';
+import {usePageTitle} from './pageTitle';
 import {REPOSITORY_URL} from './Site';
 
 export const TRAILER_URL = 'https://www.youtube-nocookie.com/embed/8FTXibxVr8s?autoplay=1&rel=0';
@@ -128,6 +129,7 @@ function Trailer() {
 }
 
 export function HomePage() {
+    usePageTitle('Home');
     const me = useMe();
     const characters = CHARACTERS.map(characterSheetArt).filter((art): art is ArtRef => art !== null);
 

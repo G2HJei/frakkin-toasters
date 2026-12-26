@@ -10,12 +10,14 @@ import { GameNameDialog } from './GameNameDialog';
 import { useInfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
 import { NameTip } from './NameTip';
+import { usePageTitle } from './pageTitle';
 import { DISCORD_URL } from './Site';
 
 // the lists poll, but an unchanged list doesn't render again: "5 minutes ago" moves on by itself
 const TICK = 30_000;
 
 export function PlayPage() {
+  usePageTitle('Play');
   const games = useGames();
   const now = useNow();
   const lobbiesId = useId();

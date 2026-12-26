@@ -27,7 +27,7 @@ import { AutoPassDialog } from '../input/AutoPassDialog';
 
 import { ChatPanel } from '../table/chat/ChatPanel';
 import { useChatPlace } from '../table/chat/chatPlace';
-import { useYourMoveNotice } from '../table/notify';
+import { useYourMoveIcon, useYourMoveNotice } from '../table/notify';
 import { useYourMoveSound } from '../table/sound';
 import { useLayout } from '../table/layout';
 import { LogPanel } from '../table/log/LogPanel';
@@ -47,6 +47,7 @@ import { TurnPanel, TurnTab } from '../table/turn/TurnPanel';
 import { useTalk } from '../table/useTalk';
 import type { ClientMessage } from '../wire/types';
 import { ConnectionLost } from './ConnectionLost';
+import { pageTitle, usePageTitle } from './pageTitle';
 import { RoomPage } from './RoomPage';
 import { SiteFrame } from './Site';
 
@@ -54,6 +55,7 @@ export function TablePage() {
   const { id = '' } = useParams();
   const socket = useGameSocket(id);
   const room = useRoomStore((state) => state.room);
+  usePageTitle(gameName(room));
   const connection = useGameStore((state) => state.connection);
   // a redeploy may take longer than the socket tries; one that is replaced or idle stays down until the user connects
   useReloadOnNewBuild(connection === 'disconnected');
@@ -107,6 +109,11 @@ export function TablePage() {
     return <NotInTheGame />;
   }
   return <LiveTable gameId={id} room={room} myId={myId} userNames={userNames} seatStates={seatStates} send={socket.send} reconnect={socket.reconnect} />;
+}
+
+// before the room comes, and where it never does, the game has no name
+function gameName(room: Room | null): string {
+  return room?.name || 'Game';
 }
 
 interface Socket {
@@ -382,20 +389,13 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
 
   // what the toggles pass the server passes itself: the viewer is never asked it
   const yourMove = game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose';
-  useYourMoveNotice(yourMove, name || 'Frakkin Toasters', sandbox);
+  useYourMoveNotice(yourMove, pageTitle(gameName(room)), sandbox);
+  useYourMoveIcon(yourMove);
   const passesCheck = useAutoPass((state) => modeOf(state.modes, CARDS_INTO_CHECK) === 'PASS_ONCE');
   const sound = useNotificationSettings().data?.sound ?? false;
   const waits = yourMove ? 'MOVE' : game?.cardsAhead && !passesCheck ? 'CARDS_AHEAD' : 'NONE';
   useYourMoveSound(game && !sandbox ? waits : null, sound, isLive);
   const asks = yourMove && isLive;
-  useEffect(() => {
-    document.title = `${yourMove ? '● ' : ''}${name || 'Frakkin Toasters'}`;
-    // the tab's icon marks an input for you too
-    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (icon) {
-      icon.href = yourMove ? '/favicon-move.svg' : '/logo.svg';
-    }
-  }, [yourMove, name]);
 
   const say = (text: string) => send({ type: 'say', text });
   const toggle = switches ? <ChatToggle chat={chat} unread={unread} /> : null;

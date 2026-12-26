@@ -1,11 +1,13 @@
 import {useEffect} from 'react';
 import {Link, useLocation} from 'react-router';
+import {usePageTitle} from './pageTitle';
 import {DISCORD_URL, REPOSITORY_URL} from './Site';
 
 const FANTASY_FLIGHT_URL = 'https://www.fantasyflightgames.com';
 const UPDATED = '26 December 2026';
 
 export function AboutPage() {
+    usePageTitle('About');
     const {hash} = useLocation();
     // the router doesn't scroll to an anchor by itself: the login page links to both
     useEffect(() => {

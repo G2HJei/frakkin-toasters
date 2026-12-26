@@ -8,11 +8,13 @@ import { sandboxName } from '../labels/sandboxName';
 import { useHoldReload } from '../live/newBuild';
 import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
 import { GameOptionsPicker } from './GameOptionsPicker';
+import { usePageTitle } from './pageTitle';
 
 const PLAYERS = 4;
 const OBJECTIVE = 'KOBOL';
 
 export function NewSandboxPage() {
+  usePageTitle('New sandbox');
   const navigate = useNavigate();
   const create = useCreateSandbox();
   const importJournal = useImportSandbox();

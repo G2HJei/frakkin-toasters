@@ -351,8 +351,9 @@ The log then has one red line for both (see [Catching up](#catching-up)).
   - With the chat in the log there is one line, at the later of the two places: above the first new entry or message
     after the last entry or message he has seen, so what comes before that counts as seen. A click moves both.
   - A sandbox has neither.
-- "Your move" (`table/notify.tsx`): while the tab is hidden and the viewer is asked, the tab's title flashes until the
-  tab shows; the favicon changes wherever the tab is. Not in a sandbox. An open tab gets no notification of the
+- "Your move" (`table/notify.tsx`): while the tab is hidden and the viewer is asked, the tab's title flashes "▶ Your move"
+  in turn with the page's own (`pages/pageTitle.ts`) until the tab shows, but not in a sandbox. The favicon changes
+  wherever the tab is, until the move is made or the viewer leaves the table. An open tab gets no notification of the
   system's: whoever has the game open is there, for the server too, whose emails and pushes reach only who doesn't
   ([Notifications](frontend.md#notifications)).
 - The sound (`table/sound.tsx`, `table/your-move.mp3`), on or off for the user in every browser (the settings page): it

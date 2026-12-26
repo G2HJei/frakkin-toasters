@@ -2,6 +2,7 @@ import type {ReactNode} from 'react';
 import {type ArtRef, cardArt, characterArt, deckBackArt, resourceIconArt, titleIcon, tokenArt} from '../art/images';
 import {assetUrl} from '../art/assets';
 import {ObjectiveCard_VALUES} from '../wire/types';
+import {usePageTitle} from './pageTitle';
 import {REPOSITORY_URL} from './Site';
 
 interface Detail {
@@ -181,6 +182,7 @@ const WAYPOINTS: Waypoint[] = [
 ];
 
 export function RoadmapPage() {
+    usePageTitle('Roadmap');
     const objectives = ObjectiveCard_VALUES.map((objective) => cardArt('ObjectiveCard', objective)).filter((art) => art !== null);
     const plotted = WAYPOINTS.filter((waypoint) => !waypoint.reached);
     const next = plotted[0];

@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router';
 import { useMe, useProfile } from '../api/queries';
 import { responseTime } from '../labels/clock';
 import { FinishedGameItem, OngoingGameItem } from './FinishedGames';
+import { usePageTitle } from './pageTitle';
 
 /**
  * A user's page, which anyone logged in opens from his name: when he joined, the games he plays, then the finished ones
@@ -10,6 +11,7 @@ import { FinishedGameItem, OngoingGameItem } from './FinishedGames';
 export function PlayerPage() {
   const { id = '' } = useParams();
   const profile = useProfile(id);
+  usePageTitle(profile.data?.name ?? 'Player');
   const me = useMe();
   const mine = me.data?.id === id;
   const ongoing = profile.data?.ongoing ?? [];

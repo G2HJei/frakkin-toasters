@@ -4,6 +4,7 @@ import {useQueryClient} from '@tanstack/react-query';
 import {setTabUser} from '../api/devTab';
 import {useDevLogin, useEmailLogin, useLogins, useMe, useRequestLoginCode} from '../api/queries';
 import {useHoldReload} from '../live/newBuild';
+import {usePageTitle} from './pageTitle';
 
 const PROVIDER_NAMES: Record<string, string> = {google: 'Google', discord: 'Discord'};
 
@@ -22,6 +23,7 @@ function loginError(error: string | null): string | null {
  * A first login registers the user, who accepts the terms with it.
  */
 export function LoginPage() {
+    usePageTitle('Log in');
     const me = useMe();
     const logins = useLogins();
     const devLogin = useDevLogin();

@@ -371,9 +371,11 @@ option of a choice, and an option that asks a decision first into one per answer
 Every page but the table is in `SiteFrame` (`src/pages/Site.tsx`): the header (Play, Users, Roadmap, About, and the user's menu
 with "Profile", his own page `/users/{id}`, "Settings", the dev profile's "Another user in this tab" and the logout, or "Log in" while nobody is) and the
 footer (About, GitHub, and Contact: the Discord, `DISCORD_URL`, which the policy's "Your rights" links too). A game's room has it, the table doesn't. The website shares the table's styles (`styles.css`); a new page
-follows them. A modal has a ✕ first in its head, at the top left (`.modal-close`), but `ConnectionLost`, which only
-connecting again or leaving ends. A hover popover (a card's preview, a pile's, a button's tip) closes on any click, on it
-too (`art/closeOnClick.ts`); the popovers with controls (the board's answers) and the modals don't.
+follows them. Every page names the browser's tab `Frakkin Toasters - {its name}` (`usePageTitle` in `pages/pageTitle.ts`),
+a game's tab the game, from its lobby on. A modal has a ✕ first in its head, at the top left (`.modal-close`), but
+`ConnectionLost`, which only connecting again or leaving ends. A hover popover (a card's preview, a pile's, a button's
+tip) closes on any click, on it too (`art/closeOnClick.ts`); the popovers with controls (the board's answers) and the
+modals don't.
 A modal with something to hover (the decks, the results, the settings and the auto-pass toggles, both a
 `table/TableDialog`) is a backdrop in the page, not in the top layer (`showModal`, a native popover), so the hover
 popovers lie over it. A page a link opens starts at its top (`ScrollToTop` in `Site`); back and forward are the browser's, and a

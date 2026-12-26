@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useYourMoveNotice } from './notify';
+import { useYourMoveIcon, useYourMoveNotice } from './notify';
 
 let visibility: DocumentVisibilityState = 'hidden';
 
@@ -28,14 +28,14 @@ describe('useYourMoveNotice', () => {
     second();
     expect(document.title).toBe('▶ Your move');
     second();
-    expect(document.title).toBe('● Galactica');
+    expect(document.title).toBe('Galactica');
 
     second();
     visibility = 'visible';
     act(() => void document.dispatchEvent(new Event('visibilitychange')));
-    expect(document.title).toBe('● Galactica');
+    expect(document.title).toBe('Galactica');
     second();
-    expect(document.title).toBe('● Galactica');
+    expect(document.title).toBe('Galactica');
   });
 
   it('leaves the title alone in a sandbox', () => {
@@ -43,5 +43,36 @@ describe('useYourMoveNotice', () => {
     second();
 
     expect(document.title).toBe('Galactica');
+  });
+});
+
+describe('useYourMoveIcon', () => {
+  const icon = document.createElement('link');
+
+  beforeEach(() => {
+    icon.rel = 'icon';
+    icon.setAttribute('href', '/logo.svg');
+    document.head.append(icon);
+  });
+
+  afterEach(() => icon.remove());
+
+  it('marks the tab while the move waits', () => {
+    const { rerender } = renderHook(({ move }) => useYourMoveIcon(move), { initialProps: { move: false } });
+    expect(icon.getAttribute('href')).toBe('/logo.svg');
+
+    rerender({ move: true });
+    expect(icon.getAttribute('href')).toBe('/favicon-move.svg');
+
+    rerender({ move: false });
+    expect(icon.getAttribute('href')).toBe('/logo.svg');
+  });
+
+  it('takes the mark off as the user leaves the table with his move waiting', () => {
+    const { unmount } = renderHook(() => useYourMoveIcon(true));
+    expect(icon.getAttribute('href')).toBe('/favicon-move.svg');
+
+    unmount();
+    expect(icon.getAttribute('href')).toBe('/logo.svg');
   });
 });

@@ -18,8 +18,10 @@ import {constantLabel} from '../labels/describe';
 import {useHoldReload} from '../live/newBuild';
 import {NotificationSwitches} from '../notifications/NotificationSwitches';
 import {enumValues} from '../wire/schema';
+import {usePageTitle} from './pageTitle';
 
 export function SettingsPage() {
+    usePageTitle('Settings');
     const me = useMe();
     const update = useUpdateMe();
     const [name, setName] = useState<string | null>(null);

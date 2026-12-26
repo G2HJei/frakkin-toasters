@@ -1,7 +1,9 @@
 import { Link } from 'react-router';
 import { useMe, useUsers } from '../api/queries';
+import { usePageTitle } from './pageTitle';
 
 export function UsersPage() {
+  usePageTitle('Users');
   const users = useUsers();
   const me = useMe();
   const list = users.data ?? [];
