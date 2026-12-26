@@ -10,7 +10,13 @@ export interface Me {
   name: string;
   // the address the user logs in with, shown to nobody else; none for the dev login's users
   email: string | null;
-  settings: Record<string, unknown>;
+  settings: UserSettings;
+}
+
+// the user's own settings, in every browser he logs in with: the server keeps them as they are sent
+export interface UserSettings {
+  // the player in the table's settings; none while missing
+  spotify?: boolean;
 }
 
 export interface ListedUser {
@@ -322,7 +328,12 @@ export function useLogout() {
 export function useUpdateMe() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (update: { name: string; settings: Record<string, unknown> }) => api<Me>('PUT', '/api/me', update),
+    scope: { id: 'me' },
+    // the PUT replaces the name and every setting: what doesn't change is read anew, as another tab may have saved it
+    mutationFn: async (change: { name?: string; settings?: UserSettings }) => {
+      const { name, settings } = await api<Me>('GET', '/api/me');
+      return api<Me>('PUT', '/api/me', { name: change.name ?? name, settings: { ...settings, ...change.settings } });
+    },
     onSuccess: () => client.invalidateQueries({ queryKey: ['me'] }),
   });
 }

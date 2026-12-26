@@ -301,8 +301,10 @@ A player's page (`PlayerPage`) made his own. It comes after the achievements (M)
   the biggest help for new players. It is built on the sandbox's setup events and the engine's answers, with bots in
   the other seats.
 - **Table settings**: ordering is by numbered clicks (drag and drop was left out in C), and the table's own settings
-  (layout, playback speed, chat) are kept in the browser: they could live in the user's `settings` like the rest.
-- **Sound and music**: an optional soundscape (the table is silent), sounds per event, muted by default.
+  (layout, playback speed, chat) are kept in the browser: they could live in the user's `settings`, as the Spotify
+  player does.
+- **Sound and music**: sounds per event, muted by default. The music is there: a Spotify player in the table's settings,
+  off until the user turns it on.
 - **Localization**: all wording is in `src/labels/` and never carries a card's printed text. That makes other
   languages cheap for the UI and hard for the cards, which need their printed text first.
 

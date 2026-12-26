@@ -75,7 +75,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   close it; a card's or character's preview and a pile's popover lie over it) with what
   is about the game rather than its play, in two columns, one over the other where the window is narrow: what changes
   the game for everyone (the sandbox's tools, the host's, the seats), which a sandbox's watcher doesn't have, and
-  "Display", what only this browser shows. Its buttons are 42px high (`.settings-dialog .toolbar`), those that can't be
+  "Display", what only this browser shows, over the user's "Music". Its buttons are 42px high (`.settings-dialog .toolbar`), those that can't be
   taken back red (`.danger`), a column's last ones set apart (`.settings-foot`). In its head the game clock (`GameClock`, the room's `startedAt` to its `endedAt` or the
   browser's now, ticking only while the settings are open; worded by `labels/clock.ts`, days in front of a game played
   over days). Its sections: the sandbox's tools for its user (`sandboxUser`, not for its observers; among them "Let the bot answer"
@@ -99,7 +99,13 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   no titles, and under them how to
   make the text larger with the browser's own zoom (`ZoomHint`, the device by `zoomDevice` from the user agent and the
   touch points, `src/device.ts`, worded by `labels/zoom.ts`: the keys on a computer, since the table sizes its text in pixels, which a
-  browser's font size leaves alone, or the steps through each phone or tablet browser's menus), then "Report a problem".
+  browser's font size leaves alone, or the steps through each phone or tablet browser's menus), "Music", only On and Off
+  (`SpotifySetting`, off by default; the user's own, on the server: `spotify` in `Me.settings`), then "Report a problem".
+  On, it embeds Spotify's player with one playlist, which plays on while the settings are closed, as they stay in the
+  page. The click that turns it on also plays it: the embed's address has no autoplay, so the page answers its `ready`
+  message with the `play` command of Spotify's iFrame API, without loading Spotify's script. A table opened later has
+  the player silent, and asks nothing of Spotify until the settings open (`loading="lazy"`); while it is off, nothing at
+  all, which the Privacy Policy says (`AboutPage`).
   The notifications are on the site's settings page ([Notifications](frontend.md#notifications)). The gear counts the vacant seats and open votes, which need the players while the seats are out of sight.
 - Right column: the players' mats (`PlayersPanel`; the viewer's own first, then the others in turn order from his):
   title badges (the assets' `TitleIcon/`), the Mutineer's badge with his insignia (`MutineerIcon/`, `MUTINEER_ICON`),

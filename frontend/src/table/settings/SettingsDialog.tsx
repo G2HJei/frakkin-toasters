@@ -15,6 +15,7 @@ import { SessionPanel } from '../session/SessionPanel';
 import { TableDialog } from '../TableDialog';
 import { sandboxUser, useTable } from '../tableContext';
 import { GameClock } from './GameClock';
+import { SpotifySetting } from './SpotifyPlayer';
 import { ZoomHint } from './ZoomHint';
 
 interface SettingsState {
@@ -63,9 +64,9 @@ export interface SettingsDialogProps {
 /**
  * Everything about the game rather than its play. What changes the game for everyone is in one column: the sandbox's
  * tools, the host's, the seats of a standard game and the options it started with. What only this browser shows is in the other: the table's layout,
- * how fast it plays, where the chat shows and how to zoom it, and the report of a problem under them. A modal over the
- * table (`TableDialog`), in the page while closed, so that the sandbox's Setup and the setup picked open as they were
- * left.
+ * how fast it plays, where the chat shows and how to zoom it, with the user's music and the report of a problem under
+ * them. A modal over the table (`TableDialog`), in the page while closed, so that the sandbox's Setup and the setup
+ * picked open as they were left, and the music plays on.
  */
 export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onRevealWaitedFor, onInject, onBotAnswer }: SettingsDialogProps) {
   const table = useTable();
@@ -108,6 +109,7 @@ export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onRe
           {!sandboxGame && <ChatPlaceSwitch />}
           <ZoomHint />
         </section>
+        <SpotifySetting />
         {!gameColumn && options}
         <div className="toolbar settings-foot">
           <button type="button" onClick={() => useProblem.getState().show()}>

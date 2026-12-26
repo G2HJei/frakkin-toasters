@@ -49,7 +49,7 @@ export function SettingsPage() {
                         className="panel cf form-panel"
                         onSubmit={(event) => {
                             event.preventDefault();
-                            update.mutate({name: shown, settings: me.data?.settings ?? {}});
+                            update.mutate({name: shown});
                         }}
                     >
                         <label className="field">

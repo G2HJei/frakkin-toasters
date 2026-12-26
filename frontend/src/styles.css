@@ -5808,6 +5808,14 @@ button.playable.picked .art {
     margin-top: 0;
 }
 
+/* rounded as Spotify draws its player, whose corners would show otherwise */
+.settings-dialog .spotify-player {
+    display: block;
+    margin-top: 12px;
+    border: 0;
+    border-radius: 12px;
+}
+
 /* cut as the buttons beside it: the steel is its edge, so its first and last options are cut along with it */
 .settings-dialog .pass-modes {
     --c: 8px;

@@ -3,7 +3,7 @@ import {Link, useLocation} from 'react-router';
 import {DISCORD_URL, REPOSITORY_URL} from './Site';
 
 const FANTASY_FLIGHT_URL = 'https://www.fantasyflightgames.com';
-const UPDATED = '17 December 2026';
+const UPDATED = '26 December 2026';
 
 export function AboutPage() {
     const {hash} = useLocation();
@@ -131,6 +131,11 @@ export function AboutPage() {
                     <dt>The trailer</dt>
                     <dd>The home page's trailer is a YouTube video. Nothing is loaded from YouTube until you press
                         play; then YouTube plays it in its privacy-enhanced mode, under Google's privacy policy.
+                    </dd>
+                    <dt>The Spotify player</dt>
+                    <dd>The table can play a Spotify playlist. It is off, and nothing is loaded from Spotify, until you
+                        turn it on in a table's settings; then Spotify plays it, with its own cookies, under Spotify's
+                        privacy policy.
                     </dd>
                     <dt>How long</dt>
                     <dd>As long as your account exists. A game stays with its moves and chat, so that its players can
