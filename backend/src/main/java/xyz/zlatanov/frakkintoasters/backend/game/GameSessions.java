@@ -758,7 +758,8 @@ public class GameSessions {
     }
 
     /**
-     * @param expected each seat's auto-pass toggles unless a pass uses some up: as they are, or as the input sets them
+     * @param expected each seat's auto-pass toggles unless a pass uses its "Pass once" up: as they are, or as the input
+     *                 sets them
      * @param mover    the seat whose player makes the move: none for a setting, a change of the seats or a sandbox's user
      */
     private CommandResult run(GameSession session, Runnable input, Map<Integer, PassModes> expected, Integer mover) {
@@ -794,7 +795,7 @@ public class GameSessions {
                 if (!ended && ended(session)) {
                     recordResponses(session, at);
                 }
-                // the toggles a pass used up are stored with it, so a restore doesn't give them back
+                // a "Pass once" is stored used up with its pass, so a restore doesn't give it back
                 passes.addAll(passChanges(session, modesBefore, expected));
                 passes.forEach(pass -> settings.save(id, pass.userId(), pass.modes()));
                 if (mover != null) {
@@ -931,9 +932,9 @@ public class GameSessions {
 
     /**
      * The rows a call changed: each seat's whose toggles changed, by a change or a "Pass once" a pass used up, goes to
-     * its holder. A sandbox's one row loses what any seat used up of what the call left it, and every seat gets it.
+     * its holder. A sandbox's one row loses the "Pass once" any seat used up, and every seat gets it.
      *
-     * @param expected each seat's toggles unless a pass used some up: as they were, or as the call set them
+     * @param expected each seat's toggles unless a pass used its "Pass once" up: as they were, or as the call set them
      */
     private List<SavedPass> passChanges(GameSession session, Map<Integer, PassModes> before,
                                         Map<Integer, PassModes> expected) {
@@ -943,17 +944,13 @@ public class GameSessions {
         }
         val id = session.gameBundleId();
         if (session.sandbox()) {
-            var row = expected.get(1);
+            val modes = after.equals(expected) ? expected.get(1) : expected.get(1).usedUp();
             for (val seat : after.keySet()) {
-                row = row.usedUp(usedUp(expected.get(seat), after.get(seat)));
+                session.engine().withPassModes(seat, modes);
             }
-            for (val seat : after.keySet()) {
-                session.engine().withPassModes(seat, row);
-            }
-            if (row.equals(before.get(1))) {
+            if (modes.equals(before.get(1))) {
                 return List.of();
             }
-            val modes = row;
             return settings.holder(id, 1, true).map(user -> List.of(new SavedPass(user, modes))).orElse(List.of());
         }
         val saved = new ArrayList<SavedPass>();
@@ -963,14 +960,6 @@ public class GameSessions {
             }
         }
         return saved;
-    }
-
-    // the "Pass once" toggles of the expected ones that the seat no longer has
-    private static List<String> usedUp(PassModes expected, PassModes after) {
-        return expected.modes().entrySet().stream()
-                .filter(entry -> entry.getValue() == PassMode.PASS_ONCE && after.modeOf(entry.getKey()) != PassMode.PASS_ONCE)
-                .map(Map.Entry::getKey)
-                .toList();
     }
 
     // The type has to fit the decision before anything else is read, and the player comes from the connection.

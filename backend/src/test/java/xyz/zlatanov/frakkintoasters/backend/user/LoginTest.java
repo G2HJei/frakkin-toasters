@@ -180,7 +180,7 @@ class LoginTest extends BackendTest {
         mvc.perform(put("/api/me/auto-pass").cookie(session).with(csrf()).contentType(APPLICATION_JSON)
                         .content("{\"SkillCardType:STRATEGIC_PLANNING\":\"ALWAYS\"}"))
                 .andExpect(status().isBadRequest());
-        // a "Pass once" is for a game, and the cards into a skill check pass for one check at a time, never for good
+        // only the cards into a skill check pass once, a check of a game at a time, never for good
         mvc.perform(put("/api/me/auto-pass").cookie(session).with(csrf()).contentType(APPLICATION_JSON)
                         .content("{\"SkillCardType:STRATEGIC_PLANNING\":\"PASS_ONCE\"}"))
                 .andExpect(status().isBadRequest());

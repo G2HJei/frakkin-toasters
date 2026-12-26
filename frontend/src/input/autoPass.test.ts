@@ -10,8 +10,8 @@ import {
   contextToggle,
   futurePassTitle,
   INTERRUPT_CARDS,
-  modesFor,
   OTHER_ROLL,
+  passModeOf,
   QUORUM_CARDS,
   RECOMMENDED,
   RECOMMENDED_TITLE,
@@ -48,15 +48,15 @@ describe('the catalog', () => {
   });
 
   // a check at a time: its "Pass once" ends with the check
-  it('passes on the cards into a skill check only once', () => {
+  it('passes for good, but on the cards into a skill check only once', () => {
     expect(CARDS_INTO_CHECK).toBe('CardsIntoSkillCheck');
-    expect(modesFor(CARDS_INTO_CHECK)).toEqual(['ASK', 'PASS_ONCE']);
-    expect(modesFor(strategic)).toEqual(['ASK', 'PASS_ONCE', 'PASS']);
+    expect(passModeOf(CARDS_INTO_CHECK)).toBe('PASS_ONCE');
+    expect([strategic, onRaiders, abilityToggle('ECO_OFFICER')].map(passModeOf)).toEqual(['PASS', 'PASS', 'PASS']);
     expect(toggleLabel(CARDS_INTO_CHECK)).toBe('Cards into a skill check');
   });
 
   it('settles the ties of interrupt cards with a mode of its own', () => {
-    expect(modesFor(TIEBREAK_POLICY)).toEqual(['ASK', 'KEEP_FIRST']);
+    expect(passModeOf(TIEBREAK_POLICY)).toBe('KEEP_FIRST');
     expect(toggleLabel(TIEBREAK_POLICY)).toBe('Tiebreak policy');
     expect(RECOMMENDED_TITLE.split('\n').slice(0, 2)).toEqual(['Tiebreak policy: Keep first', 'Pass, and ask about everything else:']);
     expect(RECOMMENDED_TITLE.match(/Tiebreak policy/g)).toHaveLength(1);
@@ -88,7 +88,7 @@ describe('"Auto-pass in the future" on a Pass', () => {
 
     expect(togglesToPass(input, {})).toEqual([onRaiders, best]);
     expect(togglesToPass(input, { [strategic]: 'PASS' })).toEqual([best]);
-    expect(togglesToPass(input, { [onRaiders]: 'PASS_ONCE', [best]: 'PASS' })).toEqual([]);
+    expect(togglesToPass(input, { [onRaiders]: 'PASS', [best]: 'PASS' })).toEqual([]);
   });
 
   it('is not there for an input that offers nothing a toggle skips', () => {
@@ -172,10 +172,10 @@ describe('the toggles', () => {
   });
 
   it("are the server's, which it sends at the table's connection and after each change", () => {
-    useAutoPass.getState().received({ [strategic]: 'PASS_ONCE' });
-    expect(useAutoPass.getState().modes).toEqual({ [strategic]: 'PASS_ONCE' });
+    useAutoPass.getState().received({ [CARDS_INTO_CHECK]: 'PASS_ONCE' });
+    expect(useAutoPass.getState().modes).toEqual({ [CARDS_INTO_CHECK]: 'PASS_ONCE' });
 
-    // a pass used the "Pass once" up
+    // its pass used the "Pass once" up
     useAutoPass.getState().received({});
     expect(useAutoPass.getState().modes).toEqual({});
     expect(sent).toEqual([]);
@@ -183,26 +183,26 @@ describe('the toggles', () => {
 
   it('show a change at once and send all of them, without the ones that ask', () => {
     useAutoPass.getState().set(strategic, 'PASS');
-    useAutoPass.getState().set(best, 'PASS_ONCE');
+    useAutoPass.getState().set(TIEBREAK_POLICY, 'KEEP_FIRST');
     useAutoPass.getState().set(strategic, 'ASK');
 
-    expect(useAutoPass.getState().modes).toEqual({ [best]: 'PASS_ONCE' });
+    expect(useAutoPass.getState().modes).toEqual({ [TIEBREAK_POLICY]: 'KEEP_FIRST' });
     expect(sent).toEqual([
       { type: 'autoPass', modes: { [strategic]: 'PASS' } },
-      { type: 'autoPass', modes: { [strategic]: 'PASS', [best]: 'PASS_ONCE' } },
-      { type: 'autoPass', modes: { [best]: 'PASS_ONCE' } },
+      { type: 'autoPass', modes: { [strategic]: 'PASS', [TIEBREAK_POLICY]: 'KEEP_FIRST' } },
+      { type: 'autoPass', modes: { [TIEBREAK_POLICY]: 'KEEP_FIRST' } },
     ]);
   });
 
   it("are set a section at once, leaving the other sections' as they are", () => {
     const calculations = cardToggle('CALCULATIONS');
     const committee = cardToggle('INVESTIGATIVE_COMMITTEE');
-    useAutoPass.getState().set(committee, 'PASS_ONCE');
+    useAutoPass.getState().set(committee, 'PASS');
 
     useAutoPass.getState().setAll([strategic, calculations], 'PASS');
-    expect(useAutoPass.getState().modes).toEqual({ [strategic]: 'PASS', [calculations]: 'PASS', [committee]: 'PASS_ONCE' });
+    expect(useAutoPass.getState().modes).toEqual({ [strategic]: 'PASS', [calculations]: 'PASS', [committee]: 'PASS' });
 
     useAutoPass.getState().setAll([strategic, calculations], 'ASK');
-    expect(sent.at(-1)).toEqual({ type: 'autoPass', modes: { [committee]: 'PASS_ONCE' } });
+    expect(sent.at(-1)).toEqual({ type: 'autoPass', modes: { [committee]: 'PASS' } });
   });
 });

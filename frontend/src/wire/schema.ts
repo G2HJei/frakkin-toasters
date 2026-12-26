@@ -101,7 +101,7 @@ export interface Schema {
     abilities: string[];
     cardsIntoCheck: string;
     tiebreakPolicy: string;
-    // of the toggles that don't take "Ask", "Pass once" and "Pass"
+    // of the toggles that don't take "Ask" and "Pass"
     modes: Record<string, PassMode[]>;
     contexts: Record<string, string[]>;
     recommended: Record<string, PassMode>;

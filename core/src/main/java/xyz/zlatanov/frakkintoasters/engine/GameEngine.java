@@ -18,10 +18,10 @@ import xyz.zlatanov.frakkintoasters.engine.pass.AutoPass;
 import xyz.zlatanov.frakkintoasters.engine.pass.CardsAhead;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassOffer;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassOffer.AnswerPass;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassOffer.OptionPass;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
-import xyz.zlatanov.frakkintoasters.engine.pass.SkippedPass;
 import xyz.zlatanov.frakkintoasters.event.AnytimeEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -259,10 +259,7 @@ public class GameEngine {
         val answer = new PlayCardsIntoSkillCheckEvent(decision.playerNumber(), List.copyOf(cards));
         ProcessorRegistry.create(answer).prepare(game, answer);
         cardsAhead.put(seat, answer.skillCards());
-        val modes = passModes(seat);
-        if (modes.modeOf(PassToggles.CARDS_INTO_CHECK) == PassMode.PASS_ONCE) {
-            passModes.put(seat, modes.usedUp(List.of(PassToggles.CARDS_INTO_CHECK)));
-        }
+        usePassOnceUp(seat);
     }
 
     // The seat's decision on the cards into the skill check under way, queued under the input pending now: the one on top
@@ -686,32 +683,32 @@ public class GameEngine {
     }
 
     // The pass the player's toggles send: empty without one, or where the search couldn't judge every class.
-    private Optional<SkippedPass> skippedPass(PlayerDecisionEvent<?> decision) {
+    private Optional<PassOffer> skippedPass(PlayerDecisionEvent<?> decision) {
         if (passModes(decision.playerNumber()).isEmpty()) {
             return Optional.empty();
         }
         return completeAnswers(decision).flatMap(answers -> skippedPass(decision, answers));
     }
 
-    private Optional<SkippedPass> skippedPass(PlayerDecisionEvent<?> decision, LegalAnswers answers) {
+    private Optional<PassOffer> skippedPass(PlayerDecisionEvent<?> decision, LegalAnswers answers) {
         val modes = passModes(decision.playerNumber());
         if (modes.isEmpty()) {
             return Optional.empty();
         }
-        return AutoPass.offer(game, decision, answers, topic()).flatMap(offer -> AutoPass.skipped(offer, modes));
+        return AutoPass.offer(game, decision, answers, topic()).filter(offer -> AutoPass.skips(modes, offer));
     }
 
     // Of the decision each player answers now, as for the only answers.
-    private Optional<Map.Entry<PlayerDecisionEvent<?>, SkippedPass>> skippedPass(SimultaneousDecisionsEvent set) {
+    private Optional<Map.Entry<PlayerDecisionEvent<?>, PassOffer>> skippedPass(SimultaneousDecisionsEvent set) {
         return new AwaitingDecisions(set.decisions()).players().stream()
                 .map(player -> Agenda.decisionOf(set, player).orElseThrow())
                 .flatMap(decision -> skippedPass(decision)
-                        .<Map.Entry<PlayerDecisionEvent<?>, SkippedPass>>map(pass -> Map.entry(decision, pass))
+                        .<Map.Entry<PlayerDecisionEvent<?>, PassOffer>>map(pass -> Map.entry(decision, pass))
                         .stream())
                 .findFirst();
     }
 
-    private Optional<SkippedPass> skippedPass(int chooser, Collection<Followup> options) {
+    private Optional<PassOffer> skippedPass(int chooser, Collection<Followup> options) {
         val modes = passModes(chooser);
         if (modes.isEmpty()) {
             return Optional.empty();
@@ -719,7 +716,7 @@ public class GameEngine {
         val offered = List.copyOf(options);
         return AutoPass.tiebreak(game, chooser, offered, modes)
                 .or(() -> AutoPass.offer(game, chooser, offered, this::completeAnswers, topic())
-                        .flatMap(offer -> AutoPass.skipped(offer, modes)));
+                        .filter(offer -> AutoPass.skips(modes, offer)));
     }
 
     private Event topic() {
@@ -727,8 +724,8 @@ public class GameEngine {
     }
 
     // As takeOnlyAnswer(), under its own mark, and a "Pass once" that sent it asks again.
-    private void takeAutoPass(PlayerDecisionEvent<?> decision, SkippedPass pass, Agenda.Frame frame) {
-        if (!(pass.offer() instanceof AnswerPass(var answer, var ignored))) {
+    private void takeAutoPass(PlayerDecisionEvent<?> decision, PassOffer pass, Agenda.Frame frame) {
+        if (!(pass instanceof AnswerPass(var answer, var ignored))) {
             throw new FrakCallTheAdmiralException("A decision is passed with an answer, not " + pass);
         }
         val processor = ProcessorRegistry.create(answer);
@@ -737,25 +734,26 @@ public class GameEngine {
         } catch (InvalidActionException e) {
             throw new FrakCallTheAdmiralException("The pass " + answer + " is invalid", e);
         }
-        useUp(decision.playerNumber(), pass);
+        if (decision.action() == PlayCardsIntoSkillCheckEvent.class) {
+            usePassOnceUp(decision.playerNumber());
+        }
         journal.recordAutoPass(frame.parentScope());
         val answersASet = takeOff(frame, decision.playerNumber());
         run(processor, answer, decision.playerNumber(), frame.parentScope(), answersASet);
     }
 
     // As choose() does, under the mark that it is no input.
-    private void chooseAutoPass(int chooser, SkippedPass pass, Agenda.Frame frame) {
-        if (!(pass.offer() instanceof OptionPass(var option, var ignored))) {
+    private void chooseAutoPass(int chooser, PassOffer pass, Agenda.Frame frame) {
+        if (!(pass instanceof OptionPass(var option, var ignored))) {
             throw new FrakCallTheAdmiralException("A choice is passed with an option, not " + pass);
         }
-        useUp(chooser, pass);
         journal.recordAutoPass(frame.parentScope());
         journal.recordChoice(frame.parentScope(), chooser, option);
         agenda.select(option);
     }
 
-    private void useUp(int seat, SkippedPass pass) {
-        passModes.put(seat, passModes(seat).usedUp(pass.toggles()));
+    private void usePassOnceUp(int seat) {
+        passModes.computeIfPresent(seat, (ignored, modes) -> modes.usedUp());
     }
 
     private record PreparedAnswer(EventProcessor<?> processor, Event answer) {
@@ -806,7 +804,8 @@ public class GameEngine {
         val checking = game.activeSkillCheck() != null;
         val queued = processor.run(ops);
         if (checking && game.activeSkillCheck() == null) {
-            passModes.replaceAll((seat, modes) -> AutoPass.checkEnded(modes));
+            // one that passed nothing, e.g. in a check decided before anyone was asked, doesn't pass the next check
+            passModes.replaceAll((seat, modes) -> modes.usedUp());
             cardsAhead.clear(); // of a player the check never asked
         }
         // A win runs before what the event queued, then the abilities it triggered ("Memento"). The journal records

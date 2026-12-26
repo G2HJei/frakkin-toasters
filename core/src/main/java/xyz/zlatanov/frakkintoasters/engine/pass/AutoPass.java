@@ -104,18 +104,11 @@ public final class AutoPass {
     }
 
     /**
-     * @return the pass the toggles send, empty while the input offers anything they ask about
+     * @return whether the toggles send the pass: not while the input offers anything they ask about
      */
-    public static Optional<SkippedPass> skipped(PassOffer offer, PassModes modes) {
-        val toggles = new ArrayList<String>();
-        for (val offered : offer.offers()) {
-            val toggle = offered.toggles().stream().filter(candidate -> modes.modeOf(candidate) != ASK).findFirst();
-            if (toggle.isEmpty()) {
-                return Optional.empty();
-            }
-            toggles.add(toggle.get());
-        }
-        return Optional.of(new SkippedPass(offer, toggles));
+    public static boolean skips(PassModes modes, PassOffer offer) {
+        return offer.offers().stream()
+                .allMatch(offered -> offered.toggles().stream().anyMatch(toggle -> modes.modeOf(toggle) != ASK));
     }
 
     /**
@@ -125,7 +118,7 @@ public final class AutoPass {
      * @return the option that keeps, of each conflict, the card of the player closest to the chooser in turn order, his
      * own last. Empty for any other choice, and where he is asked
      */
-    public static Optional<SkippedPass> tiebreak(GameView game, int chooser, List<Followup> options, PassModes modes) {
+    public static Optional<PassOffer> tiebreak(GameView game, int chooser, List<Followup> options, PassModes modes) {
         if (modes.modeOf(TIEBREAK_POLICY) != KEEP_FIRST || !options.stream().allMatch(AutoPass::keepsTiedCards)) {
             return Optional.empty();
         }
@@ -135,8 +128,7 @@ public final class AutoPass {
                 .min(Comparator.comparingInt(option -> tiedCardsKept(option).stream()
                         .mapToInt(card -> seatsAfter(game, chooser, card.playerNumber()))
                         .sum()))
-                .map(option -> new SkippedPass(new OptionPass(option, List.of(new Offer(TIEBREAK_POLICY, List.of()))),
-                        List.of(TIEBREAK_POLICY)));
+                .map(option -> new OptionPass(option, List.of(new Offer(TIEBREAK_POLICY, List.of()))));
     }
 
     private static boolean keepsTiedCards(Followup option) {
@@ -212,14 +204,6 @@ public final class AutoPass {
             return Optional.empty();
         }
         return Optional.of(new AnswerPass(none, List.of(new Offer(PassToggles.CARDS_INTO_CHECK, List.of()))));
-    }
-
-    /**
-     * @return the toggles once a skill check ended: a "Pass once" of the cards put into it that passed nothing, e.g. in
-     * a check decided before anyone was asked, doesn't pass the next one
-     */
-    public static PassModes checkEnded(PassModes modes) {
-        return modes.usedUp(List.of(PassToggles.CARDS_INTO_CHECK));
     }
 
     private static List<SkillCard> cardsOf(Event event) {

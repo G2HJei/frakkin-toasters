@@ -116,6 +116,42 @@ class CardsAheadTest extends BackendTest {
         assertEquals(List.of(), game(Viewer.player(3)).cardsAhead().cards());
     }
 
+    // A "Pass once" of the cards into a check is stored used up with its pass, so a restore doesn't give it back.
+    @Test
+    void aPassOnceIsStoredUsedUp() {
+        val passOnce = new PassModes(Map.of(PassToggles.CARDS_INTO_CHECK, PassMode.PASS_ONCE));
+        assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(3), passOnce));
+        assertEquals(Optional.of(passOnce), settings.of(game, third));
+
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(2), token(2), cardsInto(2, ORDER)));
+
+        assertEquals(Optional.of(new AwaitingDecision(new PlayerDecisionEvent<>(1, PlayCardsIntoSkillCheckEvent.class))),
+                engine().pendingInput());
+        assertEquals(List.of(SCOUT), engine().view().player(3).skillCards().cards());
+        assertEquals(Optional.of(PassModes.NONE), settings.of(game, third));
+        sessions.evict(game);
+        assertEquals(PassModes.NONE, engine().passModes(3));
+    }
+
+    // A sandbox's one row is every seat's, and loses the "Pass once" a seat used up.
+    @Test
+    void aPassOnceOfASandboxIsStoredUsedUp() {
+        val host = createUser("sandbox");
+        val sandbox = bundles.createSandbox("sandbox", host);
+        participants.add(sandbox, host, null);
+        sessions.start(sandbox, script());
+        assertInstanceOf(Accepted.class, sessions.submit(sandbox, Viewer.sandbox(),
+                sessions.status(sandbox, Viewer.sandbox()).token(), codec.writeEvent(new AdmiralsQuartersEvent(1, 3))));
+        val passOnce = new PassModes(Map.of(PassToggles.CARDS_INTO_CHECK, PassMode.PASS_ONCE));
+
+        assertInstanceOf(Accepted.class, sessions.changePassModes(sandbox, Viewer.sandbox(), passOnce));
+
+        val engine = sessions.cached(sandbox).orElseThrow().engine();
+        assertEquals(List.of(PassModes.NONE, PassModes.NONE, PassModes.NONE),
+                List.of(engine.passModes(1), engine.passModes(2), engine.passModes(3)));
+        assertEquals(Optional.of(PassModes.NONE), settings.of(sandbox, host));
+    }
+
     // The "Pass once" of the cards into a check that they drop is stored, as a pass stores the one it used up.
     @Test
     void theyDropAPassOnceOfTheCardsIntoTheCheck() {

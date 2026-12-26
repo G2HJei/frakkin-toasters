@@ -46,7 +46,6 @@ class PassSettingsTest extends BackendTest {
 
     private static final String    PLANNING = PassToggles.card(STRATEGIC_PLANNING);
     private static final PassModes PASS     = new PassModes(Map.of(PLANNING, PassMode.PASS));
-    private static final PassModes ONCE     = new PassModes(Map.of(PLANNING, PassMode.PASS_ONCE));
 
     @Autowired
     GameSessions sessions;
@@ -98,16 +97,12 @@ class PassSettingsTest extends BackendTest {
         assertEquals(PassModes.NONE, engine().passModes(1));
     }
 
-    // A "Pass once" that a pass used up is stored with the pass, so a restore doesn't give it back.
+    // The rows of games begun while every toggle took a "Pass once" still have some.
     @Test
-    void aPassOnceIsStoredUsedUp() {
-        seat(ONCE);
+    void aStoredPassOnceAsksButForTheCardsIntoASkillCheck() {
+        val stored = "{\"" + PLANNING + "\": \"PASS_ONCE\", \"" + PassToggles.CARDS_INTO_CHECK + "\": \"PASS_ONCE\"}";
 
-        assertInstanceOf(Accepted.class, selectTheCharacter());
-
-        assertEquals(Optional.of(PassModes.NONE), settings.of(game, second));
-        sessions.evict(game);
-        assertEquals(PassModes.NONE, engine().passModes(2));
+        assertEquals(new PassModes(Map.of(PassToggles.CARDS_INTO_CHECK, PassMode.PASS_ONCE)), PassSettings.read(stored));
     }
 
     // Set at the pause, the toggles pass it at once, and the row has them.
@@ -177,23 +172,21 @@ class PassSettingsTest extends BackendTest {
         assertEquals(Optional.of(PASS), settings.of(game, third));
     }
 
-    // A sandbox's one row is every seat's, and loses what any seat used up.
+    // A sandbox's one row is every seat's.
     @Test
     void aSandboxsTogglesAreEverySeats() {
         val sandbox = bundles.createSandbox("sandbox", host);
         participants.add(sandbox, host, null);
-        settings.save(sandbox, host, ONCE);
+        settings.save(sandbox, host, PASS);
         sessions.start(sandbox, script());
         val engine = sessions.cached(sandbox).orElseThrow().engine();
-        assertEquals(List.of(ONCE, ONCE, ONCE), List.of(engine.passModes(1), engine.passModes(2), engine.passModes(3)));
+        assertEquals(List.of(PASS, PASS, PASS), List.of(engine.passModes(1), engine.passModes(2), engine.passModes(3)));
 
         val token = sessions.status(sandbox, Viewer.sandbox()).token();
         assertInstanceOf(Accepted.class, sessions.submit(sandbox, Viewer.sandbox(), token, selection()));
 
         assertTrue(engine.view().outcome().isPresent());
-        assertEquals(List.of(PassModes.NONE, PassModes.NONE, PassModes.NONE),
-                List.of(engine.passModes(1), engine.passModes(2), engine.passModes(3)));
-        assertEquals(Optional.of(PassModes.NONE), settings.of(sandbox, host));
+        assertEquals(Optional.of(PASS), settings.of(sandbox, host));
     }
 
     // The host at seat 1, the second user at seat 2 with these toggles of the game's, a third at seat 3.

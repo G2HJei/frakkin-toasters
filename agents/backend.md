@@ -59,14 +59,15 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   rolls with toggles of their own (`PassToggles.OWN_ROLLS`) to every user's defaults, the bots' included, and to the
   bots' seats, and `V47` to every seat of a lobby or a running game, a person's too (`AutoPassMigrationTest` runs both
   on a schema of its own, from `V45`). `V67` gave every user's defaults and every seat of every game the tiebreak policy
-  "Keep first". The defaults ask or pass for good: a "Pass once" is a game's, and `V35` took out those the settings had
-  saved. `V36` gave the bot users and their seats the recommended toggles too (`BotSeatsTest` holds its JSON to them):
+  "Keep first". The defaults have no "Pass once", which only `CARDS_INTO_CHECK` takes, for a check of a game: `V35`
+  took out those the settings had saved. A row may still hold one another toggle took before: `PassModes` drops it as
+  the row is read, so that toggle asks. `V36` gave the bot users and their seats the recommended toggles too (`BotSeatsTest` holds its JSON to them):
   a bot answered every decision itself before. A seat plays by its holder's, one waiting for a holder by none, and a sandbox's one row is every seat's
   (`GameSession.sharedPassModes`). Loading writes nothing (`withPassModes`). The engine passes for them whether the
   player is connected or not. `run` compares every seat's toggles before and after the engine call and stores the
-  changed ones (a change, a "Pass once" a pass used up) in the transaction of the journal's rows, then pushes them to
+  changed ones (a change, a "Pass once" used up) in the transaction of the journal's rows, then pushes them to
   their user (`ProjectionSink.passModes`): a restore never gives back a used "Pass once", nor does an undo. A sandbox's
-  row loses what any seat used up, and every seat gets it again. `changePassModes` (a seat's player sets his, a
+  row loses the "Pass once" any seat used up, and every seat gets it again. `changePassModes` (a seat's player sets his, a
   sandbox's user every seat's; an observer has none) and `seatsChanged` (`Lobby.change`, after a commit that moved a
   seat of a running game) run through `run` too, so a pass they make is journaled and published as the engine's.
   `chooseCardsAhead` (a seat's player's cards ahead for a skill check, see [Engine](engine.md#engine)) runs through
@@ -128,7 +129,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   (`spring.session.timeout` and `server.servlet.session.cookie.max-age`; MockMvc's mock servlet context doesn't apply
   the cookie's settings, so `LoginCookieTest` checks them on a real server; a provider's login lands on `/play`),
   `GET`/`PUT /api/me`, `GET`/`PUT /api/me/auto-pass` (the defaults of the games joined from then on, only toggles of
-  `PassToggles`' catalog, each with a mode it takes, never `PASS_ONCE` (`PassSettings.validatedDefaults`): `400` otherwise), `GET`/`PUT /api/me/notifications` (below), `GET /api/users` (every user's id and name, by name; one user's page is `history/`'s). CSRF through the
+  `PassToggles`' catalog, each with a mode it takes, never `CARDS_INTO_CHECK` (`PassSettings.validatedDefaults`): `400` otherwise), `GET`/`PUT /api/me/notifications` (below), `GET /api/users` (every user's id and name, by name; one user's page is `history/`'s). CSRF through the
   `XSRF-TOKEN` cookie and the `X-XSRF-TOKEN` header.
 - `notify/` - `NotificationSettings {sound, push, email}`: what tells a user of his games, in `app_user.notifications`
   (`V38`, whose default, the sound and the email on and the push off, is every user's of before and a new one's), apart
@@ -452,7 +453,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   that isn't by id needs an index (`V39__game_bundle_indexes.sql`: the live games, the last one won, the rematches),
   never one on `updated_at`, which every move changes: each move would write every index of the table.
   The tests (`BackendTest`) run against a Testcontainers Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
-  `SandboxLiveTest` plays, undoes, exports, imports and deletes a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `BotSeatsTest` the bots' seats (added and removed by the host, a seat handed to a bot, the abandon once no person is seated, votes and the game limit without them, their names), `BotDriverTest` a person and three bots through `GameSessions` to the ending (an eviction, a restart's lost tasks woken by the sweep, a host's undo, one that goes back past the bots' answers to his own, a stale answer dropped, a policy that throws, the seats as the start closed them up), `BotLiveTest` bots beside a socket client, answering only when asked and after the pace, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `CardsAheadTest` the cards chosen ahead (put in as the engine reaches the player, only his projection showing them, judged, taken back, a dropped "Pass once" stored, a seat that changes hands), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `ReleaseTest` which games stay in memory with nobody there (a running game; not an ended, abandoned or sandbox one, each restored from its journal), `MemoryLiveTest` what closing the connections does to them, `CleanupTest` what the
+  `SandboxLiveTest` plays, undoes, exports, imports and deletes a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `BotSeatsTest` the bots' seats (added and removed by the host, a seat handed to a bot, the abandon once no person is seated, votes and the game limit without them, their names), `BotDriverTest` a person and three bots through `GameSessions` to the ending (an eviction, a restart's lost tasks woken by the sweep, a host's undo, one that goes back past the bots' answers to his own, a stale answer dropped, a policy that throws, the seats as the start closed them up), `BotLiveTest` bots beside a socket client, answering only when asked and after the pace, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a stored "Pass once" of a toggle that no longer takes it, a change at a pause, a seat that changes hands, a sandbox's one row), `CardsAheadTest` the cards chosen ahead (put in as the engine reaches the player, only his projection showing them, judged, taken back, a "Pass once" stored used up, as it passes and as the cards drop it, in a sandbox too, a seat that changes hands), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `ReleaseTest` which games stay in memory with nobody there (a running game; not an ended, abandoned or sandbox one, each restored from its journal), `MemoryLiveTest` what closing the connections does to them, `CleanupTest` what the
   cleanup deletes and warns and what the start's cleanup retires and records, and `CleanupLiveTest` the warnings a
   lobby's and a running game's connections read and the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and

@@ -5,17 +5,20 @@ import {sandboxUser, useTable} from '../table/tableContext';
 import {characterType} from '../wire/schema';
 import {
     BEFORE_CHECK_CARDS,
+    CARDS_INTO_CHECK,
     INTERRUPT_CARDS,
+    modeOf,
+    type PassModes,
     RECOMMENDED,
     RECOMMENDED_TITLE,
     skippableAbilities,
     skippableQuorumCards,
-    useAutoPass
+    useAutoPass,
+    withModes
 } from './autoPass';
 import {
     abilityToggleOf,
     AutoPassToggles,
-    cardsIntoCheckToggle,
     cardToggles,
     quorumToggleOf,
     type Section,
@@ -23,6 +26,12 @@ import {
 } from './AutoPassToggles';
 
 const hide = () => useAutoPass.getState().hide();
+
+// A preset leaves the check under way as "Don't play cards into this skill check" has it: the dialog doesn't show that.
+function replaceToggles(preset: PassModes) {
+    const {modes, replace} = useAutoPass.getState();
+    replace(withModes(preset, [CARDS_INTO_CHECK], modeOf(modes, CARDS_INTO_CHECK)));
+}
 
 /**
  * The players the viewer answers for: his own, every one in a sandbox.
@@ -32,8 +41,6 @@ export function useOwnPlayers() {
     const viewer = table.game?.viewer;
     return (table.game?.players ?? []).filter((player) => sandboxUser(table) || (viewer?.kind === 'PlayerViewer' && viewer.playerNumber === player.number));
 }
-
-const INTERRUPT_SECTION = 'Interrupt cards';
 
 /**
  * The sections of toggles for the cards and the abilities the viewer's players may be offered in this game, each only
@@ -53,14 +60,13 @@ export function useOwnSections(): Section[] {
     const quorumCards = skippableQuorumCards(table.game, own.map((player) => player.number));
     return [
         {
-            title: INTERRUPT_SECTION,
+            title: 'Interrupt cards',
+            wide: playsCards,
             // a revealed Cylon settles the ties of his turn too
             policy: own.length > 0 ? tiebreakToggle(!table.game?.options?.waitForInterrupts) : undefined,
             toggles: playsCards ? cardToggles(INTERRUPT_CARDS) : [],
         },
         {title: 'Before a skill check', toggles: playsCards ? cardToggles(BEFORE_CHECK_CARDS) : []},
-        // a revealed Cylon puts a card into a check too (rule 6.1.2.3)
-        {title: 'Into a skill check', toggles: own.length > 0 ? [cardsIntoCheckToggle()] : []},
         {
             title: abilities.length > 1 ? 'Character abilities' : 'Character ability',
             // a sandbox's players each have theirs: named with the character
@@ -75,17 +81,14 @@ export function useOwnSections(): Section[] {
 
 /**
  * The auto-pass toggles (autoPass.ts) of this game, which the button at the right of the input's heading
- * (AutoPassButton) opens: every section open, as only those the viewer may be offered show, the interrupt cards in a
- * column of their own beside the rest. A modal over the table (`TableDialog`), so a name shows its card on hover over
- * it.
+ * (AutoPassButton) opens: every section open, as only those the viewer may be offered show, in three columns, the
+ * interrupt cards across all of them and the rest side by side under them, or in a narrow one without the cards. A
+ * modal over the table (`TableDialog`), so a name shows its card on hover over it.
  */
 export function AutoPassDialog() {
     const open = useAutoPass((state) => state.open);
     const modes = useAutoPass((state) => state.modes);
     const sections = useOwnSections();
-    const interrupts = sections.filter((section) => section.title === INTERRUPT_SECTION);
-    const rest = sections.filter((section) => section.title !== INTERRUPT_SECTION);
-    const columns = [interrupts, rest].filter((column) => column.length > 0);
     // a player left without toggles (a Cylon revealed) doesn't find them open once he has some again
     const none = sections.length === 0;
     useEffect(() => {
@@ -99,7 +102,7 @@ export function AutoPassDialog() {
             return;
         }
         try {
-            useAutoPass.getState().replace(await fetchAutoPassDefaults());
+            replaceToggles(await fetchAutoPassDefaults());
             setError(null);
         } catch (failure) {
             setError(failure instanceof Error ? failure.message : String(failure));
@@ -107,13 +110,13 @@ export function AutoPassDialog() {
     };
     const recommended = () => {
         if (window.confirm("Replace this game's auto-pass toggles with the recommended ones?")) {
-            useAutoPass.getState().replace(RECOMMENDED);
+            replaceToggles(RECOMMENDED);
             setError(null);
         }
     };
     return (
         <TableDialog open={open && !none} label="Auto-pass" title="Auto-pass"
-                     className={`auto-pass-dialog${columns.length > 1 ? ' two-columns' : ''}`} onClose={hide}>
+                     className={`auto-pass-dialog${sections.some((section) => section.wide) ? ' three-columns' : ''}`} onClose={hide}>
             <div>
                 <p className="auto-pass-hint"> Automatically pass on playing some cards and abilities, even while you
                     are away.</p>
@@ -129,12 +132,8 @@ export function AutoPassDialog() {
                 </div>
                 {error && <p className="error">{error}</p>}
                 <div className="auto-pass-columns">
-                    {columns.map((column) => (
-                        <div key={column[0].title} className="auto-pass-column">
-                            <AutoPassToggles sections={column} modes={modes}
-                                             onChange={(toggles, mode) => useAutoPass.getState().setAll(toggles, mode)}/>
-                        </div>
-                    ))}
+                    <AutoPassToggles sections={sections} modes={modes}
+                                     onChange={(toggles, mode) => useAutoPass.getState().setAll(toggles, mode)}/>
                 </div>
             </div>
         </TableDialog>

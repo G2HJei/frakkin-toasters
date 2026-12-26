@@ -2,7 +2,6 @@ package xyz.zlatanov.frakkintoasters.engine.pass;
 
 import lombok.val;
 
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -47,11 +46,11 @@ public record PassModes(Map<String, PassMode> modes) {
     }
 
     /**
-     * @return without these toggles' "Pass once": they passed for the player, or their check ended, and ask again
+     * @return without the "Pass once" of the cards into a skill check: it passed for the player, or the check ended
      */
-    public PassModes usedUp(Collection<String> toggles) {
+    public PassModes usedUp() {
         val left = new HashMap<>(modes);
-        toggles.stream().filter(toggle -> modeOf(toggle) == PASS_ONCE).forEach(left::remove);
+        left.values().removeIf(mode -> mode == PASS_ONCE);
         return new PassModes(left);
     }
 

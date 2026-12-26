@@ -39,8 +39,8 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   destinations at once), the `attackTable` (`AttackTable` in `core`, read from the attack results'
   thresholds, for the cheat sheet), the `linesOfSuccession` of the titles (the `DetermineNext*EventProcessor`s'
   `LINE_OF_SUCCESSION`, highest first, `lineOfSuccession(title)`, for the reference), the `autoPass` catalog
-  (`PassToggles` in `core`: the cards, abilities and Quorum Cards a toggle skips, `cardsIntoCheck`, the toggles that
-  take no "Pass" (`onceOnly`), each one's narrower toggles, and the `recommended` modes, `PassModes.RECOMMENDED`);
+  (`PassToggles` in `core`: the cards, abilities and Quorum Cards a toggle skips, `cardsIntoCheck`, the `modes` of
+  the toggles that don't take "Ask" and "Pass", each one's narrower toggles, and the `recommended` modes, `PassModes.RECOMMENDED`);
 - the `startingResources`, `mostBansPerPlayer` and `practiceOptions` (`PracticeOptions`, by the objective) of the
   lobby's options;
 - a `role` for each int by its name (`ComponentRole` in `core`): `player`, `ship`, `scope` or `count`.
@@ -306,9 +306,11 @@ option of a choice, and an option that asks a decision first into one per answer
   and the engine passes for them ([Engine](engine.md#engine), `AutoPass`), whether the tab is open or not; nothing here
   judges what passes. The "Auto-pass" button at the right of the input's heading (a player's or a sandbox's user's, not
   an observer's) opens a modal of toggles (`AutoPassDialog`, a `TableDialog` like the settings, every section open; the
-  store's `open`; the interrupt cards in a column of their own beside the other sections, `two-columns`, one under the
-  other where the window has no room), Ask, Pass once or Pass, a column's switches in one column at its right, each
-  name showing its card on hover
+  store's `open`), each a switch of one box (`ModeSwitch`), gray with "Ask" or amber with "Pass", which a click changes
+  to the other. The dialog has three columns, fewer where the window has no room: the interrupt cards run across all of
+  them (`Section.wide`) and the other sections stand side by side under them; without the cards it is narrow. A
+  section's cards lie as a hand does, but the two with a toggle for every roll last, "Strategic Planning" right before
+  "Calculations" (`cardToggles`). Each name shows its card on hover
   (the Skill Card, the sheet that prints an ability, the Quorum Card): one per interrupt card (`INTERRUPT_CARDS`) and
   per card played before a skill check (`BEFORE_CHECK_CARDS`), both from the schema's `autoPass` catalog (each section
   by color, as a hand lies; only while the viewer answers for a human, an Infiltrating Cylon Leader included, as
@@ -316,29 +318,28 @@ option of a choice, and an option that asks a decision first into one per answer
   catalog lists (`skippableAbilities`: offered when something happens, a miracle one marked with the token), where the
   abilities apply (`PlayerView.hasAbility`: not a revealed Cylon's, a Cylon Leader's always), and one per Quorum Card in
   play that asks his players (`skippableQuorumCards`: "Assign Arbitrator" and "Assign Chief of Staff" their holder,
-  "Probation" the President), and "Cards into a skill check" (`CARDS_INTO_CHECK`, for any player: a revealed Cylon
-  puts one in too), Ask or Pass once only (`modesFor`, the catalog's `modes`; a section's switch offers the modes
-  all its options take). First under "Interrupt cards" stands the "Tiebreak policy" (`TIEBREAK_POLICY`, `Section.policy`),
-  Ask or Keep first, which its name explains on hover (`TIEBREAK_TIP`): it passes none of the cards, so the section's
+  "Probation" the President). First under "Interrupt cards" stands the "Tiebreak policy" (`TIEBREAK_POLICY`, `Section.policy`),
+  "Ask" or an amber "Keep first" (`passModeOf`, from the catalog's `modes`), which its name explains on hover (`TIEBREAK_TIP`): it passes none of the cards, so the section's
   switch leaves it alone, and a revealed Cylon has it too, without the cards, for the ties of his turn. In a game without
   the option "Wait for interrupt cards" it is shown but disabled, and its hover says why (`NO_TIES_TIP`). Without a toggle the button isn't shown. Under the input's heading, from the start of a
   skill check until the viewer's players put their cards in (`SkipCheckCards`: no `PlayCardsIntoSkillCheckEvent` of
   theirs in the log since its `SkillCheckStarted`), while others are asked (not while the viewer is), "Don't play cards
   **into** this skill check" (a button like "Auto-play cards into the skill check", its checkbox inside, amber while
-  checked) is that toggle's "Pass once": checked, it goes out as one, and the engine drops it unused when the check ends
-  (it and the cards chosen ahead drop each other on the server, see below). A card or an ability of the roll windows has
+  checked) is the "Pass once" of `CARDS_INTO_CHECK`, for any player, as a revealed Cylon puts a card in too. Only this
+  checkbox sets it, and no other toggle has one: neither the dialog nor the settings show it. The engine drops it
+  unused when the check ends (it and the cards chosen ahead drop each other on the server, see below). A card or an ability of the roll windows has
   narrower toggles always shown under its row ("Pass only…", the catalog's `contexts`, `contextsOf`), keyed
   `<toggle>|<context>`: per `RollKind`, per roll with toggles of its own ("on Launch Scout", "on Main Batteries", ...,
   `PassToggles.OWN_ROLLS`), after an attack that missed (`MISSED`); "on any other roll" names the rolls it covers on
   hover (`OTHER_ROLL_TIP`, `useInfoTip`). A narrower row is dimmed while its
   card's own toggle passes anyway. Each section's heading has the same switch for all its options (`setAll`), which
-  shows a mode only while all of them have it, and "Ask" only while no
-  narrower toggle passes either: its "Ask" clears them too. The store (`useAutoPass`) holds what the server sent
-  (`autoPass {modes}`: at the table's connection, and after each change, a "Pass once" a pass used up too); a change
+  shows "Pass" only while all of them pass, so a click passes them all first. The next asks for them all, and clears the
+  narrower toggles too. The store (`useAutoPass`) holds what the server sent
+  (`autoPass {modes}`: at the table's connection, and after each change, a "Pass once" used up too); a change
   shows at once and goes out whole over the socket (`setSender`, `TablePage`). Under the dialog's hint, "Your
   defaults" (the settings', `GET /api/me/auto-pass`, `fetchAutoPassDefaults`) and "Recommended defaults" (the catalog's `recommended`,
-  `RECOMMENDED`, its toggles listed in the button's title) replace every toggle of the game at once (`replace`), each
-  after the browser's `confirm`. A pass of the server logs as the
+  `RECOMMENDED`, its toggles listed in the button's title) replace every toggle of the dialog at once (`replace`), each
+  after the browser's `confirm`; the skill check's checkbox stays as it is. A pass of the server logs as the
   player's own answer, so the table shows nothing of it. The input's own Pass (not one in an option's section, the
   anytime panel or the board's popover: `FuturePass`) holds "Auto-pass in the future" inside its frame, at its right
   (`PassRow`: a checkbox laid over the button, not in it), where the toggles could pass the input (a player's only):
@@ -351,8 +352,7 @@ option of a choice, and an option that asks a decision first into one per answer
   starts unchecked with each input (the panel is keyed by the game's version). The settings' "Auto-pass defaults" (`SettingsPage`, `GET`/`PUT /api/me/auto-pass`) show the same toggles for
   every card, every character's abilities by character (the name showing his sheet) and every Quorum Card that asks,
   the abilities and the Quorum Cards closed until their name is clicked (`collapsed`), their switch for all at hand
-  meanwhile, each without "Pass once" (`AutoPassToggles`' `offered`, `DEFAULT_MODES`: a "Pass once" is a game's, so
-  "Cards into a skill check" isn't there); a change is saved at once, and only the games joined later start with it. Their "Recommended defaults"
+  meanwhile; a change is saved at once, and only the games joined later start with it. Their "Recommended defaults"
   replaces every default with `RECOMMENDED` after the browser's `confirm`.
 - Cards ahead (`input/CardsAhead.tsx`): while the game has `cardsAhead` (the viewer's player waits for others to put
   their cards into the skill check, [Projections](projections.md)) and the viewer isn't asked, the input's body shows

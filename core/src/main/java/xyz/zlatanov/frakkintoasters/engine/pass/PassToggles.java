@@ -45,7 +45,7 @@ public final class PassToggles {
     public static final String MISSED    = "MISSED";
 
     // Putting no card into a skill check when asked. Only for a check at a time: it never passes for good, and a "Pass
-    // once" it didn't use ends with the check it was set in (AutoPass.checkEnded).
+    // once" it didn't use ends with the check it was set in (PassModes.usedUp).
     public static final String CARDS_INTO_CHECK = "CardsIntoSkillCheck";
 
     // Which of the conflicting cards of an interrupt window stays, where the current player decides (rule 13.3): he is
@@ -77,7 +77,7 @@ public final class PassToggles {
             Location.BASESTAR_BRIDGE);
 
     // what a toggle takes unless modesOf says otherwise
-    public static final List<PassMode> PASS_MODES = List.of(ASK, PASS_ONCE, PASS);
+    public static final List<PassMode> PASS_MODES = List.of(ASK, PASS);
 
     // any other roll last
     private static final List<String> ROLLS = Stream.of(

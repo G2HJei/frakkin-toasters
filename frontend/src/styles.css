@@ -4873,6 +4873,14 @@ button.playable.picked .art {
 }
 
 /* the toggles of this game (AutoPassDialog), a table dialog */
+.table-dialog.auto-pass-dialog.three-columns {
+    width: min(1120px, 100%);
+}
+
+:is(.auto-pass-dialog, .auto-pass-defaults) .auto-pass-section {
+    font-size: 15px;
+}
+
 .auto-pass-dialog .auto-pass-hint {
     margin: 6px 0 4px;
     color: var(--steel-300);
@@ -4885,9 +4893,13 @@ button.playable.picked .art {
     margin: 8px 0 2px;
 }
 
+.table-page .auto-pass-dialog .auto-pass-preset {
+    font-size: 12px;
+}
+
 :is(.auto-pass-dialog, .auto-pass-defaults) h3 {
     margin: 0;
-    font: 600 11px var(--display);
+    font: 600 13px var(--display);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--dradis-glow);
@@ -4944,7 +4956,7 @@ button.playable.picked .art {
 
 :is(.auto-pass-dialog, .auto-pass-defaults) h4 {
     margin: 0;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--steel-300);
 }
@@ -4959,7 +4971,7 @@ button.playable.picked .art {
     margin: 0 0 4px 10px;
     padding-left: 10px;
     border-left: 1px solid rgba(143, 208, 255, 0.2);
-    font-size: 12px;
+    font-size: 14px;
 }
 
 :is(.auto-pass-dialog, .auto-pass-defaults) .auto-pass-more {
@@ -4983,24 +4995,76 @@ button.playable.picked .art {
 }
 
 /* a policy that decides nothing in this game; its name still says why on hover */
-.auto-pass-dialog .auto-pass-row.disabled > :is(.auto-pass-name, .pass-modes) {
+.auto-pass-dialog .auto-pass-row.disabled > .auto-pass-name {
     opacity: 0.5;
 }
 
-.auto-pass-dialog .auto-pass-row.disabled .pass-modes :is(label, input) {
-    pointer-events: none;
+/* a toggle's switch (ModeSwitch), a box of the switchboard: gray while it asks, amber while it doesn't, as wide with
+   either text, so that a click moves nothing. :not(.link) outweighs the settings page's own buttons (.site), whose
+   blue under the pointer would hide which of the two it is: only its edge turns */
+:is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch:not(.link),
+:is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch:not(.link):is(:hover, :focus-visible):not(:disabled) {
+    --edge: var(--steel-500);
+    --fill: #333c47;
+    color: var(--steel-100);
 }
 
-/* the interrupt cards in a column of their own beside the rest, one under the other where the dialog has no room */
-.auto-pass-dialog.two-columns {
-    width: min(860px, 100%);
+:is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch:not(.link) {
+    --c: 5px;
+    display: block;
+    flex: none;
+    min-width: 62px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 0;
+    font: 600 12px/1 var(--display);
+    letter-spacing: 0.1em;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
 }
 
+:is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch.wide:not(.link) {
+    min-width: 104px;
+}
+
+:is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch[aria-checked='true']:not(.link),
+:is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch[aria-checked='true']:not(.link):is(:hover, :focus-visible):not(:disabled) {
+    --edge: #ffdc97;
+    --fill: var(--amber);
+    color: var(--accent-text);
+}
+
+:is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch[aria-checked]:not(.link):is(:hover, :focus-visible):not(:disabled) {
+    --edge: var(--dradis-glow);
+    outline: none;
+}
+
+:is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch:not(.link):disabled {
+    cursor: default;
+}
+
+/* three columns, fewer where the window has no room: the interrupt cards flow through all of them, a card and its
+   narrower toggles in one, and the other sections lie side by side under them */
 .auto-pass-dialog .auto-pass-columns {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
     column-gap: 24px;
     align-items: start;
+}
+
+.auto-pass-dialog .auto-pass-section.wide {
+    grid-column: 1 / -1;
+}
+
+.auto-pass-dialog .auto-pass-section.wide .auto-pass-options {
+    columns: 3 300px;
+    column-gap: 24px;
+}
+
+.auto-pass-dialog .auto-pass-card {
+    break-inside: avoid;
 }
 
 /* the input's Pass with "Auto-pass in the future" inside its frame, at its right: the box lies over the button, beside
@@ -5177,10 +5241,10 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-/* Ask, Pass once, Pass (and the settings' playback and chat, and the notifications): one segmented control, the chosen
+/* the settings' playback and chat, and the notifications: one segmented control, the chosen
    one amber; the radios themselves out of sight. Its lines are the steel between the options, 1px apart, so that it
    wraps where it has no room, each row's options sharing its width */
-:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes {
+:is(.settings-dialog, .notification-settings) .pass-modes {
     display: flex;
     flex: none;
     flex-wrap: wrap;
@@ -5189,7 +5253,7 @@ button.playable.picked .art {
     background: var(--steel-500);
 }
 
-:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes label {
+:is(.settings-dialog, .notification-settings) .pass-modes label {
     position: relative;
     flex: 1 1 auto;
     padding: 4px 8px;
@@ -5203,7 +5267,7 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes input {
+:is(.settings-dialog, .notification-settings) .pass-modes input {
     position: absolute;
     inset: 0;
     margin: 0;
@@ -5211,17 +5275,17 @@ button.playable.picked .art {
     cursor: pointer;
 }
 
-:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes label:hover {
+:is(.settings-dialog, .notification-settings) .pass-modes label:hover {
     color: var(--dradis-glow);
     background: #16263a;
 }
 
-:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes label:has(input:focus-visible) {
+:is(.settings-dialog, .notification-settings) .pass-modes label:has(input:focus-visible) {
     outline: 1px solid var(--dradis-glow);
     outline-offset: -1px;
 }
 
-:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes label.on {
+:is(.settings-dialog, .notification-settings) .pass-modes label.on {
     color: var(--amber);
     background: #3b2d10;
 }

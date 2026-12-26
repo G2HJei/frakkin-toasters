@@ -105,8 +105,8 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   asked or taken. In a set, it takes the only answer of each player's first decision left as the set reaches the top
   and after each answer, and pauses while one is left. It applies from the next input on: the pause it stands at
   stays, so a restore changes no journal.
-- Auto-pass (`engine/pass/`): each seat has `PassModes`, a toggle per kind of offer set to `ASK`, `PASS_ONCE` or
-  `PASS`. A toggle is `PassToggles`' key of a card or an ability (`SkillCardType:X`, `CharacterAbility:X`,
+- Auto-pass (`engine/pass/`): each seat has `PassModes`, a toggle per kind of offer set to `ASK` or `PASS` (the
+  cards into a skill check to `PASS_ONCE` instead). A toggle is `PassToggles`' key of a card or an ability (`SkillCardType:X`, `CharacterAbility:X`,
   `QuorumCard:X`), `CardsIntoSkillCheck` (`CARDS_INTO_CHECK`), or a narrower one of the situation (`…|RollKind:Y`,
   `…|MISSED`, or what rolls where that has toggles of its own, `PassToggles.OWN_ROLLS`: `…|SkillCardType:LAUNCH_SCOUT`,
   `…|Location:MAIN_BATTERIES`, `…|Location:PEGASUS_CIC`, `…|Location:BASESTAR_BRIDGE` for both its rolls; such a roll
@@ -117,18 +117,19 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   whose reroll of an attack on the occupation forces `AutoPass` never passes), the cards played before a check, the
   cards put into one, the Quorum Cards that ask, and the abilities that may be skipped (`TRIGGER`, and not an "Action:"
   or "Movement:" taken as one). `PassToggles.modesOf` says the modes a toggle takes (`PassModes` drops any other):
-  `CARDS_INTO_CHECK` never `PASS`, and the engine drops its unused `PASS_ONCE` when a skill check ends (`AutoPass.checkEnded`,
-  in `run`), so a check decided before its player was asked doesn't leave it to pass the next one. `AutoPass.offer`
+  `CARDS_INTO_CHECK` alone takes `PASS_ONCE`, and never `PASS`: it passes one check. The engine drops it
+  (`PassModes.usedUp`) once it passed, and unused when a skill check ends (in `run`), so a check decided before its
+  player was asked doesn't leave it to pass the next one. `AutoPass.offer`
   judges a pause from its `LegalAnswers`: an interrupt window passed without a card, the cards before a check passed
   with none, the cards into a check passed with none where he could put one in, or a choice between one card's or ability's use and going
   on without it (not a miracle ability without its token, nor what the use itself queued; a use is a `PlayerEvent`,
   `EventSources.usedWith`, so the `ForcedDiscardEvent` beside "For Love" is its pass). It gives the pass (an
-  answer, or a choice's option) and each offer's toggles, most specific first; `AutoPass.skipped` passes when each
-  offer has a toggle that doesn't ask. The run loop passes after it looks for an only answer: a decision, each
+  answer, or a choice's option) and each offer's toggles, most specific first; `AutoPass.skips` says whether the seat's
+  toggles send it: when each offer has a toggle that doesn't ask. The run loop passes after it looks for an only answer: a decision, each
   player's first one in a set, and a choice, by the chooser's toggles. `JournalEntry.AutoPassed(scopeId)` comes before
   the answer's scope or the `ChoiceMade`, the pass is no input (undo goes back past it, `AgendaReplayer`) and logs as
-  the player's own answer: nobody sees that the engine sent it. A pass uses up the `PASS_ONCE` toggles that decided
-  it, and an undo doesn't give them back: the toggles aren't the game's. `withPassModes(seat, modes)` sets them where
+  the player's own answer: nobody sees that the engine sent it. An undo doesn't give back a
+  `PASS_ONCE` that passed: the toggles aren't the game's. `withPassModes(seat, modes)` sets them where
   the engine stands without passing (the backend at a start and a restore, so a load writes no journal);
   `changePassModes(seat, modes)` sets them and passes the pause it stands at if they now skip it, as an `advance`
   that is no input. A rollback restores the toggles with the journal.
@@ -136,7 +137,7 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   toggles, but passes nothing: where the current player would choose among `TiebreakInterruptCardsEvent` options (rule
   13.3), `AutoPass.tiebreak` picks the one that keeps, of each conflict, the card of the closest other player in turn
   order, his own last. The engine takes it as it does a pass (`AutoPassed` before the `ChoiceMade`, no input), by the
-  chooser's policy, and it is never used up. A game that doesn't wait for interrupt cards never ties, so there it decides nothing. It is no `AutoPass.offer`, so the projection shows no pass for the choice.
+  chooser's policy. A game that doesn't wait for interrupt cards never ties, so there it decides nothing. It is no `AutoPass.offer`, so the projection shows no pass for the choice.
   The cards played before a check have their own tiebreak (`TiebreakCardsBeforeSkillCheckEvent`), which no toggle settles.
 - Cards ahead (`chooseCardsAhead(seat, cards)`, `cardsAhead(seat)`, `engine/pass/CardsAhead`): a seat whose decision on
   the cards into the skill check under way (`PlayCardsIntoSkillCheckEvent`) waits under another input

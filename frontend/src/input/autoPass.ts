@@ -6,13 +6,7 @@
 import {create} from 'zustand';
 import {constantLabel, inSentence} from '../labels/describe';
 import {abilityCharacter, schema} from '../wire/schema';
-import {
-    type ClientMessage,
-    type GameProjection,
-    type InputProjection,
-    type PassMode,
-    PassMode_VALUES
-} from '../wire/types';
+import type {ClientMessage, GameProjection, InputProjection, PassMode} from '../wire/types';
 
 export type {PassMode};
 
@@ -22,12 +16,6 @@ export const MODE_LABELS: Record<PassMode, string> = {
     PASS: 'Pass',
     KEEP_FIRST: 'Keep first'
 };
-
-// what a toggle takes unless the catalog says otherwise (modesFor)
-const PASS_MODES: PassMode[] = ['ASK', 'PASS_ONCE', 'PASS'];
-
-// the settings' defaults: a "Pass once" is for one game's toggles, and the server refuses it there
-export const DEFAULT_MODES: PassMode[] = PassMode_VALUES.filter((mode) => mode !== 'PASS_ONCE');
 
 // by toggle (cardToggle, abilityToggle, quorumToggle, contextToggle); a missing one asks
 export type PassModes = Partial<Record<string, PassMode>>;
@@ -51,7 +39,8 @@ export const BEFORE_CHECK_CARDS: string[] = CATALOG.beforeCheckCards;
 // every Quorum Card that asks a player while it is in play
 export const QUORUM_CARDS: string[] = CATALOG.quorumCards;
 
-// putting no card into a skill check when asked: for a check at a time, its "Pass once" ends with the check it was set in
+// putting no card into a skill check when asked: for a check at a time, its "Pass once" ends with the check it was set
+// in. Only "Don't play cards into this skill check" sets it (SkipCheckCards): the dialog and the settings don't show it
 export const CARDS_INTO_CHECK: string = CATALOG.cardsIntoCheck;
 
 // which of the tied interrupt cards stays in the player's turn: he is asked, or the engine keeps one for him
@@ -65,8 +54,8 @@ export const NO_TIES_TIP = 'In this game the first interrupt card played counts,
 // what the settings' and the table's "Recommended" set, every other toggle asking
 export const RECOMMENDED: PassModes = CATALOG.recommended;
 
-// the modes a toggle takes: the cards into a skill check pass only once, never for good, and a tie passes nothing
-export const modesFor = (toggle: string): PassMode[] => CATALOG.modes[toggle] ?? PASS_MODES;
+// what a toggle does when it doesn't ask: it passes, but the cards into a skill check only once, and a tie keeps a card
+export const passModeOf = (toggle: string): PassMode => CATALOG.modes[toggle]?.find((mode) => mode !== 'ASK') ?? 'PASS';
 
 export const cardToggle = (type: string) => `SkillCardType:${type}`;
 export const abilityToggle = (ability: string) => `CharacterAbility:${ability}`;
@@ -133,7 +122,7 @@ export function modeOf(modes: PassModes, toggle: string): PassMode {
 export function togglesToPass(input: InputProjection | null | undefined, modes: PassModes): string[] {
     const offers = input?.kind === 'Decide' || input?.kind === 'Choose' ? (input.passToggles ?? []) : [];
     const toggles = offers.filter((toggles) => toggles.length > 0 && toggles.every((toggle) => modeOf(modes, toggle) === 'ASK')).map((toggles) => toggles[0]);
-    const offered = (toggle: string) => modesFor(toggle).includes('PASS') && toggle.split('|')[1] !== OTHER_ROLL;
+    const offered = (toggle: string) => passModeOf(toggle) === 'PASS' && toggle.split('|')[1] !== OTHER_ROLL;
     return toggles.every(offered) ? toggles : [];
 }
 
@@ -177,7 +166,7 @@ interface AutoPassState {
 
     setSender(sender: ((message: ClientMessage) => boolean) | null): void;
 
-    // what the server sent: at the table's connection, and after each change, a "Pass once" a pass used up too
+    // what the server sent: at the table's connection, and after each change, a "Pass once" its pass used up too
     received(modes: PassModes): void;
 
     // shows at once, and goes to the server, which sends back what it keeps

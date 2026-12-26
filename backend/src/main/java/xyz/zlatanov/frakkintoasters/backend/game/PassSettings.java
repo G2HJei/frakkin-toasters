@@ -135,14 +135,12 @@ public class PassSettings {
     }
 
     /**
-     * A user's defaults, as {@link #validated}: each asks or passes for good, as a "Pass once" is for one game's toggles.
+     * A user's defaults, as {@link #validated}, without the cards into a skill check: they pass a check of a game.
      */
     public static PassModes validatedDefaults(JsonNode node) {
         val modes = validated(node);
-        for (val entry : modes.modes().entrySet()) {
-            if (entry.getValue() == PassMode.PASS_ONCE) {
-                throw new CodecException("The default of " + entry.getKey() + " needs ASK or PASS: PASS_ONCE is for a game");
-            }
+        if (modes.modeOf(PassToggles.CARDS_INTO_CHECK) != PassMode.ASK) {
+            throw new CodecException("The toggle " + PassToggles.CARDS_INTO_CHECK + " is for a game, not for the defaults");
         }
         return modes;
     }
