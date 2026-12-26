@@ -26,16 +26,20 @@ windows, in `event/interrupt/`.
   the game doesn't pause.
 - `PlayInterruptCardEvent` and `UseRollAbilityEvent` are `SecretEvent`s, so `PendingInput.secret()` is true while one
   is pending, and `GameEngine.status` shows it only to the player who answers. The others get a plain `Waiting`.
-- Without the option "Wait for interrupt cards" (`GameOptions.waitForInterrupts`, off in a new game) the first player who
-  lays a card into the window closes it to the others (`PlayInterruptCardEventProcessor.isClosedTo`, which `canPlay`
-  asks), so a pass is their only answer left, and the engine takes it for them as any only answer. A pass closes nothing.
-  So two cards never tie, and what is said here of ties and of several players' cards is for a game that waits. No card
-  closes a window to a character ability: the window on a die roll asks for the cards alone, and once they have resolved
-  `CloseInterruptWindowEvent(abilitiesNext)`, or the window that nobody holds a card for, queues
-  `OpenRollAbilityWindowEvent` (`RollAbilities.askAfterCards`), which opens the window again for the abilities, all of
-  them at once. After a card that rerolls it doesn't: the window that opens on the new roll asks there. A "Strategic
-  Planning" before a "Longshot" or a "Hotshot" has resolved by then, so it is spent. A card that crossed the first one on its way is turned down as stale and
-  stays in its player's hand (`GameSessionsTest`).
+- Without the option "Wait for interrupt cards" (`GameOptions.waitForInterrupts`, off in a new game) the first answer
+  that lays something into the window, cards or an ability, closes it (`PlayInterruptCardEventProcessor.isClosed`, which
+  `canPlay` and `RollAbilities.canUse` ask): a pass is the only answer left, to the same player's ability question too,
+  and the engine takes it as any only answer. A pass closes nothing. So two cards never tie, and what is said here of
+  ties, of several players' cards and of `FirstRerollEvent` is for a game that waits. Once what was played has
+  resolved, `ReopenInterruptWindowEvent(window)` asks everyone who can still play something there, as the window did
+  (`OpenInterruptWindowEventProcessor.ask`, without starting the roll anew), and so on until all pass: after a
+  "Calculations" the "ECO Officer" is asked again, and nobody for a second "Calculations". `CloseInterruptWindowEvent`
+  queues it after any play, whether anyone is left to ask or not, so its line in the log tells nobody that someone is,
+  but not after a reroll, whose new roll opens the window anyway, nor when everyone passed. So a card's condition has to
+  see what already resolved: one "Strategic Planning", "Calculations" and "Best of the Best" a roll, and no "Run
+  Interference" where the raiders of the area already miss. A "Strategic Planning" that resolved before a "Longshot" or
+  a "Hotshot" is spent. A card that crossed the first one on its way is turned down as stale and stays in its player's
+  hand (`GameSessionsTest`).
 - `CloseInterruptWindowEvent` runs once everyone has answered. Two cards of a type conflict ("Run Interference" only in
   the same space area), and the current player keeps one, choosing among `TiebreakInterruptCardsEvent` options, one per
   way to keep a card of each conflict (rule 13.3): the options show him the cards. His tiebreak policy "Keep first", the
@@ -73,10 +77,10 @@ windows, in `event/interrupt/`.
   keeps the cards (rule A2.1.1.10). The result is clamped to 1-8 after all of them (rule 13.1). An `ArchitectureTest`
   rule lets only `RollDieEventProcessor` call `GameOps.rollDie()`. An ability that sets the face instead of the die
   (`DieRollReplaced`: "Hotshot", "Longshot") makes `RollDieEvent` roll nothing, and its face is fixed: the result as it
-  is, and no window opens after it (rule A2.1.1.13). "Hotshot" is for the roller in her own Action step
-  (`RollAbilities.canUse`): Kat is asked for it too where she may still play "Best of the Best" on another player's
-  attack, has only a pass there unless she did, and keeps her card (`RollAbilityWithdrawn`) when another player's takes
-  the roll from her. `DieRollAbilityUsed` records each ability on the roll
+  is, and no window opens after it, nor again before it (rule A2.1.1.13). "Hotshot" is for the roller in her own Action step
+  (`RollAbilities.canUse`): in a game that waits Kat is asked for it too where she may still play "Best of the Best" on
+  another player's attack, has only a pass there unless she did, and keeps her card (`RollAbilityWithdrawn`) when
+  another player's takes the roll from her; in any other she is asked once her card has resolved. `DieRollAbilityUsed` records each ability on the roll
   (`DieRollView.abilities()`).
 - A processor that rolls queues the roll, and a `XxxResultEvent` in its package does what the roll decides, e.g.
   `ArmoryEvent` and `ArmoryResultEvent`.

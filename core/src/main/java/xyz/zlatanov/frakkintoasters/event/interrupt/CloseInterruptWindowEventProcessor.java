@@ -89,6 +89,7 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
                 .forEach(card -> ops.changeDieRoller(card.playerNumber()));
         val fixedFace = game.turn().windowAbilities().stream()
                 .anyMatch(used -> used.ability() == LONGSHOT || used.ability() == HOTSHOT && rolls(used));
+        val played = !game.turn().windowCards().isEmpty() || !game.turn().windowAbilities().isEmpty();
         val effects = new ArrayList<Followup>();
         var rerolled = false;
         for (val card : game.turn().windowCards()) { // in the order they were played, clockwise from the current player
@@ -117,8 +118,11 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
             rerolled |= rerolls(ability.ability());
         }
         ops.interrupts().closeWindow();
-        if (event.abilitiesNext() && !rerolled) { // after a reroll the window opens again on the new roll and asks there
-            effects.add(RollAbilities.askAfterCards(game, window));
+        // Without the option "Wait for interrupt cards" what was played first closed the window to the rest, which is
+        // offered again next. After a reroll the window opens on the new roll anyway. It is queued whether anyone is left
+        // to ask or not, as only a pause may show that someone is.
+        if (!game.options().waitForInterrupts() && played && !rerolled) {
+            effects.add(single(new ReopenInterruptWindowEvent(window)));
         }
         return allOf(effects.toArray(Followup[]::new));
     }

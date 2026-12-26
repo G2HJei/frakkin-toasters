@@ -58,8 +58,7 @@ character pauses where it did.
   6.1.3.2). "Aggressive Tactics" grants two actions (`GrantEvent(ACTION, AGGRESSIVE_TACTICS)`), and "Glimpse the Face
   of God" draws from the Destiny deck into the hand (`PlayerOps.drawFromDestinyDeck`), then asks for
   `GlimpseTheFaceOfGodPlaceEvent` (`PlayerOps.placeOnDestinyDeck`, the first card on top).
-- The die-roll abilities are answers in the interrupt windows, with the cards in a game that waits for interrupt cards
-  and after them in any other (`RollAbilities`, `UseRollAbilityEvent`, see [Interrupt Cards](interrupts.md)): "ECO Officer" (Helo on his turn, once a turn) and "FTL Operator" (Gaeta, once on each "FTL Control" roll)
+- The die-roll abilities are answers in the interrupt windows, asked for with the cards (`RollAbilities`, `UseRollAbilityEvent`, see [Interrupt Cards](interrupts.md)): "ECO Officer" (Helo on his turn, once a turn) and "FTL Operator" (Gaeta, once on each "FTL Control" roll)
   reroll in a window after the roll, the current player picking who goes first when both would (`FirstRerollEvent`,
   FAQ); "Longshot" (Anders on his turn, a miracle) chooses the result and "Hotshot" (Kat on a die she rolls in her own Action step, `DieRollView.roller()`)
   discards a card for its strength +2, in a window before it. Both faces are fixed: a "Strategic Planning" played with

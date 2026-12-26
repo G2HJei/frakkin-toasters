@@ -35,8 +35,8 @@ The placeholder events (`event/placeholder/`: `PlayerDecisionEvent`, `Simultaneo
 They stand for a point where a player has to choose. `PlayerDecisionEvent<T>(playerNumber,
 Class<T> action, List<EventConstraint>)` means "this player picks a concrete `T` event", and
 `SimultaneousDecisionsEvent(decisions)` "these players decide at once" (see [Engine](engine.md#engine)): build it with
-`FollowupUtils.simultaneous`, only of decisions whose answers change only what is their own player's (but an
-interrupt card where the game doesn't wait for them, which leaves the others a pass, [interrupts.md](interrupts.md)), either all secret
+`FollowupUtils.simultaneous`, only of decisions whose answers change only what is their own player's (but the
+first interrupt card or ability where the game doesn't wait for them, which leaves the rest a pass, [interrupts.md](interrupts.md)), either all secret
 (cards for an interrupt window or before a skill check, a Crossroads token) or all open (a draw, `PickDrawEvent`, a
 discard, `PickDiscardEvent`).
 

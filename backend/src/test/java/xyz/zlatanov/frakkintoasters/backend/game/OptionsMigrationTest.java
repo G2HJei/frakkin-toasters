@@ -13,23 +13,37 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
+import xyz.zlatanov.frakkintoasters.engine.GiveSkillCardEvent;
+import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameStarted;
+import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
 import xyz.zlatanov.frakkintoasters.state.GameOptions;
+import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.ResourceModifiers;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.Followup.one;
+import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 
 /**
  * V61 moves the games of format 76, which all had the Personal Goals and the Final Five, to the format with options, and
  * V63 those of format 78, whose players banned until none was to spare, to a number of bans each. V68 and V69 let
- * the started games of format 82 go on waiting for interrupt cards, and an open lobby not, and V70 stops the running ones
- * from waiting. They run on a schema of their own, from V60.
+ * the started games of format 82 go on waiting for interrupt cards, and an open lobby not, V70 stops the running ones
+ * from waiting, and V71 has their windows open again for what is left. They run on a schema of their own, from V60.
  */
 class OptionsMigrationTest extends BackendTest {
 
@@ -193,6 +207,35 @@ class OptionsMigrationTest extends BackendTest {
         assertEquals(new GameStarted(3, ObjectiveCard.KOBOL, instant), store.load(running).journal().facts().getFirst());
         assertEquals(waits, bundles().find(finished).orElseThrow().options());
         assertEquals(new GameStarted(3, ObjectiveCard.KOBOL, waits), store.load(finished).journal().facts().getFirst());
+    }
+
+    // Player 2's card has resolved, and the window opened again after it: in format 85 for the abilities alone.
+    @Test
+    void aGameOfFormat85OpensItsInterruptWindowsAgain() {
+        migrate("70");
+        val game = bundle("RUNNING", 85);
+        val planning = new SkillCard(3, SkillCardType.STRATEGIC_PLANNING);
+        val engine = TestEngines.start(3, Randomness.seeded(42), new ScriptEvent(all(
+                all(new SelectCharacterEvent(1, Character.WILLIAM_ADAMA), new SelectCharacterEvent(2, Character.LAURA_ROSLIN),
+                        new SelectCharacterEvent(3, Character.KARA_STARBUCK_THRACE)),
+                single(new GiveSkillCardEvent(2, planning)),
+                single(new KeepTabsOnVisitorFailEvent()),
+                one(new NoOpEvent(1), new CylonsWinEvent()))));
+        engine.submit(2, PlayInterruptCardEvent.play(2, planning));
+        val store = new JournalStore(scratchJdbc, codec);
+        store.append(game, 1, engine.journal().entries(), Instant.now());
+        // as format 85 wrote it
+        assertEquals(2, scratchJdbc.update("UPDATE journal_entry SET entry = replace(entry::text, "
+                + "'\"ReopenInterruptWindowEvent\"', '\"OpenRollAbilityWindowEvent\"')::jsonb "
+                + "WHERE entry::text LIKE '%\"ReopenInterruptWindowEvent\"%'"), "queued, then run");
+        assertEquals(2, scratchJdbc.update("UPDATE journal_entry SET entry = replace(entry::text, "
+                + "'\"kind\": \"CloseInterruptWindowEvent\"', '\"kind\": \"CloseInterruptWindowEvent\", \"abilitiesNext\": true')::jsonb "
+                + "WHERE entry::text LIKE '%\"CloseInterruptWindowEvent\"%'"), "queued, then run");
+
+        migrate("71");
+
+        assertEquals(engine.journal().entries(), store.load(game).journal().entries());
+        assertEquals(86, bundles().find(game).orElseThrow().formatVersion());
     }
 
     private GameBundles bundles() {

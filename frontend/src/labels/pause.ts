@@ -42,7 +42,7 @@ const PLACED_TOPICS = new Set(['MovementStepEvent']);
 // what a secret input is about: the event that asked everyone it asks
 const SECRET_TOPICS: Record<string, string> = {
   OpenInterruptWindowEvent: 'Someone may play an interrupt card or use an ability',
-  OpenRollAbilityWindowEvent: 'Someone may use an ability',
+  ReopenInterruptWindowEvent: 'Someone may still play an interrupt card or use an ability',
   MakeSkillCheckEvent: 'Someone may play cards before the skill check',
 };
 
@@ -56,7 +56,7 @@ const SECRET_WINDOWS: Record<string, string> = {
 // the windows' own topics, for whom they ask
 const WINDOW_WORDS: Record<string, string> = {
   OpenInterruptWindowEvent: 'Interrupt cards may be played',
-  OpenRollAbilityWindowEvent: 'Abilities may be used',
+  ReopenInterruptWindowEvent: 'Cards and abilities may still be played',
 };
 
 // a window about a die roll also says the roll ("… before the die roll for Food Rationing"), which everyone sees

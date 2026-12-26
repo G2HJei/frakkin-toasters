@@ -407,7 +407,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `V65__format_81.sql`, from 80: the events of its unofficial answers; `V66__format_82.sql`, from 81: the draws picked at
   once; `V68__format_83.sql`, from 82, and `V69__format_84.sql`, from 83: the option `waitForInterrupts` (`V68` had it the
   other way round), off in the open lobbies and on in the started games; `V70__format_85.sql`, from 84: the abilities asked for after the
-  cards, and that option off in the running games, which `OptionsMigrationTest` runs too), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
+  cards, and that option off in the running games; `V71__format_86.sql`, from 85: the two together again, in a window that
+  opens anew after a play; `OptionsMigrationTest` runs both), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
   too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`;
   `V55__format_74.sql`, from 73: `AllyFact.AllyEncountered.placedBy`, taken from the encounter's ally's latest
   earlier `TokenPlacedOnAlly` in the same game, which `AllyPlacerMigrationTest` runs on a schema of its own from the

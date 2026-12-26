@@ -73,7 +73,7 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
                 single(new SimultaneousDecisionsEvent(List.of(
                         new PlayerDecisionEvent<>(3, PlayInterruptCardEvent.class),
                         new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class)))),
-                single(new CloseInterruptWindowEvent(true))));
+                single(new CloseInterruptWindowEvent())));
         assertEquals(Optional.of(new BeforeDieRoll()), game.turn().interruptWindow());
     }
 
@@ -182,28 +182,22 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
         assertFollowup(all(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class), new CloseInterruptWindowEvent()));
     }
 
-    // A game that doesn't wait for interrupt cards asks for the abilities once the cards have resolved.
     @Test
-    void shouldAskForTheCardsAloneBeforeTheAbilities() {
-        katsActionStep();
-        player(1).skillCards().addOnTop(strategicPlanning);
-
-        execute(new OpenInterruptWindowEvent(new BeforeDieRoll(RollFor.OTHER, 1)));
-
-        assertFollowup(all(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class), new CloseInterruptWindowEvent(true)));
-    }
-
-    @Test
-    void shouldAskForTheAbilitiesRightAwayWithoutACard() {
+    void shouldAskForCardsAndAbilitiesTogether() {
         katsActionStep();
         player(1).skillCards().addOnTop(calculations); // for "Hotshot" to discard
+        player(2).skillCards().addOnTop(strategicPlanning);
 
         execute(new OpenInterruptWindowEvent(new BeforeDieRoll(RollFor.OTHER, 1)));
 
-        assertFollowup(new OpenRollAbilityWindowEvent(new BeforeDieRoll(RollFor.OTHER, 1)));
-        assertEquals(Optional.empty(), game.turn().interruptWindow());
+        assertFollowup(all(
+                single(new SimultaneousDecisionsEvent(List.of(
+                        new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class),
+                        new PlayerDecisionEvent<>(2, PlayInterruptCardEvent.class)))),
+                single(new CloseInterruptWindowEvent())));
     }
 
+    // A game that doesn't wait for interrupt cards asks her for "Hotshot" once her "Best of the Best" has resolved.
     @Test
     void shouldNotAskForHotshotOnAnotherPlayersRoll() {
         katsActionStep();

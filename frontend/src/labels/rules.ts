@@ -205,7 +205,7 @@ const BY_KIND: Record<string, string> = {
   DamageChosenViperEvent: '11.7',
   DamageBattlestarEvent: '11.7',
   OpenInterruptWindowEvent: '13.1',
-  OpenRollAbilityWindowEvent: '13.1',
+  ReopenInterruptWindowEvent: '13.1',
   PlayInterruptCardEvent: '13.1',
   UseRollAbilityEvent: '13.1',
   RevealCylonEvent: '6.1',

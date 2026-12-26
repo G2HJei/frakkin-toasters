@@ -16,7 +16,7 @@ import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.CloseInterruptWindowEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
-import xyz.zlatanov.frakkintoasters.event.interrupt.OpenRollAbilityWindowEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.ReopenInterruptWindowEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.RollDieEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.FirstRerollEvent;
@@ -89,13 +89,15 @@ class RollAbilitiesTest {
         assertPopulationAfterKeepTabsOnVisitor();
     }
 
-    // He holds a "Calculations" too: he is asked for the card, then for the ability. The card counts on the new roll.
+    // He holds a "Calculations" too: he plays it, and is asked for the ability once it has resolved. The card counts on
+    // the new roll.
     @Test
     void aPlayerIsAskedForACardThenForAnAbility() {
         start(all(setUp(KARL_HELO_AGATHON, LAURA_ROSLIN, KARA_STARBUCK_THRACE),
                 single(new GiveSkillCardEvent(1, CALCULATIONS_1)),
                 single(new KeepTabsOnVisitorFailEvent()),
                 CYLONS_WIN), ON_THE_EDGE);
+        engine.takeOnlyAnswers();
 
         assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class)));
         play(engine -> engine.submit(1, PlayInterruptCardEvent.play(1, 1, CALCULATIONS_1)));
@@ -185,16 +187,10 @@ class RollAbilitiesTest {
     }
 
     // "FTL Control" on Helo's turn, and both he and Gaeta (player 4) reroll: the current player, Helo, lets Gaeta reroll
-    // first, and
-    // still rerolls the new roll (FAQ).
+    // first, and still rerolls the new roll (FAQ).
     @Test
     void theCurrentPlayerDecidesWhoRerollsFirst() {
-        start(4, all(all(new SelectCharacterEvent(1, KARL_HELO_AGATHON), new SelectCharacterEvent(2, LAURA_ROSLIN),
-                        new SelectCharacterEvent(3, KARA_STARBUCK_THRACE), new SelectCharacterEvent(4, FELIX_GAETA),
-                        new CreateDestinyDeckEvent()),
-                all(new OpenInterruptWindowEvent(new BeforeDieRoll()), new RollDieEvent(),
-                        new OpenInterruptWindowEvent(new AfterFtlControlRoll())),
-                CYLONS_WIN));
+        startWithTwoRerolls(WAIT);
         val heloAbility = new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class);
         val gaetaAbility = new PlayerDecisionEvent<>(4, UseRollAbilityEvent.class);
 
@@ -212,6 +208,22 @@ class RollAbilitiesTest {
         assertEquals(3, engine.journal().facts().stream().filter(DieRolled.class::isInstance).count());
         assertEquals(List.of(FTL_OPERATOR, ECO_OFFICER), engine.view().turn().dieRoll().abilities());
         assertTrue(engine.view().turn().hasUsed(1, ECO_OFFICER));
+    }
+
+    // Without the option "Wait for interrupt cards" the first reroll counts, and the other one is offered on the new roll.
+    @Test
+    void theFirstInstantRerollComesFirst() {
+        startWithTwoRerolls(GameOptions.DEFAULT);
+        engine.takeOnlyAnswers();
+
+        play(engine -> engine.submit(4, UseRollAbilityEvent.use(4, FTL_OPERATOR)));
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class)));
+        play(engine -> engine.submit(1, UseRollAbilityEvent.use(1, ECO_OFFICER)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        assertEquals(3, engine.journal().facts().stream().filter(DieRolled.class::isInstance).count());
+        assertEquals(List.of(FTL_OPERATOR, ECO_OFFICER), engine.view().turn().dieRoll().abilities());
+        assertEquals(0, count(scopesOpened(), FirstRerollEvent.class));
     }
 
     // In her Action step, Kat uses a discarded card's strength +2 instead of the roll: 2 + 2 is 4, so -2 population.
@@ -272,13 +284,16 @@ class RollAbilitiesTest {
         assertTrue(engine.view().player(1).skillCards().cards().contains(kept));
     }
 
-    // Without the option "Wait for interrupt cards" Kara Thrace's card closes the window to Helo's card, but not to his
-    // ability: he is asked for it once her card has resolved.
+    // Without the option "Wait for interrupt cards" they are asked at once too, and Kara Thrace's card closes the window.
+    // Once it has resolved, Helo is asked again for what is left: his ability, not a second "Calculations".
     @Test
     void anAbilityIsUsedAfterAnotherPlayersInstantCard() {
         val karas = new SkillCard(2, CALCULATIONS);
         startWithTwoCalculations(GameOptions.DEFAULT, karas);
         engine.takeOnlyAnswers();
+        assertEquals(Optional.of(new AwaitingDecisions(List.of(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class),
+                new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class),
+                new PlayerDecisionEvent<>(3, PlayInterruptCardEvent.class)))), engine.pendingInput());
 
         play(engine -> engine.submit(3, PlayInterruptCardEvent.play(3, 1, karas)));
         assertEquals(List.of(CALCULATIONS), engine.view().turn().dieRoll().cards());
@@ -295,6 +310,22 @@ class RollAbilitiesTest {
         assertEquals(2, count(scopesOpened(), RollDieEvent.class));
     }
 
+    // Helo's reroll comes first and closes the window to Kara Thrace's card. The new roll opens a window of its own.
+    @Test
+    void anInstantAbilityClosesTheWindowToTheCards() {
+        val karas = new SkillCard(2, CALCULATIONS);
+        startWithTwoCalculations(GameOptions.DEFAULT, karas);
+
+        play(engine -> engine.submit(1, PlayInterruptCardEvent.pass(1)));
+        play(engine -> engine.submit(1, UseRollAbilityEvent.use(1, ECO_OFFICER)));
+        assertThrows(InvalidActionException.class, () -> engine.submit(3, PlayInterruptCardEvent.play(3, 1, karas)));
+        play(engine -> engine.submit(3, PlayInterruptCardEvent.pass(3)));
+
+        assertEquals(2, count(scopesOpened(), RollDieEvent.class));
+        assertEquals(List.of(ECO_OFFICER), engine.view().turn().dieRoll().abilities());
+        assertEquals(0, count(scopesOpened(), ReopenInterruptWindowEvent.class));
+    }
+
     @Test
     void anAbilityPassedAfterACardIsNotAskedForAgain() {
         val karas = new SkillCard(2, CALCULATIONS);
@@ -306,7 +337,7 @@ class RollAbilitiesTest {
 
         assertEquals(new Finished(CYLONS), engine.status(1));
         assertEquals(1, count(scopesOpened(), RollDieEvent.class));
-        assertEquals(1, count(scopesOpened(), OpenRollAbilityWindowEvent.class));
+        assertEquals(1, count(scopesOpened(), ReopenInterruptWindowEvent.class));
     }
 
     // The card has resolved by then, so it is spent, and the result is still the one Anders chose.
@@ -317,6 +348,7 @@ class RollAbilitiesTest {
                 single(new GiveSkillCardEvent(2, planning)),
                 single(new KeepTabsOnVisitorFailEvent()),
                 CYLONS_WIN));
+        engine.takeOnlyAnswers();
 
         play(engine -> engine.submit(2, PlayInterruptCardEvent.play(2, planning)));
         play(engine -> engine.submit(1, new UseRollAbilityEvent(1, LONGSHOT, null, 5)));
@@ -324,6 +356,23 @@ class RollAbilitiesTest {
         assertEquals(new Finished(CYLONS), engine.status(1));
         assertEquals(5, engine.view().turn().dieRoll().result());
         assertEquals(List.of(), engine.view().player(2).skillCards().cards());
+    }
+
+    // Nothing modifies the face he chose first, so the card isn't offered again.
+    @Test
+    void anInstantLongshotKeepsTheStrategicPlanningInHand() {
+        val planning = new SkillCard(3, STRATEGIC_PLANNING);
+        start(all(setUp(SAMUEL_T_ANDERS, LAURA_ROSLIN, WILLIAM_ADAMA),
+                single(new GiveSkillCardEvent(2, planning)),
+                single(new KeepTabsOnVisitorFailEvent()),
+                CYLONS_WIN));
+        engine.takeOnlyAnswers();
+
+        play(engine -> engine.submit(1, new UseRollAbilityEvent(1, LONGSHOT, null, 5)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        assertEquals(5, engine.view().turn().dieRoll().result());
+        assertEquals(List.of(planning), engine.view().player(2).skillCards().cards());
     }
 
     // Helo's own card closes it to Kara Thrace, and he is still asked for his ability.
@@ -372,8 +421,14 @@ class RollAbilitiesTest {
         start(script, 42);
     }
 
-    private void start(int players, Followup script) {
-        engine = new GameEngine(players, Randomness.seeded(42), new ScriptEvent(script));
+    private void startWithTwoRerolls(GameOptions options) {
+        engine = new GameEngine(4, Randomness.seeded(42), ObjectiveCard.KOBOL, options, new ScriptEvent(all(
+                all(new SelectCharacterEvent(1, KARL_HELO_AGATHON), new SelectCharacterEvent(2, LAURA_ROSLIN),
+                        new SelectCharacterEvent(3, KARA_STARBUCK_THRACE), new SelectCharacterEvent(4, FELIX_GAETA),
+                        new CreateDestinyDeckEvent()),
+                all(new OpenInterruptWindowEvent(new BeforeDieRoll()), new RollDieEvent(),
+                        new OpenInterruptWindowEvent(new AfterFtlControlRoll())),
+                CYLONS_WIN)));
         assertRestoresTheSameGame();
     }
 

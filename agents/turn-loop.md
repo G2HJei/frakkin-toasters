@@ -109,5 +109,5 @@ refuses to; the lobby asks the same.
 - `personalGoals`, `finalFive`: whether these cards are shuffled among the "You Are Not a Cylon" cards the Loyalty deck
   is built from (`CreateLoyaltyDeckEventProcessor`).
 - `waitForInterrupts`: an interrupt window waits for everyone who can play a card for it (rule 13.3); without it the
-  first card played closes the window to the other players, and the character abilities on a die roll are asked for after
-  the cards ([interrupts.md](interrupts.md)).
+  first card or ability played closes the window, and once it has resolved the window opens again for what is still
+  possible ([interrupts.md](interrupts.md)).

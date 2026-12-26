@@ -12,7 +12,9 @@ import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterViperAt
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforePilotedViperAttack;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeSkillCheckMade;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
+import xyz.zlatanov.frakkintoasters.state.interrupt.UsedRollAbility;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.List;
@@ -44,7 +46,26 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
         player(1).character(WILLIAM_ADAMA);
         player(2).character(LAURA_ROSLIN);
         player(2).skillCards().addOnTop(strategicPlanning, calculations);
+        ops.startDieRoll(RollFor.OTHER, 1);
         ops.interrupts().openWindow(new BeforeDieRoll());
+    }
+
+    // Without the option "Wait for interrupt cards" the first play closes the window until it has resolved: a card, or an
+    // ability as "Longshot".
+    @Test
+    void shouldPlayNoCardOnceOneWasPlayed() {
+        val first = new SkillCard(4, STRATEGIC_PLANNING);
+        player(1).skillCards().addOnTop(first);
+        ops.interrupts().play(new PlayedInterruptCard(1, first, null));
+
+        assertInvalid(PlayInterruptCardEvent.play(2, strategicPlanning));
+    }
+
+    @Test
+    void shouldPlayNoCardOnceAnAbilityWasUsed() {
+        ops.interrupts().useAbility(new UsedRollAbility(1, CharacterAbility.LONGSHOT, null, 7));
+
+        assertInvalid(PlayInterruptCardEvent.play(2, strategicPlanning));
     }
 
     @Test

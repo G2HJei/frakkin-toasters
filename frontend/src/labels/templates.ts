@@ -438,7 +438,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   CylonPowerSendToSickbayEvent: '{playerNumber} sends {targetPlayerNumber} to {Location:SICKBAY}',
 
   OpenInterruptWindowEvent: 'Interrupt cards may be played',
-  OpenRollAbilityWindowEvent: 'Abilities may be used on the roll',
+  ReopenInterruptWindowEvent: 'Cards and abilities may still be played',
   PlayInterruptCardEvent: '{playerNumber} plays [{cards}|no interrupt card][, changing the roll by {calculationsModifier|signed}]',
   UseRollAbilityEvent: '{playerNumber} picks [{ability}|no ability] for the roll',
   CloseInterruptWindowEvent: 'The interrupt cards are revealed',

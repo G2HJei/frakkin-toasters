@@ -623,6 +623,7 @@ class GameProjectionTest extends TestHarness {
     @Test
     void anInputTheTogglesCanPassNamesThem() {
         ops.player(1).receiveSkillCard(PLANNING);
+        ops.startDieRoll(RollFor.OTHER, 1);
         ops.interrupts().openWindow(new BeforeDieRoll());
         val window = new AwaitingDecision(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class));
 

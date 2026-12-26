@@ -2,7 +2,6 @@ package xyz.zlatanov.frakkintoasters.event.interrupt;
 
 import lombok.NoArgsConstructor;
 import lombok.val;
-import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
@@ -16,8 +15,7 @@ import java.util.List;
 import static lombok.AccessLevel.PRIVATE;
 import static xyz.zlatanov.frakkintoasters.event.character.CharacterAbilities.canUseMiracle;
 import static xyz.zlatanov.frakkintoasters.event.character.CharacterAbilities.canUseOncePerTurn;
-import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
-import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEventProcessor.isClosed;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.ACTION;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
@@ -34,25 +32,13 @@ public final class RollAbilities {
     private static final int HOTSHOT_BONUS = 2;
 
     public static boolean hasAbilityFor(GameView game, PlayerView player, InterruptWindow window) {
-        return canUseAny(game, player, window) || mayRollBestOfTheBest(game, player, window);
-    }
-
-    public static boolean canUseAny(GameView game, PlayerView player, InterruptWindow window) {
-        return ABILITIES.stream().anyMatch(ability -> canUse(game, player, ability, window));
-    }
-
-    /**
-     * @return the question for the abilities on the window's die roll in a game that asks for them after the cards, none
-     * when nobody can use one
-     */
-    public static Followup askAfterCards(GameView game, InterruptWindow window) {
-        return game.players().stream().anyMatch(player -> canUseAny(game, player, window))
-                ? single(new OpenRollAbilityWindowEvent(window)) : NONE;
+        return ABILITIES.stream().anyMatch(ability -> canUse(game, player, ability, window))
+                || mayRollBestOfTheBest(game, player, window);
     }
 
     public static boolean canUse(GameView game, PlayerView player, CharacterAbility ability, InterruptWindow window) {
         val roll = game.turn().dieRoll();
-        if (roll == null || ability == null) {
+        if (roll == null || ability == null || isClosed(game)) {
             return false;
         }
         val onHisTurn = game.isTurnOf(player.number()); // not in the Crossroads phase, which interrupts the turn
@@ -78,10 +64,11 @@ public final class RollAbilities {
     }
 
     // Whoever plays "Best of the Best" on another player's attack rolls it, so Kat is asked for a "Hotshot" after her
-    // cards while she holds one, and a card besides it to discard.
+    // cards while she holds one, and a card besides it to discard. A game that doesn't wait for interrupt cards asks her
+    // once the card has resolved.
     private static boolean mayRollBestOfTheBest(GameView game, PlayerView player, InterruptWindow window) {
         val cards = player.skillCards().cards();
-        return canHotshot(game, player) && cards.size() > 1
+        return game.options().waitForInterrupts() && canHotshot(game, player) && cards.size() > 1
                 && cards.stream().anyMatch(card -> card.type() == BEST_OF_THE_BEST)
                 && PlayInterruptCardEventProcessor.canPlay(game, player, BEST_OF_THE_BEST, window);
     }

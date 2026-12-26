@@ -25,7 +25,7 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   `PickDiscardEvent`) are open. An answer queues nothing (its followup, win
   checks and triggers included, has to be `NONE`): the others answer whether they saw it or not, so it may change only what is
   its own player's, and what the answers settle between them waits for the event after the set. The one exception is
-  an interrupt card in a game that doesn't wait for them, which leaves the others only their pass
+  the first card or ability played in an interrupt window of a game that doesn't wait for them, which leaves only passes
   ([interrupts.md](interrupts.md)). `pendingInput()` is
   `AwaitingDecisions` (the decisions left), `pendingInput(player)` and `PendingInput.asks(player)` what one player
   answers now, and `status(player)` his own decision, or a `Waiting` for the others, answered or not.

@@ -25,9 +25,9 @@ import java.util.Optional;
  * @param personalGoals    the Personal Goals are among the "You Are Not a Cylon" cards
  * @param finalFive        the Final Five are among the "You Are Not a Cylon" cards
  * @param waitForInterrupts an interrupt window waits for every player who can play a card for it (rule 13.3). Without it
- *                         the first card closes the window to the others, who only pass there then, so cards never tie
- *                         ({@code PlayInterruptCardEventProcessor.isClosedTo}), and the character abilities on a die
- *                         roll are asked for after the cards ({@code OpenRollAbilityWindowEvent})
+ *                         the first card or ability closes the window ({@code PlayInterruptCardEventProcessor.isClosed}),
+ *                         so cards never tie, and what is still possible once it has resolved is offered again
+ *                         ({@code ReopenInterruptWindowEvent})
  */
 @Builder(toBuilder = true)
 public record GameOptions(

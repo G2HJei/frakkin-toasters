@@ -236,7 +236,7 @@ const TOLD = new Set([
   'ViolentOutburstsEvent',
   'RollDieEvent',
   'OpenInterruptWindowEvent',
-  'OpenRollAbilityWindowEvent',
+  'ReopenInterruptWindowEvent',
   'CloseInterruptWindowEvent',
   'DetermineNextPresidentEvent',
   'DetermineNextAdmiralEvent',

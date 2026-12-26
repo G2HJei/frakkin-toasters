@@ -18,11 +18,11 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - One answer to an interrupt window may play a card of each type the window takes ("Strategic Planning" and "Best of
   the Best" before a piloted viper's attack, "Calculations" and "Evasive Maneuvers" after a viper is attacked): rule
   13.3 conflicts only two cards of a type. Never two of a type, which would only conflict with each other.
-- Without the option "Wait for interrupt cards" the first card played closes the window to the other players, for their
-  cards of another type too, not only for a card that would tie. It never closes it to a character ability ("ECO
-  Officer" after a "Calculations"): the abilities on a die roll are asked for once the cards have resolved. So a
-  "Strategic Planning" is spent when "Longshot" or "Hotshot" then sets the result, where it goes back to the hand in a
-  game that waits (rule A2.1.1.13).
+- Without the option "Wait for interrupt cards" the first card or ability played closes the window to everyone. Once it
+  has resolved, whatever is still possible is offered again, to its player too: "ECO Officer" after a "Calculations",
+  but no second "Calculations". So the order of play counts: a "Strategic Planning" is spent when "Longshot" or
+  "Hotshot" sets the result after it, where it goes back to the hand in a game that waits, and once one of them has set
+  the result nothing more is offered before the roll, "Best of the Best" neither (rule A2.1.1.13).
 - "Consolidate Power" may draw Treachery, as "Consult the Hybrid" does.
 - A draw "from the skill set" other than the Receive Skills step and the starting hand ("Support the People",
   "Politically Adroit", "Treatment", ...) takes any colors of the skill set, as many of one as the player likes, not the
@@ -237,7 +237,7 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - An ability that answers something is offered only to a player who can use it, so a game without its character
   pauses where it did. The negative abilities don't bind a Super Crisis Card's check either.
 - Die rolls: one reroll a window; "Longshot" and "Hotshot" fix the result (a "Strategic Planning" played with them goes
-  back to the hand).
+  back to the hand, one that resolved before them is spent).
 - Who rolls a die ("Hotshot" is for Kat's own rolls in her Action step): whoever plays the Quorum, Mutiny or Skill Card,
   "Major Victory" and "Best of the Best" too, which its player rolls instead of the one who attacks; whoever activates
   the viper or the location, attacks the occupation forces or detains a human; the President for his "Detention" after a

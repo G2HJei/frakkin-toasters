@@ -5,8 +5,8 @@ import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
-import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeReroll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.Optional;
 
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.MAJOR_VICTORY;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
@@ -58,13 +59,14 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
         if (!player.isHuman() || !window.cards().contains(type)) {
             return false; // revealed Cylons can't use the abilities of Skill Cards (rule 6.1.2.3)
         }
-        if (isClosedTo(game, player)) {
+        if (isClosed(game)) {
             return false;
         }
         return switch (type) {
             // "Limit of 1 "Strategic Planning" card used per die roll", which a reroll doesn't change.
-            case STRATEGIC_PLANNING -> !(window instanceof BeforeReroll)
-                    || !game.turn().dieRoll().cards().contains(STRATEGIC_PLANNING);
+            case STRATEGIC_PLANNING -> !game.turn().dieRoll().cards().contains(STRATEGIC_PLANNING);
+            // It takes the place of the attack's roll, once.
+            case BEST_OF_THE_BEST -> !game.turn().dieRoll().cards().contains(BEST_OF_THE_BEST);
             // "Only 1 "Calculations" card may be used per die roll", which a reroll doesn't change, and only while +1 or
             // -1 changes what the roll does. A reroll opens the window again on the new roll, where it may then.
             case CALCULATIONS -> !game.turn().dieRoll().cards().contains(CALCULATIONS)
@@ -74,9 +76,11 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
             // the attacker, who is the one acting, while the roll has a die to reroll
             case MAXIMUM_FIREPOWER -> player.number() == game.turn().actingPlayerNumber()
                     && RollAbilities.canReroll(game.turn().dieRoll());
-            // "The first 4 raiders activating in your space area": the player pilots a viper where raiders are.
+            // "The first 4 raiders activating in your space area": the player pilots a viper where raiders are, and no
+            // card played before makes the same ones miss.
             case RUN_INTERFERENCE -> pilotedFighterArea(game, player)
                     .filter(area -> !game.boards().galactica().shipsIn(area, Raider.class).isEmpty())
+                    .filter(area -> !game.turn().raidersToMiss().containsKey(area))
                     .isPresent();
             // "after you destroy": the player who destroyed it is the one acting. "Limit of 1 a turn."
             case MAJOR_VICTORY -> player.number() == game.turn().actingPlayerNumber()
@@ -89,17 +93,17 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
             case DECLARE_EMERGENCY -> game.activeSkillCheck() != null && !game.activeSkillCheck().emergencyDeclared()
                     && game.activeSkillCheck().totalStrength() != null && game.activeSkillCheck().result() == null
                     && declareEmergencyChangesOutcome(game);
-            default -> true;
+            default -> throw new FrakCallTheAdmiralException("Not an interrupt card: " + type);
         };
     }
 
     /**
-     * @return whether another player's card closed the open window to the player, as it does without the option "Wait
-     * for interrupt cards": a pass is all that is left to answer there
+     * @return whether the first card or ability played closed the open window, as it does without the option "Wait for
+     * interrupt cards": a pass is all that is left to answer there, until it has resolved
      */
-    public static boolean isClosedTo(GameView game, PlayerView player) {
+    public static boolean isClosed(GameView game) {
         return !game.options().waitForInterrupts()
-                && game.turn().windowCards().stream().anyMatch(played -> played.playerNumber() != player.number());
+                && !(game.turn().windowCards().isEmpty() && game.turn().windowAbilities().isEmpty());
     }
 
     public static Optional<Location> pilotedFighterArea(GameView game, PlayerView player) {

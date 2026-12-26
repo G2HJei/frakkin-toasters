@@ -6,7 +6,8 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEvent;
-import xyz.zlatanov.frakkintoasters.state.GameStep;
+import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
@@ -41,8 +42,14 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.PASS;
 
 class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInterruptWindowEvent> {
 
+    // Several plays in one window are of a game that waits for interrupt cards.
     @BeforeEach
-    void setUpCharacters() {
+    void setUpAGameThatWaits() {
+        setUp(GameOptions.builder().waitForInterrupts(true).build());
+    }
+
+    private void setUp(GameOptions options) {
+        setUpGame(Game.builder().options(options).build());
         player(1).character(WILLIAM_ADAMA);
         player(2).character(LOUANNE_KAT_KATRAINE);
         player(3).character(KARA_STARBUCK_THRACE);
@@ -273,43 +280,50 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
         assertEquals(Optional.empty(), game.turn().interruptWindow());
     }
 
-    // A game that doesn't wait for interrupt cards: the cards have resolved, and Kat rolls in her Action step.
+    // A game that doesn't wait for interrupt cards: the first card closed the window to the rest, which it offers again.
     @Test
-    void shouldAskForTheAbilitiesAfterTheCards() {
-        ops.changeCurrentPlayer(2);
-        ops.changeStep(GameStep.ACTION);
-        ops.startDieRoll(RollFor.OTHER, 2);
-        player(2).skillCards().addOnTop(new SkillCard(4, CONSOLIDATE_POWER));
-        val window = new BeforeDieRoll(RollFor.OTHER, 2);
-        open(window, 1, STRATEGIC_PLANNING, null);
+    void shouldOfferTheRestAgainAfterTheFirstPlay() {
+        setUp(GameOptions.DEFAULT);
+        ops.startDieRoll(RollFor.OTHER, 1);
+        open(new BeforeDieRoll(), 1, STRATEGIC_PLANNING, null);
 
-        execute(new CloseInterruptWindowEvent(true));
+        execute(new CloseInterruptWindowEvent());
 
-        assertFollowup(new OpenRollAbilityWindowEvent(window));
+        assertFollowup(new ReopenInterruptWindowEvent(new BeforeDieRoll()));
         assertEquals(2, game.turn().dieRoll().modifier());
         assertEquals(Optional.empty(), game.turn().interruptWindow());
     }
 
     @Test
-    void shouldNotAskForAbilitiesNobodyHas() {
+    void shouldNotOfferAgainWhatEveryonePassedOn() {
+        setUp(GameOptions.DEFAULT);
         ops.startDieRoll(RollFor.OTHER, 1);
-        open(new BeforeDieRoll(), 1, STRATEGIC_PLANNING, null);
+        ops.interrupts().openWindow(new BeforeDieRoll());
 
-        execute(new CloseInterruptWindowEvent(true));
+        execute(new CloseInterruptWindowEvent());
 
         assertFollowup(NONE);
     }
 
-    // The window opens again on the new roll, which asks for the abilities then.
     @Test
-    void shouldNotAskForAbilitiesOnARollACardRerolls() {
-        ops.player(1).removeCharacter();
-        player(1).character(KARL_HELO_AGATHON);
+    void shouldOfferNothingAgainInAGameThatWaits() {
+        ops.startDieRoll(RollFor.OTHER, 1);
+        open(new BeforeDieRoll(), 1, STRATEGIC_PLANNING, null);
+
+        execute(new CloseInterruptWindowEvent());
+
+        assertFollowup(NONE);
+    }
+
+    // The reroll opens the window again on the new roll, once.
+    @Test
+    void shouldNotOfferTheRestTwiceOnARollACardRerolls() {
+        setUp(GameOptions.DEFAULT);
         val viper = viperAt(GALACTICA_SPACE_2);
         rolled(7);
         open(new AfterViperAttacked(viper.id()), 2, EVASIVE_MANOEUVRES, null);
 
-        execute(new CloseInterruptWindowEvent(true));
+        execute(new CloseInterruptWindowEvent());
 
         assertFollowup(all(new OpenInterruptWindowEvent(new BeforeReroll()), new RollDieEvent(),
                 new OpenInterruptWindowEvent(new AfterViperAttacked(viper.id()))));

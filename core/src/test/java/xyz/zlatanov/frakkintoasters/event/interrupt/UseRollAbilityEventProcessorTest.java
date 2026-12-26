@@ -4,6 +4,8 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
+import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
@@ -23,6 +25,7 @@ import static xyz.zlatanov.frakkintoasters.state.GameStep.MOVEMENT;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CONSOLIDATE_POWER;
 
 class UseRollAbilityEventProcessorTest extends EventTestHarness<UseRollAbilityEvent> {
@@ -222,9 +225,23 @@ class UseRollAbilityEventProcessorTest extends EventTestHarness<UseRollAbilityEv
         assertEquals(List.of(new UsedRollAbility(1, HOTSHOT, consolidatePower, null)), game.turn().windowAbilities());
     }
 
-    // Whoever plays "Best of the Best" rolls it, not the player who attacks.
+    // Without the option "Wait for interrupt cards" the first card closes the window to the abilities too.
+    @Test
+    void shouldUseNoAbilityOnceACardWasPlayed() {
+        characters(KARL_HELO_AGATHON, LAURA_ROSLIN, WILLIAM_ADAMA);
+        rolledThenOpen(new AfterDieRoll());
+        val calculations = new SkillCard(1, CALCULATIONS);
+        player(2).skillCards().addOnTop(calculations);
+        ops.interrupts().play(new PlayedInterruptCard(2, calculations, 1));
+
+        assertInvalid(UseRollAbilityEvent.use(1, ECO_OFFICER));
+    }
+
+    // Whoever plays "Best of the Best" rolls it, not the player who attacks. A game that waits for interrupt cards asks
+    // her for both in one window.
     @Test
     void shouldUseHotshotWithTheBestOfTheBestShePlayedOnAnotherPlayersAttack() {
+        setUpGame(Game.builder().options(GameOptions.builder().waitForInterrupts(true).build()).build());
         katHoldsACardOnAnotherPlayersAttack();
         val bestOfTheBest = new SkillCard(5, BEST_OF_THE_BEST);
         player(1).skillCards().addOnTop(bestOfTheBest);
