@@ -429,7 +429,7 @@ function CheatSheets() {
                     <li>From the left of the current player, each player puts in any number of cards face down.</li>
                     <li>The cards are shuffled and sorted: the colors the check names add, the others subtract.</li>
                     <li>
-                        The cards' abilities resolve, in the current player's order. <RuleLink article="10.4"/>
+                        The cards' abilities resolve, in the current player's order where it matters. <RuleLink article="10.4"/>
                     </li>
                     <li>The total against the difficulty decides: pass, partial pass where the card has one, or fail.
                     </li>

@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.event.skillcheck.ability;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import static xyz.zlatanov.frakkintoasters.event.ActivateViperEventProcessor.activate;
 import static xyz.zlatanov.frakkintoasters.event.ActivateViperEventProcessor.isValidActivation;
@@ -18,7 +19,7 @@ public class ProtectTheFleetEventProcessor extends EventProcessor<ProtectTheFlee
         if (event.activation() == null) {
             return true; // the player may decline
         }
-        return pilotingStrength() >= PILOTING_STRENGTH_NEEDED
+        return mayActivate(game)
                 && isValidActivation(game, event.activation(), fighter -> fighter.pilot() == null, true);
     }
 
@@ -27,11 +28,15 @@ public class ProtectTheFleetEventProcessor extends EventProcessor<ProtectTheFlee
         return event.activation() == null ? NONE : activate(ops, event.playerNumber(), event.activation());
     }
 
-    private int pilotingStrength() {
+    /**
+     * Whether the check holds the piloting strength the card asks for, and Galactica is there (rule 14.4).
+     */
+    public static boolean mayActivate(GameView game) {
         val skillCheck = game.activeSkillCheck();
-        return skillCheck.dividedCards().stream()
+        val pilotingStrength = skillCheck.dividedCards().stream()
                 .filter(card -> card.type().color() == PILOTING)
                 .mapToInt(skillCheck::cardValue)
                 .sum();
+        return !game.galacticaAway() && pilotingStrength >= PILOTING_STRENGTH_NEEDED;
     }
 }

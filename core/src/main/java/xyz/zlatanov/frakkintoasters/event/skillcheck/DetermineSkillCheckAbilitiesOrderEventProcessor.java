@@ -21,13 +21,15 @@ public class DetermineSkillCheckAbilitiesOrderEventProcessor extends EventProces
                 // "Do not resolve the same Skill Check Ability more than once" (rule 10.4.2).
                 .filter(type -> !skillCheck.resolvedAbilities().contains(type))
                 .distinct()
-                .map(type -> single(new ResolveSkillCheckAbilityEvent(type)))
-                .toArray(Followup[]::new);
-        if (abilitiesLeft.length == 0) {
+                .toList();
+        if (abilitiesLeft.isEmpty()) {
             return NONE;
         }
         // The current player resolves them "in the order of his choosing", one at a time, so the next pick sees what
-        // this one changed.
-        return all(one(abilitiesLeft), single(event));
+        // this one changed. He isn't asked while the order changes nothing.
+        val next = SkillCheckAbilityOrder.next(game, abilitiesLeft).stream()
+                .map(type -> single(new ResolveSkillCheckAbilityEvent(type)))
+                .toArray(Followup[]::new);
+        return all(one(next), single(event));
     }
 }

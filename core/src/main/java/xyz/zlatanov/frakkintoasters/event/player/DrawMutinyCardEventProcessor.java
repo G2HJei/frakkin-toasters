@@ -45,17 +45,31 @@ public class DrawMutinyCardEventProcessor extends EventProcessor<DrawMutinyCardE
     private static Followup keepWhatHeMay(GameView game, PlayerView player) {
         // The second Mutiny Card sends a player to the "Brig", the third the Mutineer (rules 5.2.3.2 and 5.2.3.3), on New
         // Caprica to "Detention" (rule 9.8.2).
-        val cardsToKeep = player.isMutineer() ? 2 : 1;
-        val extraCards = player.mutinyCards().size() - cardsToKeep;
+        val extraCards = player.mutinyCards().size() - cardsToKeep(player);
         if (extraCards <= 0) {
             return NONE;
         }
-        // In the "Brig" he keeps that many and discards the rest. So does a "Stranded" Karl "Helo" Agathon, who isn't
-        // on the board and doesn't move (rule A2.1.1.10).
-        val staysWhereHeIs = game.locate(player.character()).isEmpty() || game.imprisoned(player);
-        return staysWhereHeIs
+        return staysWhereHeIs(game, player)
                 ? discard(player.number(), extraCards)
                 : all(single(new SendToBrigEvent(player.number())), discard(player.number(), extraCards));
+    }
+
+    /**
+     * @return whether that many more Mutiny Cards send the player to the "Brig" from where he is
+     */
+    public static boolean sentToBrigBy(GameView game, PlayerView player, int cards) {
+        return cards > 0 && player.isHuman() && !staysWhereHeIs(game, player)
+                && player.mutinyCards().size() + cards > cardsToKeep(player);
+    }
+
+    private static int cardsToKeep(PlayerView player) {
+        return player.isMutineer() ? 2 : 1;
+    }
+
+    // In the "Brig" he keeps that many and discards the rest. So does a "Stranded" Karl "Helo" Agathon, who isn't on the
+    // board and doesn't move (rule A2.1.1.10).
+    private static boolean staysWhereHeIs(GameView game, PlayerView player) {
+        return game.locate(player.character()).isEmpty() || game.imprisoned(player);
     }
 
     private static Followup discard(int playerNumber, int cards) {

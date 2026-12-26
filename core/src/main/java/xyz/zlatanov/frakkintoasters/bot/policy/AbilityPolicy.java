@@ -219,7 +219,7 @@ public final class AbilityPolicy implements Policy {
             case ChooseCrisisSectionEvent choice -> outcomes.section(choice.card(), choice.section()) - outcomes.value();
             case ForcedDiscardEvent ignored -> 0;
             case ReluctantDiscardEvent ignored -> 0;
-            // the order the abilities resolve in seldom matters: the noise picks
+            // asked only where the order may matter, which nothing weighs: the noise picks
             case ResolveSkillCheckAbilityEvent ignored -> 0;
             case ActivateRaidersEvent ignored -> -RevealedCylonPolicy.fleet(outcomes, ShipType.RAIDER);
             case ActivateHeavyRaidersAndCenturionsEvent ignored -> -RevealedCylonPolicy.fleet(outcomes, ShipType.HEAVY_RAIDER);

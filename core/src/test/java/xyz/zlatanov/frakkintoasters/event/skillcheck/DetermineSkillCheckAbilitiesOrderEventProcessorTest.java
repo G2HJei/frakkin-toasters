@@ -86,13 +86,23 @@ class DetermineSkillCheckAbilitiesOrderEventProcessorTest extends EventTestHarne
     void shouldOfferTheAbilityOfACardAddedSince() {
         val event = inTheCheck(dogfight, redTape);
         skillCheck.resolved(DOGFIGHT);
-        skillCheck.nonMatchingPile().addOnTop(establishNetwork);
+        skillCheck.nonMatchingPile().addOnTop(new SkillCard(5, EXPLOIT_A_WEAKNESS));
 
         execute(event);
 
         assertFollowup(all(
-                one(new ResolveSkillCheckAbilityEvent(RED_TAPE), new ResolveSkillCheckAbilityEvent(ESTABLISH_NETWORK)),
+                one(new ResolveSkillCheckAbilityEvent(RED_TAPE), new ResolveSkillCheckAbilityEvent(EXPLOIT_A_WEAKNESS)),
                 single(event)));
+    }
+
+    // "Red Tape" changes nothing for "Establish Network".
+    @Test
+    void shouldResolveTheNextAbilityOfTheFixedOrderWhenTheOrderDoesNotMatter() {
+        val event = inTheCheck(establishNetwork, redTape);
+
+        execute(event);
+
+        assertFollowup(all(single(new ResolveSkillCheckAbilityEvent(RED_TAPE)), single(event)));
     }
 
     @Test

@@ -57,11 +57,13 @@ the state at that moment what follows.
   `DetermineSkillCheckAbilitiesOrderEvent` offers the ones left as a `OneOf` of `ResolveSkillCheckAbilityEvent`s and
   queues itself after the pick. It reads the cards in the check each time, so an ability whose card was removed first
   doesn't resolve, and the cards "Force Their Hand" and "Trust Instincts" add are offered with the ones left (the
-  event's own list is only what the reveal showed). The cards from the shuffle and "Human Delusion"'s count
-  (`ResolveRevealedCardsEvent`). `ResolveSkillCheckAbilityEvent` records `AbilityResolved`, once per check. Iron Will,
-  Install Upgrades, All Hands on Deck and Establish Network act through that record. "Install Upgrades" draws nothing on
-  a partial pass, and "Red Tape" and "Quick Thinking" read the strength printed on a card, not the one Establish Network
-  doubled (FFG in the BoardGameGeek FAQ).
+  event's own list is only what the reveal showed). While the order can't matter nobody is asked:
+  `SkillCheckAbilityOrder` gives the first ability left in its fixed order, judged again after each one. A new ability
+  goes into that order, and into the conditions there when it changes what another one does ([choices.md](../choices.md)).
+  The cards from the shuffle and "Human Delusion"'s count (`ResolveRevealedCardsEvent`). `ResolveSkillCheckAbilityEvent`
+  records `AbilityResolved`, once per check. Iron Will, Install Upgrades, All Hands on Deck and Establish Network act
+  through that record. "Install Upgrades" draws nothing on a partial pass, and "Red Tape" and "Quick Thinking" read the
+  strength printed on a card, not the one Establish Network doubled (FFG in the BoardGameGeek FAQ).
 - "Investigative Committee" is played before the check. `SkillCheckView.investigated()` is true once the revealed
   cards played before it hold one (they stay with the check until it ends). `PlayCardsIntoSkillCheckEventProcessor`
   then records `SkillCheckFact.CardsShown(playerNumber, cards)` after the cards go into the pile like any other, so

@@ -295,13 +295,14 @@ class SkillCardsTest extends FaqHarness {
     void redTapeLeavesTheCardsEstablishNetworkDoubled() {
         destiny(card(1, EXECUTIVE_ORDER), card(1, EXECUTIVE_ORDER));
         hand(2, card(0, RED_TAPE), card(0, ESTABLISH_NETWORK));
-        hand(3, card(3, REPAIR), card(5, MAXIMUM_FIREPOWER));
+        hand(3, card(3, REPAIR), card(5, EXPLOIT_A_WEAKNESS));
 
         checkWith(SkillCheckType.CRIPPLED_RAIDER, List.of(card(0, RED_TAPE), card(0, ESTABLISH_NETWORK)),
-                List.of(card(3, REPAIR), card(5, MAXIMUM_FIREPOWER)));
+                List.of(card(3, REPAIR), card(5, EXPLOIT_A_WEAKNESS)));
         choose(1, new ResolveSkillCheckAbilityEvent(ESTABLISH_NETWORK));
+        choose(1, new ResolveSkillCheckAbilityEvent(RED_TAPE));
 
-        assertEquals(List.of(card(5, MAXIMUM_FIREPOWER)), removed());
+        assertEquals(List.of(card(5, EXPLOIT_A_WEAKNESS)), removed());
     }
 
     // "Quick thinking looks at the printed value of the card."
@@ -386,7 +387,6 @@ class SkillCardsTest extends FaqHarness {
         checkWith(SkillCheckType.CRIPPLED_RAIDER, List.of(card(0, ALL_HANDS_ON_DECK), card(0, TRUST_INSTINCTS)), List.of());
 
         choose(1, new ResolveSkillCheckAbilityEvent(ALL_HANDS_ON_DECK));
-        choose(1, new ResolveSkillCheckAbilityEvent(IRON_WILL));
         passAll();
 
         assertEquals(List.of(4 - 2), facts(TotalStrengthDetermined.class).stream().map(TotalStrengthDetermined::totalStrength).toList());

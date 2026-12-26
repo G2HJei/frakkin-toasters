@@ -57,6 +57,24 @@ different answer changes only the code named. The Kobol and the Earth objective 
   it ("eligible players receive two cards and then more interrupts can be played"), but we ignore that: the answer is
   unofficial, the card and the rulebook don't say so, and it stopped the game once more in a third of the bots' games. A
   card drawn there waits for the next check.
+- The current player resolves the skill check abilities "in the order of his choosing" (rule 10.4.2), but isn't asked
+  while the order can't matter: the next one of a fixed order then resolves (`SkillCheckAbilityOrder`). He is asked, for
+  all the abilities left, while one of these is left to resolve:
+  - "Trust Instincts" beside any other ability, so it has no place in the fixed order;
+  - "Quick Thinking" with a card it can take (3 or less, not a "Quick Thinking");
+  - "Dogfight" with a fighter in space or in the "Reserves" to damage;
+  - "Red Tape" beside "Exploit a Weakness" (a 5), or beside a "Protect the Fleet" that counts a piloting 5 or 6;
+  - "Force Their Hand" for a human beside "Personal Vices", which gives him a card to play, or, when he holds one, beside
+    "Red Tape", which may discard it, and beside "Exploit a Weakness" for Lee Adama, whose "Moral Dilemma" costs him 2;
+  - "Protect the Fleet" with 3 piloting strength, beside "Bait", "Dradis Contact", or an ability that may send a pilot or
+    Lee "Apollo" Adama ("Alert Viper Pilot") away: "Violent Outbursts" the current player, a Mutiny Card over the limit
+    whoever draws it;
+  - "Personal Vices" beside "Exploit a Weakness" in a game with Lee Adama ("Moral Dilemma" may discard the Treachery
+    Card), or beside "A Better Machine" when the Treachery deck is too short for both.
+
+  What a player only learns or holds for an answer is no reason to ask: the Mutiny Card of "Personal Vices" before he
+  names a target for "Exploit a Weakness", or the cards for the die of "Protect the Fleet"'s attack (a Treachery Card for
+  "Hotshot", a "Strategic Planning" lost to "Moral Dilemma").
 - The Mission Specialist's two other cards go to the bottom in the order drawn.
 - "Popular Influence" played by someone who isn't President: "you" means its player. His "Resignation" gives the title to
   another character than his for good (the consensus of the BoardGameGeek FAQ) and discards no Quorum Cards, as the hand

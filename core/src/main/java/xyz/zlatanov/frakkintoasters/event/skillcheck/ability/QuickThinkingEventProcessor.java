@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.event.skillcheck.ability;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.QUICK_THINKING;
 
@@ -10,18 +11,20 @@ public class QuickThinkingEventProcessor extends EventProcessor<QuickThinkingEve
 
     private static final int MAX_STRENGTH = 3;
 
-    // A card to take, or none to decline. "Quick thinking looks at the printed value of the card", not one "Establish Network"
-    // doubled (Tim Uren in the BoardGameGeek FAQ).
+    // A card to take, or none to decline.
     @Override
     protected boolean isValid() {
         val card = event.cardToRemove();
         if (card == null) {
             return true;
         }
-        val skillCheck = game.activeSkillCheck();
-        return card.type() != QUICK_THINKING
-                && skillCheck.dividedCards().contains(card)
-                && card.value() <= MAX_STRENGTH;
+        return game.activeSkillCheck().dividedCards().contains(card) && canTake(card);
+    }
+
+    // "Quick thinking looks at the printed value of the card", not one "Establish Network" doubled (Tim Uren in the
+    // BoardGameGeek FAQ).
+    public static boolean canTake(SkillCard card) {
+        return card.type() != QUICK_THINKING && card.value() <= MAX_STRENGTH;
     }
 
     @Override

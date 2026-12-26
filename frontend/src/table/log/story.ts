@@ -1003,7 +1003,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     if (changed) {
       turns[turns.length - 1].steps.push({ step: changed.step as string, at: entry.at ?? null, lines: [] });
     }
-    // the current player always orders the abilities of a check: that one takes effect is the story, not that he picked it.
+    // that an ability of a check takes effect is the story, not that the current player picked it.
     // A tiebreak with one way to keep the cards asks nobody, and he keeps them all the same
     const by = entry.event === 'ResolveSkillCheckAbilityEvent' ? null : chosenBy ?? (KEPT_BY_CURRENT_PLAYER.has(entry.event ?? '') ? turns[turns.length - 1].player : null);
     const kinds = facts.map(factKind);
