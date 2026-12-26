@@ -317,8 +317,10 @@ option of a choice, and an option that asks a decision first into one per answer
   abilities apply (`PlayerView.hasAbility`: not a revealed Cylon's, a Cylon Leader's always), and one per Quorum Card in
   play that asks his players (`skippableQuorumCards`: "Assign Arbitrator" and "Assign Chief of Staff" their holder,
   "Probation" the President), and "Cards into a skill check" (`CARDS_INTO_CHECK`, for any player: a revealed Cylon
-  puts one in too), Ask or Pass once only (`modesFor`, the catalog's `onceOnly`; a section's switch offers the modes
-  all its options take). Without a toggle the button isn't shown. Under the input's heading, from the start of a
+  puts one in too), Ask or Pass once only (`modesFor`, the catalog's `modes`; a section's switch offers the modes
+  all its options take). First under "Interrupt cards" stands the "Tiebreak policy" (`TIEBREAK_POLICY`, `Section.policy`),
+  Ask or Keep first, which its name explains on hover (`TIEBREAK_TIP`): it passes none of the cards, so the section's
+  switch leaves it alone, and a revealed Cylon has it too, without the cards, for the ties of his turn. Without a toggle the button isn't shown. Under the input's heading, from the start of a
   skill check until the viewer's players put their cards in (`SkipCheckCards`: no `PlayCardsIntoSkillCheckEvent` of
   theirs in the log since its `SkillCheckStarted`), while others are asked (not while the viewer is), "Don't play cards
   **into** this skill check" (a button like "Auto-play cards into the skill check", its checkbox inside, amber while
@@ -348,7 +350,7 @@ option of a choice, and an option that asks a decision first into one per answer
   starts unchecked with each input (the panel is keyed by the game's version). The settings' "Auto-pass defaults" (`SettingsPage`, `GET`/`PUT /api/me/auto-pass`) show the same toggles for
   every card, every character's abilities by character (the name showing his sheet) and every Quorum Card that asks,
   the abilities and the Quorum Cards closed until their name is clicked (`collapsed`), their switch for all at hand
-  meanwhile, each with Ask and Pass only (`AutoPassToggles`' `offered`, `DEFAULT_MODES`: a "Pass once" is a game's, so
+  meanwhile, each without "Pass once" (`AutoPassToggles`' `offered`, `DEFAULT_MODES`: a "Pass once" is a game's, so
   "Cards into a skill check" isn't there); a change is saved at once, and only the games joined later start with it. Their "Recommended defaults"
   replaces every default with `RECOMMENDED` after the browser's `confirm`.
 - Cards ahead (`input/CardsAhead.tsx`): while the game has `cardsAhead` (the viewer's player waits for others to put

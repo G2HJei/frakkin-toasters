@@ -26,12 +26,14 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static xyz.zlatanov.frakkintoasters.engine.pass.PassToggles.TIEBREAK_POLICY;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
 
 /**
  * V46 adds the recommended toggles of the rolls with toggles of their own (PassToggles.OWN_ROLLS) to every user's
- * defaults, a bot's included, and to the bots' seats; V47 to every seat of a game not finished. It runs on a schema of
- * its own, from the version before them, so the application's schema keeps its rows.
+ * defaults, a bot's included, and to the bots' seats; V47 to every seat of a game not finished. V67 gives every user
+ * and every seat the tiebreak policy "Keep first". They run on a schema of their own, from the version before them, so
+ * the application's schema keeps its rows.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -62,7 +64,8 @@ class AutoPassMigrationTest {
 
     @Test
     void everyUserAndEverySeatOfAGameNotFinishedPassTheRollsWithTogglesOfTheirOwn() {
-        val before = new PassModes(PassModes.RECOMMENDED.modes().entrySet().stream()
+        val recommended = recommendedBeforeTheTiebreakPolicy();
+        val before = new PassModes(recommended.modes().entrySet().stream()
                 .filter(toggle -> !ownRoll(toggle.getKey()))
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
         val own = new PassModes(Map.of(PassToggles.card(STRATEGIC_PLANNING), PassMode.PASS));
@@ -83,21 +86,56 @@ class AutoPassMigrationTest {
 
         val ownAndNew = new PassModes(withOwnRolls(own));
         assertEquals(16, ownAndNew.modes().size() - own.modes().size());
-        assertEquals(PassModes.RECOMMENDED, defaults(adama));
+        assertEquals(recommended, defaults(adama));
         assertEquals(ownAndNew, defaults(roslin));
-        assertEquals(PassModes.RECOMMENDED, defaults(bot));
+        assertEquals(recommended, defaults(bot));
         // a bot's seats play by its user's, a finished game's too
-        assertEquals(PassModes.RECOMMENDED, seatOf(lobby, bot));
-        assertEquals(PassModes.RECOMMENDED, seatOf(finished, bot));
+        assertEquals(recommended, seatOf(lobby, bot));
+        assertEquals(recommended, seatOf(finished, bot));
         assertEquals(own, seatOf(running, roslin));
 
         flyway("47").migrate();
 
         assertEquals(ownAndNew, seatOf(lobby, roslin));
-        assertEquals(PassModes.RECOMMENDED, seatOf(lobby, bot));
-        assertEquals(PassModes.RECOMMENDED, seatOf(running, adama));
+        assertEquals(recommended, seatOf(lobby, bot));
+        assertEquals(recommended, seatOf(running, adama));
         assertEquals(ownAndNew, seatOf(running, roslin));
         assertEquals(before, seatOf(finished, adama));
+    }
+
+    @Test
+    void everyUserAndEverySeatKeepTheFirstOfTiedInterruptCards() {
+        flyway("66").migrate();
+        val recommended = recommendedBeforeTheTiebreakPolicy();
+        val own = new PassModes(Map.of(PassToggles.card(STRATEGIC_PLANNING), PassMode.PASS));
+        val adama = user("Migration Adama", recommended);
+        val roslin = user("Migration Roslin", PassModes.NONE);
+        val bot = jdbc.queryForObject("SELECT id FROM app_user WHERE bot = 'STEADY' ORDER BY name LIMIT 1", UUID.class);
+        val running = bundle(adama, "RUNNING");
+        seat(running, adama, 1, own);
+        seat(running, roslin, 2, PassModes.NONE);
+        seat(running, bot, 3, recommended);
+        val lobby = bundle(roslin, "LOBBY");
+        seat(lobby, roslin, 1, own);
+
+        flyway("67").migrate();
+
+        val keepFirst = new PassModes(Map.of(TIEBREAK_POLICY, PassMode.KEEP_FIRST));
+        val ownAndKeepFirst = new PassModes(Map.of(PassToggles.card(STRATEGIC_PLANNING), PassMode.PASS,
+                TIEBREAK_POLICY, PassMode.KEEP_FIRST));
+        assertEquals(PassModes.RECOMMENDED, defaults(adama));
+        assertEquals(keepFirst, defaults(roslin));
+        assertEquals(PassModes.RECOMMENDED, defaults(bot));
+        assertEquals(ownAndKeepFirst, seatOf(running, adama));
+        assertEquals(keepFirst, seatOf(running, roslin));
+        assertEquals(PassModes.RECOMMENDED, seatOf(running, bot));
+        assertEquals(ownAndKeepFirst, seatOf(lobby, roslin));
+    }
+
+    private static PassModes recommendedBeforeTheTiebreakPolicy() {
+        return new PassModes(PassModes.RECOMMENDED.modes().entrySet().stream()
+                .filter(toggle -> !TIEBREAK_POLICY.equals(toggle.getKey()))
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
     }
 
     // the toggles with the recommended ones of the rolls with toggles of their own

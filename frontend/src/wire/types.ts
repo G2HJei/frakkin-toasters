@@ -3379,8 +3379,8 @@ export interface PassCagTitleEvent {
   targetPlayerNumber: number;
 }
 
-export type PassMode = 'ASK' | 'PASS_ONCE' | 'PASS';
-export const PassMode_VALUES: readonly PassMode[] = ['ASK', 'PASS_ONCE', 'PASS'];
+export type PassMode = 'ASK' | 'PASS_ONCE' | 'PASS' | 'KEEP_FIRST';
+export const PassMode_VALUES: readonly PassMode[] = ['ASK', 'PASS_ONCE', 'PASS', 'KEEP_FIRST'];
 
 export interface PassMutineerCardEvent {
   kind: 'PassMutineerCardEvent';

@@ -8,7 +8,11 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.InterruptFact.InterruptCardResolved;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.InterruptFact.InterruptWindowOpened;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
@@ -30,6 +34,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
@@ -55,6 +60,8 @@ class InterruptWindowTest {
     private static final SkillCard STRATEGIC_PLANNING_4 = new SkillCard(4, STRATEGIC_PLANNING);
     private static final SkillCard EVASIVE_MANOEUVRES_1 = new SkillCard(1, EVASIVE_MANOEUVRES);
     private static final SkillCard CALCULATIONS_1       = new SkillCard(1, CALCULATIONS);
+
+    private static final PassModes KEEP_FIRST = new PassModes(Map.of(PassToggles.TIEBREAK_POLICY, PassMode.KEEP_FIRST));
 
     private static final Followup TWO_HOLDERS = all(setUp(),
             all(new GiveSkillCardEvent(2, STRATEGIC_PLANNING_3), new GiveSkillCardEvent(3, STRATEGIC_PLANNING_4)),
@@ -135,6 +142,59 @@ class InterruptWindowTest {
         assertEquals(List.of(), engine.view().player(3).skillCards().cards());
     }
 
+    // The current player's "Keep first": the card of the closest other player in turn order stays, his own last, and he
+    // isn't asked. Player 2's turn: player 3 comes next, then player 1, then himself.
+    @Test
+    void theTiebreakPolicyKeepsTheCardOfTheClosestOtherPlayer() {
+        val own = new SkillCard(5, STRATEGIC_PLANNING);
+
+        assertEquals(new PlayedInterruptCard(3, STRATEGIC_PLANNING_4, null),
+                keptFirst(2, Map.of(1, STRATEGIC_PLANNING_3, 2, own, 3, STRATEGIC_PLANNING_4)));
+        assertEquals(new PlayedInterruptCard(1, STRATEGIC_PLANNING_3, null),
+                keptFirst(2, Map.of(1, STRATEGIC_PLANNING_3, 2, own)));
+        assertEquals(new PlayedInterruptCard(2, STRATEGIC_PLANNING_3, null),
+                keptFirst(1, Map.of(2, STRATEGIC_PLANNING_3, 3, STRATEGIC_PLANNING_4)));
+    }
+
+    // Each conflict on its own: "Calculations" of players 2 and 3, "Evasive Maneuvers" of players 1 and 3.
+    @Test
+    void theTiebreakPolicyKeepsTheClosestCardOfEachConflict() {
+        val calculations = new SkillCard(2, CALCULATIONS);
+        val evasive = new SkillCard(2, EVASIVE_MANOEUVRES);
+        start(10, all(setUp(),
+                all(new GiveSkillCardEvent(1, EVASIVE_MANOEUVRES_1), new GiveSkillCardEvent(2, CALCULATIONS_1),
+                        new GiveSkillCardEvent(3, calculations), new GiveSkillCardEvent(3, evasive),
+                        new LaunchViperEvent(1, VIPER, GALACTICA_SPACE_2),
+                        new PlaceRaiderEvent(GALACTICA_SPACE_2),
+                        new ActivateRaidersEvent()),
+                CYLONS_WIN));
+        engine.withPassModes(1, KEEP_FIRST);
+
+        play(engine -> engine.submit(1, PlayInterruptCardEvent.play(1, EVASIVE_MANOEUVRES_1)));
+        play(engine -> engine.submit(2, PlayInterruptCardEvent.play(2, 1, CALCULATIONS_1)));
+        play(engine -> engine.submit(3, PlayInterruptCardEvent.play(3, 1, calculations, evasive)));
+
+        assertEquals(List.of(new PlayedInterruptCard(2, CALCULATIONS_1, 1), new PlayedInterruptCard(3, evasive, null)),
+                resolvedCards());
+        assertEquals(List.of(EVASIVE_MANOEUVRES_1), engine.view().player(1).skillCards().cards());
+    }
+
+    // Only the current player's policy counts, and one he sets while he is asked settles the tie at once.
+    @Test
+    void theTiebreakPolicyIsTheCurrentPlayers() {
+        start(TWO_HOLDERS);
+        engine.withPassModes(2, KEEP_FIRST).withPassModes(3, KEEP_FIRST);
+        play(engine -> engine.submit(2, PlayInterruptCardEvent.play(2, STRATEGIC_PLANNING_3)));
+        play(engine -> engine.submit(3, PlayInterruptCardEvent.play(3, STRATEGIC_PLANNING_4)));
+        assertInstanceOf(AwaitingChoice.class, engine.pendingInput().orElseThrow());
+
+        play(engine -> engine.changePassModes(1, KEEP_FIRST));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        assertEquals(List.of(new PlayedInterruptCard(2, STRATEGIC_PLANNING_3, null)), resolvedCards());
+        assertEquals(KEEP_FIRST, engine.passModes(1)); // it isn't used up
+    }
+
     // What the holders play lies clockwise from the current player, whoever answered first, so the game is the same.
     @Test
     void theHoldersAnswersGiveTheSameGameInAnyOrder() {
@@ -200,6 +260,33 @@ class InterruptWindowTest {
         assertThrows(InvalidActionException.class,
                 () -> engine.submit(2, PlayInterruptCardEvent.play(2, EVASIVE_MANOEUVRES_1)));
         assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(2, PlayInterruptCardEvent.class)));
+    }
+
+    // Each plays his card before the roll in the current player's turn, whose policy settles the tie.
+    private PlayedInterruptCard keptFirst(int currentPlayer, Map<Integer, SkillCard> cards) {
+        start(all(setUp(),
+                single(new OpsEvent(ops -> ops.changeCurrentPlayer(currentPlayer))),
+                all(cards.entrySet().stream()
+                        .map(card -> new GiveSkillCardEvent(card.getKey(), card.getValue()))
+                        .toArray(Event[]::new)),
+                single(new KeepTabsOnVisitorFailEvent()),
+                CYLONS_WIN));
+        engine.withPassModes(currentPlayer, KEEP_FIRST);
+        cards.forEach((player, card) -> play(engine -> engine.submit(player, PlayInterruptCardEvent.play(player, card))));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        val kept = resolvedCards();
+        assertEquals(1, kept.size());
+        cards.forEach((player, card) -> assertEquals(player == kept.getFirst().playerNumber() ? List.of() : List.of(card),
+                engine.view().player(player).skillCards().cards()));
+        return kept.getFirst();
+    }
+
+    private List<PlayedInterruptCard> resolvedCards() {
+        return engine.journal().facts().stream()
+                .filter(InterruptCardResolved.class::isInstance)
+                .map(fact -> ((InterruptCardResolved) fact).card())
+                .toList();
     }
 
     // William Adama, Laura Roslin and Kara Thrace, with empty hands. Player 1 is the current player.

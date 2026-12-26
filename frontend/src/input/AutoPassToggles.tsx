@@ -5,24 +5,25 @@ import {constantLabel, type Part} from '../labels/describe';
 import {useInfoTip} from '../pages/InfoTip';
 import {sortSkillCards} from '../table/skillCards';
 import {abilityCharacter, isMiracle, skillCardColor} from '../wire/schema';
+import {PassMode_VALUES} from '../wire/types';
 import {
     abilityToggle,
     CARDS_INTO_CHECK,
     cardToggle,
     contextLabel,
     contextsOf,
+    MODE_LABELS,
     modeOf,
     modesFor,
     OTHER_ROLL,
     OTHER_ROLL_TIP,
-    PASS_MODES,
     type PassMode,
     type PassModes,
     quorumToggle,
+    TIEBREAK_POLICY,
+    TIEBREAK_TIP,
     toggleLabel
 } from './autoPass';
-
-const MODE_LABELS: Record<PassMode, string> = {ASK: 'Ask', PASS_ONCE: 'Pass once', PASS: 'Pass'};
 
 export interface Toggle {
     toggle: string;
@@ -31,10 +32,14 @@ export interface Toggle {
     label: string;
     // its narrower toggles, for some of its offers only (contextsOf)
     contexts: string[];
+    // what the name says on hover, where it names no card
+    tip?: string;
 }
 
 export interface Section {
     title: string;
+    // apart from the switch for all, above its other options: the tiebreak policy, which passes none of the cards
+    policy?: Toggle;
     toggles: Toggle[];
     // its toggles under heads of their own: the settings' abilities, by character
     groups?: Group[];
@@ -80,10 +85,18 @@ export function cardsIntoCheckToggle(): Toggle {
     return {toggle: CARDS_INTO_CHECK, parts: [{text: label}], label, contexts: []};
 }
 
+// which of the tied interrupt cards stays: "Keep first" for the closest other player's
+export function tiebreakToggle(): Toggle {
+    const label = toggleLabel(TIEBREAK_POLICY);
+    return {toggle: TIEBREAK_POLICY, parts: [{text: label}], label, contexts: [], tip: TIEBREAK_TIP};
+}
+
 export function quorumToggleOf(card: string): Toggle {
     const label = constantLabel('QuorumCard', card);
     return {toggle: quorumToggle(card), parts: [{text: label, art: enumArt('QuorumCard', card)}], label, contexts: []};
 }
+
+const ALL_MODES: PassMode[] = [...PassMode_VALUES];
 
 interface ToggleProps {
     modes: PassModes;
@@ -99,7 +112,7 @@ interface ToggleProps {
  * @param offered all modes by default; the settings' leave out "Pass once" (DEFAULT_MODES)
  * @param onChange the toggles to set to the mode, at once
  */
-export function AutoPassToggles({sections, modes, offered = PASS_MODES, onChange}: Omit<ToggleProps, 'offered'> & {
+export function AutoPassToggles({sections, modes, offered = ALL_MODES, onChange}: Omit<ToggleProps, 'offered'> & {
     sections: Section[];
     offered?: PassMode[]
 }) {
@@ -125,6 +138,7 @@ function ToggleSection({section, modes, offered, onChange}: ToggleProps & { sect
                          toggles={[...section.toggles, ...groups.flatMap((group) => group.toggles)]} modes={modes} offered={offered}
                          onChange={onChange}/>
             <div id={body} hidden={!open}>
+                {section.policy && <ModeRow {...section.policy} modes={modes} offered={offered} onChange={onChange}/>}
                 {section.toggles.map((toggle) => (
                     <ModeRow key={toggle.toggle} {...toggle} modes={modes} offered={offered} onChange={onChange}/>
                 ))}
@@ -160,22 +174,24 @@ function SectionHead({heading, label, toggles, modes, offered, onChange}: Toggle
     return (
         <div className="auto-pass-row auto-pass-section-head">
             {heading}
-            <ModeSwitch label={`${label}: all`} mode={shared} options={options}
-                        onChange={(mode) => onChange(mode === 'ASK' ? [...keys, ...contexts] : keys, mode)}/>
+            {keys.length > 0 && (
+                <ModeSwitch label={`${label}: all`} mode={shared} options={options}
+                            onChange={(mode) => onChange(mode === 'ASK' ? [...keys, ...contexts] : keys, mode)}/>
+            )}
         </div>
     );
 }
 
 // a card or an ability with its narrower toggles under it
-function ModeRow({toggle, parts, label, contexts, modes, offered, onChange}: Toggle & ToggleProps) {
+function ModeRow({toggle, parts, label, contexts, tip, modes, offered, onChange}: Toggle & ToggleProps) {
     const mode = modeOf(modes, toggle);
     const optionsOf = (key: string) => modesFor(key).filter((option) => offered.includes(option));
     return (
         <div className="auto-pass-card">
             <div className="auto-pass-row">
-                <span className="auto-pass-name">
-                    <Words parts={parts}/>
-                </span>
+                {tip
+                    ? <TipName label={label} tip={tip}/>
+                    : <span className="auto-pass-name"><Words parts={parts}/></span>}
                 <ModeSwitch label={label} mode={mode} options={optionsOf(toggle)} onChange={(option) => onChange([toggle], option)}/>
             </div>
             {contexts.length > 0 && (
@@ -186,7 +202,7 @@ function ModeRow({toggle, parts, label, contexts, modes, offered, onChange}: Tog
                              title={mode !== 'ASK' ? `${label} is passed whenever it is offered` : undefined}>
                             {/* a narrower toggle under its card's, which covers it while it doesn't ask */}
                             {context.split('|')[1] === OTHER_ROLL
-                                ? <OtherRollName/>
+                                ? <TipName label={contextLabel(OTHER_ROLL)} tip={OTHER_ROLL_TIP}/>
                                 : <span className="auto-pass-name">{contextLabel(context.split('|')[1])}</span>}
                             <ModeSwitch label={toggleLabel(context)} mode={modeOf(modes, context)} options={optionsOf(context)}
                                         onChange={(option) => onChange([context], option)}/>
@@ -198,18 +214,19 @@ function ModeRow({toggle, parts, label, contexts, modes, offered, onChange}: Tog
     );
 }
 
-// "on any other roll", with the rolls it covers on hover: too many to name in its row
-function OtherRollName() {
-    const {anchor, tip} = useInfoTip<HTMLSpanElement>(OTHER_ROLL_TIP);
+// a name that explains itself on hover: the rolls "on any other roll" covers, too many to name in its row, and what the
+// tiebreak policy does
+function TipName({label, tip: text}: { label: string; tip: string }) {
+    const {anchor, tip} = useInfoTip<HTMLSpanElement>(text);
     return (
         <>
-            <span className="auto-pass-name auto-pass-tip" tabIndex={0} {...anchor}>{contextLabel(OTHER_ROLL)}</span>
+            <span className="auto-pass-name auto-pass-tip" tabIndex={0} {...anchor}>{label}</span>
             {tip}
         </>
     );
 }
 
-// Ask, Pass once, Pass, those offered that the toggles take, as one control; none of them chosen for a section whose
+// Ask, Pass once, Pass, Keep first, those offered that the toggles take, as one control; none of them chosen for a section whose
 // options differ
 function ModeSwitch({label, mode, options, onChange}: {
     label: string;

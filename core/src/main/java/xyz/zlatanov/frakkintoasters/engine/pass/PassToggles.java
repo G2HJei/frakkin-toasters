@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static lombok.AccessLevel.PRIVATE;
+import static xyz.zlatanov.frakkintoasters.engine.pass.PassMode.*;
 import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.AbilityKind.TRIGGER;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.ECO_OFFICER;
@@ -31,7 +32,8 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
 /**
  * The toggles a player sets: one per interrupt card, card played before a skill check, optional character ability and
- * Quorum Card held in play, one to put no card into a skill check, and narrower ones for some die rolls only. A toggle is its constant as
+ * Quorum Card held in play, one to put no card into a skill check, one that settles the ties of interrupt cards, and
+ * narrower ones for some die rolls only. A toggle is its constant as
  * {@code "SkillCardType:CALCULATIONS"}, a narrower one adds what it says of the roll, its kind or what rolls it: {@code
  * "SkillCardType:CALCULATIONS|RollKind:RAIDER_ATTACK"}, {@code "SkillCardType:CALCULATIONS|Location:MAIN_BATTERIES"}.
  * The table and the stored settings use these keys too.
@@ -45,6 +47,10 @@ public final class PassToggles {
     // Putting no card into a skill check when asked. Only for a check at a time: it never passes for good, and a "Pass
     // once" it didn't use ends with the check it was set in (AutoPass.checkEnded).
     public static final String CARDS_INTO_CHECK = "CardsIntoSkillCheck";
+
+    // Which of the conflicting cards of an interrupt window stays, where the current player decides (rule 13.3): he is
+    // asked, or keeps the one of the closest other player in turn order (AutoPass.tiebreak).
+    public static final String TIEBREAK_POLICY = "TiebreakPolicy";
 
     // the cards of the interrupt windows (InterruptWindow.cards()), in the table's order
     public static final List<SkillCardType> INTERRUPT_CARDS    = List.of(STRATEGIC_PLANNING, CALCULATIONS,
@@ -69,6 +75,9 @@ public final class PassToggles {
     // abilities of "Basestar Bridge" that roll share one.
     public static final List<Enum<?>> OWN_ROLLS = List.of(LAUNCH_SCOUT, Location.MAIN_BATTERIES, Location.PEGASUS_CIC,
             Location.BASESTAR_BRIDGE);
+
+    // what a toggle takes unless modesOf says otherwise
+    public static final List<PassMode> PASS_MODES = List.of(ASK, PASS_ONCE, PASS);
 
     // any other roll last
     private static final List<String> ROLLS = Stream.of(
@@ -159,10 +168,18 @@ public final class PassToggles {
     }
 
     /**
-     * @return whether the toggle takes the mode: every one but {@link #CARDS_INTO_CHECK} takes them all
+     * @return the modes the toggle takes
      */
+    public static List<PassMode> modesOf(String toggle) {
+        return switch (toggle) {
+            case CARDS_INTO_CHECK -> List.of(ASK, PASS_ONCE);
+            case TIEBREAK_POLICY -> List.of(ASK, KEEP_FIRST);
+            default -> PASS_MODES;
+        };
+    }
+
     public static boolean allows(String toggle, PassMode mode) {
-        return mode != PassMode.PASS || !CARDS_INTO_CHECK.equals(toggle);
+        return modesOf(toggle).contains(mode);
     }
 
     /**
@@ -186,6 +203,7 @@ public final class PassToggles {
         ABILITIES.stream().map(PassToggles::ability).forEach(toggles::add);
         QUORUM_CARDS.stream().map(PassToggles::quorumCard).forEach(toggles::add);
         toggles.add(CARDS_INTO_CHECK);
+        toggles.add(TIEBREAK_POLICY);
         return toggles.stream()
                 .flatMap(toggle -> Stream.concat(Stream.of(toggle), contextsOf(toggle).stream()))
                 .toList();

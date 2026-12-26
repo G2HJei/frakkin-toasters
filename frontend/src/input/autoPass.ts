@@ -1,25 +1,28 @@
 // The viewer's toggles that pass for him: an interrupt card, a card played before a skill check, the cards put into
 // one, an optional character ability, a Quorum Card held in play, and narrower ones for some die rolls only (a kind of roll, an attack that
-// missed). The server keeps them per game and participant, copied from his settings' defaults when he joined, and its
+// missed). One more settles the ties of interrupt cards for him (TIEBREAK_POLICY). The server keeps them per game and participant, copied from his settings' defaults when he joined, and its
 // engine passes for them, without a click and whether the tab is open or not. This holds what the server last sent,
 // and sends it every change; nothing here judges what passes.
 import { create } from 'zustand';
 import { constantLabel, inSentence } from '../labels/describe';
 import { abilityCharacter, schema } from '../wire/schema';
-import type { ClientMessage, GameProjection, InputProjection, PassMode } from '../wire/types';
+import { PassMode_VALUES, type ClientMessage, type GameProjection, type InputProjection, type PassMode } from '../wire/types';
 
 export type { PassMode };
 
-export const PASS_MODES: PassMode[] = ['ASK', 'PASS_ONCE', 'PASS'];
+export const MODE_LABELS: Record<PassMode, string> = { ASK: 'Ask', PASS_ONCE: 'Pass once', PASS: 'Pass', KEEP_FIRST: 'Keep first' };
+
+// what a toggle takes unless the catalog says otherwise (modesFor)
+const PASS_MODES: PassMode[] = ['ASK', 'PASS_ONCE', 'PASS'];
 
 // the settings' defaults: a "Pass once" is for one game's toggles, and the server refuses it there
-export const DEFAULT_MODES: PassMode[] = ['ASK', 'PASS'];
+export const DEFAULT_MODES: PassMode[] = PassMode_VALUES.filter((mode) => mode !== 'PASS_ONCE');
 
 // by toggle (cardToggle, abilityToggle, quorumToggle, contextToggle); a missing one asks
 export type PassModes = Partial<Record<string, PassMode>>;
 
 // the toggles the engine knows (PassToggles in core, the wire schema's autoPass)
-const CATALOG = schema.autoPass ?? { interruptCards: [], beforeCheckCards: [], quorumCards: [], abilities: [], cardsIntoCheck: '', onceOnly: [], contexts: {}, recommended: {} };
+const CATALOG = schema.autoPass ?? { interruptCards: [], beforeCheckCards: [], quorumCards: [], abilities: [], cardsIntoCheck: '', tiebreakPolicy: '', modes: {}, contexts: {}, recommended: {} };
 
 // the cards of the interrupt windows (see agents/interrupts.md), and those played before a skill check
 export const INTERRUPT_CARDS: string[] = CATALOG.interruptCards;
@@ -30,11 +33,17 @@ export const QUORUM_CARDS: string[] = CATALOG.quorumCards;
 // putting no card into a skill check when asked: for a check at a time, its "Pass once" ends with the check it was set in
 export const CARDS_INTO_CHECK: string = CATALOG.cardsIntoCheck;
 
+// which of the tied interrupt cards stays in the player's turn: he is asked, or the engine keeps one for him
+export const TIEBREAK_POLICY: string = CATALOG.tiebreakPolicy;
+// what its row says on hover
+export const TIEBREAK_TIP =
+  'In your turn, when several players play the same interrupt card, only one of them stays and the others go back to their hands. Ask: you choose it. Keep first: it is the card of the closest other player in turn order, your own last.';
+
 // what the settings' and the table's "Recommended" set, every other toggle asking
 export const RECOMMENDED: PassModes = CATALOG.recommended;
 
-// the modes a toggle takes: some pass only once, never for good
-export const modesFor = (toggle: string): PassMode[] => (CATALOG.onceOnly.includes(toggle) ? ['ASK', 'PASS_ONCE'] : PASS_MODES);
+// the modes a toggle takes: the cards into a skill check pass only once, never for good, and a tie passes nothing
+export const modesFor = (toggle: string): PassMode[] => CATALOG.modes[toggle] ?? PASS_MODES;
 
 export const cardToggle = (type: string) => `SkillCardType:${type}`;
 export const abilityToggle = (ability: string) => `CharacterAbility:${ability}`;
@@ -68,14 +77,24 @@ export function toggleLabel(toggle: string): string {
   if (toggle === CARDS_INTO_CHECK) {
     return 'Cards into a skill check';
   }
+  if (toggle === TIEBREAK_POLICY) {
+    return 'Tiebreak policy';
+  }
   const [base, context] = toggle.split('|');
   const [enumName, constant] = base.split(':');
   const label = constantLabel(enumName, constant);
   return context ? `${label} ${contextLabel(context)}` : label;
 }
 
-// the title of the buttons that set the recommended toggles: what they pass, a line each
-export const RECOMMENDED_TITLE = ['Pass, and ask about everything else:', ...Object.keys(RECOMMENDED).map(toggleLabel).sort()].join('\n');
+// the title of the buttons that set the recommended toggles: the tiebreak policy, and what they pass, a line each
+export const RECOMMENDED_TITLE = [
+  `${toggleLabel(TIEBREAK_POLICY)}: ${MODE_LABELS[RECOMMENDED[TIEBREAK_POLICY] ?? 'ASK']}`,
+  'Pass, and ask about everything else:',
+  ...Object.keys(RECOMMENDED)
+    .filter((toggle) => toggle !== TIEBREAK_POLICY)
+    .map(toggleLabel)
+    .sort(),
+].join('\n');
 
 export function modeOf(modes: PassModes, toggle: string): PassMode {
   return modes[toggle] ?? 'ASK';

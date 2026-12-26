@@ -124,7 +124,7 @@ public class PassSettings {
             }
             val mode = modeOf(entry.getValue());
             if (mode == null) {
-                throw new CodecException("The toggle " + entry.getKey() + " needs ASK, PASS_ONCE or PASS");
+                throw new CodecException("The toggle " + entry.getKey() + " needs one of " + PassToggles.modesOf(entry.getKey()));
             }
             if (!PassToggles.allows(entry.getKey(), mode)) {
                 throw new CodecException("The toggle " + entry.getKey() + " takes no " + mode);

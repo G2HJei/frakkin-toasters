@@ -18,7 +18,8 @@ import {
     cardsIntoCheckToggle,
     cardToggles,
     quorumToggleOf,
-    type Section
+    type Section,
+    tiebreakToggle
 } from './AutoPassToggles';
 
 const hide = () => useAutoPass.getState().hide();
@@ -51,7 +52,12 @@ export function useOwnSections(): Section[] {
         .flatMap((player) => skippableAbilities(player.character)))];
     const quorumCards = skippableQuorumCards(table.game, own.map((player) => player.number));
     return [
-        {title: INTERRUPT_SECTION, toggles: playsCards ? cardToggles(INTERRUPT_CARDS) : []},
+        {
+            title: INTERRUPT_SECTION,
+            // a revealed Cylon settles the ties of his turn too
+            policy: own.length > 0 ? tiebreakToggle() : undefined,
+            toggles: playsCards ? cardToggles(INTERRUPT_CARDS) : [],
+        },
         {title: 'Before a skill check', toggles: playsCards ? cardToggles(BEFORE_CHECK_CARDS) : []},
         // a revealed Cylon puts a card into a check too (rule 6.1.2.3)
         {title: 'Into a skill check', toggles: own.length > 0 ? [cardsIntoCheckToggle()] : []},
@@ -64,7 +70,7 @@ export function useOwnSections(): Section[] {
             title: quorumCards.length > 1 ? 'Quorum Cards in play' : 'Quorum Card in play',
             toggles: quorumCards.map(quorumToggleOf),
         },
-    ].filter((section) => section.toggles.length > 0);
+    ].filter((section) => section.policy || section.toggles.length > 0);
 }
 
 /**

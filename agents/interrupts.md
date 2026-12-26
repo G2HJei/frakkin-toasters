@@ -28,7 +28,8 @@ windows, in `event/interrupt/`.
   is pending, and `GameEngine.status` shows it only to the player who answers. The others get a plain `Waiting`.
 - `CloseInterruptWindowEvent` runs once everyone has answered. Two cards of a type conflict ("Run Interference" only in
   the same space area), and the current player keeps one, choosing among `TiebreakInterruptCardsEvent` options, one per
-  way to keep a card of each conflict (rule 13.3): the options show him the cards. The other goes back to its owner's
+  way to keep a card of each conflict (rule 13.3): the options show him the cards. His tiebreak policy "Keep first", the
+  default, picks for him without asking ([Engine](engine.md#engine)). The other goes back to its owner's
   hand. Then each card resolves in seat order, clockwise from the current player, however the answers came in, and a
   player's own in the order of his answer (`Turn` lays the window's cards and abilities so) (`InterruptCardResolved`,
   into the discard pile),

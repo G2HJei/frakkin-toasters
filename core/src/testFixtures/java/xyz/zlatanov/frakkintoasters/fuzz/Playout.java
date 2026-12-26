@@ -472,11 +472,15 @@ public final class Playout {
         return false;
     }
 
-    // A third of the toggles pass, a sixth pass once, the rest ask.
+    // A third of the toggles pass, a sixth pass once, the rest ask; the ties of interrupt cards are settled at half.
     private PassModes randomPassModes() {
         val modes = new LinkedHashMap<String, PassMode>();
         for (val toggle : PassToggles.all()) {
             val draw = passes.nextInt(6);
+            if (PassToggles.TIEBREAK_POLICY.equals(toggle)) {
+                modes.put(toggle, draw < 3 ? PassMode.KEEP_FIRST : PassMode.ASK);
+                continue;
+            }
             modes.put(toggle, draw < 2 ? PassMode.PASS : draw == 2 ? PassMode.PASS_ONCE : PassMode.ASK);
         }
         return new PassModes(modes);

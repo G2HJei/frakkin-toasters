@@ -1,6 +1,6 @@
 // Typed access to the wire schema the backend exports, which the event builder makes its forms from.
 import schemaJson from './schema.json';
-import type { Character, GameOptions, ResourceModifiers } from './types';
+import type { Character, GameOptions, PassMode, ResourceModifiers } from './types';
 
 export interface TypeRef {
   t: 'int' | 'long' | 'boolean' | 'string' | 'enum' | 'class' | 'list' | 'set' | 'map' | 'ref' | 'var' | 'cards' | 'card';
@@ -100,9 +100,11 @@ export interface Schema {
     quorumCards: string[];
     abilities: string[];
     cardsIntoCheck: string;
-    onceOnly: string[];
+    tiebreakPolicy: string;
+    // of the toggles that don't take "Ask", "Pass once" and "Pass"
+    modes: Record<string, PassMode[]>;
     contexts: Record<string, string[]>;
-    recommended: Record<string, 'ASK' | 'PASS_ONCE' | 'PASS'>;
+    recommended: Record<string, PassMode>;
   };
   messages: Record<string, string>;
 }

@@ -110,11 +110,12 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   `…|Location:MAIN_BATTERIES`, `…|Location:PEGASUS_CIC`, `…|Location:BASESTAR_BRIDGE` for both its rolls; such a roll
   is no `RollKind:OTHER`, `PassToggles.rollContext`). `PassModes.RECOMMENDED` is a new user's defaults and the "Recommended defaults" of the settings and the table: "Calculations",
   "Strategic Planning", "ECO Officer" and "Hotshot" passed on a raider's attack, an attack on a raider, the Cylon
-  Fleet placement and the rolls with toggles of their own, "Evasive Manoeuvres" when the attack missed, everything else asked. `PassToggles` is the catalog: the cards of every `InterruptWindow` (but "Maximum Firepower",
+  Fleet placement and the rolls with toggles of their own, "Evasive Manoeuvres" when the attack missed, everything else
+  asked, and the tiebreak policy "Keep first". `PassToggles` is the catalog: the cards of every `InterruptWindow` (but "Maximum Firepower",
   whose reroll of an attack on the occupation forces `AutoPass` never passes), the cards played before a check, the
   cards put into one, the Quorum Cards that ask, and the abilities that may be skipped (`TRIGGER`, and not an "Action:"
-  or "Movement:" taken as one). `PassToggles.allows` says the modes a toggle takes: `CARDS_INTO_CHECK` never `PASS`
-  (`PassModes` drops it), and the engine drops its unused `PASS_ONCE` when a skill check ends (`AutoPass.checkEnded`,
+  or "Movement:" taken as one). `PassToggles.modesOf` says the modes a toggle takes (`PassModes` drops any other):
+  `CARDS_INTO_CHECK` never `PASS`, and the engine drops its unused `PASS_ONCE` when a skill check ends (`AutoPass.checkEnded`,
   in `run`), so a check decided before its player was asked doesn't leave it to pass the next one. `AutoPass.offer`
   judges a pause from its `LegalAnswers`: an interrupt window passed without a card, the cards before a check passed
   with none, the cards into a check passed with none where he could put one in, or a choice between one card's or ability's use and going
@@ -129,6 +130,12 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   the engine stands without passing (the backend at a start and a restore, so a load writes no journal);
   `changePassModes(seat, modes)` sets them and passes the pause it stands at if they now skip it, as an `advance`
   that is no input. A rollback restores the toggles with the journal.
+- The tiebreak policy (`PassToggles.TIEBREAK_POLICY`, `ASK` or `KEEP_FIRST`, a mode of its own) sits among the
+  toggles, but passes nothing: where the current player would choose among `TiebreakInterruptCardsEvent` options (rule
+  13.3), `AutoPass.tiebreak` picks the one that keeps, of each conflict, the card of the closest other player in turn
+  order, his own last. The engine takes it as it does a pass (`AutoPassed` before the `ChoiceMade`, no input), by the
+  chooser's policy, and it is never used up. It is no `AutoPass.offer`, so the projection shows no pass for the choice.
+  The cards played before a check have their own tiebreak (`TiebreakCardsBeforeSkillCheckEvent`), which no toggle settles.
 - Cards ahead (`chooseCardsAhead(seat, cards)`, `cardsAhead(seat)`, `engine/pass/CardsAhead`): a seat whose decision on
   the cards into the skill check under way (`PlayCardsIntoSkillCheckEvent`) waits under another input
   (`Agenda.queued`) may choose them now, judged by the processor's `prepare` as his answer would be. The engine keeps

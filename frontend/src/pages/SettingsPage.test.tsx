@@ -99,7 +99,7 @@ describe('the auto-pass defaults in the settings', () => {
     expect(within(defaults).getByRole('radiogroup', { name: 'Assign Arbitrator' })).toBeTruthy();
   });
 
-  it('offer Ask and Pass only, as a "Pass once" is for a game', async () => {
+  it('offer no "Pass once", which is for a game, and "Keep first" for the tiebreak policy only', async () => {
     stubServer({});
     renderPage();
     const defaults = await screen.findByRole('region', { name: 'Auto-pass defaults' });
@@ -108,7 +108,9 @@ describe('the auto-pass defaults in the settings', () => {
     fireEvent.click(within(defaults).getByRole('button', { name: 'Quorum Cards in play' }));
 
     const switches = within(defaults).getAllByRole('radiogroup');
-    const options = new Set(switches.flatMap((modes) => within(modes).getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)));
+    const policy = within(defaults).getByRole('radiogroup', { name: 'Tiebreak policy' });
+    expect(within(policy).getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)).toEqual(['Ask', 'Keep first']);
+    const options = new Set(switches.filter((modes) => modes !== policy).flatMap((modes) => within(modes).getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)));
     expect(options).toEqual(new Set(['Ask', 'Pass']));
     expect(within(defaults).queryByRole('radiogroup', { name: 'Cards into a skill check' })).toBeNull();
     expect(within(within(defaults).getByRole('group', { name: 'Strategic Planning: pass only…' })).getAllByRole('radiogroup').length).toBeGreaterThan(0);
@@ -164,7 +166,8 @@ describe('the auto-pass defaults in the settings', () => {
     expect(RECOMMENDED['SkillCardType:CALCULATIONS|RollKind:RAIDER_ATTACK']).toBe('PASS');
     expect(RECOMMENDED['SkillCardType:EVASIVE_MANOEUVRES|MISSED']).toBe('PASS');
     expect(RECOMMENDED['SkillCardType:STRATEGIC_PLANNING|Location:BASESTAR_BRIDGE']).toBe('PASS');
-    expect(Object.keys(RECOMMENDED)).toHaveLength(29);
+    expect(RECOMMENDED.TiebreakPolicy).toBe('KEEP_FIRST');
+    expect(Object.keys(RECOMMENDED)).toHaveLength(30);
     await waitFor(() =>
       expect(within(screen.getByRole('radiogroup', { name: 'Strategic Planning' })).getByRole('radio', { checked: true }).closest('label')?.textContent).toBe('Ask'),
     );

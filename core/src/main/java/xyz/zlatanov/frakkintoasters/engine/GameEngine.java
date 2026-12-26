@@ -716,8 +716,10 @@ public class GameEngine {
         if (modes.isEmpty()) {
             return Optional.empty();
         }
-        return AutoPass.offer(game, chooser, List.copyOf(options), this::completeAnswers, topic())
-                .flatMap(offer -> AutoPass.skipped(offer, modes));
+        val offered = List.copyOf(options);
+        return AutoPass.tiebreak(game, chooser, offered, modes)
+                .or(() -> AutoPass.offer(game, chooser, offered, this::completeAnswers, topic())
+                        .flatMap(offer -> AutoPass.skipped(offer, modes)));
     }
 
     private Event topic() {

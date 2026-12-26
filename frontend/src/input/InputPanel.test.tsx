@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePreview } from '../art/Art';
 import { useResults } from '../table/results/ResultsDialog';
 import { InputPanel } from './InputPanel';
-import { CARDS_INTO_CHECK, cardToggle, contextToggle, OTHER_ROLL_TIP, RECOMMENDED, useAutoPass } from './autoPass';
+import { CARDS_INTO_CHECK, cardToggle, contextToggle, OTHER_ROLL_TIP, RECOMMENDED, TIEBREAK_POLICY, TIEBREAK_TIP, useAutoPass } from './autoPass';
 import { useGameStore } from '../live/gameStore';
 import { AutoPassDialog } from './AutoPassDialog';
 import { Table, tableContext } from '../table/tableContext';
@@ -43,7 +43,7 @@ describe('the auto-pass toggles', () => {
     useAutoPass.getState().setSender((message) => sent.push(message) > 0);
   });
 
-  it("list every interrupt card and every card before a skill check, and the player's ability", () => {
+  it("list the tiebreak policy, every interrupt card and every card before a skill check, and the player's ability", () => {
     renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
     openToggles();
 
@@ -54,7 +54,8 @@ describe('the auto-pass toggles', () => {
         .filter((group) => !group.closest('.auto-pass-contexts'))
         .map((group) => group.getAttribute('aria-label'))
         .filter((name) => name !== `${section}: all`);
-    expect(names('Interrupt cards').sort()).toEqual(['Best of the Best', 'Calculations', 'Change of Plans', 'Declare Emergency', 'Evasive Maneuvers', 'Major Victory', 'Political Prowess', 'Run Interference', 'Strategic Planning']);
+    expect(names('Interrupt cards')[0]).toBe('Tiebreak policy');
+    expect(names('Interrupt cards').slice(1).sort()).toEqual(['Best of the Best', 'Calculations', 'Change of Plans', 'Declare Emergency', 'Evasive Maneuvers', 'Major Victory', 'Political Prowess', 'Run Interference', 'Strategic Planning']);
     expect(names('Before a skill check').sort()).toEqual([
       'A Second Chance',
       'At Any Cost',
@@ -69,13 +70,32 @@ describe('the auto-pass toggles', () => {
   });
 
   // Revealed Cylons can't use the abilities of Skill Cards (rule 6.1.2.3), and their character's are ignored (rule
-  // 6.1.2.2): only the card they may put into a skill check is left to pass on.
-  it('show a revealed Cylon only the cards into a skill check', () => {
+  // 6.1.2.2): only the card they may put into a skill check is left to pass on, and the ties of their turn to settle.
+  it('show a revealed Cylon only the tiebreak policy and the cards into a skill check', () => {
     renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }, { human: false, revealedCylon: true, miracleTokens: 0 }));
     openToggles();
 
     const pop = screen.getByRole('dialog', { name: 'Auto-pass' });
-    expect(within(pop).getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual(['Into a skill check']);
+    expect(within(pop).getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual(['Interrupt cards', 'Into a skill check']);
+    expect(within(within(pop).getByRole('region', { name: 'Interrupt cards' })).getAllByRole('radiogroup').map((group) => group.getAttribute('aria-label'))).toEqual(['Tiebreak policy']);
+  });
+
+  // it passes none of the cards, so the switch for all of them leaves it alone
+  it('ask about the ties of interrupt cards or keep the first, apart from the switch for all the cards', () => {
+    renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+    openToggles();
+    const policy = within(screen.getByRole('radiogroup', { name: 'Tiebreak policy' }));
+    expect(policy.getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)).toEqual(['Ask', 'Keep first']);
+    expect(screen.getByText('Tiebreak policy')).toHaveAccessibleDescription(TIEBREAK_TIP);
+
+    fireEvent.click(policy.getByRole('radio', { name: 'Keep first' }));
+    expect(sent).toEqual([{ type: 'autoPass', modes: { [TIEBREAK_POLICY]: 'KEEP_FIRST' } }]);
+
+    const all = within(screen.getByRole('radiogroup', { name: 'Interrupt cards: all' }));
+    expect(all.getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)).toEqual(['Ask', 'Pass once', 'Pass']);
+    fireEvent.click(all.getByRole('radio', { name: 'Pass' }));
+    fireEvent.click(all.getByRole('radio', { name: 'Ask' }));
+    expect(useAutoPass.getState().modes).toEqual({ [TIEBREAK_POLICY]: 'KEEP_FIRST' });
   });
 
   // a check at a time: the settings' or the table's "Pass once" passes the next one
@@ -97,7 +117,8 @@ describe('the auto-pass toggles', () => {
 
     const outside = renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }, leader));
     openToggles();
-    expect(sections()).toEqual(['Into a skill check', 'Character ability']);
+    expect(sections()).toEqual(['Interrupt cards', 'Into a skill check', 'Character ability']);
+    expect(screen.queryByRole('radiogroup', { name: 'Strategic Planning' })).toBeNull();
     expect(screen.getByRole('radiogroup', { name: 'Human Delusion' })).toBeTruthy();
     outside.unmount();
 

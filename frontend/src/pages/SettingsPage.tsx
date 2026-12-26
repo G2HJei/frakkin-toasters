@@ -14,7 +14,7 @@ import {
   skippableAbilities,
   withModes,
 } from '../input/autoPass';
-import {abilityToggleOf, AutoPassToggles, cardToggles, quorumToggleOf, type Section} from '../input/AutoPassToggles';
+import {abilityToggleOf, AutoPassToggles, cardToggles, quorumToggleOf, type Section, tiebreakToggle} from '../input/AutoPassToggles';
 import {constantLabel} from '../labels/describe';
 import {useHoldReload} from '../live/newBuild';
 import {NotificationSwitches} from '../notifications/NotificationSwitches';
@@ -88,10 +88,10 @@ export function SettingsPage() {
     );
 }
 
-// every toggle the engine knows that can pass for good, not the cards into a skill check (a check at a time): the
+// every toggle the engine knows but the cards into a skill check (a check at a time, which can't pass for good): the
 // abilities of each character with any, by the character's name; the long lists closed until clicked
 const SECTIONS: Section[] = [
-    {title: 'Interrupt cards', toggles: cardToggles(INTERRUPT_CARDS)},
+    {title: 'Interrupt cards', policy: tiebreakToggle(), toggles: cardToggles(INTERRUPT_CARDS)},
     {title: 'Before a skill check', toggles: cardToggles(BEFORE_CHECK_CARDS)},
     {
         title: 'Character abilities',
@@ -111,7 +111,7 @@ const SECTIONS: Section[] = [
 
 /**
  * The auto-pass toggles a game starts with: each game the user joins from now on copies them, and keeps its own after
- * (the table's Auto-pass changes those). Each asks or passes for good, as a "Pass once" is for a game. A change is
+ * (the table's Auto-pass changes those). None takes a "Pass once", which is for a game. A change is
  * saved at once, and never reaches a game he is in.
  */
 function AutoPassDefaults() {

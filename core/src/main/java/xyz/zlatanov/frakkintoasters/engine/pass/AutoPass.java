@@ -12,10 +12,12 @@ import xyz.zlatanov.frakkintoasters.event.EventSources;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.Followup.Single;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.TiebreakInterruptCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
+import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.DieRollView;
@@ -25,6 +27,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -33,7 +36,9 @@ import java.util.stream.Stream;
 
 import static lombok.AccessLevel.PRIVATE;
 import static xyz.zlatanov.frakkintoasters.engine.pass.PassMode.ASK;
+import static xyz.zlatanov.frakkintoasters.engine.pass.PassMode.KEEP_FIRST;
 import static xyz.zlatanov.frakkintoasters.engine.pass.PassToggles.MISSED;
+import static xyz.zlatanov.frakkintoasters.engine.pass.PassToggles.TIEBREAK_POLICY;
 
 /**
  * Whether an input offers only what the toggles skip, and its pass: of an interrupt window, a card played before a
@@ -111,6 +116,40 @@ public final class AutoPass {
             toggles.add(toggle.get());
         }
         return Optional.of(new SkippedPass(offer, toggles));
+    }
+
+    /**
+     * The tie of an interrupt window's cards as {@link PassToggles#TIEBREAK_POLICY} settles it. It is no
+     * {@link #offer}, as nothing is passed: the projection shows none.
+     *
+     * @return the option that keeps, of each conflict, the card of the player closest to the chooser in turn order, his
+     * own last. Empty for any other choice, and where he is asked
+     */
+    public static Optional<SkippedPass> tiebreak(GameView game, int chooser, List<Followup> options, PassModes modes) {
+        if (modes.modeOf(TIEBREAK_POLICY) != KEEP_FIRST || !options.stream().allMatch(AutoPass::keepsTiedCards)) {
+            return Optional.empty();
+        }
+        // There is an option for every way to keep one card per conflict, so the least sum keeps the closest player's of
+        // each.
+        return options.stream()
+                .min(Comparator.comparingInt(option -> tiedCardsKept(option).stream()
+                        .mapToInt(card -> seatsAfter(game, chooser, card.playerNumber()))
+                        .sum()))
+                .map(option -> new SkippedPass(new OptionPass(option, List.of(new Offer(TIEBREAK_POLICY, List.of()))),
+                        List.of(TIEBREAK_POLICY)));
+    }
+
+    private static boolean keepsTiedCards(Followup option) {
+        return option instanceof Single(TiebreakInterruptCardsEvent ignored);
+    }
+
+    private static List<PlayedInterruptCard> tiedCardsKept(Followup option) {
+        return option instanceof Single(TiebreakInterruptCardsEvent(var kept)) ? kept : List.of();
+    }
+
+    // 0 for the player to the chooser's left, who is next in turn order (rule 8.1), and the most for the chooser
+    private static int seatsAfter(GameView game, int chooser, int player) {
+        return Math.floorMod(player - chooser - 1, game.allPlayers().size());
     }
 
     private static List<Move> moves(LegalAnswers answers, Followup option) {

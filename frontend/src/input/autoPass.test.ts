@@ -14,11 +14,13 @@ import {
   OTHER_ROLL,
   QUORUM_CARDS,
   RECOMMENDED,
+  RECOMMENDED_TITLE,
   skippableAbilities,
   skippableQuorumCards,
   toggleLabel,
   togglesToPass,
   MISSED,
+  TIEBREAK_POLICY,
   useAutoPass,
 } from './autoPass';
 
@@ -51,6 +53,13 @@ describe('the catalog', () => {
     expect(modesFor(CARDS_INTO_CHECK)).toEqual(['ASK', 'PASS_ONCE']);
     expect(modesFor(strategic)).toEqual(['ASK', 'PASS_ONCE', 'PASS']);
     expect(toggleLabel(CARDS_INTO_CHECK)).toBe('Cards into a skill check');
+  });
+
+  it('settles the ties of interrupt cards with a mode of its own', () => {
+    expect(modesFor(TIEBREAK_POLICY)).toEqual(['ASK', 'KEEP_FIRST']);
+    expect(toggleLabel(TIEBREAK_POLICY)).toBe('Tiebreak policy');
+    expect(RECOMMENDED_TITLE.split('\n').slice(0, 2)).toEqual(['Tiebreak policy: Keep first', 'Pass, and ask about everything else:']);
+    expect(RECOMMENDED_TITLE.match(/Tiebreak policy/g)).toHaveLength(1);
   });
 
   it('names when they pass', () => {

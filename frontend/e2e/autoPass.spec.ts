@@ -11,6 +11,7 @@ test("the settings' auto-pass defaults are a new game's toggles", async ({ page:
 
   await lobby.goto('/settings');
   const defaults = lobby.getByRole('region', { name: 'Auto-pass defaults' });
+  await expect(checked(defaults.getByRole('radiogroup', { name: 'Tiebreak policy' }))).toHaveText('Keep first');
   await mode(defaults.getByRole('radiogroup', { name: 'Strategic Planning', exact: true }), 'Pass').click();
   await expect(checked(defaults.getByRole('radiogroup', { name: 'Strategic Planning', exact: true }))).toHaveText('Pass');
   // saved: it comes back from the server
@@ -30,6 +31,7 @@ test("the settings' auto-pass defaults are a new game's toggles", async ({ page:
   await input(page).getByRole('button', { name: 'Auto-pass' }).click();
   const toggles = page.getByRole('dialog', { name: 'Auto-pass' });
   await expect(checked(toggles.getByRole('radiogroup', { name: 'Strategic Planning', exact: true }))).toHaveText('Pass');
+  await expect(checked(toggles.getByRole('radiogroup', { name: 'Tiebreak policy' }))).toHaveText('Keep first');
   await mode(toggles.getByRole('radiogroup', { name: 'Calculations', exact: true }), 'Pass once').click();
   await expect(checked(toggles.getByRole('radiogroup', { name: 'Calculations', exact: true }))).toHaveText('Pass once');
 

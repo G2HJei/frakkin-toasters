@@ -25,7 +25,7 @@ public record PassModes(Map<String, PassMode> modes) {
     // The "Recommended" of the settings and the table, every user's defaults at V19 and the rolls with toggles of their
     // own at V46: the rolls a raider's fight and the Cylon Fleet board make many of, and those of "Launch Scout", "Main
     // Batteries", "Pegasus CIC" and "Basestar Bridge", seldom deserve a card or an ability, and an "Evasive Manoeuvres"
-    // after a miss saves nothing.
+    // after a miss saves nothing. Tied interrupt cards seldom deserve a question either (V67).
     public static final PassModes RECOMMENDED = recommended();
 
     public PassModes {
@@ -62,6 +62,7 @@ public record PassModes(Map<String, PassMode> modes) {
         Stream.of(card(CALCULATIONS), card(STRATEGIC_PLANNING), ability(ECO_OFFICER), ability(HOTSHOT))
                 .forEach(toggle -> rolls.forEach(roll -> modes.put(context(toggle, roll), PASS)));
         modes.put(context(card(EVASIVE_MANOEUVRES), MISSED), PASS);
+        modes.put(TIEBREAK_POLICY, KEEP_FIRST);
         return new PassModes(modes);
     }
 }
