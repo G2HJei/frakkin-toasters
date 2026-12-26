@@ -61,7 +61,7 @@ describe('the notifications in the settings', () => {
     renderPage('/settings#notifications');
 
     const panel = screen.getByRole('region', { name: 'Notifications' });
-    expect(await within(panel).findByRole('radiogroup', { name: 'Sound' })).toBeInTheDocument();
+    expect(await within(panel).findByRole('checkbox', { name: 'Sound' })).toBeInTheDocument();
     // once the page is as long as it gets
     await waitFor(() => expect(scrolled).toEqual([panel]));
     expect(screen.getByRole('switch', { name: 'Strategic Planning' })).toBeInTheDocument();

@@ -5241,55 +5241,6 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-/* the settings' playback and chat, and the notifications: one segmented control, the chosen
-   one amber; the radios themselves out of sight. Its lines are the steel between the options, 1px apart, so that it
-   wraps where it has no room, each row's options sharing its width */
-:is(.settings-dialog, .notification-settings) .pass-modes {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    gap: 1px;
-    border: 1px solid var(--steel-500);
-    background: var(--steel-500);
-}
-
-:is(.settings-dialog, .notification-settings) .pass-modes label {
-    position: relative;
-    flex: 1 1 auto;
-    padding: 4px 8px;
-    text-align: center;
-    font: 600 10px/1 var(--display);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--steel-300);
-    background: #1a2129;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-:is(.settings-dialog, .notification-settings) .pass-modes input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-}
-
-:is(.settings-dialog, .notification-settings) .pass-modes label:hover {
-    color: var(--dradis-glow);
-    background: #16263a;
-}
-
-:is(.settings-dialog, .notification-settings) .pass-modes label:has(input:focus-visible) {
-    outline: 1px solid var(--dradis-glow);
-    outline-offset: -1px;
-}
-
-:is(.settings-dialog, .notification-settings) .pass-modes label.on {
-    color: var(--amber);
-    background: #3b2d10;
-}
-
 /* the reference's book and the settings' gear on the turn panel's tab, each a cut-corner icon as high as the logo:
    steel like the auto-pass button, lit while what it opens is open; the gear amber with a count while a seat is vacant
    or a vote is open */
@@ -5889,25 +5840,57 @@ button.playable.picked .art {
     border-radius: 12px;
 }
 
-/* cut as the buttons beside it: the steel is its edge, so its first and last options are cut along with it */
+/* the playback and the chat: one segmented control, the chosen one amber; the radios themselves out of sight. Its lines
+   are the steel between the options, so that it wraps where it has no room, each row's options sharing its width. Cut as
+   the buttons beside it: the steel is its edge too, so its first and last options are cut along with it */
 .settings-dialog .pass-modes {
     --c: 8px;
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
     gap: 1.5px;
     padding: 1.5px;
-    border: 0;
+    background: var(--steel-500);
     clip-path: var(--chamfer);
 }
 
 .settings-dialog .pass-modes label {
+    position: relative;
     flex: 1 1 0;
     display: grid;
     place-items: center;
     min-height: 39px;
     padding: 4px 10px;
-    font-size: 14px;
+    text-align: center;
+    font: 600 14px/1 var(--display);
     letter-spacing: 0.02em;
-    text-transform: none;
     color: var(--steel-100);
+    background: #1a2129;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.settings-dialog .pass-modes input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.settings-dialog .pass-modes label:hover {
+    color: var(--dradis-glow);
+    background: #16263a;
+}
+
+.settings-dialog .pass-modes label:has(input:focus-visible) {
+    outline: 1px solid var(--dradis-glow);
+    outline-offset: -1px;
+}
+
+.settings-dialog .pass-modes label.on {
+    color: var(--amber);
+    background: #3b2d10;
 }
 
 .settings-dialog .pass-modes label:first-child {
@@ -8828,6 +8811,29 @@ select:not([multiple]),
     border-top: 1px solid rgba(143, 208, 255, 0.2);
 }
 
+/* the whole line switches, over its checkbox, as an option's row in the lobby */
+.notification-switch {
+    position: relative;
+    display: flex;
+    flex: 1 0 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.notification-switch:has(> input:enabled) {
+    cursor: pointer;
+}
+
+.notification-switch:has(> input:enabled):hover .notification-name {
+    color: var(--dradis-glow);
+}
+
+.notification-switch:has(> input:focus-visible) {
+    outline: 1px solid var(--dradis-glow);
+    outline-offset: 4px;
+}
+
 .notification-settings .notification-name {
     font: 600 14px/1.2 var(--display);
     letter-spacing: 0.04em;
@@ -9615,7 +9621,7 @@ a.announcement-name:hover {
     opacity: 0.5;
 }
 
-:is(.pick, .option-row) > input {
+:is(.pick, .option-row, .notification-switch) > input {
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -9849,8 +9855,10 @@ a.announcement-name:hover {
     background-size: auto 100%;
 }
 
+/* the switch of an option's row, and of a notification's in the settings */
 .option-switch {
     --c: 5px;
+    flex: none;
     position: relative;
     width: 46px;
     height: 24px;
@@ -9879,15 +9887,15 @@ a.announcement-name:hover {
     transition: translate 0.15s;
 }
 
-.option-row.on .option-switch {
+.on > .option-switch {
     background: var(--amber);
 }
 
-.option-row.on .option-switch::before {
+.on > .option-switch::before {
     background: #3b2d10;
 }
 
-.option-row.on .option-switch::after {
+.on > .option-switch::after {
     background: var(--amber);
     translate: 21px 0;
 }

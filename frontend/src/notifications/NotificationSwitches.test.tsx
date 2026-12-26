@@ -62,7 +62,7 @@ async function open() {
 
 const row = (name: string) => screen.findByRole('group', { name });
 const pushRow = () => row('Push notifications');
-const radio = (group: HTMLElement, name: 'On' | 'Off') => within(group).getByRole('radio', { name });
+const box = (group: HTMLElement) => within(group).getByRole('checkbox');
 const tap = async (element: HTMLElement) => act(async () => void fireEvent.click(element));
 
 let played = 0;
@@ -106,18 +106,18 @@ describe('the sound and the emails', () => {
     stubServer();
     await open();
     const sound = await row('Sound');
-    expect(radio(sound, 'On')).toBeChecked();
+    expect(within(sound).getByRole('checkbox', { name: 'Sound' })).toBeChecked();
 
-    await tap(radio(sound, 'Off'));
+    await tap(within(sound).getByText('Sound'));
     await waitFor(() => expect(puts).toEqual([{ sound: false, push: false, email: true }]));
     expect(played).toBe(0);
-    await tap(radio(sound, 'On'));
+    await tap(box(sound));
     await waitFor(() => expect(puts).toHaveLength(2));
     expect(played).toBe(1);
 
-    await tap(radio(await row('Email notifications'), 'Off'));
+    await tap(box(await row('Email notifications')));
     await waitFor(() => expect(puts.at(-1)).toEqual({ sound: true, push: false, email: false }));
-    expect(radio(await row('Email notifications'), 'Off')).toBeChecked();
+    expect(box(await row('Email notifications'))).not.toBeChecked();
   });
 
   it('go back when the server refuses', async () => {
@@ -125,10 +125,10 @@ describe('the sound and the emails', () => {
     await open();
     refuses = true;
 
-    await tap(radio(await row('Sound'), 'Off'));
+    await tap(box(await row('Sound')));
 
     expect(await screen.findByText('The server is away')).toBeInTheDocument();
-    expect(radio(await row('Sound'), 'On')).toBeChecked();
+    expect(box(await row('Sound'))).toBeChecked();
   });
 
   it('say that the account has no email address', async () => {
@@ -136,7 +136,7 @@ describe('the sound and the emails', () => {
     await open();
 
     expect(await row('Email notifications')).toHaveTextContent('Your account has no email address');
-    expect(within(await row('Email notifications')).queryByRole('radiogroup')).toBeNull();
+    expect(within(await row('Email notifications')).queryByRole('checkbox')).toBeNull();
   });
 
   it('are left out where the server sends none, as the pushes are', async () => {
@@ -155,19 +155,19 @@ describe('the pushes in the installed app', () => {
     stubServer();
     const push = stubPush('default');
     await open();
-    expect(radio(await pushRow(), 'Off')).toBeChecked();
+    expect(box(await pushRow())).not.toBeChecked();
     expect(push.asked).toBe(0);
 
-    await tap(radio(await pushRow(), 'On'));
+    await tap(box(await pushRow()));
 
     await waitFor(() => expect(puts).toEqual([{ sound: true, push: true, email: true }]));
     expect(push).toMatchObject({ asked: 1, subscribed: KEY, registered: ['/sw.js'] });
     expect(fetch).toHaveBeenCalledWith('/api/me/push-subscriptions', expect.objectContaining({ method: 'POST' }));
-    expect(radio(await pushRow(), 'On')).toBeChecked();
+    expect(box(await pushRow())).toBeChecked();
     expect(await pushRow()).not.toHaveTextContent("doesn't receive them yet");
 
     // off only stops them: the app stays subscribed
-    await tap(radio(await pushRow(), 'Off'));
+    await tap(box(await pushRow()));
     await waitFor(() => expect(puts.at(-1)).toEqual({ sound: true, push: false, email: true }));
     expect(push.subscribed).toBe(KEY);
   });
@@ -179,7 +179,7 @@ describe('the pushes in the installed app', () => {
     push.answer = 'denied';
     await open();
 
-    await tap(radio(await pushRow(), 'On'));
+    await tap(box(await pushRow()));
 
     expect(await within(await pushRow()).findByText('Blocked')).toBeInTheDocument();
     expect(await pushRow()).toHaveTextContent('Settings › Notifications › Frakkin Toasters');
@@ -193,7 +193,7 @@ describe('the pushes in the installed app', () => {
     const push = stubPush('default');
     await open();
     expect(await within(await pushRow()).findByRole('note')).toHaveTextContent("On for another device. This phone doesn't receive them yet. Receive here");
-    expect(radio(await pushRow(), 'On')).toBeChecked();
+    expect(box(await pushRow())).toBeChecked();
 
     await tap(within(await pushRow()).getByRole('button', { name: 'Receive here' }));
 
@@ -207,7 +207,7 @@ describe('the pushes in the installed app', () => {
     await open();
 
     expect(await pushRow()).toHaveTextContent('needs iOS 16.4 or later');
-    expect(within(await pushRow()).queryByRole('radiogroup')).toBeNull();
+    expect(within(await pushRow()).queryByRole('checkbox')).toBeNull();
   });
 });
 
@@ -223,7 +223,7 @@ describe("the pushes in a phone's browser", () => {
 
     expect(await firstStep()).toHaveTextContent('Install the app: Share › Add to Home Screen');
     expect(await button()).toBeNull();
-    expect(within(await pushRow()).queryByRole('radiogroup')).toBeNull();
+    expect(within(await pushRow()).queryByRole('checkbox')).toBeNull();
     expect(push.subscribed).toBeNull();
   });
 
@@ -292,7 +292,7 @@ describe("the pushes in a phone's browser", () => {
     expect(within(await pushRow()).getByRole('note')).toHaveTextContent("On for the app on 1 device. This browser doesn't receive them.");
     expect(await firstStep()).toBeInTheDocument();
 
-    await tap(radio(await pushRow(), 'Off'));
+    await tap(box(await pushRow()));
 
     await waitFor(() => expect(puts).toEqual([{ sound: true, push: false, email: true }]));
     expect(push.subscribed).toBe(KEY);
@@ -309,7 +309,7 @@ describe('the pushes on a computer', () => {
       const { unmount } = await open();
 
       expect(await pushRow()).toHaveTextContent(`Push notifications come to the app on your phone or tablet. Open ${window.location.host} there and go to Settings.`);
-      expect(within(await pushRow()).queryByRole('radiogroup')).toBeNull();
+      expect(within(await pushRow()).queryByRole('checkbox')).toBeNull();
       expect(push.subscribed).toBeNull();
       unmount();
     }
@@ -320,7 +320,7 @@ describe('the pushes on a computer', () => {
     await open();
     expect(within(await pushRow()).getByRole('note')).toHaveTextContent("On for 2 other devices. This computer doesn't receive them.");
 
-    await tap(radio(await pushRow(), 'Off'));
+    await tap(box(await pushRow()));
 
     await waitFor(() => expect(puts).toEqual([{ sound: true, push: false, email: true }]));
     expect(within(await pushRow()).queryByRole('note')).toBeNull();

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useMe, useNotificationChannels, useNotificationSettings, useUpdateNotificationSettings } from '../api/queries';
 import { isIos, thisDevice } from '../device';
 import { allowSteps, installSteps, type InstallPart } from '../labels/install';
@@ -21,31 +21,26 @@ export function NotificationSwitches() {
     <>
       {settings.data && (
         <>
-          <Row name="Sound">
-            <OnOff
-              label="Sound"
-              on={settings.data.sound}
-              onChange={(sound) => {
-                update.mutate({ sound });
-                if (sound) {
-                  playYourMove(); // and a browser that waits for a click lets it sound from here on
-                }
-              }}
-            />
-          </Row>
-          {channels.data?.email && (
-            <Row name="Email notifications">
-              {me.data?.email ? (
-                <OnOff label="Email notifications" on={settings.data.email} onChange={(email) => update.mutate({ email })} />
-              ) : (
+          <Row
+            name="Sound"
+            on={settings.data.sound}
+            onChange={(sound) => {
+              update.mutate({ sound });
+              if (sound) {
+                playYourMove(); // and a browser that waits for a click lets it sound from here on
+              }
+            }}
+          />
+          {channels.data?.email &&
+            (me.data?.email ? (
+              <Row name="Email notifications" on={settings.data.email} onChange={(email) => update.mutate({ email })} />
+            ) : (
+              <Row name="Email notifications">
                 <Note>Your account has no email address.</Note>
-              )}
-            </Row>
-          )}
+              </Row>
+            ))}
           {channels.data?.pushKey && (
-            <Row name="Push notifications">
-              <Push on={settings.data.push} apps={settings.data.pushApps} pushKey={channels.data.pushKey} onChange={(push) => update.mutate({ push })} />
-            </Row>
+            <Push on={settings.data.push} apps={settings.data.pushApps} pushKey={channels.data.pushKey} onChange={(push) => update.mutate({ push })} />
           )}
         </>
       )}
@@ -53,6 +48,8 @@ export function NotificationSwitches() {
     </>
   );
 }
+
+const PUSH = 'Push notifications';
 
 interface PushProps {
   on: boolean;
@@ -69,9 +66,8 @@ function Push(props: PushProps) {
   }
   const elsewhere = props.on && props.apps > 0;
   return (
-    <>
-      {/* from anywhere, once an app receives them */}
-      {props.apps > 0 && <OnOff label="Push notifications" on={props.on} onChange={props.onChange} />}
+    // switched from anywhere, once an app receives them
+    <Row name={PUSH} on={props.on} onChange={props.apps > 0 ? props.onChange : undefined}>
       {where === 'PHONE' ? (
         <>
           {/* the app may be this phone's own: a browser doesn't always tell */}
@@ -89,7 +85,7 @@ function Push(props: PushProps) {
           Push notifications come to the app on your phone or tablet. Open <strong>{window.location.host}</strong> there and go to Settings.
         </Note>
       )}
-    </>
+    </Row>
   );
 }
 
@@ -105,16 +101,20 @@ function PushInTheApp({ on, apps, pushKey, onChange }: PushProps) {
   useEffect(() => void lookHere(), []);
 
   if (!pushSupported()) {
-    return <Note>This phone can't receive them: its system is too old (an iPhone or iPad needs iOS 16.4 or later).</Note>;
+    return (
+      <Row name={PUSH}>
+        <Note>This phone can't receive them: its system is too old (an iPhone or iPad needs iOS 16.4 or later).</Note>
+      </Row>
+    );
   }
   if (blocked) {
     return (
-      <>
+      <Row name={PUSH}>
         <span className="notification-state">Blocked</span>
         <Note>
           Allow them again in the phone's <Path steps={allowSteps(isIos(navigator.userAgent, navigator.maxTouchPoints ?? 0))} />, then open the app anew.
         </Note>
-      </>
+      </Row>
     );
   }
   const receive = async () => {
@@ -133,8 +133,7 @@ function PushInTheApp({ on, apps, pushKey, onChange }: PushProps) {
     }
   };
   return (
-    <>
-      <OnOff label="Push notifications" on={on} disabled={busy} onChange={(next) => (next ? void receive() : onChange(false))} />
+    <Row name={PUSH} on={on} disabled={busy} onChange={(next) => (next ? void receive() : onChange(false))}>
       {on && here === false && (
         <Info>
           {apps > 0 && `On for ${otherDevices(apps)}. `}This phone doesn't receive them yet.{' '}
@@ -143,9 +142,8 @@ function PushInTheApp({ on, apps, pushKey, onChange }: PushProps) {
           </button>
         </Info>
       )}
-
       {failed && <p className="error small">This phone couldn't be set up for them: {failed}</p>}
-    </>
+    </Row>
   );
 }
 
@@ -186,10 +184,28 @@ function Path({ steps }: { steps: string[] }) {
   return <strong className="menu-path">{steps.join(' › ')}</strong>;
 }
 
-function Row({ name, children }: { name: string; children: ReactNode }) {
+interface RowProps {
+  name: string;
+  on?: boolean;
+  disabled?: boolean;
+  // none where there is nothing to switch
+  onChange?: (on: boolean) => void;
+  children?: ReactNode;
+}
+
+// a channel: its name with the lobby's switch, a click on either switches it, and what there is to say under them
+function Row({ name, on = false, disabled, onChange, children }: RowProps) {
   return (
     <div className="notification-row" role="group" aria-label={name}>
-      <span className="notification-name">{name}</span>
+      {onChange ? (
+        <label className={on ? 'notification-switch on' : 'notification-switch'}>
+          <input type="checkbox" checked={on} disabled={disabled} onChange={() => onChange(!on)} />
+          <span className="notification-name">{name}</span>
+          <span className="option-switch" aria-hidden />
+        </label>
+      ) : (
+        <span className="notification-name">{name}</span>
+      )}
       {children}
     </div>
   );
@@ -205,19 +221,5 @@ function Info({ children }: { children: ReactNode }) {
     <p className="notification-note notification-info small" role="note">
       {children}
     </p>
-  );
-}
-
-function OnOff({ label, on, disabled, onChange }: { label: string; on: boolean; disabled?: boolean; onChange(on: boolean): void }) {
-  const name = useId();
-  return (
-    <div className="pass-modes" role="radiogroup" aria-label={label}>
-      {[true, false].map((option) => (
-        <label key={String(option)} className={option === on ? 'on' : undefined}>
-          <input type="radio" name={name} value={option ? 'ON' : 'OFF'} checked={option === on} disabled={disabled} onChange={() => onChange(option)} />
-          {option ? 'On' : 'Off'}
-        </label>
-      ))}
-    </div>
   );
 }

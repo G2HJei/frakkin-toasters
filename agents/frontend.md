@@ -482,21 +482,21 @@ Only the external links (GitHub, the Discord, the publisher) and the rulebook's 
 The settings are the user's, on the server (`useNotificationSettings`, one cache for the settings page and the table's
 sound): the sound is the open tab's ([Catching up](frontend-table.md#catching-up)), the emails and the pushes the
 server's ([backend.md](backend.md), `notify/`). Only the settings page edits them (`NotificationSwitches` in
-`src/notifications/`), each On or Off, saved at once; `useNotificationChannels` says what the server sends by, and a
-channel it lacks has no row.
+`src/notifications/`), a row per channel, its name and the lobby options' switch (`.option-switch`) one checkbox,
+saved at once; `useNotificationChannels` says what the server sends by, and a channel it lacks has no row.
 
 - **Pushes come to the app installed on a phone or tablet only**: never to a computer, not even with the site installed
   there, nor to a browser's tab. The server can't tell them apart, so the page decides (`place()` in `install.ts`:
   `display-mode: standalone`, or iOS's `navigator.standalone`, on a device that `zoomDevice` (`src/device.ts`, the zoom
   hint's too) calls neither a PC nor a Mac).
-  - In the app: On asks for the permission on the tap, registers `public/sw.js`, subscribes with the server's key and
-    tells the server (`push.ts`, `subscribe`); Off only stops them, the app stays subscribed. A refusal reads "Blocked",
-    with where the phone allows them again; on for another device, an info note says so ("This phone doesn't receive
-    them yet"), with "Receive here".
+  - In the app: switching them on asks for the permission on the tap, registers `public/sw.js`, subscribes with the
+    server's key and tells the server (`push.ts`, `subscribe`); switching them off only stops them, the app stays
+    subscribed. A refusal reads "Blocked", with where the phone allows them again; on for another device, an info note
+    says so ("This phone doesn't receive them yet"), with "Receive here".
   - In a phone's browser: three steps to the app. "Install" opens the browser's own dialog, `navigator.install()` or the
     `beforeinstallprompt` event that `main.tsx` waits for before React starts (good for one prompt); without either, the
     way through the browser's menus (`labels/install.ts`). `appinstalled` or `getInstalledRelatedApps()` ticks it off.
-  - On a computer: a pointer to the phone. Outside the app On and Off show too once an app receives them (`pushApps`),
+  - On a computer: a pointer to the phone. Outside the app the switch shows too once an app receives them (`pushApps`),
     and while they are on, an info note that another device gets them and not this one.
   - `syncPush` (`App`, once logged in): the app posts its subscription again, anew when the browser lost it or the
     server's key changed; a tab of Chrome on Android, which shares it, drops an uninstalled app's. `dropPush` takes it
