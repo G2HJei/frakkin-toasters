@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.engine.answer.Pick;
 import xyz.zlatanov.frakkintoasters.engine.answer.ShapedAnswer;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.ArrayList;
@@ -49,6 +50,10 @@ public final class Answers {
         if (pick instanceof Pick.ShipPick) {
             // Each ship of the pick goes into some answer of its sizes, not each set of them: only the example is sure
             // to be legal.
+            return shape.example();
+        }
+        if (shape.example() instanceof PlayCardsBeforeSkillCheckEvent) {
+            // One Reckless or "Restore Order" card at most (rule 10.4.4), which the pick doesn't say.
             return shape.example();
         }
         val most = Math.min(pick.max(), pick.elements().size());

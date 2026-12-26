@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class SessionExitTest extends BackendTest {
 
-    private static final long SEED       = 11L;
+    private static final long SEED       = 12L;
     private static final int  INPUT_CAP  = 20_000;
     // the game "restarts" this often: the session is dropped, and the next command restores it from the rows
     private static final int  RESTART_AT = 40;

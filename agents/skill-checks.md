@@ -55,11 +55,13 @@ the state at that moment what follows.
   `CardRemoved` and `CardsPlaced`, under the cards there (the log says it "moves to the matching pile").
 - The current player resolves the abilities one at a time, in his order (rule 10.4.2).
   `DetermineSkillCheckAbilitiesOrderEvent` offers the ones left as a `OneOf` of `ResolveSkillCheckAbilityEvent`s and
-  queues itself after the pick, so an ability whose card was removed first doesn't resolve. The cards from the
-  shuffle and "Human Delusion"'s count (`ResolveRevealedCardsEvent`), and Trust Instincts sends the cards it adds through the same loop. `ResolveSkillCheckAbilityEvent`
-  records `AbilityResolved`, once per check. Iron Will, Install Upgrades, All Hands on Deck and Establish Network act
-  through that record. "Install Upgrades" draws nothing on a partial pass, and "Red Tape" and "Quick Thinking" read the
-  strength printed on a card, not the one Establish Network doubled (FFG in the BoardGameGeek FAQ).
+  queues itself after the pick. It reads the cards in the check each time, so an ability whose card was removed first
+  doesn't resolve, and the cards "Force Their Hand" and "Trust Instincts" add are offered with the ones left (the
+  event's own list is only what the reveal showed). The cards from the shuffle and "Human Delusion"'s count
+  (`ResolveRevealedCardsEvent`). `ResolveSkillCheckAbilityEvent` records `AbilityResolved`, once per check. Iron Will,
+  Install Upgrades, All Hands on Deck and Establish Network act through that record. "Install Upgrades" draws nothing on
+  a partial pass, and "Red Tape" and "Quick Thinking" read the strength printed on a card, not the one Establish Network
+  doubled (FFG in the BoardGameGeek FAQ).
 - "Investigative Committee" is played before the check. `SkillCheckView.investigated()` is true once the revealed
   cards played before it hold one (they stay with the check until it ends). `PlayCardsIntoSkillCheckEventProcessor`
   then records `SkillCheckFact.CardsShown(playerNumber, cards)` after the cards go into the pile like any other, so

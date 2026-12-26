@@ -42,6 +42,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEven
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ResolveSkillCheckAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.DogfightEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.ForceTheirHandEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.QuickThinkingEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.CylonGenocidePassEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
@@ -336,6 +337,33 @@ class SkillCardsTest extends FaqHarness {
 
         assertEquals(List.of(), removed());
         assertTrue(facts(CardsPlaced.class).stream().anyMatch(placed -> placed.cards().contains(card(5, MAXIMUM_FIREPOWER))));
+    }
+
+    // The same choice when "Force Their Hand" brings "Trust Instincts" in: its ability is ordered with the ones left.
+    @Test
+    void redTapeDiscardsWhatATrustInstinctsPlayedByForceTheirHandDrew() {
+        forceTrustInstinctsIn();
+        choose(1, new ResolveSkillCheckAbilityEvent(TRUST_INSTINCTS));
+
+        assertEquals(Set.of(card(5, MAXIMUM_FIREPOWER), card(6, BUILD_NUKE)), Set.copyOf(removed()));
+    }
+
+    @Test
+    void redTapeLeavesWhatATrustInstinctsPlayedByForceTheirHandDrawsAfter() {
+        forceTrustInstinctsIn();
+        choose(1, new ResolveSkillCheckAbilityEvent(RED_TAPE));
+
+        assertEquals(List.of(), removed());
+        assertTrue(facts(CardsPlaced.class).stream().anyMatch(placed -> placed.cards().contains(card(5, MAXIMUM_FIREPOWER))));
+    }
+
+    private void forceTrustInstinctsIn() {
+        destiny(card(1, EXECUTIVE_ORDER), card(1, EXECUTIVE_ORDER), card(5, MAXIMUM_FIREPOWER), card(6, BUILD_NUKE));
+        hand(1, card(0, TRUST_INSTINCTS));
+        hand(2, card(0, FORCE_THEIR_HAND), card(0, RED_TAPE));
+        checkWith(SkillCheckType.CRIPPLED_RAIDER, List.of(card(0, FORCE_THEIR_HAND), card(0, RED_TAPE)), List.of());
+        choose(1, new ResolveSkillCheckAbilityEvent(FORCE_THEIR_HAND));
+        submit(1, new ForceTheirHandEvent(1, card(0, TRUST_INSTINCTS)));
     }
 
     private List<SkillCard> removed() {

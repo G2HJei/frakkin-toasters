@@ -12,11 +12,11 @@ public class DetermineSkillCheckAbilitiesOrderEventProcessor extends EventProces
     @Override
     public Followup process() {
         val skillCheck = game.activeSkillCheck();
-        val abilitiesLeft = event.cardsWithAbilities().stream()
+        // The cards in the check now: the ones "Force Their Hand" and "Trust Instincts" added are ordered with the rest,
+        // and "If the current player removes a Skill Card before its skill check ability is resolved, he does not resolve
+        // that ability" (rule 10.4.2).
+        val abilitiesLeft = skillCheck.dividedCards().stream()
                 .filter(SkillCard::hasSkillCheckAbility)
-                // "If the current player removes a Skill Card before its skill check ability is resolved, he does not
-                // resolve that ability" (rule 10.4.2).
-                .filter(skillCheck.dividedCards()::contains)
                 .map(SkillCard::type)
                 // "Do not resolve the same Skill Check Ability more than once" (rule 10.4.2).
                 .filter(type -> !skillCheck.resolvedAbilities().contains(type))

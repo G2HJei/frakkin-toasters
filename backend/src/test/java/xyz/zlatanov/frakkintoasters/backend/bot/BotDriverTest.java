@@ -42,6 +42,7 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
@@ -288,8 +289,11 @@ class BotDriverTest extends BackendTest {
      */
     private boolean restart(UUID game, Random random, Instant deadline) {
         val asked = settledTurn(game, deadline);
-        driver.bots(preset -> thinkUntilTheServerStops());
+        val thinking = new AtomicInteger();
+        driver.bots(preset -> thinkUntilTheServerStops(thinking));
         assertInstanceOf(Accepted.class, answer(game, asked, random));
+        // a task stopped before it thinks would take the standard bot and be interrupted as it stores the answer
+        await(() -> thinking.get() == driver.activity().tasks(), deadline, "the bots to think");
         val waiting = bundles.find(game).orElseThrow().waitingForPlayerNumbers();
         if (waiting.isEmpty() || !BOTS.containsAll(waiting)) {
             driver.bots(preset -> Bot.standard());
@@ -309,7 +313,8 @@ class BotDriverTest extends BackendTest {
         return true;
     }
 
-    private static Bot thinkUntilTheServerStops() {
+    private static Bot thinkUntilTheServerStops(AtomicInteger thinking) {
+        thinking.incrementAndGet();
         try {
             Thread.sleep(GAME_TIME);
         } catch (InterruptedException e) {

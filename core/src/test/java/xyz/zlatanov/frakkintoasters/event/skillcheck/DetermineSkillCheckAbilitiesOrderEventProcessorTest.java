@@ -81,6 +81,20 @@ class DetermineSkillCheckAbilitiesOrderEventProcessorTest extends EventTestHarne
         assertEquals(List.of(DOGFIGHT), skillCheck.resolvedAbilities());
     }
 
+    // "Force Their Hand" and "Trust Instincts" add cards while the abilities resolve.
+    @Test
+    void shouldOfferTheAbilityOfACardAddedSince() {
+        val event = inTheCheck(dogfight, redTape);
+        skillCheck.resolved(DOGFIGHT);
+        skillCheck.nonMatchingPile().addOnTop(establishNetwork);
+
+        execute(event);
+
+        assertFollowup(all(
+                one(new ResolveSkillCheckAbilityEvent(RED_TAPE), new ResolveSkillCheckAbilityEvent(ESTABLISH_NETWORK)),
+                single(event)));
+    }
+
     @Test
     void shouldOfferTheAbilityWhileACopyIsStillInTheCheck() {
         val event = inTheCheck(dogfight, establishNetwork, establishNetwork);
@@ -120,7 +134,7 @@ class DetermineSkillCheckAbilitiesOrderEventProcessorTest extends EventTestHarne
     }
 
     private DetermineSkillCheckAbilitiesOrderEvent inTheCheck(SkillCard... cards) {
-        for (val card : cards) {
+        for (val card : List.of(cards).reversed()) {
             skillCheck.matchingPile().addOnTop(card);
         }
         return new DetermineSkillCheckAbilitiesOrderEvent(1, List.of(cards));
