@@ -27,7 +27,8 @@ import java.util.Locale;
 /**
  * Accusations and the "Brig" at the Movement and Action steps (agents/bots.md, "Policies"). A human in the "Brig" tries
  * its check when it is likely to pass, the likelier the higher its score. A human accuses the most suspect player once
- * his suspicion passes {@code BotTuning.accuse}: "Arrest Order", the "Admiral's Quarters", which he moves to, and the
+ * his suspicion passes {@code BotTuning.accuse}, the Admiral, who loses the title there, from
+ * {@code BotTuning.distrust} on: "Arrest Order", the "Admiral's Quarters", which he moves to, and the
  * "Airlock" only for a player nearly sure to be a Cylon or already in the "Brig". A hidden Cylon who stays hidden does
  * the same where it looks like the table's own: against the human it suspects, or the Admiral or the President once
  * he is nearly exposed anyway.
@@ -87,7 +88,7 @@ public final class AccusePolicy implements Policy {
         val target = suspect.number();
         val chance = playing == Side.HUMAN ? outcomes.cylon(target) : outcomes.tableCylon(target);
         val reason = String.format(Locale.ROOT, "accuses %d, %.0f%%", target, 100 * chance);
-        val threshold = situation.tuning().accuse();
+        val threshold = threshold(situation, suspect);
         val score = Score.between(SUSPECTED, SURE,
                 chance >= Suspicion.CERTAIN ? 1 : (chance - threshold) / (1 - threshold));
         val inBrig = suspect.location() == Location.BRIG;
@@ -127,6 +128,15 @@ public final class AccusePolicy implements Policy {
         return Math.min(Suspicion.CERTAIN, situation.tuning().accuse() + SURER);
     }
 
+    /**
+     * The suspicion from which the player is accused: a human takes the title from an Admiral he takes for a Cylon.
+     */
+    static double threshold(Situation situation, PlayerProjection player) {
+        return situation.playing() == Side.HUMAN && player.character() != null
+                && player.character() == situation.projection().titles().admiral()
+                ? situation.tuning().distrust() : situation.tuning().accuse();
+    }
+
     private static boolean reveals(Situation situation, Outcomes outcomes, LegalAnswers answers) {
         val cards = answers.events().stream()
                 .filter(RevealCylonEvent.class::isInstance)
@@ -142,12 +152,11 @@ public final class AccusePolicy implements Policy {
      */
     private static PlayerProjection suspect(Situation situation, Outcomes outcomes) {
         val human = situation.playing() == Side.HUMAN;
-        val threshold = situation.tuning().accuse();
         PlayerProjection suspect = null;
-        double highest = threshold;
+        double highest = 0;
         for (val player : candidates(situation, outcomes)) {
             val chance = human ? outcomes.cylon(player.number()) : outcomes.tableCylon(player.number());
-            if (chance >= highest) {
+            if (chance >= highest && chance >= threshold(situation, player)) {
                 highest = chance;
                 suspect = player;
             }

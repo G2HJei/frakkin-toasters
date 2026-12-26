@@ -248,11 +248,6 @@ class SuspicionTest extends TestHarness {
             scope(2, scopes, GainResourceEvent.class, new Shown(new BoardFact.ResourceIncreased(Resource.FUEL, 1)));
         });
         deeds.put("a repair", () -> scope(2, 0, RepairEvent.class, new Shown(new BoardFact.LocationRepaired(COMMAND))));
-        deeds.put("3 distance", () -> {
-            scope(2, 0, ChooseDestinationEvent.class);
-            scope(4, scopes, ResolveDestinationCardEvent.class,
-                    new Shown(new GameFact.DestinationReached(DestinationCard.DESOLATE_MOON)));
-        });
         deeds.put("Strategic Planning on an attack", () -> {
             roll(RollKind.ATTACK_ON_RAIDER);
             interrupted(STRATEGIC_PLANNING, null);
@@ -261,7 +256,6 @@ class SuspicionTest extends TestHarness {
             roll(RollKind.RAIDER_ATTACK);
             interrupted(CALCULATIONS, -1);
         });
-        assertEquals(3, DestinationCard.DESOLATE_MOON.distance());
         for (val deed : deeds.entrySet()) {
             log.subList(1, log.size()).clear();
             deed.getValue().run();
@@ -270,6 +264,17 @@ class SuspicionTest extends TestHarness {
             assertEquals(0, suspicion().evidence(3), 1e-9, deed.getKey());
             assertEquals(0, suspicion().evidence(4), 1e-9, deed.getKey());
         }
+    }
+
+    // The Admiral's destination says nothing of him, however far it is.
+    @Test
+    void aFarDestinationClearsNobody() {
+        scope(2, 0, ChooseDestinationEvent.class);
+        scope(4, scopes, ResolveDestinationCardEvent.class,
+                new Shown(new GameFact.DestinationReached(DestinationCard.DESOLATE_MOON)));
+
+        assertEquals(3, DestinationCard.DESOLATE_MOON.distance());
+        assertEquals(0, suspicion().evidence(2), 1e-9);
     }
 
     // A raider that leaves in a crisis, a resource a skill check brings: nobody's deed.

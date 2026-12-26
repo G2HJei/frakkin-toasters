@@ -85,10 +85,9 @@ public final class Suspicion {
                         double cylonShip,
                         double resource,
                         double repair,
-                        double farDestination,
                         double roll) {
 
-        public static final Deeds DEFAULT = new Deeds(1.3, 1, 0.4, 0.4, 0.4, 0.4, 0.8, 0.8, 1.2);
+        public static final Deeds DEFAULT = new Deeds(1.3, 1, 0.4, 0.4, 0.4, 0.4, 0.8, 1.2);
 
         double of(DeedType type) {
             return switch (type) {
@@ -99,7 +98,6 @@ public final class Suspicion {
                 case CYLON_SHIP -> cylonShip;
                 case RESOURCE -> resource;
                 case REPAIR -> repair;
-                case FAR_DESTINATION -> farDestination;
             };
         }
     }

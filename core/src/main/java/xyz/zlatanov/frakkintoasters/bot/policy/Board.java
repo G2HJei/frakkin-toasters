@@ -48,6 +48,12 @@ final class Board {
     private static final double BOARDING        = 0.4;
     // a basestar's attack on Galactica and its launches
     private static final double BASESTAR_THREAT = 0.6;
+    // the nuke's rolls (rule 11.6.1), and a damaged basestar against a destroyed one
+    private static final int    NUKE_DAMAGES          = 2;
+    private static final int    NUKE_DESTROYS_RAIDERS = 7;
+    private static final int    NUKE_DESTROYS_ALL     = 8;
+    private static final int    RAIDERS_NUKED         = 3;
+    private static final double NUKE_DAMAGE           = 0.4;
     // a fighter's later attack on the best target of its area, against one now
     private static final double LATER           = 0.3;
     private static final double VIPER_HITS_RAIDER       = 6 / 8.0;
@@ -387,6 +393,32 @@ final class Board {
             case BASESTAR -> weights.basestar() + BASESTAR_THREAT;
             default -> 0;
         };
+    }
+
+    /**
+     * What a nuke of that roll in the area is worth to the humans: a basestar damaged on 1 or 2, destroyed from 3 and 3
+     * raiders with it on 7, the raiders alone without a basestar, and every ship there from 8, the humans' too.
+     */
+    double nuked(Location area, int roll) {
+        val basestar = weights.basestar() + BASESTAR_THREAT;
+        val basestars = count(area, ShipType.BASESTAR);
+        if (roll >= NUKE_DESTROYS_ALL) {
+            val pilots = ships.stream().filter(ship -> ship.location() == area && ship.pilot() != null).count();
+            return pressure * (basestars * basestar + count(area, ShipType.RAIDER) * weights.raider()
+                    + count(area, ShipType.HEAVY_RAIDER) * (weights.heavyRaider() + BOARDING))
+                    - fighters(area) * weights.viper() - pilots * weights.sickbay()
+                    - count(area, ShipType.CIVILIAN) * civilianLoss;
+        }
+        val raiders = roll == NUKE_DESTROYS_RAIDERS ? danger(area) - danger(area, 0, -RAIDERS_NUKED) : 0;
+        return pressure * ((basestars == 0 ? 0 : roll > NUKE_DAMAGES ? basestar : NUKE_DAMAGE * basestar) + raiders);
+    }
+
+    /**
+     * Whether a raider is in or next to an area with a civilian ship and no fighter.
+     */
+    boolean civiliansUnguarded() {
+        return civilians().stream().map(ShipProjection::location)
+                .anyMatch(area -> fighters(area) == 0 && count(area, ShipType.RAIDER) + raidersNextTo(area) > 0);
     }
 
     /**

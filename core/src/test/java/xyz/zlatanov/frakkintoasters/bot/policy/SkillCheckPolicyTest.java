@@ -317,6 +317,16 @@ class SkillCheckPolicyTest extends PolicyHarness {
         assertEquals(List.of(new SkillCard(1, INVESTIGATIVE_COMMITTEE), new SkillCard(1, JURY_RIGGED)), before(1));
     }
 
+    // Politics doesn't count for "Hangar Accident", so the card can't help the check itself; who puts in what tells the
+    // sides apart, with nobody suspected too.
+    @Test
+    void aHumanShowsTheCardsOfACheckThatDoesntCountPolitics() {
+        game.startSkillCheck(SkillCheckType.HANGAR_ACCIDENT);
+        hand(1, new SkillCard(1, INVESTIGATIVE_COMMITTEE));
+
+        assertEquals(List.of(new SkillCard(1, INVESTIGATIVE_COMMITTEE)), before(1));
+    }
+
     // Each human with 4 cards or less draws 2.
     @Test
     void aHumanSupportsThePeopleWhenTheHumansHoldFewCards() {

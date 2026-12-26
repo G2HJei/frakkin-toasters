@@ -57,6 +57,11 @@ public final class SkillCheckPolicy implements Policy {
     private static final int    SUPPORT_HAND = 4;
     private static final int    SUPPORT_DRAW = 2;
     private static final double CARD_DRAWN   = 0.3;
+    // "Investigative Committee": what each player puts in is a clue to his side, for more in a check that doesn't count
+    // Politics, where the card would go to waste
+    private static final double IN_SIGHT           = 0.15;
+    private static final double IN_SIGHT_OFF_COLOR = 0.35;
+    private static final double COMMITTEE_PLAYED   = 0.6;
     // "Restore Order": what a hidden Cylon's Treachery ability costs the check's players, a Mutiny Card or worse, by
     // the chance he puts one in
     private static final double TREACHERY_ABILITY = 0.2;
@@ -478,7 +483,8 @@ public final class SkillCheckPolicy implements Policy {
             val now = Outcomes.expected(odds.odds(), results);
             return switch (card.type()) {
                 // the cards go in face up: a Cylon still to play doesn't sabotage in sight of everyone
-                case INVESTIGATIVE_COMMITTEE -> Outcomes.expected(odds.inSight().odds(), results) - now;
+                case INVESTIGATIVE_COMMITTEE -> Outcomes.expected(odds.inSight().odds(), results) - now
+                        + (human() ? inSight() : 0);
                 case JURY_RIGGED -> Outcomes.expected(odds.odds(List.of(), JURY_RIGGED_REDUCTION), results) - now
                         + (human() && fewColors() ? FEW_COLORS : 0);
                 // the color counts for the check: the Destiny cards and a Cylon's cards of it, and the seat's own
@@ -495,6 +501,12 @@ public final class SkillCheckPolicy implements Policy {
 
         private boolean human() {
             return situation.playing() == Side.HUMAN;
+        }
+
+        // one Committee is enough: another player's would only be discarded with it
+        private double inSight() {
+            return (odds.colors().contains(SkillCardColor.POLITICS) ? IN_SIGHT : IN_SIGHT_OFF_COLOR)
+                    * (1 - outcomes.playedByTrusted(SkillCardType.INVESTIGATIVE_COMMITTEE, COMMITTEE_PLAYED));
         }
 
         private boolean fewColors() {

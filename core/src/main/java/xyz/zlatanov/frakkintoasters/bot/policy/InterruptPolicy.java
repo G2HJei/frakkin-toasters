@@ -211,22 +211,22 @@ public final class InterruptPolicy implements Policy {
     }
 
     /**
-     * Whether the seat would have the location's check pass, {@code null} for neither: a human sends a player he would
-     * accuse to the "Brig", wants him surer for the "Airlock", keeps him in and lets anyone else out; a Cylon the
-     * better result for his side.
+     * Whether the seat would have the location's check pass, {@code null} for neither: a human sends a player he takes
+     * for a Cylon to the "Brig" and keeps him in, wants him surer for the "Airlock", and lets anyone else out; a Cylon
+     * the better result for his side.
      */
     private static Boolean passes(Situation situation, Outcomes outcomes, SkillCheckProjection active) {
         val target = target(situation, active);
-        val accuse = situation.tuning().accuse();
         if (situation.playing() == Side.HUMAN) {
             val suspicion = outcomes.cylon(target);
             switch (active.type()) {
                 case BRIG -> {
-                    return suspicion < accuse;
+                    return !outcomes.distrusts(target);
                 }
                 case ADMIRALS_QUARTERS, AIRLOCK -> {
-                    val sure = active.type() == SkillCheckType.AIRLOCK ? AccusePolicy.executes(situation) : accuse;
-                    return suspicion >= sure ? Boolean.TRUE : suspicion < EVEN ? Boolean.FALSE : null;
+                    val sure = active.type() == SkillCheckType.AIRLOCK
+                            ? suspicion >= AccusePolicy.executes(situation) : outcomes.distrusts(target);
+                    return sure ? Boolean.TRUE : suspicion < EVEN ? Boolean.FALSE : null;
                 }
                 default -> {
                 }

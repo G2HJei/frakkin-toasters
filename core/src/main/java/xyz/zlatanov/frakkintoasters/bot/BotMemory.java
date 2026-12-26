@@ -24,7 +24,6 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Sectio
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseSuperCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.CloseInterruptWindowEvent;
-import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ResolveDestinationCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
@@ -80,8 +79,6 @@ public final class BotMemory {
 
     // how far up the parents a cause is looked for
     private static final int CAUSE_DEPTH = 20;
-    // a destination from this distance on is a far one
-    private static final int FAR         = 3;
     // what "Strategic Planning" adds to a roll
     private static final int STRATEGIC_PLANNING = 2;
 
@@ -189,8 +186,7 @@ public final class BotMemory {
         CHANGE_OF_PLANS,
         CYLON_SHIP, // destroyed one, or a centurion
         RESOURCE,   // played a card or an ability that raised one
-        REPAIR,     // repaired a location or fighters
-        FAR_DESTINATION
+        REPAIR      // repaired a location or fighters
     }
 
     public record Deed(int player, DeedType type, int turn) {
@@ -593,14 +589,6 @@ public final class BotMemory {
         }
     }
 
-    // who picked the destination: the Admiral or the Mission Specialist
-    private void destination(ScopeLog scope, GameFact.DestinationReached reached) {
-        val chosen = scopes.get(scope.parentId());
-        if (chosen != null && chosen.event() == ChooseDestinationEvent.class && reached.card().distance() >= FAR) {
-            deeds.add(new Deed(chosen.actor(), DeedType.FAR_DESTINATION, turn));
-        }
-    }
-
     private void skillCardPlayed(GameFact.SkillCardPlayed played) {
         val type = switch (played.card().type()) {
             case EXECUTIVE_ORDER -> DeedType.EXECUTIVE_ORDER;
@@ -652,7 +640,6 @@ public final class BotMemory {
             }
             case BoardFact.LocationRepaired ignored -> repaired(scope);
             case BoardFact.ResourceIncreased ignored -> deed(scope, DeedType.RESOURCE);
-            case GameFact.DestinationReached f -> destination(scope, f);
             case GameFact.SkillCardPlayed f -> skillCardPlayed(f);
             case GameFact.DieRollStarted f -> roll = f.rollFor();
             case InterruptFact.InterruptCardResolved f -> interruptCardResolved(f.card());

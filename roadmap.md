@@ -203,8 +203,8 @@ The arena (`./gradlew :core:arena`) plays them against each other and writes `bo
   pilots' launches (next to a heavy raider, nearer the civilian ships, one pilot in space at a time, the type each launch takes) none past the
   noise; the "Engine Room" kept for a threat, the cards of strength 0 put into checks for their abilities, the Destiny
   cards at 6 for a check of four colours, the Cylons kept out of hopeless checks and Cally's "Quick Fix" 1.4 points at
-  Kobol (0.7 over the four objectives); the policies' scores pooled and the rules of
-  `bot-play-review.md` 3.2 points at Kobol (1.6 over the four): the losses come from everywhere at once (raiders
+  Kobol (0.7 over the four objectives); the policies' scores pooled and the first
+  round of play rules 3.2 points at Kobol (1.6 over the four): the losses come from everywhere at once (raiders
   reaching the civilian ships, skill checks the humans
   hold the cards for and hold back from, Mutiny Cards sending humans to the "Brig", Personal Goals that never become
   revealable).

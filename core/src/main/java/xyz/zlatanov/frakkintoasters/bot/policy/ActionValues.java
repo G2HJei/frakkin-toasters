@@ -117,8 +117,8 @@ final class ActionValues {
     private static final double BASESTAR_DAMAGE  = 0.4;
     // FTL Control's roll: 7 or more is safe, "Strategic Planning" adds 2 before it and "Calculations" 1 after
     private static final int    FTL_SAFE_ROLL    = 7;
-    private static final int    FTL_PLANNING     = 2;
-    private static final int    FTL_CALCULATIONS = 1;
+    private static final int    PLANNING_LIFT     = 2;
+    private static final int    CALCULATIONS_LIFT = 1;
     // the turns a jump track space takes, about one Crisis Card in two has the icon, and what a turn of crises costs
     private static final double TURNS_PER_SPACE  = 2;
     private static final double TURN_WORTH       = 0.35;
@@ -162,7 +162,18 @@ final class ActionValues {
     // Cylon card: a human keeps it until then while the 1 of its resource it costs at the end leaves more than 3
     private static final int    GOAL_KEPT_UNTIL_DISTANCE = 7;
     private static final int    GOAL_SAFE_RESOURCE       = 3;
-    private static final double NUKE_DESTROYS    = 6 / 8.0;
+    // The Admiral holds his nukes for the big battles: one costs this many times its worth at the start, and less and
+    // less as the game nears its end or the Cylon ships around Galactica pass this many, until it is free: a nuke left
+    // at the end was wasted
+    private static final double NUKE_HELD        = 3;
+    private static final double NUKE_RIPENS      = 1.3;
+    // held closer while nobody seems to hold "Strategic Planning" for its roll, and freer when somebody does
+    private static final double NUKE_UNPLANNED   = 1.2;
+    private static final double NUKE_PLANNED     = 0.7;
+    private static final int    NUKE_FEW_SHIPS   = 5;
+    private static final double NUKE_MANY_SHIPS  = 10;
+    // a trusted player who holds a card for the roll plays it this often
+    private static final double OTHERS_LIFT      = 0.6;
     // a Quorum Card is worth a little in the hand too, and another one less the more the President holds
     private static final double KEEP_QUORUM      = 0.1;
     private static final double QUORUM_HELD      = 0.35;
@@ -175,6 +186,8 @@ final class ActionValues {
     // a resource low enough to spend a card on saving it, and one that Launch Scout's sort of play saves in any game
     private static final int    CRITICAL         = 3;
     private static final double FUEL_NEEDED      = 1.5;
+    // the chance that a loss "Preventive Policy" softens comes this turn
+    private static final double LOSS_THREATENED  = 0.5;
     // an action a human takes when nothing more urgent offers itself
     private static final double IDLE_ACTION      = 0.15;
     // "Negotiation" keeps the pursuit track where it is; its basestar comes to a clear or a crowded space
@@ -195,6 +208,8 @@ final class ActionValues {
     // a Mutiny Card for a Cylon costs him a card, for a human it may send him to the "Brig"
     private static final double MUTINY_ON_CYLON  = 0.5;
     private static final double MUTINY_ON_HUMAN  = 0.4;
+    // the title "Administration" takes once the President holds a Mutiny Card, in the "Press Room" that gives it
+    private static final double TITLE_PREPARED   = 0.5;
     private static final double EXECUTIVE_ORDER  = 2;
     private static final double TITLE_PASSED     = 0.2;
     // "Sickbay" and the "Brig" take a player's actions away
@@ -940,9 +955,11 @@ final class ActionValues {
         };
     }
 
-    // "Administration" draws the seat a Mutiny Card.
+    // "Administration" draws the seat a Mutiny Card, for the title of a President who holds one: a human takes it from
+    // one he takes for a Cylon.
     private double administration() {
-        return outcomes.drawsIntoBrig() ? INTO_BRIG : UNKNOWN - outcomes.mutinyCardDrawn();
+        return outcomes.drawsIntoBrig() ? INTO_BRIG : UNKNOWN - outcomes.mutinyCardDrawn()
+                + (plays.presidentMutinous() ? plays.presidentReplaced() : 0);
     }
 
     // "Engine Room": the jump track a space on, for two cards. Activated already this turn, it adds nothing: the next
@@ -1032,7 +1049,7 @@ final class ActionValues {
             return 0;
         }
         val position = outcomes.position();
-        val lost = track.lostPopulation();
+        val lost = Math.max(0, track.lostPopulation() - lossReduction(Resource.POPULATION));
         if (position.level(Measure.DISTANCE) >= PositionValue.goalDistance(position.objective())) {
             val win = situation.tuning().value().cliff();
             return position.level(Measure.POPULATION) > lost ? win : (1 - 2 * ftlLossChance()) * win;
@@ -1065,13 +1082,20 @@ final class ActionValues {
     // the seat's own "Strategic Planning" and "Calculations" lift the roll
     private double ftlLossChance() {
         val hand = situation.me().skillCards().cards();
-        val modifier = (hand.stream().anyMatch(card -> card.type() == SkillCardType.STRATEGIC_PLANNING) ? FTL_PLANNING : 0)
-                + (hand.stream().anyMatch(card -> card.type() == SkillCardType.CALCULATIONS) ? FTL_CALCULATIONS : 0);
+        val planned = hand.stream().anyMatch(card -> card.type() == SkillCardType.STRATEGIC_PLANNING);
+        val calculated = hand.stream().anyMatch(card -> card.type() == SkillCardType.CALCULATIONS);
+        val modifier = (planned ? PLANNING_LIFT : 0) + (calculated ? CALCULATIONS_LIFT : 0);
         return Math.clamp(FTL_SAFE_ROLL - 1 - modifier, 0, Dice.FACES) / (double) Dice.FACES;
     }
 
+    // "Press Room": a Mutiny Card for another player, who keeps one of his. Nobody goes to the "Brig" by it, but it
+    // brings one the seat takes for a Cylon a card from it, and as President opens him to "Administration".
     private double pressRoom(int target) {
         val cylon = outcomes.cylon(target);
+        if (outcomes.distrusts(target)) {
+            return situation.player(target).mutinyCards().count() > 0 ? 0 : outcomes.mutinyCardOn(target)
+                    + (plays.president(target) ? TITLE_PREPARED * plays.presidentReplaced() : 0);
+        }
         return cylon * MUTINY_ON_CYLON - (1 - cylon) * MUTINY_ON_HUMAN;
     }
 
@@ -1303,17 +1327,30 @@ final class ActionValues {
         return (choice == RaptorSpecialistEvent.Choice.RETURN_RAPTOR) == none ? ASSAULT_RAPTOR : Double.NaN;
     }
 
-    // "Preventive Policy" is a human's card for the checks but where a loss would hurt most: a resource nearly out, or
-    // the fuel of a jump the next Crisis Card may bring.
+    // "Preventive Policy" is a human's card for the checks but where a loss would hurt most: a resource nearly out, the
+    // fuel of a jump the next Crisis Card may bring, or the population with raiders at a civilian ship no fighter
+    // guards or when the seat is about to jump from the -1 space. It lasts for the turn.
     private double preventivePolicy(Resource resource) {
         if (resource == null || situation.playing() != Side.HUMAN) {
             return Double.NaN;
         }
-        val critical = outcomes.position().level(measure(resource)) <= CRITICAL;
-        if (!critical && !(resource == Resource.FUEL && board.jumpNear())) {
-            return Double.NaN;
-        }
-        return 0.5 * outcomes.gain(measure(resource), 1);
+        val critical = outcomes.position().level(measure(resource)) <= CRITICAL
+                || resource == Resource.FUEL && board.jumpNear()
+                || resource == Resource.POPULATION && board.civiliansUnguarded();
+        val lossChance = Math.max(critical ? LOSS_THREATENED : 0,
+                resource == Resource.POPULATION && jumpsNext() ? ftlLossChance() : 0);
+        return lossChance == 0 || lossReduction(resource) > 0 ? Double.NaN
+                : lossChance * outcomes.gain(measure(resource), 1);
+    }
+
+    // whether the seat stands at "FTL Control" for the jump from the -1 space
+    private boolean jumpsNext() {
+        return situation.projection().galactica().jumpPreparation() == JumpPreparation.MINUS_1
+                && situation.me().location() == Location.FTL_CONTROL && location(Location.FTL_CONTROL) > 0;
+    }
+
+    private int lossReduction(Resource resource) {
+        return situation.projection().turn().lossReductions().getOrDefault(resource, 0);
     }
 
     // "Maximum Firepower": up to 4 attacks of the seat's fighter in its area, for 2 ships to hit at least.
@@ -1456,10 +1493,37 @@ final class ActionValues {
         return Optional.empty();
     }
 
-    // The nuke in the area: the Cylon ships it is expected to destroy, more as the battle goes badly, for the nuke.
+    // The nuke in the area: what its roll is expected to destroy, more where "Strategic Planning" or "Calculations" may
+    // lift it, less the nuke, which is dear early and nearly free late or in a big battle.
     double nuke(Location area) {
-        val destroyed = cylonShips().filter(ship -> ship.location() == area).mapToDouble(board::kill).sum();
-        return board.pressure() * NUKE_DESTROYS * destroyed - situation.tuning().value().nuke();
+        val planned = lifted(SkillCardType.STRATEGIC_PLANNING);
+        val calculated = lifted(SkillCardType.CALCULATIONS);
+        val alone = nuked(area, 0, calculated);
+        return alone + planned * Math.max(0, nuked(area, PLANNING_LIFT, calculated) - alone) - nukeHeld(planned);
+    }
+
+    private double nuked(Location area, int modifier, double calculated) {
+        double worth = 0;
+        for (int face = 1; face <= Dice.FACES; face++) {
+            val rolled = board.nuked(area, face + modifier);
+            worth += rolled + calculated * Math.max(0, board.nuked(area, face + modifier + CALCULATIONS_LIFT) - rolled);
+        }
+        return worth / Dice.FACES;
+    }
+
+    private double nukeHeld(double planned) {
+        val ripe = Math.clamp(NUKE_RIPENS * outcomes.lateness()
+                + Math.max(0, board.cylonShipCount() - NUKE_FEW_SHIPS) / NUKE_MANY_SHIPS, 0, 1);
+        return situation.tuning().value().nuke() * NUKE_HELD * (1 - ripe)
+                * (NUKE_UNPLANNED - (NUKE_UNPLANNED - NUKE_PLANNED) * planned);
+    }
+
+    // the chance that somebody lifts the roll with the card: the seat from its own hand, or a player it trusts
+    private double lifted(SkillCardType card) {
+        if (situation.me().skillCards().cards().stream().anyMatch(held -> held.type() == card)) {
+            return 1;
+        }
+        return outcomes.playedByTrusted(card, OTHERS_LIFT);
     }
 
     // A hidden Cylon keeps his: at the end it costs the humans.

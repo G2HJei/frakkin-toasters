@@ -4,6 +4,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
+import xyz.zlatanov.frakkintoasters.bot.eval.DeckStats;
 import xyz.zlatanov.frakkintoasters.bot.eval.Effect;
 import xyz.zlatanov.frakkintoasters.bot.eval.EffectKey;
 import xyz.zlatanov.frakkintoasters.bot.eval.EffectTable;
@@ -55,6 +56,14 @@ final class Outcomes {
     private static final double OTHERS_HELD      = 0.5;
     // the "Brig": his actions spent getting out, one card at most into each check
     static final double         SELF_TO_BRIG     = 3;
+    // a player the seat takes for a Cylon is safest in the "Brig": it counts this much more than for anyone, and more
+    // again for the Admiral, whose title passes on (rule 4.4.2.3)
+    private static final double CONFINED         = 2.5;
+    private static final double ADMIRAL_CONFINED = 3.5;
+    // a player's hand is guessed by what he drew in this many turns
+    private static final int    DRAWS_RECALLED   = 8;
+    // a Mutiny Card for one who holds none, a step to the "Brig": this share of it
+    private static final double MUTINY_STEP      = 0.3;
     // a discard costs a full hand this share less of the cards the hand limit doesn't take
     private static final double FULL_HAND        = 0.5;
     // a resource below this makes "Major Victory" and "Preventive Policy" worth keeping
@@ -141,7 +150,8 @@ final class Outcomes {
                 if (holder.equals(hit)) {
                     weighed = weighed.plus(Effect.of(Map.of(Measure.BRIG, 1)));
                 } else {
-                    own += (gain(Measure.BRIG, 1) - (holder == situation.seat() ? SELF_TO_BRIG : 0)) * (1 - 2 * cylon);
+                    own += (1 - 2 * cylon) * (gain(Measure.BRIG, 1) * confinement(holder)
+                            - (holder == situation.seat() ? SELF_TO_BRIG : 0));
                 }
             } else {
                 own -= his * MUTINY_CARD_HELD * (1 - 2 * cylon);
@@ -155,11 +165,50 @@ final class Outcomes {
                 own -= SELF_TO_BRIG * weighed.get(Measure.BRIG) * (1 - 2 * cylon);
             }
             weighed = weighed
-                    .scaled(Measure.BRIG, 1 - 2 * cylon)
+                    .scaled(Measure.BRIG, (1 - 2 * cylon) * confinement(hit))
                     .scaled(Measure.SICKBAY, 1 - cylon)
                     .scaled(Measure.EXECUTED, 1 - cylon);
         }
         return PositionValue.value(position.plus(weighed), situation.tuning().value()) + own;
+    }
+
+    /**
+     * Whether the seat, a human, takes the player for a Cylon ({@code BotTuning.distrust}), if not surely enough to
+     * accuse him.
+     */
+    boolean distrusts(int player) {
+        return situation.playing() == Side.HUMAN && player != situation.seat()
+                && !situation.player(player).revealedCylon() && cylon(player) >= situation.tuning().distrust();
+    }
+
+    /**
+     * How many times over the "Brig" counts for the player.
+     */
+    double confinement(int player) {
+        if (!distrusts(player)) {
+            return 1;
+        }
+        val character = situation.player(player).character();
+        return character != null && character == situation.projection().titles().admiral() ? ADMIRAL_CONFINED
+                : CONFINED;
+    }
+
+    /**
+     * Whether a Mutiny Card for the player is about the "Brig": it sends him there, or the seat distrusts him and wants
+     * him nearer to it.
+     */
+    boolean mutinyCardConfines(int player) {
+        return distrusts(player) || overflows(player, 1);
+    }
+
+    /**
+     * What such a Mutiny Card is worth to the humans: the "Brig" where he holds the cards he may keep, good for a Cylon
+     * and bad for a human, a step to it otherwise.
+     */
+    double mutinyCardOn(int player) {
+        val confined = -gain(Measure.BRIG, 1) * confinement(player) * (2 * cylon(player) - 1)
+                - (player == situation.seat() ? forSide(SELF_TO_BRIG) : 0);
+        return overflows(player, 1) ? confined : MUTINY_STEP * confined;
     }
 
     // Whether drawing that many Mutiny Cards takes the player past the one he may keep, two for the Mutineer (rules
@@ -449,6 +498,34 @@ final class Outcomes {
         val whole = PositionValue.goalDistance(position.objective()) * ROUNDS_PER_DISTANCE
                 + (position.objective() == ObjectiveCard.NEW_CAPRICA ? NEW_CAPRICA_ROUNDS : 0);
         return Math.clamp(1 - roundsLeft() / whole, 0, 1);
+    }
+
+    /**
+     * The chance that another player the seat trusts plays the card, as often as given when he holds it. What he holds
+     * is guessed by the size of his hand and the colors he drew lately.
+     */
+    double playedByTrusted(SkillCardType card, double often) {
+        double nobody = 1;
+        for (val player : situation.projection().players()) {
+            if (player.number() != situation.seat() && !player.revealedCylon()) {
+                val holds = 1 - Math.pow(1 - DeckStats.share(card), held(player, card.color()));
+                nobody *= 1 - often * (1 - cylon(player.number())) * holds;
+            }
+        }
+        return 1 - nobody;
+    }
+
+    private double held(PlayerProjection player, SkillCardColor color) {
+        val since = situation.memory().turn() - DRAWS_RECALLED;
+        int drawn = 0;
+        int ofColor = 0;
+        for (val draw : situation.memory().draws()) {
+            if (draw.player() == player.number() && draw.turn() > since) {
+                drawn += draw.count();
+                ofColor += draw.color() == color ? draw.count() : 0;
+            }
+        }
+        return drawn == 0 ? 0 : player.skillCards().count() * (double) ofColor / drawn;
     }
 
     /**

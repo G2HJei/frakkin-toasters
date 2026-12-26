@@ -100,12 +100,12 @@ class BotDriverTest extends BackendTest {
                 sessions.evict(game);
             }
             if (answers == 8 && !undone) {
-                assertInstanceOf(Accepted.class, sessions.undo(game, PERSON, host, asked.get().token()));
+                assertInstanceOf(Accepted.class, sessions.undo(game, PERSON, host, settledTurn(game, deadline).token()));
                 undone = true;
                 continue;
             }
             if (answers >= 10 && !restarted) {
-                restarted = restart(game, asked.get(), random, deadline);
+                restarted = restart(game, random, deadline);
                 continue;
             }
             val result = answer(game, asked.get(), random);
@@ -286,8 +286,8 @@ class BotDriverTest extends BackendTest {
      *
      * @return whether the game waited for a bot when the person answered, so the restart could happen
      */
-    private boolean restart(UUID game, GameMessage asked, Random random, Instant deadline) {
-        await(driver::idle, deadline, "the bots to finish");
+    private boolean restart(UUID game, Random random, Instant deadline) {
+        val asked = settledTurn(game, deadline);
         driver.bots(preset -> thinkUntilTheServerStops());
         assertInstanceOf(Accepted.class, answer(game, asked, random));
         val waiting = bundles.find(game).orElseThrow().waitingForPlayerNumbers();
@@ -321,6 +321,12 @@ class BotDriverTest extends BackendTest {
     // Seat 1's turn, or none once the game is over.
     private Optional<GameMessage> turn(UUID game, Instant deadline) {
         return turn(game, List.of(1), deadline).map(Asked::message);
+    }
+
+    // Seat 1's turn once the bots are done: one that answers the same simultaneous decision would leave its token stale.
+    private GameMessage settledTurn(UUID game, Instant deadline) {
+        await(driver::idle, deadline, "the bots to finish");
+        return turn(game, deadline).orElseThrow();
     }
 
     private record Asked(int seat, GameMessage message) {

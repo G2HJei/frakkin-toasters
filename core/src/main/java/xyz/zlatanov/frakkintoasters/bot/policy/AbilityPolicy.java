@@ -386,8 +386,12 @@ public final class AbilityPolicy implements Policy {
         return with - without + MARGIN * contribution;
     }
 
-    // a Mutiny Card to the player: a human's trouble, a Cylon's tool
+    // a Mutiny Card to the player: a human's trouble, a Cylon's tool, but for one who holds the cards he may keep the
+    // "Brig", and for one the seat takes for a Cylon a step to it
     private static double mutiny(Outcomes outcomes, int player) {
+        if (outcomes.mutinyCardConfines(player)) {
+            return -outcomes.mutinyCardOn(player);
+        }
         val cylon = outcomes.cylon(player);
         return (1 - cylon) * MUTINY_HUMAN - cylon * MUTINY_CYLON;
     }

@@ -40,6 +40,8 @@ public final class CheckOdds {
     private static final int    EVEN_COLORS     = 3;
     private static final double DESTINY_AGAINST = -6;
     private static final double DESTINY_FOR     = 6;
+    // who accuses a player at the "Admiral's Quarters" holds the cards for it: this many times his share go in
+    private static final double ACCUSER         = 2;
 
     public record Odds(double pass, double partialPass, double fail) {
 
@@ -249,7 +251,10 @@ public final class CheckOdds {
             others.add(new Cards(unknown, averageSuspicion(game, seat, suspicion)));
         }
         for (val player : stillToPlay(game, seat)) {
-            others.add(new Cards(expectedCards(player, tuning), suspicion.applyAsDouble(player.number()), true));
+            val accuser = active.type() == SkillCheckType.ADMIRALS_QUARTERS
+                    && player.number() == game.turn().currentPlayer();
+            others.add(new Cards((accuser ? ACCUSER : 1) * expectedCards(player, tuning),
+                    suspicion.applyAsDouble(player.number()), true));
         }
         // before the shuffle the projection's strength is only what the face up cards add up to
         val divided = active.totalStrength() != null || !active.matchingPile().isEmpty()

@@ -90,6 +90,10 @@ final class CardPlays {
     private static final double ACTION            = 0.4;
     // a title with a player the seat trusts rather than one it doesn't
     private static final double TITLE             = 1;
+    // the same from a player it takes for a Cylon: he picks the destinations or holds the Quorum Cards
+    private static final double TITLE_TAKEN       = 2;
+    // "Accept Prophecy" in play: its President mostly keeps the title
+    private static final double PROPHECY          = 0.3;
     // a Quorum Card's office for its holder: a small power of his own, once
     private static final double OFFICE            = 0.3;
     // a look at a Loyalty Card, as TargetPolicy weighs it, for a card of several drawn at random
@@ -265,7 +269,7 @@ final class CardPlays {
             case FEED_THE_PEOPLE -> gain(Map.of(Measure.FOOD, 1, Measure.JUMP, -2));
             // the prisoner's release, and a Mutiny Card for a player of the seat's choice
             case MAKE_A_DEAL -> event instanceof MakeADealEvent deal ? freed(deal.targetPlayerNumber())
-                    - MIRACLE / 2 * trust(deal.drawerPlayerNumber()) : 0;
+                    + mutinyCard(deal.drawerPlayerNumber()) : 0;
             case NECESSARY_RISK -> gain(Measure.FOOD, 1) + gain(Map.of(Measure.BASESTARS, 1, Measure.RAIDERS, 3))
                     - (event instanceof NecessaryRiskEvent risk
                     ? board.civilianThreat() * Math.min(3, board.count(risk.area(), ShipType.CIVILIAN)) : 0);
@@ -433,7 +437,46 @@ final class CardPlays {
         if (to == null || Objects.equals(to, from)) {
             return -LOOK;
         }
-        return TITLE * (trust(to) - (from == null ? 0 : trust(from)));
+        return (from != null && outcomes.distrusts(from) ? TITLE_TAKEN : TITLE)
+                * (trust(to) - (from == null ? 0 : trust(from)));
+    }
+
+    /**
+     * What taking the title from a President the seat takes for a Cylon is worth, as "Administration" passes it on: to
+     * the Vice President, or the player it trusts most, itself above all. 0 from any other President.
+     */
+    double presidentReplaced() {
+        val president = president();
+        if (president == null || !outcomes.distrusts(president)) {
+            return 0;
+        }
+        int next = situation.seat();
+        for (val card : situation.projection().quorumCardsInPlay()) {
+            if (card.card() == QuorumCard.ASSIGN_VICE_PRESIDENT && card.holderPlayerNumber() != null
+                    && !card.holderPlayerNumber().equals(president)) {
+                next = card.holderPlayerNumber();
+            }
+        }
+        val worth = Math.max(0, title(next, president));
+        return situation.projection().quorumCardsInPlay().stream()
+                .anyMatch(card -> card.card() == QuorumCard.ACCEPT_PROPHECY) ? PROPHECY * worth : worth;
+    }
+
+    /**
+     * Whether the President holds a Mutiny Card, which "Administration" takes his title for.
+     */
+    boolean presidentMutinous() {
+        val president = president();
+        return president != null && situation.player(president).mutinyCards().count() > 0;
+    }
+
+    boolean president(int player) {
+        return Objects.equals(president(), player);
+    }
+
+    // a Mutiny Card for the player: bad for one the seat trusts
+    private double mutinyCard(int player) {
+        return outcomes.mutinyCardConfines(player) ? outcomes.mutinyCardOn(player) : -MIRACLE / 2 * trust(player);
     }
 
     private double sent(Integer player, Kind kind) {

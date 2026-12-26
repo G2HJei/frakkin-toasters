@@ -48,6 +48,8 @@ final class CheckAbilities {
     // one in hand sends him to the "Brig" (rule 6.7)
     private static final double FORCED_CARD        = 0.25;
     private static final double FORCED_TO_BRIG     = 0.8;
+    // a player the seat takes for a Cylon pays the card half the time
+    private static final double FORCED_SUSPECT     = 0.5;
     // "Red Tape" takes the cards of strength 5 and 6 out: about this much of the strength of each card others put in
     private static final double RED_TAPE           = 0.3;
     // "Dradis Contact" brings raiders, which hold the pursuit track back while there are none
@@ -137,6 +139,9 @@ final class CheckAbilities {
             }
             case FORCE_THEIR_HAND -> {
                 val current = situation.player(situation.projection().turn().currentPlayer());
+                if (outcomes.distrusts(current.number())) {
+                    yield Math.max(FORCED_CARD, FORCED_SUSPECT * outcomes.mutinyCardOn(current.number()));
+                }
                 yield current.revealedCylon() || current.mutinyCards().count() > 0 ? 0 : FORCED_CARD;
             }
             case DRADIS_CONTACT -> board.count(IN_FRONT, ShipType.CIVILIAN) > 0

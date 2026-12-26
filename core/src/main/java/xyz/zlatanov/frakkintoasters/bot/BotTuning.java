@@ -18,6 +18,9 @@ import java.util.Random;
  * @param stealth          how much a hidden Cylon's exposure costs him, and how often he helps a check for cover
  * @param revealPatience   the exposure from which a hidden Cylon reveals while his power still counts
  * @param accuse           the suspicion from which a human accuses a player
+ * @param distrust         the suspicion from which a human takes a player for a Cylon, if not surely enough to spend an
+ *                         accusation on him: he takes his titles away, gives him the Mutiny Cards and wants him in the
+ *                         "Brig"
  * @param slips            the share of its answers the bot leaves to the default policy, as a new player slips: the
  *                         weights above change how a bot plays more than how often it wins
  * @param value            how much each part of the humans' position counts ({@link PositionValue})
@@ -31,11 +34,13 @@ public record BotTuning(double temperature,
                         double stealth,
                         double revealPatience,
                         double accuse,
+                        double distrust,
                         double slips,
                         PositionValue.Weights value,
                         Suspicion.Weights suspicion) {
 
-    private static final double JITTER = 0.1;
+    private static final double JITTER   = 0.1;
+    private static final double DISTRUST = 0.6;
 
     public BotTuning(double temperature, double helpRate, double thrift, double riskAppetite, double sabotageBoldness,
                      double stealth, double revealPatience, double accuse) {
@@ -44,8 +49,14 @@ public record BotTuning(double temperature,
 
     public BotTuning(double temperature, double helpRate, double thrift, double riskAppetite, double sabotageBoldness,
                      double stealth, double revealPatience, double accuse, double slips) {
-        this(temperature, helpRate, thrift, riskAppetite, sabotageBoldness, stealth, revealPatience, accuse, slips,
-                PositionValue.Weights.DEFAULT, Suspicion.Weights.DEFAULT);
+        this(temperature, helpRate, thrift, riskAppetite, sabotageBoldness, stealth, revealPatience, accuse, DISTRUST,
+                slips);
+    }
+
+    public BotTuning(double temperature, double helpRate, double thrift, double riskAppetite, double sabotageBoldness,
+                     double stealth, double revealPatience, double accuse, double distrust, double slips) {
+        this(temperature, helpRate, thrift, riskAppetite, sabotageBoldness, stealth, revealPatience, accuse, distrust,
+                slips, PositionValue.Weights.DEFAULT, Suspicion.Weights.DEFAULT);
     }
 
     /**
@@ -55,8 +66,8 @@ public record BotTuning(double temperature,
     public BotTuning jittered(Random random) {
         return new BotTuning(jitter(temperature, random), jitter(helpRate, random), jitter(thrift, random),
                 jitter(riskAppetite, random), jitter(sabotageBoldness, random), jitter(stealth, random),
-                jitter(revealPatience, random), Math.min(Suspicion.CERTAIN, jitter(accuse, random)), slips, value,
-                suspicion);
+                jitter(revealPatience, random), Math.min(Suspicion.CERTAIN, jitter(accuse, random)),
+                jitter(distrust, random), slips, value, suspicion);
     }
 
     private static double jitter(double value, Random random) {

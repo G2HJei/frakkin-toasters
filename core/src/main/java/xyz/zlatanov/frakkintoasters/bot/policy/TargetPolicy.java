@@ -79,6 +79,7 @@ public final class TargetPolicy implements Policy {
         SICKBAY,
         EXECUTED,
         BURDEN,
+        MUTINY,
         BOON,
         LOOK
     }
@@ -219,7 +220,7 @@ public final class TargetPolicy implements Policy {
         val target = event.targetPlayerNumber();
         return switch (event.card()) {
             case AN_AMBITIOUS_OPERATION -> List.of(new Hit(target, Kind.BOON, MIRACLE));
-            case SECRET_MEETINGS -> List.of(new Hit(target, Kind.BURDEN, BURDEN));
+            case SECRET_MEETINGS -> List.of(Hit.of(target, Kind.MUTINY));
             case INTERROGATION -> List.of(Hit.of(target, Kind.SICKBAY), Hit.of(target, Kind.LOOK));
             // "or the current player is executed"
             case THE_CIRCLE -> target == null
@@ -257,8 +258,8 @@ public final class TargetPolicy implements Policy {
     /**
      * Each answer's score for the seat's side.
      *
-     * @param may whether it may hit nobody: a human then sends or executes only a player he would accuse, and a Cylon
-     *            always takes the human
+     * @param may whether it may hit nobody: a human then sends only a player he takes for a Cylon, executes only one he
+     *            would accuse, and a Cylon always takes the human
      */
     private static double[] scores(Situation situation, Outcomes outcomes, List<List<Hit>> hits, boolean may) {
         val scores = new double[hits.size()];
@@ -275,7 +276,8 @@ public final class TargetPolicy implements Policy {
             };
             if (may && playing == Side.HUMAN && of.stream().anyMatch(hit -> hit.weight() > 0
                     && (hit.kind() == Kind.BRIG || hit.kind() == Kind.EXECUTED)
-                    && outcomes.cylon(hit.player()) < situation.tuning().accuse())) {
+                    && !(hit.kind() == Kind.BRIG ? outcomes.distrusts(hit.player())
+                    : outcomes.cylon(hit.player()) >= situation.tuning().accuse()))) {
                 scores[answer] = Math.min(scores[answer], -UNSURE);
             }
             // the seat's own trip to the "Brig" costs it the actions it spends getting out, whatever its side
@@ -310,10 +312,12 @@ public final class TargetPolicy implements Policy {
             val chance = cylon.applyAsDouble(hit.player());
             val importance = outcomes.importance(hit.player());
             value += hit.weight() * importance * switch (hit.kind()) {
-                case BRIG -> weights.brig() * (2 * chance - 1);
+                case BRIG -> weights.brig() * (2 * chance - 1) * outcomes.confinement(hit.player());
                 case EXECUTED -> weights.executed() * (2 * chance - 1);
                 case SICKBAY -> -weights.sickbay() * (1 - chance);
                 case BURDEN -> 2 * chance - 1;
+                case MUTINY -> outcomes.mutinyCardConfines(hit.player()) ? outcomes.mutinyCardOn(hit.player())
+                        : BURDEN * (2 * chance - 1);
                 case BOON -> 1 - 2 * chance;
                 case LOOK -> 0;
             };
