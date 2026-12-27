@@ -89,23 +89,23 @@ describe('closesOnClick', () => {
   });
 
   it('opens the layers of one element together: a tap on it closes them only when they all showed for it', () => {
-    // an Objective Card's preview, in the pile of the destinations
+    // a lit civilian ship's hint, in the pile of its cargo
     const pile = document.createElement('div');
-    const card = document.createElement('img');
-    pile.append(card);
+    const ship = document.createElement('img');
+    pile.append(ship);
     document.body.append(pile);
-    let preview: Element | null = card;
-    let destinations: Element | null = null;
-    const previewLayer = showingFor(() => preview);
-    const pileLayer = showingFor(() => destinations);
-    tapOpening(card, () => {
-      preview = card;
-      destinations = pile;
+    let hint: Element | null = ship;
+    let cargo: Element | null = null;
+    const hintLayer = showingFor(() => hint);
+    const pileLayer = showingFor(() => cargo);
+    tapOpening(ship, () => {
+      hint = ship;
+      cargo = pile;
     });
-    expect(previewLayer.close).not.toHaveBeenCalled();
+    expect(hintLayer.close).not.toHaveBeenCalled();
     expect(pileLayer.close).not.toHaveBeenCalled();
-    tapOpening(card, () => {});
-    expect(previewLayer.close).toHaveBeenCalledOnce();
+    tapOpening(ship, () => {});
+    expect(hintLayer.close).toHaveBeenCalledOnce();
     expect(pileLayer.close).toHaveBeenCalledOnce();
   });
 

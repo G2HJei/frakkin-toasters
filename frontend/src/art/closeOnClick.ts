@@ -85,7 +85,7 @@ function click(event: MouseEvent) {
   };
   const showingThen = (layer: HoverLayer) => before.find((one) => one.layer === layer)?.showing;
   // the layers that show for what the click is on, which its tap opened on its pointerup or a mouse hovers: several
-  // together, e.g. an Objective Card's preview and the pile of the destinations that it lies in
+  // together, e.g. a lit civilian ship's hint and the pile of its cargo
   const target = event.target instanceof Node ? event.target : null;
   const on = [...layers].filter((layer) => target !== null && (showingNow(layer)?.contains(target) ?? false));
   // a click on what they all showed for already closes them and the rest

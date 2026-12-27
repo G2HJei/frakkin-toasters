@@ -495,6 +495,20 @@ describe('the board', () => {
         expect(board.querySelector('[data-flight="in-play"]')).toBe(board.querySelector('[data-slot="in-play"]'));
     });
 
+    it('shows the objective and the cards that count as distance in one popover, hovered anywhere on them', () => {
+        const reached = {active: null, activeFaceDown: false, outcome: null, reached: ['THE_SEARCH_FOR_HOME'], discards: []};
+        const all = renderBoard(NO_OFFER, {...game, objective: 'EARTH', missions: reached, crisisCardsInPlay: ['LEGENDARY_DISCOVERY']} as unknown as GameProjection);
+        const shown = () => useReveal.getState().open?.sections.flatMap((section) => section.cards.map((card) => card.art?.key));
+        fireEvent.pointerEnter(all.querySelector('[data-reveal="distance"] [data-art="ObjectiveCard/EARTH"]')!);
+        // the objective has no preview of its own over it
+        expect(usePreview.getState().art).toBeNull();
+        expect(shown()).toEqual(['ObjectiveCard/EARTH', 'DestinationCard/ALGAE_PLANET', 'MissionCard/THE_SEARCH_FOR_HOME', 'CrisisCard/LEGENDARY_DISCOVERY']);
+
+        // the objective alone before the first jump
+        fireEvent.pointerEnter(renderBoard(NO_OFFER, {...game, destinations: []}).querySelector('[data-reveal="distance"]')!);
+        expect(shown()).toEqual(['ObjectiveCard/KOBOL']);
+    });
+
     it('marks FTL Control as where the Destination Cards fly from: the whole location, not a standee on it', () => {
         const galactica = {...game.galactica, locations: [...game.galactica!.locations!, location('FTL_CONTROL', ['SAUL_TIGH'])]};
         const board = renderBoard(NO_OFFER, {...game, galactica} as GameProjection);

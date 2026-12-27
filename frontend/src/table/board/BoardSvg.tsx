@@ -1250,11 +1250,13 @@ function Objective({ game }: { game: GameProjection }) {
   ];
   // the strips close up when more cards are reached than the printed space holds
   const strip = destinations.length > DISTANCE.count ? (DISTANCE.strip * DISTANCE.count) / destinations.length : DISTANCE.strip;
+  // the popover shows the column as it lies: the objective, then the cards under it, the first reached first
+  const cards = [...(objective ? [{ art: objective, label: objective.label }] : []), ...destinations.map(({ art, label }) => ({ art, label }))];
   return (
     <g className="objective">
-      <RevealGroup id="distance" title="Destinations reached" sections={[{ title: 'Reached, first first', cards: destinations.map(({ art, label }) => ({ art, label })) }]}>
+      <RevealGroup id="distance" title="Objective and distance" sections={[{ title: '', cards }]}>
         <g data-slot="distance" data-flight="distance">
-          <rect className="hotspot" x={DISTANCE.x} y={DISTANCE.y} width={DISTANCE.width} height={Math.max(strip * destinations.length, DISTANCE.strip)} />
+          <rect className="hotspot" x={slot.x} y={slot.y} width={slot.width} height={slot.height + strip * destinations.length} />
           {/* the later cards lie under the earlier ones, so each shows its own strip */}
           {destinations
             .map(({ card, art }, index) => ({ card, index, art }))
@@ -1264,7 +1266,7 @@ function Objective({ game }: { game: GameProjection }) {
                 <SvgArt key={`${card}-${index}`} art={art} x={DISTANCE.x} y={DISTANCE.y + (index + 1) * strip - slot.height} width={DISTANCE.width} height={slot.height} className="card" preview={false} motion={`reached:${card}`} />
               ) : null,
             )}
-          {objective && <SvgArt art={objective} x={slot.x} y={slot.y} width={slot.width} height={slot.height} className="card" />}
+          {objective && <SvgArt art={objective} x={slot.x} y={slot.y} width={slot.width} height={slot.height} className="card" preview={false} />}
           <Count x={DISTANCE.x + DISTANCE.width + 8} y={DISTANCE.y + strip * destinations.length + 6} value={game.distanceTraveled} size={30} align="end" accent motion="distance" />
         </g>
       </RevealGroup>

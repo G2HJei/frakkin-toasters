@@ -761,7 +761,8 @@ popover), the Quorum Cards in play, a skill check's frames (played before, face 
 resolved: the whole frame, each player's cards under his portrait, large; the portraits in the frame have no tooltip),
 the rows of cards of the log's overview of a skill check and of its shuffle's line in the same way (`sectionsByPlayer`
 builds both), the cards in an interrupt window and played as interrupts this turn (by player in the same way), the Crisis Cards in
-play (on the board), the cards that changed a die roll, and each player's Loyalty and Motive Cards in the
+play (on the board), the Objective Card with the cards that count as distance under it (on the board, hovered anywhere
+on them), the cards that changed a die roll, and each player's Loyalty and Motive Cards in the
 results. A popover opened in a dialog lies over it (`over-dialog`). A lit target's hint is the first popover of the same layer (`.hover-pop`), the preview a second one;
 inside a lit target the board's images drop their `<title>` tooltip (`InTarget`). A click anywhere closes the pile's
 popover, the hint and the preview, on them too (`art/closeOnClick.ts`: one as large as the window leaves nowhere else to
@@ -770,8 +771,8 @@ them itself on its pointerup (`isTap`: a touch's or a pen's), not by the mouseen
 only when the tap lands on another element than the last tap did and which React drops after a tap on something that
 went away; a mouse opens them by its pointer events, so a tap's emulated mouse events leave them be. Of elements in one
 another the innermost's opens (`tapOpener`), as a mouse enters it last. The tap's click keeps what it opened and closes
-the rest, but closes them all when what shows for the tapped element (`HoverLayer.showing`, several at once: an
-Objective Card's preview and the pile of the destinations it lies in) all showed for it already. The top card of a face-up discard
+the rest, but closes them all when what shows for the tapped element (`HoverLayer.showing`, several at once: a lit
+civilian ship's hint and the pile of its cargo) all showed for it already. The top card of a face-up discard
 pile shows to everyone, the cards under it to no one. A sandbox looks like a live table, every hand and deck face down,
 and shows on hover what the players can't see (`hidden` sections: hands, Loyalty and other player cards, draw piles,
 the top of a face-down discard pile, a skill check's cards); the cards played before a skill check lie face up there
