@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { deckCardArt, deckCards } from '../../art/images';
 import { cardLabel, constantLabel } from '../../labels/describe';
+import { characterType } from '../../wire/schema';
 import type { CivilianShip, CivilianShipStack, DeckProjection, GameProjection, ShipProjection } from '../../wire/types';
 import type { RevealCard, RevealSection } from '../reveal';
 import { cargoText } from './resources';
@@ -27,8 +28,9 @@ const DECK_ROWS = [
 
 /**
  * The game's decks in the dialog's rows. A deck the game hasn't leaves its row (the Mission deck but under Earth, the
- * Ionian Nebula's under it alone), as does the Motive deck while no card of it is in a pile: a game without Motive
- * Cards keeps it empty. The Crossroads deck shows until the Crossroads phase deals it; a row left empty goes.
+ * Ionian Nebula's under it alone), as does the Motive deck in a game without a Cylon Leader. The Crossroads deck shows
+ * until the Crossroads phase deals it; a row left empty goes. The Destination deck has no discard pile here: its only
+ * card lies under the objective (distance.ts).
  */
 export function deckRows(game: GameProjection): DeckProjection[][] {
   const decks = game.decks ?? [];
@@ -37,11 +39,19 @@ export function deckRows(game: GameProjection): DeckProjection[][] {
   return DECK_ROWS.map((row) =>
     row.flatMap((id) => {
       const deck = decks.find((candidate) => candidate.deck === id);
-      return deck && (id !== 'MOTIVE' || deck.size > 0 || deck.discarded) && !(id === 'CROSSROADS' && dealt) && !(id === 'NEW_CAPRICA_CRISIS' && newCapricaPhase)
-        ? [deck]
-        : [];
+      if (!deck || (id === 'MOTIVE' && !hasCylonLeader(game)) || (id === 'CROSSROADS' && dealt) || (id === 'NEW_CAPRICA_CRISIS' && newCapricaPhase)) {
+        return [];
+      }
+      return [id === 'DESTINATION' ? { ...deck, discarded: false, discardSize: null, discardTop: null } : deck];
     }),
   ).filter((row) => row.length > 0);
+}
+
+// an eliminated Cylon Leader loses his character, but keeps his Motive Cards
+function hasCylonLeader(game: GameProjection): boolean {
+  return (game.players ?? []).some(
+    ({ character, motiveCards }) => characterType(character) === 'CYLON_LEADER' || (motiveCards?.count ?? 0) > 0 || (motiveCards?.revealed ?? []).length > 0,
+  );
 }
 
 function pileCards(cards: unknown[], kind: string | null): RevealCard[] {

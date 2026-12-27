@@ -519,8 +519,8 @@ How they fly (`table/cardFlights.ts`): the elements marked `data-flight` are the
 for which the decks button stands in, as the board shows no deck: a card drawn flies out of it and a discarded one into
 it; a mat's hand and piles, the skill check, the interrupt window, the turn's Crisis Cards, the Bridge and FTL Control
 (each location's hitbox, not a standee on it), the destination strips and the board's free space). A Destination Card
-flies from FTL Control to the strips, a Mission Card into the turn, as a Crisis Card does, and at the jump from the
-Bridge to the discard pile or back into the deck. A Crisis Card kept in play flies from the turn to the free space, or
+flies from FTL Control to the strips ("Misjump" too, at its discard), a Mission Card into the turn, as a Crisis Card
+does, and at the jump from the Bridge to the discard pile or back into the deck. A Crisis Card kept in play flies from the turn to the free space, or
 to the strips where it counts as distance ("Legendary Discovery", `table/distance.ts`), and a passed distance mission
 flies from the turn to the strips at its result (`FlightOptions.mission` names its card), so at the jump it flies
 nothing. Either leaves the turn's cards then, even while its check ends (`onTheBoard` in `TurnPanel`). A fact that
@@ -616,18 +616,21 @@ below their numbers.
   Loyalty and Destination Cards fanned out (`BoardButtons`: an SVG at the board's scale over the column's top left
   corner, `BOARD_BUTTONS`, which stays there while the Crossroads board takes the board's place), opens the decks dialog (`DecksDialog`, `useDecks`), over the table until Escape, a
   click outside it or its ✕ (at its top left, `.modal-close`). Its decks lie in the old deck rack's rows (`deckRows`: the Mission deck only under Earth,
-  the Motive deck only with cards in it, the Ally and Crossroads decks only under the Ionian Nebula, the Crossroads deck
-  until the phase deals it, the New Caprica Crisis deck beside the Crisis deck until its phase makes it the Crisis
+  the Motive deck only in a game with a Cylon Leader, the Ally and Crossroads decks only under the Ionian Nebula, the
+  Crossroads deck until the phase deals it, the New Caprica Crisis deck beside the Crisis deck until its phase makes it the Crisis
   deck, which shows its back from then on), wrapping where the screen is narrow, each its back with the draw pile's count
   and the top of its discard pile over it, with that pile's count only to a sandbox (`DeckProjection.discardSize`:
   players may not count it, FAQ): a face-down pile (`FACEDOWN_DISCARDS`) shows its back marked "face down", an empty
-  one isn't drawn (`discarded`). Hovering a pile reveals it as anywhere (a sandbox sees the draw piles).
+  one isn't drawn (`discarded`), nor is the Destination deck's, whose only card, "Misjump", lies under the objective.
+  Hovering a pile reveals it as anywhere (a sandbox sees the draw piles).
   The allies out of the game lie face up where the Ally deck's discard pile would (`AlliesOut`), and the trauma pool
   beside it shows a token's back with the count, never its make-up (`TraumaPool`).
 - Civilian ships lie at the end of the ship reserves, destinations under the objective with their distance (the Mission
   Cards reached after them, as the game keeps the two apart, then a passed one with a distance still on "Active
   Mission", which counts at once (rule 9.9.3.3, the schema's `distances`), and "Legendary Discovery" kept in play after
-  those, as its card says), the other Crisis Cards kept in play by the jump track. A card that counts as distance lies
+  those, as its card says), the other Crisis Cards kept in play by the jump track. "Misjump" lies right after the
+  destinations though the game discards it and it has no distance (`misjumped`: the Destination deck's discard pile
+  never holds another card). A card that counts as distance lies
   only there (`table/distance.ts`): not beside the Bridge, nor among the turn's cards once it counts. The turn panel
   shows no Crisis Cards kept in play: they lie on the board only.
 - From a mission's result until the jump the Bridge carries a plate, "mission" over "completed" (amber) or "failed"

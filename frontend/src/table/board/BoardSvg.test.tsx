@@ -5,7 +5,7 @@ import type {Move} from '../../input/answers';
 import {BoardButtons} from './BoardButtons';
 import {BoardSvg} from './BoardSvg';
 import {DecksDialog} from './DecksDialog';
-import {useDecks} from './decks';
+import {deckRows, useDecks} from './decks';
 import {useReveal} from '../reveal';
 import {Table, tableContext} from '../tableContext';
 import type {GameProjection} from '../../wire/types';
@@ -380,10 +380,10 @@ describe('the board', () => {
             decks: [
                 deck('CIVILIAN_SHIPS', 10, 0),
                 deck('CRISIS', 70, 2, 'WATER_SABOTAGED'),
-                deck('DESTINATION', 20, 3),
+                deck('DESTINATION', 20, 1),
                 deck('QUORUM', 15, 0),
-                deck('MOTIVE', 0, 0),
-                deck('LOYALTY', 2, 0),
+                deck('MOTIVE', 14, 0),
+                deck('LOYALTY', 2, 3),
                 deck('POLITICS', 12, 1, {type: 'RED_TAPE', value: 0}),
             ],
         } as unknown as GameProjection;
@@ -396,7 +396,7 @@ describe('the board', () => {
         const cell = (id: string) => dialog.querySelector(`[data-deck="${id}"]`)!;
         const pile = (id: string, which: string) => cell(id).querySelector(`[data-pile="${which}"]`)!;
 
-        // the rack's rows: Destination before Crisis, the player cards next (no Motive Cards in this game), then the
+        // the rack's rows: Destination before Crisis, the player cards next (no Cylon Leader in this game), then the
         // colors; the civilian ships lie on the board
         expect([...dialog.querySelectorAll('.decks-row')].map((row) =>
             [...row.querySelectorAll('[data-deck]')].map((each) => each.getAttribute('data-deck')))).toEqual([
@@ -409,9 +409,21 @@ describe('the board', () => {
         expect(pile('CRISIS', 'discard').querySelector('img')?.getAttribute('data-art')).toBe('CrisisCard/WATER_SABOTAGED');
         expect(pile('POLITICS', 'discard').querySelector('img')?.getAttribute('data-art')).toContain('RED_TAPE');
         // a face-down discard pile shows its back, marked; an empty one isn't there
-        expect(pile('DESTINATION', 'discard').textContent).toContain('face down');
-        expect(pile('DESTINATION', 'discard').querySelector('img')?.getAttribute('data-art')).toBe('DeckId/DESTINATION');
+        expect(pile('LOYALTY', 'discard').textContent).toContain('face down');
+        expect(pile('LOYALTY', 'discard').querySelector('img')?.getAttribute('data-art')).toBe('DeckId/LOYALTY');
         expect(cell('QUORUM').querySelector('[data-pile="discard"]')).toBeNull();
+        // the discarded "Misjump" lies under the objective instead
+        expect(cell('DESTINATION').querySelector('[data-pile="discard"]')).toBeNull();
+    });
+
+    it('has the Motive deck only once a Cylon Leader is chosen, also after his elimination', () => {
+        const motiveDeck = {deck: 'MOTIVE', size: 14, discarded: false, discardSize: null, discardTop: null, drawPile: null};
+        const shown = (...players: object[]) => deckRows({...game, decks: [motiveDeck], players} as unknown as GameProjection).length > 0;
+        const none = {count: 0, revealed: [], cards: null};
+        expect(shown({number: 1, character: 'WILLIAM_ADAMA', motiveCards: none}, {number: 2, character: null, motiveCards: none})).toBe(false);
+        expect(shown({number: 1, character: 'WILLIAM_ADAMA', motiveCards: none}, {number: 2, character: 'CAVIL', motiveCards: none})).toBe(true);
+        expect(shown({number: 2, character: null, motiveCards: {...none, count: 2}})).toBe(true);
+        expect(shown({number: 2, character: null, motiveCards: {...none, revealed: ['END_THE_CHASE']}})).toBe(true);
     });
 
     it("reveals a deck's draw pile on hover only in a sandbox, and the top of a face-up discard pile to everyone", () => {
@@ -419,7 +431,7 @@ describe('the board', () => {
             ...game,
             decks: [
                 {deck: 'CRISIS', size: 2, discarded: true, discardSize: 1, discardTop: 'WATER_SABOTAGED', drawPile: ['WATER_SABOTAGED', 'RIOTS_NO_JUMP']},
-                {deck: 'DESTINATION', size: 1, discarded: true, discardSize: 3, discardTop: null, drawPile: ['ALGAE_PLANET']},
+                {deck: 'DESTINATION', size: 1, discarded: true, discardSize: 1, discardTop: null, drawPile: ['ALGAE_PLANET']},
             ],
         } as unknown as GameProjection;
         const open = (sandbox: boolean) => {
@@ -493,6 +505,20 @@ describe('the board', () => {
         expect(arts('[data-slot="in-play"]')).toEqual(['CrisisCard/DETECTOR_SABOTAGE']);
         // where a card kept in play flies to
         expect(board.querySelector('[data-flight="in-play"]')).toBe(board.querySelector('[data-slot="in-play"]'));
+    });
+
+    it('lays a discarded "Misjump" under the objective after the destinations, without a distance', () => {
+        const misjumped = {deck: 'DESTINATION', size: 20, discarded: true, discardSize: null, discardTop: null, drawPile: null};
+        const board = renderBoard(NO_OFFER, {...game, decks: [...game.decks!, misjumped], crisisCardsInPlay: ['LEGENDARY_DISCOVERY']} as unknown as GameProjection);
+        const strips = board.querySelector('[data-slot="distance"]')!;
+        expect([...strips.querySelectorAll('image[data-art]')].map((image) => image.getAttribute('data-art'))).toEqual(
+            ['CrisisCard/LEGENDARY_DISCOVERY', 'DestinationCard/MISJUMP', 'DestinationCard/ALGAE_PLANET', 'ObjectiveCard/KOBOL'],
+        );
+        expect(strips.querySelector('[data-motion="distance:2"]')).not.toBeNull();
+        fireEvent.pointerEnter(board.querySelector('[data-reveal="distance"]')!);
+        expect(useReveal.getState().open?.sections[0].cards.map((card) => card.art?.key)).toEqual(
+            ['ObjectiveCard/KOBOL', 'DestinationCard/ALGAE_PLANET', 'DestinationCard/MISJUMP', 'CrisisCard/LEGENDARY_DISCOVERY'],
+        );
     });
 
     it('shows the objective and the cards that count as distance in one popover, hovered anywhere on them', () => {

@@ -9,7 +9,7 @@ import { factKind } from '../labels/facts';
 import { missionDistance } from '../wire/schema';
 import type { FactProjection, LogEntry } from '../wire/types';
 import { FACEDOWN_DISCARDS } from './board/decks';
-import { countsAsDistance } from './distance';
+import { countsAsDistance, MISJUMP } from './distance';
 
 // Where a card is: a deck's draw or discard pile on the board, one of a player's piles on his mat (SKILL is his hand,
 // PRESIDENT the President's Quorum Cards, IN_PLAY the Quorum Cards in play before him), the skill check, the
@@ -217,7 +217,8 @@ function moveOf(fact: FactProjection, options: FlightOptions): Move | Move[] | n
     case 'DeckFact.CardsPulled':
       return ofDeck('from', 'draw');
     case 'DeckFact.CardsDiscarded':
-      return ofDeck('to', 'discard');
+      // of the Destination Cards only "Misjump" is, which the fact hides as a face-down discard (distance.ts)
+      return deck === 'DESTINATION' ? bothMoves({ at: 'ftl-control' }, { at: 'distance' }, 'DestinationCard', [MISJUMP], deck) : ofDeck('to', 'discard');
     case 'DeckFact.CardsAddedOnTop':
     case 'DeckFact.CardsAddedToBottom':
       return ofDeck('to', 'draw');

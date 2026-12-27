@@ -38,7 +38,7 @@ import { knowingPlayer, shipMarks, useTable, type TableContext } from '../tableC
 import { assetUrl } from '../../art/assets';
 import { deckSections, stackSections } from './decks';
 import { useCrossroadsShown } from '../crossroads/crossroadsStore';
-import { activeMissionReached, countsAsDistance } from '../distance';
+import { activeMissionReached, countsAsDistance, MISJUMP, misjumped } from '../distance';
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
@@ -1235,10 +1235,11 @@ function Objective({ game }: { game: GameProjection }) {
   const objective = cardArt('ObjectiveCard', game.objective);
   // the Mission Cards reached lie among the destinations, each showing its distance on its strip as a destination does:
   // after them, since the game keeps the two apart, then a passed one still on "Active Mission" that already counts,
-  // and "Legendary Discovery" kept in play after those
+  // and "Legendary Discovery" kept in play after those. "Misjump" follows the destinations, as the game doesn't say
+  // which of them replaced it
   const reachedMission = activeMissionReached(game);
   const destinations = [
-    ...(game.destinations ?? []).map((card) => ({ card, art: cardArt('DestinationCard', card), label: constantLabel('DestinationCard', card) })),
+    ...[...(game.destinations ?? []), ...(misjumped(game) ? [MISJUMP] : [])].map((card) => ({ card, art: cardArt('DestinationCard', card), label: constantLabel('DestinationCard', card) })),
     ...[...(game.missions?.reached ?? []), ...(reachedMission ? [reachedMission] : [])].map((card) => ({
       card,
       art: cardArt('MissionCard', card),

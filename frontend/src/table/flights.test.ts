@@ -139,6 +139,14 @@ describe('flightGroups', () => {
     expect(legs(grouped([reached], LIVE))).toEqual(flight);
   });
 
+  it('flies a discarded "Misjump" to the distance strips too, face up to everyone, before the destination that replaces it', () => {
+    const misjump = scope(hidden('DeckFact.CardsDiscarded', { deck: 'DESTINATION', count: 1 }), hidden('DeckFact.CardsDrawn', { deck: 'DESTINATION', count: 1 }));
+    const reached = scope(shown({ kind: 'GameFact.DestinationReached', card: 'DEEP_SPACE' }));
+    expect(legs(grouped([misjump, reached], LIVE))).toEqual([
+      ['ftl-control > distance: DestinationCard/MISJUMP', 'ftl-control > distance: DestinationCard/DEEP_SPACE'],
+    ]);
+  });
+
   it('flies a Mission Card from its deck to the turn, and at the jump from the Bridge to where it goes, but one in the distance pile', () => {
     const drawn = grouped(
       [scope(shown({ kind: 'DeckFact.CardsDrawn', deck: 'MISSION', cards: ['RESCUE_HERA'] }), shown({ kind: 'MissionFact.Activated', card: 'RESCUE_HERA' }))],
