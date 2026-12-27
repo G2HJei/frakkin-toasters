@@ -304,6 +304,10 @@ public class GameTallyTest {
 
         assertEquals(Map.of(Side.HUMAN, 1, Side.CYLON, 1, Side.CYLON_LEADER, 1), tally().site().eliminated());
         assertEquals(1, play(3).eliminated());
+        assertEquals(Map.of(), tally().seats().get(1).eliminated());
+        assertEquals(Map.of(Side.HUMAN, 1), tally().seats().get(2).eliminated());
+        assertEquals(Map.of(Side.CYLON, 1), tally().seats().get(3).eliminated());
+        assertEquals(Map.of(Side.CYLON_LEADER, 1), tally().seats().get(4).eliminated());
     }
 
     // Galactica's leaving destroys what is left on both stacks.

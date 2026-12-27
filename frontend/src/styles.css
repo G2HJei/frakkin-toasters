@@ -12681,8 +12681,9 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 }
 
 .stats {
-    --stats-leader: #a987d8;
+    --stats-human: var(--dradis);
     --stats-cylon: #d25a55;
+    --stats-cylon-leader: #a987d8;
     --stats-politics: #c1960f;
     --stats-leadership: #3f9660;
     --stats-tactics: #9170d0;
@@ -12720,7 +12721,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     opacity: 0.34;
 }
 
-.stats li:hover > :is(i, .stats-line) i,
+.stats li:hover > :is(div, .stats-line) i,
 .stats li:hover > .stats-picture {
     filter: brightness(1.2);
 }
@@ -12910,7 +12911,30 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     grid-template-columns: minmax(0, 5rem) minmax(0, 1fr);
 }
 
+.stats-usual {
+    position: absolute;
+    z-index: 1;
+    border: 0 dashed var(--steel-100);
+    pointer-events: none;
+}
+
+:is(.stats-track, .stats-part, .stats-strength > div) > .stats-usual,
+.stats-shots > li > div > .stats-usual,
+.stats-crew button > span > .stats-usual {
+    top: -4px;
+    bottom: -4px;
+    border-left-width: 2px;
+    translate: -1px 0;
+}
+
+.stats-track {
+    position: absolute;
+    inset: 6px var(--end) 6px 0;
+    pointer-events: none;
+}
+
 .stats-line {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 2px;
@@ -12934,16 +12958,17 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 }
 
 .CYLON_LEADER .stats-line > i {
-    background: var(--stats-leader);
+    background: var(--stats-cylon-leader);
 }
 
 .stats-line > b {
     flex: none;
-    margin: 0 calc(-1 * var(--end)) 0 7px;
+    margin-right: calc(-1 * var(--end));
     white-space: nowrap;
 }
 
 .stats-part {
+    position: relative;
     height: 4px;
     margin-top: 6px;
     background: #4fa3e052;
@@ -13116,10 +13141,14 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     text-align: center;
 }
 
-.stats-shots > li > i {
+.stats-shots > li > div {
+    position: relative;
+    margin: 3px 0 5px;
+}
+
+.stats-shots > li > div > i {
     height: 4px;
     min-width: 2px;
-    margin: 3px 0 5px;
     background: var(--dradis);
 }
 
@@ -13153,10 +13182,13 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     font-size: 15px;
 }
 
-.stats-shots.list > li > i {
+.stats-shots.list > li > div {
     grid-area: 2 / 2 / 3 / 4;
-    height: 6px;
     margin: 5px 0 4px;
+}
+
+.stats-shots.list > li > div > i {
+    height: 6px;
     border-radius: 0 3px 3px 0;
 }
 
@@ -13193,6 +13225,12 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     max-width: 24px;
     background: var(--dradis);
     border-radius: 3px 3px 0 0;
+}
+
+.stats-columns .stats-usual {
+    left: -1px;
+    right: -1px;
+    border-top-width: 2px;
 }
 
 .stats-columns > span:hover i {
@@ -13381,6 +13419,15 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     border-top: 1.5px dashed var(--steel-100);
 }
 
+.stats-play > .stats-key {
+    justify-content: flex-start;
+    margin: -6px 0 14px;
+}
+
+.stats-play:not(:has(.stats-usual)) > .stats-key {
+    display: none;
+}
+
 .stats-stations {
     display: flex;
     flex-wrap: wrap;
@@ -13512,6 +13559,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 }
 
 .stats-strength > div {
+    position: relative;
     flex: 1;
     display: flex;
     gap: 2px;
@@ -13618,6 +13666,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 }
 
 .stats-crew button > span {
+    position: relative;
     display: flex;
     gap: 2px;
     margin-top: 3px;

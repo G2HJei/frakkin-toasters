@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { constantLabel } from '../labels/describe';
 import { againstAverage, OBJECTIVES_AVERAGE, SECTORS, sectorTip, SITE_AVERAGE, type Sector, type Shown, type Station } from '../labels/statistics';
+import { AverageKey } from './marks';
 import type { Games, Summary } from './summary';
 
 const RADIUS = 200;
@@ -105,7 +106,7 @@ interface DradisProps extends Picks {
 /** What a game has of each part of the play, against the site's average, or an objective's against all of them. */
 export function Dradis({ shown, average, each, station, onPick }: DradisProps) {
   const averageName = shown.site ? OBJECTIVES_AVERAGE : SITE_AVERAGE;
-  const scope = { shown, average: average && average.games.playedIn > 0 ? average.games : null, averageName, station, onPick };
+  const scope = { shown, average: average?.games ?? null, averageName, station, onPick };
   return (
     <div className="stats-scope">
       {each.length > 1 ? (
@@ -118,10 +119,7 @@ export function Dradis({ shown, average, each, station, onPick }: DradisProps) {
         <Scope {...scope} own={shown.own.games} />
       )}
       {scope.average && (
-        <p className="stats-key">
-          <i />
-          {averageName}
-        </p>
+        <AverageKey name={averageName} />
       )}
     </div>
   );

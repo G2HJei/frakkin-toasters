@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { characterArt } from '../art/images';
 import type { PlayedCharacter } from '../labels/statistics';
-import { Bars, useFirst } from './marks';
+import { Bars, useFirst, Usual } from './marks';
 
 const share = (n: number, whole: number) => ({ width: `${(100 * n) / whole}%` });
 
@@ -13,7 +13,7 @@ export function Crew({ characters, limit }: { characters: PlayedCharacter[]; lim
   return (
     <div className="stats-crew">
       <ul>
-        {first.map(({ character, name, n, won, value, tip }) => (
+        {first.map(({ character, name, n, won, usual, value, tip }) => (
           <li key={character}>
             <button type="button" className="link" aria-label={name} aria-pressed={character === shown.character} onClick={() => choose(character)} data-tip={tip}>
               <img src={characterArt(character)?.url} alt="" loading="lazy" />
@@ -21,6 +21,7 @@ export function Crew({ characters, limit }: { characters: PlayedCharacter[]; lim
               <span>
                 {won > 0 && <i style={share(won, most)} />}
                 {won < n && <i className="rest" style={share(n - won, most)} />}
+                <Usual n={usual} whole={most} />
               </span>
             </button>
           </li>

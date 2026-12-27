@@ -215,6 +215,7 @@ final class GameReporter {
                     .wonWith(won && player.character() != null ? Map.of(player.character(), 1) : Map.of())
                     .comebacks(won && side == Side.HUMAN ? figures.comebacks() : 0)
                     .lostOnGoals(!won && side == Side.HUMAN ? figures.lostOnGoals() : 0)
+                    .eliminated(player.eliminated() ? Map.of(side, 1) : Map.of())
                     .build());
         }
         return new GameTally(report, figures, siteFigures(report.statistics(), eliminated), Map.copyOf(seats), play.byHolder());

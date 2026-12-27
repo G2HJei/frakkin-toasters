@@ -248,10 +248,12 @@ backdrop in the page, not in the top layer (`showModal`, a native popover), so t
     `summarize` adds up the ones chosen. The words and figures are `labels/statistics.ts`'s, which leaves out what was
     never counted: a figure, a location, a character, an objective to choose, a whole part of the play. "Per game" divides
     what a person did by the games he played in (`playedIn`, on the site a game once for each of its players, and the words
-    say so), what a table shares by its games, what only one objective has by that objective's games, and tells of how many
-    games something is true as their percentage. What only the site counts shows on its page alone. The DRADIS compares each
-    part of a game with the site's average of the same choice, and on the site's page each objective with the average of all
-    of them.
+    say so), what a table shares by its games, what only one objective has by that objective's games, a Cylon's hidden
+    turns by his reveals, and tells of how many games something is true as their percentage. What only the site counts
+    shows on its page alone. The DRADIS compares each part of a game with the site's average of the same choice, and on
+    the site's page each objective with the average of all of them. A person's charts mark the same average
+    (`Shown.average`, `usual`): a count's over as many games as his, and a part's, e.g. the games won with a character, as
+    the same share of his whole. There is no mark where the site has nothing to compare with, nor on the site's own page.
 
 ## Notifications
 

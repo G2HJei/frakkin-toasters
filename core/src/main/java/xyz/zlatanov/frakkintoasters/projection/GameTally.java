@@ -134,6 +134,7 @@ public record GameTally(GameReport report,
      * @param wonWith       the character he had at the end: an executed human's is gone, and an eliminated player's
      * @param comebacks     won as a human, after a resource had been at 0
      * @param lostOnGoals   lost as a human, to the resources that unrevealed Personal Goals took at the end
+     * @param eliminated    by the Trial, by the side he was on
      */
     @Builder
     public record SeatFigures(Map<Side, Integer> won,
@@ -142,7 +143,8 @@ public record GameTally(GameReport report,
                               int loneCylonWins,
                               Map<Character, Integer> wonWith,
                               int comebacks,
-                              int lostOnGoals) {
+                              int lostOnGoals,
+                              Map<Side, Integer> eliminated) {
 
         public static final SeatFigures NONE = builder().build();
 
@@ -150,6 +152,7 @@ public record GameTally(GameReport report,
             won = Totals.counts(won);
             lost = Totals.counts(lost);
             wonWith = Totals.counts(wonWith);
+            eliminated = Totals.counts(eliminated);
         }
     }
 

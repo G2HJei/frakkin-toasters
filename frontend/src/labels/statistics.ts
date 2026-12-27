@@ -4,7 +4,7 @@ import type { Numbers } from '../statistics/numbers';
 import { average, percent, whole } from '../statistics/numbers';
 import { results, type Games, type Summary } from '../statistics/summary';
 import { abilityCharacter, skillCardColor } from '../wire/schema';
-import { SkillCardColor_VALUES, Title_VALUES, TraumaToken_VALUES, type Character, type Location, type ObjectiveCard, type SkillCardColor, type Title } from '../wire/types';
+import { SkillCardColor_VALUES, Title_VALUES, TraumaToken_VALUES, type Character, type Location, type ObjectiveCard, type Side, type SkillCardColor, type Title } from '../wire/types';
 import { constantLabel, inSentence } from './describe';
 import { CHARACTER_TYPES, versionLabel } from './gameOptions';
 
@@ -34,6 +34,8 @@ export interface Shown {
   site: boolean;
   own: Summary;
   numbers: Numbers;
+  // the site's games a person's compare with; none on the site's own page, or while there are none
+  average: Summary | null;
 }
 
 /** A figure with its picture's name. Nothing was counted for one that isn't there. */
@@ -44,6 +46,8 @@ export interface Figure<K extends string = string> {
   detail?: string;
   // how much of it the detail is about, 0 to 1
   part?: number;
+  // and how much on the site's average
+  usual?: number;
   tip: string;
 }
 
@@ -54,6 +58,8 @@ export interface Bar {
   side?: keyof typeof SIDES;
   n: number;
   part?: number;
+  // what the site's average comes to over as many games: of the `part` where it has one, or else of the `n`
+  usual?: number;
   end: string;
   tip: string;
 }
@@ -68,6 +74,31 @@ const each = (site: boolean) => (site ? 'per player in a game' : 'per game');
 const inAll = ({ site, own }: Shown, n: number) => `${whole(n)} in all, ${average(n, own.games.playedIn)} ${each(site)}`;
 const inGames = (n: number, games: number) => `${whole(n)} in all, ${average(n, games)} per game`;
 const sum = (list: { count: number }[]) => list.reduce((all, { count }) => all + count, 0);
+
+/** The site's average of a count a person's games have. */
+interface Usual {
+  // what it comes to over as many games as the person's
+  n: number;
+  line: string;
+}
+
+/** @param over what the count is divided by: the games, or what else it happens in */
+function usualCount({ own, average: site }: Shown, count: (games: Games) => number, over = ({ playedIn }: Games) => playedIn): Usual | undefined {
+  const all = site ? over(site.games) : 0;
+  return site && all > 0 ? { n: (count(site.games) / all) * over(own.games), line: `${SITE_AVERAGE}: ${average(count(site.games), all)}` } : undefined;
+}
+
+/** The same of a part of something, told as its percentage. */
+function usualShare(shown: Shown, part: (games: Games) => number, of: (games: Games) => number): Usual | undefined {
+  const usual = usualCount(shown, part, of);
+  return usual && shown.average ? { n: usual.n, line: `${SITE_AVERAGE}: ${percent(part(shown.average.games), of(shown.average.games))}` } : undefined;
+}
+
+/** Where a figure's own part would be on the site's average, 0 to 1. */
+function usualPart(shown: Shown, part: (games: Games) => number, of: (games: Games) => number): Usual | undefined {
+  const usual = usualShare(shown, part, of);
+  return usual && { ...usual, n: usual.n / of(shown.own.games) };
+}
 
 interface Counted<K extends string> extends Omit<Figure<K>, 'value' | 'tip'> {
   n: number;
@@ -108,15 +139,21 @@ function wonOf(numbers: Numbers, won: number, of: number): string {
 }
 
 /** The games by the side a player was on at their end, and how many of those that side won. */
-export function sideBars({ own, numbers }: Shown): Bar[] {
-  const { won, lost } = own.games.results;
+export function sideBars(shown: Shown): Bar[] {
+  const { own, numbers } = shown;
   return Object.entries(SIDES).flatMap(([key, name]) => {
-    const wins = won?.[key as keyof typeof SIDES] ?? 0;
-    const n = wins + (lost?.[key as keyof typeof SIDES] ?? 0);
-    const tip = lines(`${name} at the end`, `${plural(n, 'game')}, ${percent(n, results(own))}`, `${whole(wins)} won, ${whole(n - wins)} lost`);
-    return n === 0 ? [] : [{ key, name, side: key as keyof typeof SIDES, n, part: wins, end: wonOf(numbers, wins, n), tip }];
+    const side = key as keyof typeof SIDES;
+    const won = (games: Games) => games.results.won?.[side] ?? 0;
+    const played = (games: Games) => won(games) + (games.results.lost?.[side] ?? 0);
+    const wins = won(own.games);
+    const n = played(own.games);
+    const usual = usualShare(shown, won, played);
+    const tip = lines(`${name} at the end`, `${plural(n, 'game')}, ${percent(n, results(own))}`, `${whole(wins)} won, ${whole(n - wins)} lost`, wonUsually(usual));
+    return n === 0 ? [] : [{ key, name, side, n, part: wins, usual: usual?.n, end: wonOf(numbers, wins, n), tip }];
   });
 }
+
+const wonUsually = (usual: Usual | undefined) => usual && `${usual.line} won`;
 
 export type ResultFigure = 'LONE_CYLON' | 'WON_UNREVEALED' | 'WON_FROM_ZERO' | 'LOST_ON_GOALS';
 
@@ -125,8 +162,21 @@ export function resultFigures(shown: Shown): Figure<ResultFigure>[] {
   const { table, results: seats } = own.games;
   // at the site's tables, or the games the player won and lost himself
   const { comebacks, lostOnGoals } = site ? table : seats;
+  const loneCylon = usualPart(shown, (games) => games.table.loneCylonWins, (games) => games.table.loneCylonGames);
   return [
-    ...games(shown, { key: 'LONE_CYLON', name: 'Lone Cylon games', n: table.loneCylonGames, detail: loneCylonDetail(shown), part: table.loneCylonWins / table.loneCylonGames, note: 'Two “You Are a Cylon” cards were shuffled in at the start, and one was never dealt' }, table.games),
+    ...games(
+      shown,
+      {
+        key: 'LONE_CYLON',
+        name: 'Lone Cylon games',
+        n: table.loneCylonGames,
+        detail: loneCylonDetail(shown),
+        part: table.loneCylonWins / table.loneCylonGames,
+        usual: loneCylon?.n,
+        note: lines('Two “You Are a Cylon” cards were shuffled in at the start, and one was never dealt', loneCylon && `${loneCylon.line} won by the Cylon`),
+      },
+      table.games,
+    ),
     ...games(shown, { key: 'WON_UNREVEALED', name: 'Won as an unrevealed Cylon', n: seats.wonUnrevealed }, results(own)),
     ...games(shown, { key: 'WON_FROM_ZERO', name: 'Won from 0 of a resource', n: comebacks, note: 'The humans won after a resource had been at 0' }, table.games),
     ...games(shown, { key: 'LOST_ON_GOALS', name: 'Lost to Personal Goals', n: lostOnGoals, note: 'The humans lost to the resources that unrevealed Personal Goals took at the end' }, table.games),
@@ -143,48 +193,72 @@ function loneCylonDetail({ site, own, numbers }: Shown): string {
   return `${numbers.share(loneCylonWins, loneCylonGames)} won by the Cylon${ownWins}`;
 }
 
-export function objectiveShots({ own, numbers }: Shown): Shot<ObjectiveCard>[] {
+export function objectiveShots(shown: Shown): Shot<ObjectiveCard>[] {
+  const { own, numbers, average: site } = shown;
   const { games: all } = own.games.table;
-  return ranked('ObjectiveCard', own.objectives).map(({ constant, label, count: n }) => ({
-    key: constant as ObjectiveCard,
-    name: label,
-    n,
-    value: numbers.share(n, all),
-    tip: lines(label, `${plural(n, 'game')}, ${percent(n, all)}`),
-  }));
+  return ranked('ObjectiveCard', own.objectives).map(({ constant, label, count: n }) => {
+    const objective = constant as ObjectiveCard;
+    const usual = usualShare(shown, () => site?.objectives[objective] ?? 0, finished);
+    return { key: objective, name: label, n, usual: usual?.n, value: numbers.share(n, all), tip: lines(label, `${plural(n, 'game')}, ${percent(n, all)}`, usual?.line) };
+  });
 }
+
+const finished = ({ table }: Games) => table.games;
 
 const CYLONS_AT_START = ['No Cylon', '1 Cylon', '2 Cylons'];
 
 /** The games by how many Cylons they began with, and how many of those the humans won. */
 export function humanWinBars(shown: Shown): Bar[] {
-  const { cylonsAtStart, humanWinsByCylonsAtStart } = shown.own.games.table;
-  return CYLONS_AT_START.flatMap((name, cylons) => humanWins(shown, name, cylonsAtStart?.[cylons], humanWinsByCylonsAtStart?.[cylons], `${name} at the start`));
+  return CYLONS_AT_START.flatMap((name, cylons) =>
+    humanWins(
+      shown,
+      name,
+      ({ table }) => table.cylonsAtStart?.[cylons] ?? 0,
+      ({ table }) => table.humanWinsByCylonsAtStart?.[cylons] ?? 0,
+      `${name} at the start`,
+    ),
+  );
 }
 
 /** The games by how many played, and how many of those the humans won. */
 export function playerCountBars(shown: Shown): Bar[] {
-  const { playerCounts, humanWinsByPlayerCount } = shown.own.games.table;
-  return Object.keys(playerCounts ?? {}).flatMap((players) => humanWins(shown, `${players} players`, playerCounts?.[players], humanWinsByPlayerCount?.[players]));
+  return Object.keys(shown.own.games.table.playerCounts ?? {}).flatMap((players) =>
+    humanWins(
+      shown,
+      `${players} players`,
+      ({ table }) => table.playerCounts?.[players] ?? 0,
+      ({ table }) => table.humanWinsByPlayerCount?.[players] ?? 0,
+    ),
+  );
 }
 
-function humanWins({ own, numbers }: Shown, name: string, n = 0, won = 0, told = name): Bar[] {
-  const tip = lines(told, `${plural(n, 'game')}, ${percent(n, own.games.table.games)}`, `The humans won ${whole(won)}`);
-  return n === 0 ? [] : [{ key: name, name, n, part: won, end: wonOf(numbers, won, n), tip }];
+function humanWins(shown: Shown, name: string, played: (games: Games) => number, wins: (games: Games) => number, told = name): Bar[] {
+  const { own, numbers } = shown;
+  const n = played(own.games);
+  const won = wins(own.games);
+  const usual = usualShare(shown, wins, played);
+  const tip = lines(told, `${plural(n, 'game')}, ${percent(n, own.games.table.games)}`, `The humans won ${whole(won)}`, wonUsually(usual));
+  return n === 0 ? [] : [{ key: name, name, n, part: won, usual: usual?.n, end: wonOf(numbers, won, n), tip }];
 }
 
 /** Why the humans lost, the most frequent first. Each resource that ran out counts, so a game can have more than one. */
-export function lossBars({ own, numbers }: Shown): Bar[] {
-  const { games: all, humanWins: won, humansLostBy, ranOut } = own.games.table;
+export function lossBars(shown: Shown): Bar[] {
+  const { own, numbers } = shown;
+  const { humansLostBy, ranOut } = own.games.table;
+  const humansLost = ({ table }: Games) => table.games - table.humanWins;
+  const lost = humansLost(own.games);
   const together = total(ranOut) > (humansLostBy?.RESOURCES_DEPLETED ?? 0) && 'More than one resource can run out in a game';
   return [
-    ...ranked('Resource', ranOut).map(({ constant, label, count: n }) => ({ key: constant, name: `Out of ${inSentence(label)}`, n, note: together })),
+    ...ranked('Resource', ranOut).map(({ constant, label, count: n }) => ({ key: constant, name: `Out of ${inSentence(label)}`, n, of: ({ table }: Games) => (table.ranOut as Counts)?.[constant] ?? 0, note: together })),
     ...ranked('Ending', humansLostBy)
       .filter(({ constant }) => constant !== 'RESOURCES_DEPLETED')
-      .map(({ constant, label, count: n }) => ({ key: constant, name: label, n, note: LOSS_NOTES[constant] })),
+      .map(({ constant, label, count: n }) => ({ key: constant, name: label, n, of: ({ table }: Games) => (table.humansLostBy as Counts)?.[constant] ?? 0, note: LOSS_NOTES[constant] })),
   ]
     .sort((a, b) => b.n - a.n)
-    .map(({ note, ...bar }) => ({ ...bar, end: numbers.share(bar.n, all - won), tip: lines(bar.name, `${plural(bar.n, 'game')}, ${percent(bar.n, all - won)} of the ones the humans lost`, note) }));
+    .map(({ note, of, ...bar }) => {
+      const usual = usualShare(shown, of, humansLost);
+      return { ...bar, usual: usual?.n, end: numbers.share(bar.n, lost), tip: lines(bar.name, `${plural(bar.n, 'game')}, ${percent(bar.n, lost)} of the ones the humans lost`, usual?.line, note) };
+    });
 }
 
 const LOSS_NOTES: Partial<Record<string, string>> = {
@@ -197,11 +271,15 @@ const LOSS_NOTES: Partial<Record<string, string>> = {
 const CHECK_RESULTS = { PASS: 'Passed', PARTIAL_PASS: 'Partially passed', FAIL: 'Failed' } as const;
 
 /** How the skill checks of the games ended, whoever began them. */
-export function checkResultBars({ own, numbers }: Shown): Bar[] {
-  const { games: all, skillChecks } = own.games.table;
+export function checkResultBars(shown: Shown): Bar[] {
+  const { own, numbers } = shown;
+  const checks = ({ table }: Games) => total(table.skillChecks);
+  const all = checks(own.games);
   return Object.entries(CHECK_RESULTS).flatMap(([key, name]) => {
-    const n = skillChecks?.[key as keyof typeof CHECK_RESULTS] ?? 0;
-    return n === 0 ? [] : [{ key, name, n, end: numbers.share(n, total(skillChecks)), tip: lines(`${name}: ${percent(n, total(skillChecks))} of the skill checks`, inGames(n, all)) }];
+    const ended = ({ table }: Games) => table.skillChecks?.[key as keyof typeof CHECK_RESULTS] ?? 0;
+    const n = ended(own.games);
+    const usual = usualShare(shown, ended, checks);
+    return n === 0 ? [] : [{ key, name, n, usual: usual?.n, end: numbers.share(n, all), tip: lines(`${name}: ${percent(n, all)} of the skill checks`, inGames(n, own.games.table.games), usual?.line) }];
   });
 }
 
@@ -210,6 +288,8 @@ export interface Column {
   // what it stands at: the last turn of its five, or a number of the die
   at: number;
   n: number;
+  // what the site's average comes to over as many
+  usual?: number;
   value: string;
   tip: string;
 }
@@ -217,14 +297,17 @@ export interface Column {
 const DIE = [1, 2, 3, 4, 5, 6, 7, 8];
 
 /** How often each number was rolled, before anything changed it. */
-export function dieColumns({ own, numbers }: Shown): Column[] {
-  const { dieRolls } = own.games.play;
-  const all = total(dieRolls);
+export function dieColumns(shown: Shown): Column[] {
+  const { own, numbers } = shown;
+  const rolls = ({ play }: Games) => total(play.dieRolls);
+  const all = rolls(own.games);
   return all === 0
     ? []
     : DIE.map((at) => {
-        const n = dieRolls?.[at] ?? 0;
-        return { key: `${at}`, at, n, value: numbers.share(n, all), tip: lines(`Rolled ${at}`, `${plural(n, 'time')}, ${percent(n, all)}`) };
+        const rolled = ({ play }: Games) => play.dieRolls?.[at] ?? 0;
+        const n = rolled(own.games);
+        const usual = usualShare(shown, rolled, rolls);
+        return { key: `${at}`, at, n, usual: usual?.n, value: numbers.share(n, all), tip: lines(`Rolled ${at}`, `${plural(n, 'time')}, ${percent(n, all)}`, usual?.line) };
       });
 }
 
@@ -235,7 +318,8 @@ export function averageRoll(dieRolls: Counts): string {
   );
 }
 
-export function lengthColumns({ own, numbers }: Shown): Column[] {
+export function lengthColumns(shown: Shown): Column[] {
+  const { own, numbers } = shown;
   const { games: all, lengths } = own.games.table;
   const ends = Object.keys(lengths ?? {}).map(Number);
   if (ends.length === 0) {
@@ -245,7 +329,8 @@ export function lengthColumns({ own, numbers }: Shown): Column[] {
   return Array.from({ length: (Math.max(...ends) - first) / 5 + 1 }, (_, index) => {
     const at = first + index * 5;
     const n = lengths?.[at] ?? 0;
-    return { key: `${at}`, at, n, value: numbers.share(n, all), tip: lines(`${at - 4} to ${at} turns`, `${plural(n, 'game')}, ${percent(n, all)}`) };
+    const usual = usualShare(shown, ({ table }) => table.lengths?.[at] ?? 0, finished);
+    return { key: `${at}`, at, n, usual: usual?.n, value: numbers.share(n, all), tip: lines(`${at - 4} to ${at} turns`, `${plural(n, 'game')}, ${percent(n, all)}`, usual?.line) };
   });
 }
 
@@ -377,6 +462,8 @@ export interface Shot<K extends string = string> {
   key: K;
   name: string;
   n: number;
+  // what the site's average comes to over as many games
+  usual?: number;
   value: string;
   color?: SkillCardColor;
   tip: string;
@@ -386,12 +473,14 @@ export function locationShots(shown: Shown): Shot<Location>[] {
   const { play } = shown.own.games;
   return ranked('Location', play.locationsActivated).map(({ constant, label, count: n }) => {
     const passed = play.locationChecksPassed?.[constant as Location] ?? 0;
+    const usual = usualCount(shown, (games) => games.play.locationsActivated?.[constant as Location] ?? 0);
     return {
       key: constant as Location,
       name: label,
       n,
+      usual: usual?.n,
       value: shown.numbers.count(n),
-      tip: lines(label, `activated: ${inAll(shown, n)}`, passed > 0 && `skill checks passed: ${whole(passed)}`),
+      tip: lines(label, `activated: ${inAll(shown, n)}`, usual?.line, passed > 0 && `skill checks passed: ${whole(passed)}`),
     };
   });
 }
@@ -400,15 +489,17 @@ export function skillCardShots(shown: Shown): Shot[] {
   const { play } = shown.own.games;
   return ranked('SkillCardType', play.skillCardsPlayed).map(({ constant, label, count: n }) => {
     const color = skillCardColor(constant) as SkillCardColor;
-    return { key: constant, name: label, n, value: shown.numbers.count(n), color, tip: lines(`${label}, ${constantLabel('SkillCardColor', color)}`, `played for its text: ${inAll(shown, n)}`) };
+    const usual = usualCount(shown, (games) => (games.play.skillCardsPlayed as Counts)?.[constant] ?? 0);
+    return { key: constant, name: label, n, usual: usual?.n, value: shown.numbers.count(n), color, tip: lines(`${label}, ${constantLabel('SkillCardColor', color)}`, `played for its text: ${inAll(shown, n)}`, usual?.line) };
   });
 }
 
+/** A whole made of parts, each of the color of its kind. */
 export interface ColorBar {
   key: string;
   name: string;
   value: string;
-  colors: { color: SkillCardColor; n: number; share: string; tip: string }[];
+  colors: { color: SkillCardColor | Side; name: string; n: number; share: string; tip: string }[];
 }
 
 /** What became of the Skill Cards, by color: each use is a whole of its own. */
@@ -431,7 +522,8 @@ export function skillCardUses(shown: Shown): ColorBar[] {
       const all = total(counts);
       const colors = SkillCardColor_VALUES.flatMap((color) => {
         const n = counts?.[color] ?? 0;
-        return n === 0 ? [] : [{ color, n, share: percent(n, all), tip: lines(`${name}: ${constantLabel('SkillCardColor', color)}, ${percent(n, all)}`, inAll(shown, n)) }];
+        const label = constantLabel('SkillCardColor', color);
+        return n === 0 ? [] : [{ color, name: label, n, share: percent(n, all), tip: lines(`${name}: ${label}, ${percent(n, all)}`, inAll(shown, n)) }];
       });
       return { key: name, name, value: shown.numbers.count(all), colors };
     });
@@ -443,6 +535,8 @@ export interface CheckStrength {
   whose?: string;
   hurt: number;
   helped: number;
+  // how much of it hurts on the site's average, 0 to 1
+  usual?: number;
   hurtBy: string;
   helpedBy: string;
   tip: string;
@@ -451,6 +545,7 @@ export interface CheckStrength {
 /** The strength the players' cards took from skill checks and gave them, and on the site the Destiny deck's. */
 export function checkStrengths(shown: Shown): CheckStrength[] {
   const { play, site, table } = shown.own.games;
+  const usual = usualPart(shown, (games) => games.play.strengthAgainstChecks, (games) => games.play.strengthForChecks + games.play.strengthAgainstChecks);
   const strength = (key: CheckStrength['key'], whose: string, helped: number, hurt: number, games?: number): CheckStrength[] => {
     const all = (n: number) => (games === undefined ? inAll(shown, n) : inGames(n, games));
     return hurt + helped === 0
@@ -461,9 +556,10 @@ export function checkStrengths(shown: Shown): CheckStrength[] {
             whose: shown.site ? whose : undefined,
             hurt,
             helped,
+            usual: usual?.n,
             hurtBy: shown.numbers.count(hurt, games),
             helpedBy: shown.numbers.count(helped, games),
-            tip: lines(shown.site && whose, helped > 0 && `Helped skill checks by ${all(helped)}`, hurt > 0 && `Hurt them by ${all(hurt)}`),
+            tip: lines(shown.site && whose, helped > 0 && `Helped skill checks by ${all(helped)}`, hurt > 0 && `Hurt them by ${all(hurt)}`, usual && `${usual.line} of the strength hurts`),
           },
         ];
   };
@@ -536,31 +632,46 @@ export function troubleFigures(shown: Shown): Figure<TroubleFigure>[] {
   return [
     ...count(shown, { key: 'BECAME_CYLON', name: 'Became a Cylon', n: sum(became), detail: kinds(numbers, became), note: every(became) }),
     ...count(shown, { key: 'REVEALED', name: 'Revealed as a Cylon', n: sum(revealed), detail: kinds(numbers, revealed), note: every(revealed) }),
-    ...hidden(play, sum(revealed)),
+    ...hidden(shown, sum(revealed)),
     ...count(shown, { key: 'PERSONAL_GOALS', name: 'Personal Goals revealed', n: play.personalGoalsRevealed }),
     ...count(shown, { key: 'MOTIVE_CARDS', name: 'Motive Cards revealed', n: play.motiveCardsRevealed, note: 'Before the end of the game, which reveals the others' }),
     ...count(shown, { key: 'BRIG', name: 'Sent to the “Brig”', n: play.brigByVote + play.brigOtherwise, detail: brig || undefined }),
     ...count(shown, { key: 'SICKBAY', name: 'Sent to “Sickbay”', n: play.sentToSickbay, detail: turns(play.turnsStartedInSickbay) || undefined }),
     ...count(shown, { key: 'EXECUTED', name: 'Executed', n: sum(executed), detail: kinds(numbers, executed, asNamed), note: every(executed, asNamed) }),
-    // the site tells them by their side
+    // among what only the Ionian Nebula has on the site
     ...(shown.site ? [] : count(shown, { key: 'ELIMINATED', name: 'Eliminated at the Crossroads', n: play.eliminated } as const)),
     ...count(shown, { key: 'CRISIS_CARDS', name: 'Crisis Cards drawn', n: play.crisisCards }),
   ];
 }
 
-// An average either way: the turns of all the Cylons added up tell nothing.
-function hidden({ turnsHidden, revealTurns }: Games['play'], reveals: number): Figure<TroubleFigure>[] {
+// Per game is per reveal here: a game without one tells nothing of how long a Cylon hides.
+function hidden({ numbers, own }: Shown, reveals: number): Figure<TroubleFigure>[] {
+  const { turnsHidden, revealTurns } = own.games.play;
+  const turn = `turn ${average(revealTurns, reveals)}${reveals > 1 ? ' on average' : ''}`;
   return reveals === 0
     ? []
     : [
         {
           key: 'HIDDEN',
           name: 'Turns as a hidden Cylon',
-          value: average(turnsHidden, reveals),
-          detail: `revealed on turn ${average(revealTurns, reveals)}`,
-          tip: lines('Turns as a hidden Cylon, until the reveal', `${average(turnsHidden, reveals)} on average, of ${plural(reveals, 'reveal')}`, `The reveal came on turn ${average(revealTurns, reveals)} on average`),
+          value: numbers.count(turnsHidden, reveals),
+          detail: `revealed on ${turn}`,
+          tip: lines('Turns as a hidden Cylon, until the reveal', `${whole(turnsHidden)} in all, ${average(turnsHidden, reveals)} per reveal`, `${plural(reveals, 'reveal')}, on ${turn}`),
         },
       ];
+}
+
+/** Whom the Trial eliminated, by their side: a person himself, and on the site everyone. */
+export function eliminatedBars(shown: Shown): ColorBar[] {
+  const { site, own, numbers } = shown;
+  const eliminated = site ? own.games.site.eliminated : own.games.results.eliminated;
+  const all = total(eliminated);
+  const games = site ? own.objectives.IONIAN_NEBULA : undefined;
+  const colors = Object.entries(SIDES).flatMap(([key, name]) => {
+    const n = eliminated?.[key as Side] ?? 0;
+    return n === 0 ? [] : [{ color: key as Side, name, n, share: percent(n, all), tip: lines(`${name}: ${percent(n, all)}`, games === undefined ? inAll(shown, n) : inGames(n, games)) }];
+  });
+  return all === 0 ? [] : [{ key: 'ELIMINATED', name: 'Eliminated as', value: numbers.count(all, games), colors }];
 }
 
 /** Of the players a passed skill check condemned, the Cylons nobody knew of: only the site counts them. */
@@ -586,17 +697,13 @@ export function objectiveFigures(shown: Shown): Figure<ObjectiveFigure>[] {
   const { missions, eliminated, shipsPrepared, shipsLostOnNewCaprica, occupationForcesDestroyed } = own.games.site;
   const passed = missions?.PASSED ?? 0;
   const played = total(missions);
-  const sides = ranked('Side', eliminated).map(({ constant, count: n }) => {
-    const side = constant === 'HUMAN' ? 'human' : SIDES[constant as keyof typeof SIDES];
-    return { label: n === 1 && !numbers.perGame ? side : `${side}s`, count: n };
-  });
   const crossroads = own.objectives.IONIAN_NEBULA ?? 0;
   const newCaprica = own.objectives.NEW_CAPRICA ?? 0;
   return [
     ...(played === 0
       ? []
       : [{ key: 'MISSIONS' as const, name: 'Missions passed', value: numbers.share(passed, played), detail: `of ${whole(played)}`, part: passed / played, tip: lines('Missions passed', `${whole(passed)} of ${whole(played)}, ${percent(passed, played)}`) }]),
-    ...count(shown, { key: 'ELIMINATED', name: 'Eliminated at the Crossroads', n: sum(sides), detail: kinds(numbers, sides, asNamed, crossroads), note: every(sides, asNamed) }, crossroads),
+    ...count(shown, { key: 'ELIMINATED', name: 'Eliminated at the Crossroads', n: total(eliminated) }, crossroads),
     ...count(shown, { key: 'SHIPS_PREPARED', name: 'Civilian ships prepared', n: shipsPrepared }, newCaprica),
     ...count(shown, { key: 'SHIPS_LOST', name: 'Civilian ships lost on New Caprica', n: shipsLostOnNewCaprica, note: 'The ones Galactica left behind too' }, newCaprica),
     ...count(shown, { key: 'OCCUPATION_FORCES', name: 'Occupation forces destroyed', n: occupationForcesDestroyed }, newCaprica),
@@ -604,12 +711,15 @@ export function objectiveFigures(shown: Shown): Figure<ObjectiveFigure>[] {
 }
 
 /** The skill checks of the locations' actions that passed, of the ones a player's activation began. */
-export function checkFigures({ numbers, own }: Shown): Figure<Location>[] {
-  const { play } = own.games;
-  return ranked('Location', play.locationChecksPassed).map(({ constant, label, count: passed }) => {
-    const checks = play.locationsActivated?.[constant as Location] ?? passed;
-    const tip = lines(label, `${whole(passed)} of ${plural(checks, 'skill check')} passed, ${percent(passed, checks)}`);
-    return { key: constant as Location, name: label, value: numbers.share(passed, checks), detail: `of ${whole(checks)}`, part: passed / checks, tip };
+export function checkFigures(shown: Shown): Figure<Location>[] {
+  const { numbers, own } = shown;
+  return ranked('Location', own.games.play.locationChecksPassed).map(({ constant, label, count: passed }) => {
+    const location = constant as Location;
+    const begun = ({ play }: Games) => play.locationsActivated?.[location] ?? play.locationChecksPassed?.[location] ?? 0;
+    const checks = begun(own.games);
+    const usual = usualPart(shown, ({ play }) => play.locationChecksPassed?.[location] ?? 0, begun);
+    const tip = lines(label, `${whole(passed)} of ${plural(checks, 'skill check')} passed, ${percent(passed, checks)}`, usual?.line);
+    return { key: location, name: label, value: numbers.share(passed, checks), detail: `of ${whole(checks)}`, part: passed / checks, usual: usual?.n, tip };
   });
 }
 
@@ -617,10 +727,10 @@ const NAMED_KINDS = 2;
 const asNamed = (label: string) => label.replace(/^(an?|the) /, '');
 
 // the most frequent by name, the rest together
-function kinds(numbers: Numbers, list: { label: string; count: number }[], named = inSentence, games?: number): string {
+function kinds(numbers: Numbers, list: { label: string; count: number }[], named = inSentence): string {
   const first = list.length > NAMED_KINDS + 1 ? list.slice(0, NAMED_KINDS) : list;
   const rest = sum(list.slice(first.length));
-  return [...first.map(({ label, count: n }) => `${numbers.count(n, games)} ${named(label)}`), ...(rest > 0 ? [`${numbers.count(rest, games)} otherwise`] : [])].join(', ');
+  return [...first.map(({ label, count: n }) => `${numbers.count(n)} ${named(label)}`), ...(rest > 0 ? [`${numbers.count(rest)} otherwise`] : [])].join(', ');
 }
 
 const every = (list: { label: string; count: number }[], named = inSentence) => list.map(({ label, count: n }) => `${whole(n)} ${named(label)}`).join('\n');
@@ -659,13 +769,16 @@ export interface PlayedCharacter {
   name: string;
   n: number;
   won: number;
+  // how many of the `n` the site's average wins
+  usual?: number;
   value: string;
   sentence: string;
   tip: string;
   abilities: Bar[];
 }
 
-export function playedCharacters({ site, own, numbers }: Shown): PlayedCharacter[] {
+export function playedCharacters(shown: Shown): PlayedCharacter[] {
+  const { site, own, numbers } = shown;
   const { play, results: seats, playedIn } = own.games;
   const abilities = ranked('CharacterAbility', play.abilitiesUsed);
   return ranked('Character', play.characters).map(({ constant, label, count: n }) => {
@@ -673,18 +786,24 @@ export function playedCharacters({ site, own, numbers }: Shown): PlayedCharacter
     const version = versionLabel(character);
     const name = version ? `${label}, ${inSentence(version)}` : label;
     const won = seats.wonWith?.[character] ?? 0;
+    const times = ({ play: played }: Games) => played.characters?.[character] ?? 0;
+    const usual = usualShare(shown, ({ results: ended }) => ended.wonWith?.[character] ?? 0, times);
     const often = site ? `${plural(n, 'time')}, by ${percent(n, playedIn)} of the players` : `in ${plural(n, 'game')}, ${percent(n, playedIn)}`;
     return {
       character,
       name,
       n,
       won,
+      usual: usual?.n,
       value: numbers.share(n, playedIn),
       sentence: `Played ${often}. ${won === 0 ? 'Won none of them.' : `Won ${whole(won)} of them, ${percent(won, n)}.`}`,
-      tip: lines(name, `played ${often}`, won > 0 && `won with in ${whole(won)}, ${percent(won, n)}`),
+      tip: lines(name, `played ${often}`, won > 0 && `won with in ${whole(won)}, ${percent(won, n)}`, wonUsually(usual)),
       abilities: abilities
         .filter((ability) => abilityCharacter(ability.constant) === character)
-        .map((ability) => ({ key: ability.constant, name: ability.label, n: ability.count, end: numbers.count(ability.count, n), tip: lines(ability.label, `${inGames(ability.count, n)} with this character`) })),
+        .map(({ constant: ability, label: called, count: used }) => {
+          const usually = usualCount(shown, (games) => (games.play.abilitiesUsed as Counts)?.[ability] ?? 0, times);
+          return { key: ability, name: called, n: used, usual: usually?.n, end: numbers.count(used, n), tip: lines(called, `${inGames(used, n)} with this character`, usually?.line) };
+        }),
     };
   });
 }
@@ -703,7 +822,8 @@ export function titleTurnFigures(shown: Shown): Figure<Title>[] {
   return Title_VALUES.flatMap((title) => {
     const n = play.turnsWithTitle?.[title] ?? 0;
     const hiddenTurns = play.turnsWithTitleHidden?.[title] ?? 0;
-    const suspect = hiddenTurns > 0 && { detail: `${shown.numbers.share(hiddenTurns, n)} ${cylon}`, part: hiddenTurns / n, note: `${whole(hiddenTurns)} ${cylon}, ${percent(hiddenTurns, n)}` };
+    const usual = usualPart(shown, (games) => games.play.turnsWithTitleHidden?.[title] ?? 0, (games) => games.play.turnsWithTitle?.[title] ?? 0);
+    const suspect = hiddenTurns > 0 && { detail: `${shown.numbers.share(hiddenTurns, n)} ${cylon}`, part: hiddenTurns / n, usual: usual?.n, note: lines(`${whole(hiddenTurns)} ${cylon}, ${percent(hiddenTurns, n)}`, usual?.line) };
     return count(shown, { key: title, name: constantLabel('Title', title), n, ...suspect });
   });
 }
@@ -714,16 +834,40 @@ export function officeFigures(shown: Shown): Figure<OfficeFigure>[] {
   const { numbers, own } = shown;
   const { play } = own.games;
   const lost = (n: number) => (n > 0 ? `lost ${numbers.count(n)}` : undefined);
-  const deck = (key: OfficeFigure, name: string, played: number, drawn: number): Figure<OfficeFigure>[] =>
-    drawn + played === 0
+  const deck = (key: OfficeFigure, name: string, playedOf: (games: Games) => number, drawnOf: (games: Games) => number): Figure<OfficeFigure>[] => {
+    const played = playedOf(own.games);
+    const drawn = drawnOf(own.games);
+    const usual = drawn > 0 ? usualPart(shown, playedOf, drawnOf) : undefined;
+    return drawn + played === 0
       ? []
-      : [{ key, name, value: numbers.count(played), detail: `of ${numbers.count(drawn)} drawn`, part: drawn > 0 ? Math.min(1, played / drawn) : undefined, tip: lines(name, inAll(shown, played), `drawn: ${inAll(shown, drawn)}`) }];
+      : [
+          {
+            key,
+            name,
+            value: numbers.count(played),
+            detail: `of ${numbers.count(drawn)} drawn`,
+            part: drawn > 0 ? Math.min(1, played / drawn) : undefined,
+            usual: usual && Math.min(1, usual.n),
+            tip: lines(name, inAll(shown, played), `drawn: ${inAll(shown, drawn)}`, usual && `${usual.line} of the drawn ones`),
+          },
+        ];
+  };
   return [
     ...Title_VALUES.flatMap((title) =>
       count(shown, { key: title, name: constantLabel('Title', title), n: play.titlesGained?.[title] ?? 0, detail: lost(play.titlesLost?.[title] ?? 0), note: 'Times the title was gained, from the start of a game too' }),
     ),
-    ...deck('QUORUM_CARDS', 'Quorum Cards played', play.quorumCardsPlayed, play.quorumCardsDrawn),
-    ...deck('MUTINY_CARDS', 'Mutiny Cards played', play.mutinyCardsPlayed, play.mutinyCardsDrawn),
+    ...deck(
+      'QUORUM_CARDS',
+      'Quorum Cards played',
+      (games) => games.play.quorumCardsPlayed,
+      (games) => games.play.quorumCardsDrawn,
+    ),
+    ...deck(
+      'MUTINY_CARDS',
+      'Mutiny Cards played',
+      (games) => games.play.mutinyCardsPlayed,
+      (games) => games.play.mutinyCardsDrawn,
+    ),
     ...count(shown, { key: 'MUTINEER', name: 'Times the Mutineer', n: play.mutineer }),
     ...count(shown, { key: 'EXECUTIVE_ORDERS', name: 'Executive Orders received', n: play.executiveOrders }),
   ];

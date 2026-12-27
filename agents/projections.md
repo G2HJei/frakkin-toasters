@@ -109,9 +109,9 @@ the frontend owns the wording.
 - `GameTally.of(journal, holders)` is what a finished game adds to the statistics of who played it, from the same walk as
   the report: a game is never counted twice. `GameFigures` is the game's (its length, distance, players, skill checks, why
   the humans lost, the Cylons at the start), `SiteFigures` what the table did that only the site counts (`SiteTally`),
-  `SeatFigures` how it ended for each seat, and `PlayerStatistics` what each holder did: `SeatHolders` says who held the
-  seat at each entry, so a seat that changed hands counts for each only while he held it. The report's statistics are the
-  seat's, whoever held it. `PlayTally` counts them per fact:
+  `SeatFigures` how it ended for each seat (also the side of one the Trial eliminated), and `PlayerStatistics` what each
+  holder did: `SeatHolders` says who held the seat at each entry, so a seat that changed hands counts for each only while
+  he held it. The report's statistics are the seat's, whoever held it. `PlayTally` counts them per fact:
   - An ability counts each time it is used or, acting by itself, takes effect (`PassiveAbilities`, `CharacterPenalties`), a
     negative one too. One that only forbids something never takes effect, so it is never counted.
   - The Cylons at the start hold a "You Are a Cylon" card as the first turn begins. A Cylon Leader isn't one of them.

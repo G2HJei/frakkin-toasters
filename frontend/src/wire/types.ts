@@ -4705,6 +4705,7 @@ export interface SeatFigures {
   wonWith: Partial<Record<Character, number>> | null;
   comebacks: number;
   lostOnGoals: number;
+  eliminated: Partial<Record<Side, number>> | null;
 }
 
 export interface SeatHolder {

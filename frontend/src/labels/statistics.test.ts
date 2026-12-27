@@ -11,6 +11,7 @@ import {
   comparison,
   condemnedFigures,
   dieColumns,
+  eliminatedBars,
   fleetFigures,
   gameFacts,
   gameHalves,
@@ -25,6 +26,7 @@ import {
   resultFigures,
   SECTORS,
   sideBars,
+  skillCardShots,
   spaceFigures,
   titleTurnFigures,
   troubleFigures,
@@ -33,9 +35,9 @@ import {
 
 const ALL = { objective: null, practice: true };
 
-function shown(statistics: Statistics, { site = false, perGame = false } = {}): Shown {
+function shown(statistics: Statistics, { site = false, perGame = false, against = undefined as Statistics | undefined } = {}): Shown {
   const own = summarize(statistics, ALL);
-  return { site, own, numbers: numbers(perGame, own.games.playedIn) };
+  return { site, own, numbers: numbers(perGame, own.games.playedIn), average: against ? summarize(against, ALL) : null };
 }
 
 const played = (regular: NonNullable<Parameters<typeof statisticsOf>[0]['KOBOL']>['regular']) => statisticsOf({ KOBOL: { regular } });
@@ -134,7 +136,7 @@ describe("the site's own figures", () => {
     expect(told(condemnedFigures(site))).toEqual(["Admiral's Quarters | 75% | of 4"]);
     expect(told(objectiveFigures(site))).toEqual([
       'Missions passed | 75% | of 4',
-      'Eliminated at the Crossroads | 2.5 | 2.0 Cylons, 0.50 humans',
+      'Eliminated at the Crossroads | 2.5',
       'Civilian ships prepared | 2.5',
       'Civilian ships lost on New Caprica | 2.0',
       'Occupation forces destroyed | 3.0',
@@ -152,11 +154,17 @@ describe("the site's own figures", () => {
     expect(checkStrengths(person).map(({ key, whose }) => [key, whose])).toEqual([['PLAYERS', undefined]]);
   });
 
-  it('tell who was eliminated by the side, and a person only that he was', () => {
-    const trial = statisticsOf({ IONIAN_NEBULA: { regular: { playedIn: 1, table: { games: 1 }, play: { eliminated: 1 } } } });
+  it('tell which side the eliminated were on: everyone on the site, and a person himself', () => {
+    const trial = statisticsOf({
+      IONIAN_NEBULA: { regular: { playedIn: 4, table: { games: 4 }, play: { eliminated: 3 }, results: { eliminated: { CYLON: 1, HUMAN: 2 } }, site: { eliminated: { CYLON_LEADER: 2, CYLON: 4, HUMAN: 2 } } } },
+    });
+    const sides = (one: Shown) => eliminatedBars(one).map(({ value, colors }) => [value, colors.map(({ name, n, share }) => `${name}: ${n}, ${share}`)]);
 
-    expect(told(troubleFigures(shown(trial)))).toEqual(['Eliminated at the Crossroads | 1']);
+    expect(told(troubleFigures(shown(trial)))).toEqual(['Eliminated at the Crossroads | 3']);
     expect(troubleFigures(shown(trial, { site: true }))).toEqual([]);
+    expect(sides(shown(trial))).toEqual([['3', ['Human: 2, 67%', 'Cylon: 1, 33%']]]);
+    expect(sides(shown(trial, { site: true, perGame: true }))).toEqual([['2.0', ['Human: 2, 25%', 'Cylon: 4, 50%', 'Cylon Leader: 2, 25%']]]);
+    expect(eliminatedBars(shown(statistics))).toEqual([]);
   });
 });
 
@@ -191,13 +199,16 @@ describe('the play', () => {
     expect(told(officeFigures(shown(play)))).toEqual(['CAG | 2 | lost 1', 'Mutiny Cards played | 0 | of 4 drawn']);
   });
 
-  it('averages what adds up to nothing: the rolls, and the turns until a reveal', () => {
-    const cylon = shown(played({ playedIn: 4, play: { dieRolls: { 1: 1, 8: 3 }, rollsChanged: 2, shotDown: 3, revealed: { IN_BRIG: 1, OUTSIDE_BRIG: 1 }, revealTurns: 15, turnsHidden: 12 } }));
+  it('averages what adds up to nothing: the rolls, and the turn of a reveal', () => {
+    const revealed = played({ playedIn: 4, play: { dieRolls: { 1: 1, 8: 3 }, rollsChanged: 2, shotDown: 3, revealed: { IN_BRIG: 1, OUTSIDE_BRIG: 1 }, revealTurns: 15, turnsHidden: 12 } });
+    const cylon = shown(revealed);
 
     expect(told(spaceFigures(cylon))).toEqual(['Shot down while piloting | 3', 'Die rolls | 4 | average 6.3, 2 outcomes changed']);
     expect(dieColumns(cylon).map(({ n }) => n)).toEqual([1, 0, 0, 0, 0, 0, 0, 3]);
     expect(dieColumns(shown(play))).toEqual([]);
-    expect(told(troubleFigures(cylon))[1]).toBe('Turns as a hidden Cylon | 6.0 | revealed on turn 7.5');
+    expect(told(troubleFigures(cylon))[1]).toBe('Turns as a hidden Cylon | 12 | revealed on turn 7.5 on average');
+    // over the reveals, not the games
+    expect(told(troubleFigures(shown(revealed, { perGame: true })))[1]).toBe('Turns as a hidden Cylon | 6.0 | revealed on turn 7.5 on average');
   });
 
   it('tells how many of the turns with a title were a hidden Cylon’s', () => {
@@ -239,5 +250,51 @@ describe('the play', () => {
     expect(comparison(sector('escorts'), shown(play), site(20))).toBeNull();
     expect(againstAverage(locations, shown(play).own.games, site(20))).toBe(1.5);
     expect(againstAverage(locations, shown(play).own.games, null)).toBe(0);
+  });
+
+  it("marks the site's average of a count over as many games as the person's", () => {
+    const site = played({ playedIn: 40, play: { locationsActivated: { COMMAND: 100, BRIG: 20 }, characters: { WILLIAM_ADAMA: 10 }, abilitiesUsed: { INSPIRATIONAL_LEADER: 40 } } });
+    const locations = locationShots(shown(play, { against: site }));
+
+    expect(locations.map(({ key, n, usual }) => [key, n, usual])).toEqual([
+      ['COMMAND', 7, 10],
+      ['BRIG', 4, 2],
+      ['AIRLOCK', 1, 0],
+    ]);
+    expect(locations[0].tip).toContain('site’s average: 2.5');
+    // of the games with the character
+    expect(playedCharacters(shown(play, { against: site }))[0].abilities[0]).toMatchObject({ n: 6, usual: 12 });
+    expect(locationShots(shown(play))[0].usual).toBeUndefined();
+    expect(locationShots(shown(play))[0].tip).not.toContain('average');
+    expect(skillCardShots(shown(play, { against: site }))).toEqual([]);
+  });
+
+  it("marks the site's average of a part of something as the same part", () => {
+    const site = played({
+      playedIn: 40,
+      table: { games: 10, humanWins: 2, humansLostBy: { RESOURCES_DEPLETED: 2, GALACTICA_BOARDED: 6 }, ranOut: { MORALE: 2 }, skillChecks: { PASS: 30, FAIL: 10 }, playerCounts: { 5: 10 }, humanWinsByPlayerCount: { 5: 2 } },
+      results: { won: { HUMAN: 10 }, lost: { HUMAN: 30 } },
+      play: { locationsActivated: { BRIG: 10 }, locationChecksPassed: { BRIG: 5 }, dieRolls: { 1: 10, 8: 10 }, mutinyCardsDrawn: 8, mutinyCardsPlayed: 2 },
+    });
+    const mine = played({
+      playedIn: 8,
+      table: { games: 8, humanWins: 4, humansLostBy: { RESOURCES_DEPLETED: 4 }, ranOut: { MORALE: 4 }, skillChecks: { PASS: 8 }, playerCounts: { 5: 6, 7: 2 }, humanWinsByPlayerCount: { 5: 3 } },
+      results: { won: { HUMAN: 2, CYLON: 1 }, lost: { HUMAN: 2, CYLON: 3 } },
+      play: { locationsActivated: { BRIG: 4 }, locationChecksPassed: { BRIG: 3 }, dieRolls: { 1: 6 }, mutinyCardsDrawn: 4, mutinyCardsPlayed: 3 },
+    });
+    const against = shown(mine, { against: site });
+
+    // the wins of as many games on that side, and none where the site has no such game
+    expect(sideBars(against).map(({ name, usual }) => [name, usual])).toEqual([
+      ['Human', 1],
+      ['Cylon', undefined],
+    ]);
+    expect(sideBars(against)[0].tip).toContain('site’s average: 25% won');
+    expect(playerCountBars(against).map(({ usual }) => usual)).toEqual([expect.closeTo(1.2), undefined]);
+    expect(lossBars(against).map(({ name, usual }) => [name, usual])).toEqual([['Out of morale', 1]]);
+    expect(checkResultBars(against).map(({ usual }) => usual)).toEqual([6]);
+    expect(dieColumns(against).map(({ usual }) => usual)).toEqual([3, 0, 0, 0, 0, 0, 0, 3]);
+    expect(checkFigures(against)[0]).toMatchObject({ part: 0.75, usual: 0.5 });
+    expect(officeFigures(against)[0]).toMatchObject({ part: 0.75, usual: 0.25 });
   });
 });

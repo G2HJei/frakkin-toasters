@@ -7,6 +7,7 @@ import {
   comparison,
   condemnedFigures,
   dieColumns,
+  eliminatedBars,
   fleetFigures,
   gameFacts,
   gameHalves,
@@ -22,6 +23,7 @@ import {
   playerCountBars,
   resultFigures,
   SECTORS,
+  SITE_AVERAGE,
   sideBars,
   skillCardShots,
   skillCardUses,
@@ -37,7 +39,7 @@ import {
 import type { ObjectiveCard, Statistics } from '../wire/types';
 import { Crew } from './Crew';
 import { Dradis } from './Dradis';
-import { Bars, Cells, ColorBars, Columns, Facts, Figures, HalfBars, Shots, Strength, Tokens } from './marks';
+import { AverageKey, Bars, Cells, ColorBars, Columns, Facts, Figures, HalfBars, Shots, Strength, Tokens } from './marks';
 import { numbers } from './numbers';
 import {
   FLEET_PICTURES,
@@ -108,8 +110,9 @@ interface PanelsProps {
 export function StatisticsPanels({ statistics, site, ofSite = false, filters }: PanelsProps) {
   const own = summarize(statistics, filters);
   // an objective's games on the site compare with all of its games, a person's with the site's of the same choice
-  const average = site ? summarize(site, ofSite ? { ...filters, objective: null } : filters) : null;
-  const shown: Shown = { site: ofSite, own, numbers: numbers(filters.perGame, own.games.playedIn) };
+  const others = site ? summarize(site, ofSite ? { ...filters, objective: null } : filters) : null;
+  const average = others && others.games.playedIn > 0 ? others : null;
+  const shown: Shown = { site: ofSite, own, numbers: numbers(filters.perGame, own.games.playedIn), average: ofSite ? null : average };
   const each = ofSite && filters.objective === null ? objectivesOf(statistics).map((objective) => summarize(statistics, { ...filters, objective })) : [];
   const narrow = useNarrow();
   const parts = stations(shown, narrow);
@@ -140,6 +143,7 @@ export function StatisticsPanels({ statistics, site, ofSite = false, filters }: 
               </button>
             ))}
           </div>
+          {shown.average && <AverageKey name={SITE_AVERAGE} />}
           <div role="tabpanel" aria-label={STATIONS.find((one) => one.station === station)?.name}>
             <Comparisons shown={shown} average={average} station={station} />
             <div className={`stats-station ${station}`}>{parts[station]}</div>
@@ -252,6 +256,7 @@ function stations(shown: Shown, narrow: boolean): Record<Station, ReactNode[]> {
   const condemned = condemnedFigures(shown);
   const trouble = troubleFigures(shown);
   const objectives = objectiveFigures(shown);
+  const eliminated = eliminatedBars(shown);
   const tokens = tokenRows(shown);
   const characters = playedCharacters(shown);
   const types = startingTypes(shown);
@@ -320,6 +325,11 @@ function stations(shown: Shown, narrow: boolean): Record<Station, ReactNode[]> {
       objectives.length > 0 && (
         <Part key="objectives" title="What only some objectives have">
           <Figures figures={objectives} picture={(key) => OBJECTIVE_PICTURES[key]} look="cards" />
+        </Part>
+      ),
+      eliminated.length > 0 && (
+        <Part key="eliminated" title="Sides of the eliminated at the Crossroads">
+          <ColorBars bars={eliminated} />
         </Part>
       ),
       tokens.length > 0 && (
