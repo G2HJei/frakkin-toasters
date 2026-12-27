@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import xyz.zlatanov.frakkintoasters.backend.TestcontainersConfiguration;
@@ -32,6 +33,8 @@ class MemoryLiveTest {
     GameSessions   sessions;
     @Autowired
     ConnectionPool pool;
+    @Autowired
+    ApplicationContext context;
 
     private final List<TestClient> clients = new ArrayList<>();
 
@@ -56,7 +59,7 @@ class MemoryLiveTest {
     @Test
     void anEndedGameStaysWhileSomebodyHasItOpen() {
         val game = atTheTable();
-        sessions.abandon(game);
+        EndedGame.of(context, game);
         clients.get(1).close();
         clients.get(2).close();
         await(() -> pool.connected(game).size() == 1, "Two players should have left");

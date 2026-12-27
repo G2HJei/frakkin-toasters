@@ -4,9 +4,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
 
@@ -25,7 +25,9 @@ class SchemaTest {
     void theTablesHaveTheColumnsOfThePlan() {
         // a bot's preset, none for a person
         assertEquals(List.of("id uuid NO", "name text NO", "settings jsonb NO", "email text YES", "auto_pass jsonb NO",
-                "created_at timestamp with time zone NO", "bot text YES", "notifications jsonb NO"), columns("app_user"));
+                "created_at timestamp with time zone NO", "bot text YES", "notifications jsonb NO", "statistics jsonb NO"),
+                columns("app_user"));
+        assertEquals(List.of("only_row boolean NO", "statistics jsonb NO"), columns("site_statistics"));
         assertEquals(List.of("user_id uuid NO", "code_hash text NO", "created_at timestamp with time zone NO",
                 "expires_at timestamp with time zone NO", "attempts integer NO"), columns("login_code"));
         assertEquals(List.of("provider text NO", "subject text NO", "user_id uuid NO"), columns("user_identity"));

@@ -13,7 +13,6 @@ import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat.SeatChange;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Accepted;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
-import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.history.SiteHistory;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
@@ -27,6 +26,8 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Seats;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.LeaveReason;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.backend.lobby.TimeOuts;
+import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
+import xyz.zlatanov.frakkintoasters.backend.statistics.StatisticsStore;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
@@ -84,6 +85,10 @@ class LiveClockTest extends BackendTest {
     @Autowired
     ResponseTimes       responseTimes;
     @Autowired
+    StatisticsStore     statistics;
+    @Autowired
+    ProblemReports      problems;
+    @Autowired
     JournalStore        store;
     @Autowired
     PassSettings        settings;
@@ -133,8 +138,8 @@ class LiveClockTest extends BackendTest {
             }
         });
         val sinks = beans.getBeanProvider(ProjectionSink.class);
-        sessions = new GameSessions(bundles, results, responseTimes, store, settings, notices, codec, tokens, randomness,
-                transaction, sinks, event -> {
+        sessions = new GameSessions(bundles, results, responseTimes, statistics, problems, store, settings, notices, codec, tokens,
+                randomness, transaction, sinks, event -> {
         }, false, true, time);
         lobby = new Lobby(bundles, botUsers, participants, seats, limit, new Presence(sinks, event -> {
         }, participants), onlineUsers, sessions, history, chat, transaction, jdbc, event -> {
@@ -305,9 +310,7 @@ class LiveClockTest extends BackendTest {
 
         sweep();
 
-        val bundle = bundles.find(game).orElseThrow();
-        assertEquals(GameStatus.FINISHED, bundle.status());
-        assertEquals(EndReason.ABANDONED, bundle.endReason());
+        assertTrue(bundles.find(game).isEmpty());
         assertEquals(List.of(), sessions.outOfTime().getOrDefault(game, List.of()));
     }
 

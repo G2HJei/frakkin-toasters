@@ -3,8 +3,10 @@ package xyz.zlatanov.frakkintoasters.backend.live;
 import lombok.val;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.socket.CloseStatus;
@@ -27,7 +29,9 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
 class LobbyLiveTest {
 
     @LocalServerPort
-    int port;
+    int                port;
+    @Autowired
+    ApplicationContext context;
 
     private final List<TestClient> clients = new ArrayList<>();
     private final List<UUID>       users   = new ArrayList<>();
@@ -196,7 +200,7 @@ class LobbyLiveTest {
             client.connect(game);
             client.next("game");
         }
-        adama.vote("ABANDON", 0);
+        EndedGame.of(context, game);
         starbuck.awaitRoom(room -> room.get("status").stringValue().equals("FINISHED"));
 
         adama.rematch();

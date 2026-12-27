@@ -3,7 +3,8 @@ import { api, ApiError } from './http';
 import type { PassModes } from '../input/autoPass';
 import type { GameOptions } from '../labels/gameOptions';
 import { dropPush } from '../notifications/push';
-import type { BotPreset, Character, ObjectiveCard, Pace, Team } from '../wire/types';
+import { withEmptyValues } from '../wire/restore';
+import type { BotPreset, Character, ObjectiveCard, Pace, Statistics, Team } from '../wire/types';
 
 export interface Me {
   id: string;
@@ -117,12 +118,11 @@ export interface LastGameSeat {
   cylon: boolean | null;
 }
 
-// A finished game a user played (won or abandoned), with how his seat ended.
+// A finished game a user played, with how his seat ended.
 export interface FinishedGame {
   id: string;
   name: string;
   objective: ObjectiveCard;
-  endReason: 'WON' | 'ABANDONED';
   winnerTeam: Team | null;
   turn: number;
   playerCount: number | null;
@@ -130,9 +130,9 @@ export interface FinishedGame {
   playerNumber: number;
   // false when he left the seat before the end, to someone else or vacant
   heldToTheEnd: boolean;
-  // none where it isn't known: a game of an older version, or one abandoned before the seat picked one
+  // none where it isn't known: a game of an older version
   character: Character | null;
-  // the seat's, none for an abandoned game, which reveals nothing
+  // the seat's, none where it isn't known
   won: boolean | null;
   cylon: boolean | null;
 }
@@ -161,6 +161,8 @@ export interface Profile {
   games: FinishedGame[];
   // over his last ten play-by-email games played to their end; null before the first
   averagePbemResponseSeconds: number | null;
+  // what all his finished games add up to
+  statistics: Statistics;
 }
 
 export interface Participant {
@@ -248,7 +250,21 @@ export function useUsers() {
 }
 
 export function useProfile(id: string) {
-  return useQuery<Profile>({ queryKey: ['profile', id], queryFn: () => api<Profile>('GET', `/api/users/${id}`) });
+  return useQuery<Profile>({
+    queryKey: ['profile', id],
+    queryFn: async () => {
+      const profile = await api<Profile>('GET', `/api/users/${id}`);
+      return { ...profile, statistics: withEmptyValues(profile.statistics, 'Statistics') };
+    },
+  });
+}
+
+/** The whole site's. */
+export function useStatistics() {
+  return useQuery<Statistics>({
+    queryKey: ['statistics'],
+    queryFn: async () => withEmptyValues(await api<Statistics>('GET', '/api/statistics'), 'Statistics'),
+  });
 }
 
 export function useLogins() {

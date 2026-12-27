@@ -40,7 +40,6 @@ export function OngoingGameItem({ game }: { game: OngoingGame }) {
 
 /** A finished game a player played. Its name opens the table, which anyone may watch once the game is over. */
 export function FinishedGameItem({ game }: { game: FinishedGame }) {
-  const abandoned = game.endReason === 'ABANDONED';
   const outcome = seatOutcome(game.heldToTheEnd, game.won);
   return (
     <li className="finished-game">
@@ -49,7 +48,7 @@ export function FinishedGameItem({ game }: { game: FinishedGame }) {
         <Link to={`/games/${game.id}`}>
           {game.name}
         </Link>
-        <span className={`status-chip ${abandoned ? 'abandoned' : 'finished'}`}>{endingLine(game.winnerTeam, abandoned)}</span>
+        <span className="status-chip finished">{endingLine(game.winnerTeam)}</span>
       </div>
       <div className="game-facts muted">
         {game.character ? constantLabel('Character', game.character) : `Seat ${game.playerNumber}`}
@@ -78,7 +77,7 @@ export function LastGameAnnouncement({ game }: { game: LastGame }) {
         <Link className="announcement-name" to={`/games/${game.id}`}>
           {game.name}
         </Link>
-        <span className="status-chip finished">{endingLine(game.winnerTeam, false)}</span>
+        <span className="status-chip finished">{endingLine(game.winnerTeam)}</span>
         <span className="muted">{gameFacts(game, game.endedAt)}</span>
       </div>
       <ul className="announcement-seats">

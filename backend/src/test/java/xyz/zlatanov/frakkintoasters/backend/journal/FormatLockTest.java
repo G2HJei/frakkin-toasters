@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.backend.journal;
 
 import lombok.val;
 import org.junit.jupiter.api.Test;
+import xyz.zlatanov.frakkintoasters.backend.statistics.Statistics;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -20,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.fail;
  */
 class FormatLockTest {
 
-    private static final Path LOCK = Path.of(System.getProperty("projectDir"), "src/test/resources/journal-format.txt");
+    private static final Path LOCK            = Path.of(System.getProperty("projectDir"), "src/test/resources/journal-format.txt");
+    private static final Path STATISTICS_LOCK = LOCK.resolveSibling("statistics-format.txt");
 
     @Test
     void theFormatOnlyChangesWithANewVersion() throws IOException {
@@ -43,5 +45,17 @@ class FormatLockTest {
                     + "test with -DupdateFormatLock=true.\nAdded: " + added + "\nRemoved: " + removed);
         }
         assertEquals(locked, current);
+    }
+
+    // The stored statistics are read strictly, so a count or a constant that goes would leave every user's unreadable.
+    @Test
+    void theStoredStatisticsStayReadable() throws IOException {
+        val current = TypeWalker.fingerprint(TypeRegistry.journal(), List.of(Statistics.class));
+        if (Boolean.getBoolean("updateFormatLock")) {
+            Files.write(STATISTICS_LOCK, current);
+        }
+        assertEquals(Files.exists(STATISTICS_LOCK) ? Files.readAllLines(STATISTICS_LOCK) : List.of(), current,
+                "What is new needs only -DupdateFormatLock=true. What was renamed or removed needs a migration of "
+                        + "app_user.statistics and site_statistics too");
     }
 }

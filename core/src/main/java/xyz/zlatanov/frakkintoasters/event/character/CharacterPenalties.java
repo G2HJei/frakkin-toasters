@@ -26,7 +26,7 @@ public final class CharacterPenalties {
      */
     public static Followup cylonCardRevealed(GameView game) {
         return all(game.players().stream()
-                .filter(player -> player.hasAbility(LIES_AND_SECRETS) && !player.skillCards().isEmpty())
+                .filter(CharacterPenalties::discardsForAReveal)
                 .map(player -> ForcedDiscards.discard(game, player.number(), HAND, 0))
                 .toArray(Event[]::new));
     }
@@ -35,7 +35,7 @@ public final class CharacterPenalties {
      * Lee Adama's "Moral Dilemma", after the player got a Mutiny Card.
      */
     public static Followup mutinyCardDrawn(GameView game, PlayerView player) {
-        return player.hasAbility(MORAL_DILEMMA) && !player.skillCards().isEmpty()
+        return discardsForAMutinyCard(player)
                 ? all(ForcedDiscards.discard(game, player.number(), CHOSEN, MORAL_DILEMMA_CARDS))
                 : Followup.NONE;
     }
@@ -45,9 +45,21 @@ public final class CharacterPenalties {
      */
     public static Followup turnStarted(GameView game) {
         return all(game.players().stream()
-                .filter(player -> player.hasAbility(ALCOHOLIC) && player.skillCards().size() == 1)
+                .filter(CharacterPenalties::discardsAsATurnStarts)
                 .map(player -> ForcedDiscards.discard(game, player.number(), HAND, 0))
                 .toArray(Event[]::new));
+    }
+
+    public static boolean discardsForAReveal(PlayerView player) {
+        return player.hasAbility(LIES_AND_SECRETS) && !player.skillCards().isEmpty();
+    }
+
+    public static boolean discardsForAMutinyCard(PlayerView player) {
+        return player.hasAbility(MORAL_DILEMMA) && !player.skillCards().isEmpty();
+    }
+
+    public static boolean discardsAsATurnStarts(PlayerView player) {
+        return player.hasAbility(ALCOHOLIC) && player.skillCards().size() == 1;
     }
 
     /**

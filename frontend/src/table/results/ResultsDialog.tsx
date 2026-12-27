@@ -36,15 +36,14 @@ export interface ResultsDialogProps {
 }
 
 /**
- * An abandoned game has no report: it names its players. The table's URL is the read-only link to share.
+ * The table's URL is the read-only link to share.
  */
 export function ResultsDialog({ gameId, room, myId }: ResultsDialogProps) {
   const open = useResults((state) => state.open);
   const report = useGameStore((state) => state.report);
-  const abandoned = room?.endReason === 'ABANDONED';
   // a game that ended shows it with its last line
   const isLive = useIsLive();
-  const ended = (!!report && isLive) || abandoned;
+  const ended = !!report && isLive;
 
   // once per game, when it is over
   useEffect(() => {
@@ -65,19 +64,13 @@ export function ResultsDialog({ gameId, room, myId }: ResultsDialogProps) {
             ✕
           </button>
           <div className="results-ending">
-            <h2>{endingHeading(report?.winner, abandoned)}</h2>
-            {report && <p className="muted">{gameSummary(report)}</p>}
+            <h2>{endingHeading(report.winner)}</h2>
+            <p className="muted">{gameSummary(report)}</p>
           </div>
         </header>
-        <div className={report ? 'results-body columns' : 'results-body'}>
-          {report ? (
-            <>
-              <Statistics report={report} room={room} />
-              <Story story={report.story ?? []} cylons={cylonsOf(report)} />
-            </>
-          ) : (
-            <Abandoned room={room} />
-          )}
+        <div className="results-body columns">
+          <Statistics report={report} room={room} />
+          <Story story={report.story ?? []} cylons={cylonsOf(report)} />
         </div>
         <Actions room={room} myId={myId} />
       </section>
@@ -215,6 +208,10 @@ function Player({ player, users, won }: { player: PlayerReport; users: string; w
 
 function PlayerStatisticsTable({ report }: { report: GameReport }) {
   const players = playersOf(report);
+  const counted = STATISTIC_GROUPS.map((group) => ({
+    ...group,
+    rows: group.rows.filter((row) => players.some((player) => player.statistics && row.value(player.statistics) > 0)),
+  })).filter((group) => group.rows.length > 0);
   return (
     <section aria-label="player statistics">
       <h3>Statistics</h3>
@@ -229,7 +226,7 @@ function PlayerStatisticsTable({ report }: { report: GameReport }) {
             ))}
           </tr>
         </thead>
-        {STATISTIC_GROUPS.map((group) => (
+        {counted.map((group) => (
           <tbody key={group.label}>
             <tr className="group">
               <th scope="rowgroup" colSpan={players.length + 1}>
@@ -244,7 +241,11 @@ function PlayerStatisticsTable({ report }: { report: GameReport }) {
                 {players.map((player) => {
                   const value = player.statistics ? row.value(player.statistics) : 0;
                   return (
-                    <td key={player.number} className={value === 0 ? 'none' : undefined}>
+                    <td
+                      key={player.number}
+                      className={value === 0 ? 'none' : undefined}
+                      title={(value > 0 && player.statistics && row.parts?.(player.statistics)) || undefined}
+                    >
                       {value}
                     </td>
                   );
@@ -288,28 +289,6 @@ function GameFigures({ statistics, length }: { statistics: GameStatistics; lengt
 function Portrait({ character, cylon }: { character: string | null; cylon: boolean }) {
   const art = characterArt(character);
   return <span className={cylon ? 'results-portrait cylon' : 'results-portrait'}>{art ? <ArtImg art={art} /> : null}</span>;
-}
-
-// An abandoned game shows nothing of what was hidden: only who held each seat.
-function Abandoned({ room }: { room: Room | null }) {
-  const words = useWords();
-  const seats = Array.from({ length: room?.playerCount ?? 0 }, (_, index) => index + 1);
-  const characterOf = (seat: number) => words.game?.players?.find((player) => player.number === seat)?.character ?? null;
-  return (
-    <section aria-label="players">
-      <p className="muted">It ended without a winner, and what was hidden stays hidden.</p>
-      <ul className="results-abandoned">
-        {seats.map((seat) => (
-          <li key={seat}>
-            <strong>
-              <Words parts={[namedPart('Character', characterOf(seat), words, words.playerName(seat))]} />
-            </strong>{' '}
-            <span className="muted">{holdersOf(room, seat) || 'nobody'}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
 }
 
 function Actions({ room, myId }: { room: Room | null; myId: string | undefined }) {

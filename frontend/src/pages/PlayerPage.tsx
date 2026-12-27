@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { useMe, useProfile } from '../api/queries';
+import { useMe, useProfile, useStatistics } from '../api/queries';
 import { responseTime } from '../labels/clock';
+import { ALL_GAMES, StatisticsFilters, StatisticsPanels } from '../statistics/Statistics';
+import { isEmpty, summarize } from '../statistics/summary';
 import { FinishedGameItem, OngoingGameItem } from './FinishedGames';
 import { usePageTitle } from './pageTitle';
 
 /**
- * A user's page, which anyone logged in opens from his name: when he joined, the games he plays, then the finished ones
- * he played, the last ones first.
+ * A user's page, which anyone logged in opens from his name: when he joined, his statistics, the games he plays, then the
+ * finished ones he played, the last ones first.
  */
 export function PlayerPage() {
   const { id = '' } = useParams();
@@ -17,7 +20,9 @@ export function PlayerPage() {
   const ongoing = profile.data?.ongoing ?? [];
   const games = profile.data?.games ?? [];
   const response = profile.data?.averagePbemResponseSeconds ?? null;
-  const won = games.filter((game) => game.heldToTheEnd && game.won).length;
+  const [filters, setFilters] = useState(ALL_GAMES);
+  const site = useStatistics();
+  const statistics = profile.data && !isEmpty(summarize(profile.data.statistics, ALL_GAMES)) ? profile.data.statistics : null;
 
   return (
     <main className="page wide player-page">
@@ -31,8 +36,8 @@ export function PlayerPage() {
           <header className="page-head">
             <h1 className="label">{profile.data.name}</h1>
             <p className="flavor">
-              {`Joined ${new Date(profile.data.createdAt).toLocaleDateString()} · `}
-              {games.length === 0 ? 'No finished game yet.' : `${games.length} finished ${games.length === 1 ? 'game' : 'games'}, ${won} won.`}
+              {`Joined ${new Date(profile.data.createdAt).toLocaleDateString()}`}
+              {!statistics && ' · No finished games yet.'}
               {mine && (
                 <>
                   {' '}
@@ -45,7 +50,9 @@ export function PlayerPage() {
                 </span>
               )}
             </p>
+            {statistics && <StatisticsFilters statistics={statistics} filters={filters} onChange={setFilters} />}
           </header>
+          {statistics && <StatisticsPanels statistics={statistics} site={site.data} filters={filters} />}
           {ongoing.length > 0 && (
             <section className="panel cf" aria-label="Ongoing games">
               <div className="panel-head">

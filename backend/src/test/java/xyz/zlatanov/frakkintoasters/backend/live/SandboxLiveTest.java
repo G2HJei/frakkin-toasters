@@ -266,8 +266,8 @@ class SandboxLiveTest {
         assertTrue(refused.getMessage().startsWith("403"), refused.getMessage());
         owner.delete("/api/sandbox/" + sandbox);
 
-        assertEquals(ConnectionPool.DELETED.getCode(), owner.awaitClose());
-        assertEquals(ConnectionPool.DELETED.getCode(), watcher.awaitClose());
+        assertEquals(ConnectionPool.ABANDONED.getCode(), owner.awaitClose());
+        assertEquals(ConnectionPool.ABANDONED.getCode(), watcher.awaitClose());
         assertTrue(bundles.find(sandbox).isEmpty());
         assertTrue(participants.find(sandbox, ownerId).isEmpty());
     }
@@ -288,7 +288,7 @@ class SandboxLiveTest {
 
     // the report needs its journal, as the cleanup knows: it stays, out of the lists and the limit of games
     @Test
-    void aSandboxAProblemWasReportedFromIsOnlyAbandoned() {
+    void aSandboxAProblemWasReportedFromIsKept() {
         val owner = client();
         val ownerId = owner.login("Sandboxer " + UUID.randomUUID().toString().substring(0, 6));
         val sandbox = startSandbox(owner, 17);
@@ -296,7 +296,7 @@ class SandboxLiveTest {
 
         owner.delete("/api/sandbox/" + sandbox);
 
-        assertEquals(ConnectionPool.DELETED.getCode(), owner.awaitClose());
+        assertEquals(ConnectionPool.ABANDONED.getCode(), owner.awaitClose());
         val kept = bundles.find(sandbox).orElseThrow();
         assertEquals(GameStatus.FINISHED, kept.status());
         assertEquals(EndReason.ABANDONED, kept.endReason());

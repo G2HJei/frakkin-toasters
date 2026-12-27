@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
@@ -16,9 +15,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The games a user plays and played: the running ones he holds a seat of, and the finished ones he held a seat of, won
- * or abandoned, never a sandbox. The seat's character and result are read from {@code seat_result}, which the game
- * writes as it goes, so nothing is replayed.
+ * The games a user plays and played: the running ones he holds a seat of, and the finished ones he held a seat of, never a
+ * sandbox. The seat's character and result are read from {@code seat_result}, which the game writes as it goes, so nothing
+ * is replayed.
  */
 @Repository
 @RequiredArgsConstructor
@@ -26,14 +25,13 @@ public class PlayerHistory {
 
     /**
      * @param heldToTheEnd whether he still held the seat when the game ended, rather than leaving it to someone else
-     * @param character    the seat's at the end, none where it isn't known (a game of an older format, or abandoned
-     *                     before it picked one)
-     * @param won          whether the seat was among the winners, none for an abandoned game
-     * @param cylon        whether the seat was a Cylon at the end, none for an abandoned game, which reveals nothing
+     * @param character    the seat's at the end, none where it isn't known (a game of an older format), like the next two
+     * @param won          whether the seat was among the winners
+     * @param cylon        whether the seat was a Cylon at the end
      */
-    public record FinishedGame(UUID id, String name, ObjectiveCard objective, EndReason endReason, Team winnerTeam,
-                               int turn, Integer playerCount, Instant endedAt, int playerNumber, boolean heldToTheEnd,
-                               Character character, Boolean won, Boolean cylon) {
+    public record FinishedGame(UUID id, String name, ObjectiveCard objective, Team winnerTeam, int turn, Integer playerCount,
+                               Instant endedAt, int playerNumber, boolean heldToTheEnd, Character character, Boolean won,
+                               Boolean cylon) {
     }
 
     /**
@@ -54,7 +52,7 @@ public class PlayerHistory {
     // A seat held at the end is the participant's (the games from before seat_holder have only that); otherwise his last
     // row of seat_holder: a user takes back only the seat he held.
     private static final String FINISHED = """
-            SELECT g.id, g.name, g.objective, g.end_reason, g.winner_team, g.turn, g.player_count, g.ended_at,
+            SELECT g.id, g.name, g.objective, g.winner_team, g.turn, g.player_count, g.ended_at,
                    held.player_number, held.to_the_end, r.character, r.won, r.cylon
             FROM (SELECT DISTINCT ON (game_bundle_id) game_bundle_id, player_number, to_the_end
                   FROM (SELECT game_bundle_id, player_number, true AS to_the_end,
@@ -66,7 +64,7 @@ public class PlayerHistory {
                   ORDER BY game_bundle_id, since DESC) held
             JOIN game_bundle g ON g.id = held.game_bundle_id
             LEFT JOIN seat_result r ON r.game_bundle_id = g.id AND r.player_number = held.player_number
-            WHERE g.mode = 'STANDARD' AND g.status = 'FINISHED' AND g.end_reason IN ('WON', 'ABANDONED')
+            WHERE g.mode = 'STANDARD' AND g.status = 'FINISHED' AND g.end_reason = 'WON'
             ORDER BY g.ended_at DESC NULLS LAST, g.id
             LIMIT :limit""";
 
@@ -117,7 +115,6 @@ public class PlayerHistory {
                             row.getObject("id", UUID.class),
                             row.getString("name"),
                             ObjectiveCard.valueOf(row.getString("objective")),
-                            EndReason.valueOf(row.getString("end_reason")),
                             winner == null ? null : Team.valueOf(winner),
                             row.getInt("turn"),
                             (Integer) row.getObject("player_count"),

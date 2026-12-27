@@ -212,22 +212,15 @@ The arena (`./gradlew :core:arena`) plays them against each other and writes `bo
   until both sides win often.
 - Bots in ranked games and tournaments are an open question.
 
-### K. Player statistics
+### K. Player statistics ✓
 
-What a player has done over his finished games, on his page (`PlayerPage`), before any of it counts for a rating (L).
-It needs neither replays nor a rule: the results already count each player's play (`GameReport`'s
-`PlayerStatistics`: Skill Cards into checks and the strength they added and took, cards gained, played and discarded,
-Crisis Cards, abilities used, die rolls changed, Executive Orders played on him, Cylon ships shot down, times sent to
-"Sickbay", turns begun there and in the "Brig"), and `seat_result` keeps each seat's character, side and outcome.
-
-- **His record**: his finished games, won, lost and left before the end, and how often he won as a human and as a
-  Cylon, by objective and by the number of players. Today his page counts only his games and wins.
-- **His characters**: the characters he played, how often, and how often he won with each.
-- **His play**: the results' statistics over his games, in all and per game, and as a Cylon when he revealed himself.
-- **Kept when a game ends**: the statistics are counted from the game at its end (`GameReporter`), and a page must
-  never restore a game to read them, so they are written per seat as `seat_result`'s outcome is. A game that ended
-  before then has only what `seat_result` holds. Decide which games count: finished, never a sandbox, and whether a
-  game with bots counts apart (the practice games).
+What a player has done over his games, per objective and with the practice games apart, before any of it counts for a
+rating (L). It is counted from the game when it ends (`GameTally`), kept with the user (`app_user.statistics`) and for the
+whole site (`site_statistics`), and served with his page and at `GET /api/statistics`
+([backend.md](agents/backend.md), `statistics/`). The games that ended before are counted too, and the results show the
+same counts for one game. His page compares them with the site's average, and the site's own page (`StatisticsPage`)
+the objectives with each other ([frontend.md](agents/frontend.md#website)). An abandoned game counts only for who left it
+before, as it is deleted.
 
 ### L. Ranked games, history and tournaments
 
@@ -237,8 +230,8 @@ These need E's replays, a launched site (F) and the statistics (K).
   for a finished one his side and outcome (`seat_result`, the characters written as they change, the rest when a game
   ends). Left: links to the replays (E); his record per side is K's.
 - **Ratings**: hidden teams make this harder than a duel. The rating is per side (human or Cylon), and a player's side
-  is known only at the end (a Sleeper Agent changes it mid-game). Decide which games count: finished, not abandoned,
-  never a sandbox. Decide too what a seat that changed hands counts for (an open question). A ranked game fixes its
+  is known only at the end (a Sleeper Agent changes it mid-game). Decide which games count: finished, never a sandbox,
+  and what an abandoned one, which is deleted, costs whom. Decide too what a seat that changed hands counts for (an open question). A ranked game fixes its
   options (G) and stays unseeded (D: the room would tell the decks).
 - **Spectators with a delay**: an observer is sent every update at once, so in a ranked game or a tournament an
   observer could pass hidden moves to a player. Delay the observers' stream (in `ConnectionPool`).
@@ -324,7 +317,7 @@ A player's page (`PlayerPage`) made his own. It comes after the achievements (M)
 G lobby options ✓ ──┬──► H variants ──► BSG Campaign
                     └──► Q fan-made characters, allies and more
 J bots that search ──► P balance numbers
-E replays + F launch ──► K statistics ──► L ranked, history, tournaments ──► M achievements ──► R profiles
+E replays + F launch ──► K statistics ✓ ──► L ranked, history, tournaments ──► M achievements ──► R profiles
 ```
 
 I (play by email) and N (the mobile app) are done as they are; what they list as left is for later.

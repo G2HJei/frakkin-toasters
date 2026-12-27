@@ -7,7 +7,6 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.node.JsonNodeFactory;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
-import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.game.PassSettings;
@@ -131,10 +130,12 @@ class BotSeatsTest extends BackendTest {
     @Test
     void theLastPersonToLeaveHisSeatAbandonsTheGame() {
         val left = gameOfOneAndBots();
-        assertEquals(EndReason.ABANDONED, lobby.leave(left.id(), left.users().getFirst()).endReason());
+        assertNull(lobby.leave(left.id(), left.users().getFirst()));
+        assertTrue(bundles.find(left.id()).isEmpty());
 
         val toBot = gameOfOneAndBots();
-        assertEquals(EndReason.ABANDONED, lobby.leave(toBot.id(), toBot.users().getFirst(), true, null).endReason());
+        assertNull(lobby.leave(toBot.id(), toBot.users().getFirst(), true, null));
+        assertTrue(bundles.find(toBot.id()).isEmpty());
     }
 
     @Test
@@ -147,13 +148,13 @@ class BotSeatsTest extends BackendTest {
             lobby.leave(game.id(), game.users().get(2), true, null);
             assertEquals(GameStatus.RUNNING, lobby.room(game.id()).status(), "one person still plays");
 
-            val room = switch (how) {
+            switch (how) {
                 case "vote" -> lobby.vote(game.id(), host, VoteKind.VACATE, 2);
                 case "kick" -> lobby.kick(game.id(), host, last, false);
                 default -> lobby.kick(game.id(), host, last, true);
-            };
+            }
 
-            assertEquals(EndReason.ABANDONED, room.endReason(), how);
+            assertTrue(bundles.find(game.id()).isEmpty(), how);
         }
     }
 
@@ -176,7 +177,8 @@ class BotSeatsTest extends BackendTest {
         val voted = lobby.vote(game.id(), game.users().get(1), VoteKind.ABANDON, 0);
 
         assertEquals(2, voted.votes().getFirst().needed(), "more than half of the two people");
-        assertEquals(EndReason.ABANDONED, lobby.vote(game.id(), host, VoteKind.ABANDON, 0).endReason());
+        lobby.vote(game.id(), host, VoteKind.ABANDON, 0);
+        assertTrue(bundles.find(game.id()).isEmpty());
     }
 
     @Test
@@ -191,9 +193,9 @@ class BotSeatsTest extends BackendTest {
         val bot = seat(lobby.room(games.getFirst()), 2).userId();
         assertTrue(games.stream().allMatch(game -> seat(lobby.room(game), 2).userId().equals(bot)));
 
-        val game = gameOfOneAndBots();
-        val host = game.users().getFirst();
-        lobby.vote(game.id(), host, VoteKind.ABANDON, 0);
+        val host = createUser("Host");
+        val game = lobby.practice(host, "Practice", null);
+        won(game.id());
         val rematch = lobby.rematch(game.id(), host);
 
         assertEquals(3, rematch.players().size());

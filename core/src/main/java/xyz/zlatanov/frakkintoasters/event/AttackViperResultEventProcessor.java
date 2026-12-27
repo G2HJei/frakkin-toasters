@@ -41,6 +41,13 @@ public class AttackViperResultEventProcessor extends EventProcessor<AttackViperR
         return RollFor.of(RAIDER_ATTACK, result -> effect(game, humanFighterId, result));
     }
 
+    /**
+     * @return whether a roll that only damages other vipers destroys this one ("Forced to Eject")
+     */
+    public static boolean isForcedToEject(GameView game, int humanFighterId, int result) {
+        return result < ROLL_TO_DESTROY && CharacterPenalties.destroyedInsteadOfDamaged(game, humanFighterId);
+    }
+
     // null for a miss
     private static Effect effect(GameView game, int humanFighterId, int result) {
         val fighter = game.boards().galactica().shipInSpace(humanFighterId, HumanFighterView.class);

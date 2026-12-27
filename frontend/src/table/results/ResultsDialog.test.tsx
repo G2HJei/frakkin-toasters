@@ -4,27 +4,51 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Room } from '../../api/queries';
 import { useGameStore } from '../../live/gameStore';
-import type { GameProjection, GameReport } from '../../wire/types';
+import type { GameProjection, GameReport, PlayerStatistics } from '../../wire/types';
 import { Table, tableContext } from '../tableContext';
 import { ResultsDialog, useResults } from './ResultsDialog';
 
-const stats = {
-  skillCardsGained: 9,
-  cardsIntoChecks: 4,
+const stats: PlayerStatistics = {
+  skillCardsDrawn: { LEADERSHIP: 6, TACTICS: 3 },
+  skillCardsPlayed: { EXECUTIVE_ORDER: 1 },
+  skillCardsDiscarded: 6,
+  executiveOrders: 5,
+  cardsBeforeChecks: {},
+  cardsIntoChecks: { LEADERSHIP: 4 },
   strengthForChecks: 11,
   strengthAgainstChecks: 3,
-  skillCardsPlayed: 1,
-  skillCardsDiscarded: 6,
   crisisCards: 3,
-  abilitiesUsed: 2,
-  executiveOrders: 5,
+  dieRolls: 2,
   rollsChanged: 7,
-  raidersDestroyed: 2,
-  heavyRaidersDestroyed: 0,
-  basestarsDestroyed: 1,
+  startingTypes: {},
+  characters: {},
+  abilitiesUsed: { CYLON_DETECTOR: 2 },
+  locationsActivated: {},
+  locationChecksPassed: {},
+  populationLostToJumps: 0,
+  raptorsLostScouting: 0,
+  cylonShipsDestroyed: { RAIDER: 2, BASESTAR: 1 },
+  centurionsDestroyed: 0,
+  civilianShipsEscorted: 0,
+  titlesGained: { ADMIRAL: 1 },
+  titlesLost: {},
+  quorumCardsDrawn: 0,
+  quorumCardsPlayed: 0,
+  mutinyCardsDrawn: 0,
+  mutinyCardsPlayed: 0,
+  mutineer: 0,
+  brigByVote: 1,
+  brigOtherwise: 1,
   turnsStartedInBrig: 0,
   sentToSickbay: 8,
   turnsStartedInSickbay: 1,
+  executions: {},
+  eliminated: 0,
+  becameCylon: {},
+  revealed: {},
+  alliesMet: 0,
+  allyTokens: {},
+  traumaDrawn: {},
 };
 const noMoment = {
   playerNumber: null, character: null, destination: null, distance: null, early: false, losses: {}, superCrisis: null, mission: null, allegiance: null,
@@ -179,13 +203,31 @@ describe('ResultsDialog', () => {
     ]);
   });
 
-  it('names only the seats of an abandoned game, and the rematch once the host opened it', () => {
-    renderResults('dee', { ...room, endReason: 'ABANDONED', rematchId: 'g2' });
+  it('counts what each player did, without the rows nobody has a count in', () => {
+    useGameStore.setState({ report });
+    renderResults('adama');
 
-    const dialog = screen.getByRole('dialog', { name: 'results' });
-    expect(within(dialog).getByRole('heading', { name: 'The game was abandoned' })).toBeVisible();
-    expect(within(dialog).getByText('Gaius, then Dee')).toBeVisible();
-    expect(within(dialog).getByRole('link', { name: 'Go to the rematch' })).toHaveAttribute('href', '/games/g2');
+    const table = within(screen.getByRole('region', { name: 'player statistics' }));
+    const row = (name: string) => within(table.getByRole('rowheader', { name }).closest('tr')!).getAllByRole('cell');
+    expect(row('Drawn').map((cell) => cell.textContent)).toEqual(['9', '9']);
+    expect(row('Drawn')[0]).toHaveAttribute('title', '6 Leadership, 3 Tactics');
+    expect(row('Sent to the “Brig”')[0]).toHaveAttribute('title', "1 from the Admiral's Quarters");
+    expect(row('Die roll saves').map((cell) => cell.textContent)).toEqual(['7', '12']);
+    expect(table.queryByRole('rowheader', { name: 'Allies met' })).toBeNull();
+    expect(table.queryByRole('rowheader', { name: 'Allies and trauma' })).toBeNull();
+  });
+
+  it('leads to the rematch once the host opened it', () => {
+    useGameStore.setState({ report });
+    renderResults('dee', { ...room, rematchId: 'g2' });
+
+    expect(within(screen.getByRole('dialog', { name: 'results' })).getByRole('link', { name: 'Go to the rematch' })).toHaveAttribute('href', '/games/g2');
+  });
+
+  it('stays closed for an abandoned game, which has no results', () => {
+    renderResults('dee', { ...room, endReason: 'ABANDONED' });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('stays closed while the game goes on', () => {

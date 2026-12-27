@@ -105,9 +105,11 @@ public class GameBundles {
 
     /**
      * A game that finished already keeps how and when it ended.
+     *
+     * @return whether this ended it
      */
-    public void end(UUID id, EndReason reason) {
-        jdbc.sql("""
+    public boolean end(UUID id, EndReason reason) {
+        return jdbc.sql("""
                         UPDATE game_bundle
                         SET status = 'FINISHED', end_reason = :reason, waiting_for_player_numbers = '{}', updated_at = :now,
                             ended_at = :now
@@ -115,7 +117,7 @@ public class GameBundles {
                 .param("id", id)
                 .param("reason", reason.name())
                 .param("now", Timestamp.from(Instant.now()))
-                .update();
+                .update() > 0;
     }
 
     public void playerCount(UUID id, int playerCount) {
@@ -219,11 +221,19 @@ public class GameBundles {
                 .list());
     }
 
+    public List<UUID> rematchOf(UUID id) {
+        return jdbc.sql("SELECT id FROM game_bundle WHERE rematch_id = :id").param("id", id).query(UUID.class).list();
+    }
+
+    public void forgetRematch(UUID id) {
+        jdbc.sql("UPDATE game_bundle SET rematch_id = NULL WHERE rematch_id = :id").param("id", id).update();
+    }
+
     /**
      * Deletes the game with everything that belongs to it. A finished game whose rematch it was offers a new one.
      */
     public void delete(UUID id) {
-        jdbc.sql("UPDATE game_bundle SET rematch_id = NULL WHERE rematch_id = :id").param("id", id).update();
+        forgetRematch(id);
         for (var table : List.of("journal_entry", "participant", "seat_holder", "game_ban", "vote", "chat_message",
                 "problem_report", "seat_result", "response_time", "player_notes")) {
             jdbc.sql("DELETE FROM " + table + " WHERE game_bundle_id = :id").param("id", id).update();

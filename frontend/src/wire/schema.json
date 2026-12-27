@@ -2657,6 +2657,10 @@
       "discriminator" : "kind",
       "members" : [ "AggressiveTacticsEvent", "GlimpseTheFaceOfGodEvent", "IntimateEvent" ]
     },
+    "CharacterType" : {
+      "kind" : "enum",
+      "values" : [ "PILOT", "POLITICAL_LEADER", "MILITARY_LEADER", "CYLON_LEADER", "SUPPORT" ]
+    },
     "ChatLine" : {
       "kind" : "record",
       "tagged" : false,
@@ -4275,6 +4279,10 @@
           "role" : "player"
         }
       } ]
+    },
+    "CylonOrigin" : {
+      "kind" : "enum",
+      "values" : [ "SETUP", "SLEEPER_AGENT_PHASE", "GIVEN", "DEALT_LATER" ]
     },
     "CylonPowerDamageGalacticaEvent" : {
       "kind" : "record",
@@ -6459,6 +6467,10 @@
         }
       } ]
     },
+    "ExecutionMeans" : {
+      "kind" : "enum",
+      "values" : [ "AIRLOCK", "RESISTANCE_HQ", "DISCHARGE_OF_A_FIREARM", "INTOLERANT", "EMOTIONALLY_FRAGILE", "EXECUTE_PRISONER", "CRISIS", "ALLY", "CROSSROADS", "FINAL_FIVE", "TRAUMA", "LEFT_BEHIND", "OTHER" ]
+    },
     "ExecutiveOrderEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -7678,6 +7690,109 @@
         }
       } ]
     },
+    "GameFigures" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "games",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "humanWins",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "distance",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "lengths",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "cylonsAtStart",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "humanWinsByCylonsAtStart",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "loneCylonGames",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "loneCylonWins",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "comebacks",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "lostOnGoals",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      } ]
+    },
     "GameMessage" : {
       "kind" : "record",
       "type" : "game",
@@ -8251,6 +8366,68 @@
     "GameStep" : {
       "kind" : "enum",
       "values" : [ "SETUP", "RECEIVE_SKILLS", "MOVEMENT", "ACTION", "CRISIS", "ACTIVATE_CYLON_SHIPS", "PREPARE_FOR_JUMP", "DISCARD" ]
+    },
+    "GamesPlayed" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "live",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "bots",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "left",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "seatsFilled",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "table",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "GameFigures"
+        }
+      }, {
+        "name" : "results",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "SeatFigures"
+        }
+      }, {
+        "name" : "play",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "PlayerStatistics"
+        }
+      }, {
+        "name" : "playedIn",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      } ]
     },
     "GasCloudEvent" : {
       "kind" : "record",
@@ -11186,6 +11363,33 @@
         }
       } ]
     },
+    "ObjectiveStatistics" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "sandboxes",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "regular",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "GamesPlayed"
+        }
+      }, {
+        "name" : "practice",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "GamesPlayed"
+        }
+      } ]
+    },
     "Observer" : {
       "kind" : "record",
       "tagged" : true,
@@ -13498,18 +13702,82 @@
       "tagged" : false,
       "interfaces" : [ ],
       "components" : [ {
-        "name" : "skillCardsGained",
+        "name" : "skillCardsDrawn",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "SkillCardColor"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "skillCardsPlayed",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "SkillCardType"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "skillCardsDiscarded",
         "type" : {
           "t" : "int",
           "nullable" : false,
           "role" : "count"
         }
       }, {
-        "name" : "cardsIntoChecks",
+        "name" : "executiveOrders",
         "type" : {
           "t" : "int",
           "nullable" : false,
           "role" : "count"
+        }
+      }, {
+        "name" : "cardsBeforeChecks",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "SkillCardColor"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "cardsIntoChecks",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "SkillCardColor"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
         }
       }, {
         "name" : "strengthForChecks",
@@ -13526,20 +13794,6 @@
           "role" : "count"
         }
       }, {
-        "name" : "skillCardsPlayed",
-        "type" : {
-          "t" : "int",
-          "nullable" : false,
-          "role" : "count"
-        }
-      }, {
-        "name" : "skillCardsDiscarded",
-        "type" : {
-          "t" : "int",
-          "nullable" : false,
-          "role" : "count"
-        }
-      }, {
         "name" : "crisisCards",
         "type" : {
           "t" : "int",
@@ -13547,14 +13801,7 @@
           "role" : "count"
         }
       }, {
-        "name" : "abilitiesUsed",
-        "type" : {
-          "t" : "int",
-          "nullable" : false,
-          "role" : "count"
-        }
-      }, {
-        "name" : "executiveOrders",
+        "name" : "dieRolls",
         "type" : {
           "t" : "int",
           "nullable" : false,
@@ -13568,21 +13815,205 @@
           "role" : "count"
         }
       }, {
-        "name" : "raidersDestroyed",
+        "name" : "startingTypes",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "CharacterType"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "characters",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Character"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "abilitiesUsed",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "CharacterAbility"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "locationsActivated",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Location"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "locationChecksPassed",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Location"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "populationLostToJumps",
         "type" : {
           "t" : "int",
           "nullable" : false,
           "role" : "count"
         }
       }, {
-        "name" : "heavyRaidersDestroyed",
+        "name" : "raptorsLostScouting",
         "type" : {
           "t" : "int",
           "nullable" : false,
           "role" : "count"
         }
       }, {
-        "name" : "basestarsDestroyed",
+        "name" : "cylonShipsDestroyed",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "ShipType"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "centurionsDestroyed",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "civilianShipsEscorted",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "titlesGained",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Title"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "titlesLost",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Title"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "quorumCardsDrawn",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "quorumCardsPlayed",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "mutinyCardsDrawn",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "mutinyCardsPlayed",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "mutineer",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "brigByVote",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "brigOtherwise",
         "type" : {
           "t" : "int",
           "nullable" : false,
@@ -13608,6 +14039,100 @@
           "t" : "int",
           "nullable" : false,
           "role" : "count"
+        }
+      }, {
+        "name" : "executions",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "ExecutionMeans"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "eliminated",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "becameCylon",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "CylonOrigin"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "revealed",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Reveal"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "alliesMet",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "allyTokens",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "TraumaToken"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "traumaDrawn",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "TraumaToken"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
         }
       } ]
     },
@@ -15457,6 +15982,10 @@
         }
       } ]
     },
+    "Reveal" : {
+      "kind" : "enum",
+      "values" : [ "OUTSIDE_BRIG", "IN_BRIG", "BY_EXECUTION", "BY_TRIAL" ]
+    },
     "RevealCardsBeforeSkillCheckEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -16429,6 +16958,88 @@
       "kind" : "enum",
       "values" : [ "TOOK", "LEFT", "VOTED_OUT", "KICKED", "BANNED", "REMOVED", "TIMED_OUT" ]
     },
+    "SeatFigures" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "won",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Side"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "lost",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Side"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "wonUnrevealed",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "loneCylonWins",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "wonWith",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Character"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "comebacks",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "lostOnGoals",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      } ]
+    },
     "SeatHolder" : {
       "kind" : "record",
       "tagged" : false,
@@ -17143,6 +17754,10 @@
           "role" : "count"
         }
       } ]
+    },
+    "Side" : {
+      "kind" : "enum",
+      "values" : [ "HUMAN", "CYLON", "CYLON_LEADER" ]
     },
     "SimultaneousDecisionsEvent" : {
       "kind" : "record",
@@ -18025,6 +18640,28 @@
           "nullable" : true,
           "t" : "ref",
           "name" : "SkillCard"
+        }
+      } ]
+    },
+    "Statistics" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "objectives",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "ObjectiveCard"
+          },
+          "value" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "ObjectiveStatistics"
+          }
         }
       } ]
     },

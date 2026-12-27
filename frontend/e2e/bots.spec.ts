@@ -61,11 +61,11 @@ test('a practice game: the bots answer by themselves, and its last person who le
   await expect(kara.page.getByRole('region', { name: 'players' }).getByText('no character yet')).toHaveCount(0, { timeout: BOTS_TIME });
   await expect(answers).toBeVisible({ timeout: BOTS_TIME });
 
-  // the last person's leave abandons the game, which she was told
+  // the last person's leave abandons the game, which she was told, and that deletes it
   await openSettings(kara.page);
   await seat(kara.page, 1).getByRole('button', { name: 'Leave my seat' }).click();
-  await expect(kara.page.getByRole('dialog', { name: 'results' }).getByRole('heading', { name: 'The game was abandoned' })).toBeVisible();
-  expect(kara.asked.at(-1)).toContain('the game is abandoned for everyone');
+  await expect(kara.page.getByText('The game was abandoned, so it was deleted.')).toBeVisible();
+  expect(kara.asked.at(-1)).toContain('the game is abandoned and deleted for everyone');
   await kara.context.close();
 });
 

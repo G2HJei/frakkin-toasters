@@ -10,9 +10,9 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import java.util.UUID;
 
 /**
- * Written with the game's summary, so the histories never replay one: the characters as they change while the game runs
- * or once it is abandoned, the whole result in the transaction that ends it. A seat's row is its own: the results name
- * every user who held it from {@code seat_holder}.
+ * Written with the game's summary, so the histories never replay one: the characters as they change while the game runs,
+ * the whole result in the transaction that ends it. A seat's row is its own: the results name every user who held it from
+ * {@code seat_holder}.
  */
 @Repository
 @RequiredArgsConstructor
@@ -32,7 +32,7 @@ public class SeatResults {
     }
 
     /**
-     * Only the characters, which everyone sees: a running game hides who is a Cylon, and an abandoned one reveals nothing.
+     * Only the characters, which everyone sees: a running game hides who is a Cylon.
      */
     public void characters(UUID gameBundleId, GameView game) {
         clear(gameBundleId);

@@ -41,7 +41,6 @@ import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
-import xyz.zlatanov.frakkintoasters.state.track.BoardingParty;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.ArrayList;
@@ -172,7 +171,7 @@ final class GameStory {
         // an execution that asks for "For Love" first comes again after the answer
         if (scopes.event() instanceof ExecuteEvent(int player, boolean withoutMoraleLoss, var ignored, boolean cylonToo, boolean leftBehind)
                 && executed != null
-                && !queues(followup, new ExecuteEvent(player, withoutMoraleLoss, true, cylonToo, leftBehind))) {
+                && !asksForLove(new ExecuteEvent(player, withoutMoraleLoss, false, cylonToo, leftBehind), followup)) {
             tell(Moment.builder().kind(MomentKind.EXECUTED).playerNumber(player).character(executed).causes(cause(game)));
         }
         executed = null;
@@ -183,7 +182,12 @@ final class GameStory {
         }
     }
 
-    private static boolean queues(Followup followup, Event event) {
+    static boolean asksForLove(ExecuteEvent execution, Followup followup) {
+        return queues(followup, new ExecuteEvent(execution.playerNumber(), execution.withoutMoraleLoss(), true,
+                execution.cylonToo(), execution.leftBehind()));
+    }
+
+    static boolean queues(Followup followup, Event event) {
         return followup instanceof Followup.AllOf(var followups) && followups.contains(Followup.single(event));
     }
 
@@ -202,7 +206,7 @@ final class GameStory {
         }
     }
 
-    private static boolean isSentByTheAdmiralsQuarters(GameView game, int player) {
+    static boolean isSentByTheAdmiralsQuarters(GameView game, int player) {
         val skillCheck = game.activeSkillCheck();
         return skillCheck != null && skillCheck.type() == SkillCheckType.ADMIRALS_QUARTERS
                 && skillCheck.result() == SkillCheckResult.PASS

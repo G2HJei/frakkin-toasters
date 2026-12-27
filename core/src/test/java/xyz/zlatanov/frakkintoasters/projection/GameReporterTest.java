@@ -41,7 +41,6 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ResolveSuperCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.EliminatePlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.FinishTrialEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
-import xyz.zlatanov.frakkintoasters.event.loyalty.CreateLoyaltyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.EndGameEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
@@ -53,6 +52,7 @@ import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEve
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.WeaponsControlEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.EngineRoomEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.CreateLoyaltyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.AttackOccupationForcesEvent;
@@ -67,49 +67,47 @@ import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
+import xyz.zlatanov.frakkintoasters.event.sandbox.AddReachedDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.DamageLocationEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.GiveLoyaltyCardToPlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.MoveCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.PlaceShipEvent;
-import xyz.zlatanov.frakkintoasters.event.sandbox.AddReachedDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.PutMissionCardOnTopEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SetJumpPreparationEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SetOccupationForcesEvent;
-import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
-import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
-import xyz.zlatanov.frakkintoasters.event.turn.PrepareForJumpStepEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEvent;
-import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
+import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.PrepareForJumpStepEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.Cause;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.Ending;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.Moment;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.MomentKind;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.PlayerReport;
-import xyz.zlatanov.frakkintoasters.projection.GameReport.PlayerStatistics;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.TitleChange;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
-import xyz.zlatanov.frakkintoasters.state.GameOptions;
-import xyz.zlatanov.frakkintoasters.state.RollFor;
-import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
-import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
-import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
@@ -136,6 +134,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.engine.TestEngines.ALL_LOYALTY_CARDS;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.projection.GameTallyTest.total;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
@@ -222,7 +221,7 @@ class GameReporterTest {
         playOut();
 
         assertEquals(List.of(KARA_STARBUCK_THRACE), story(MomentKind.BRIGGED).stream().map(Moment::character).toList());
-        assertEquals(2, statistics(1).cardsIntoChecks());
+        assertEquals(2, total(statistics(1).cardsIntoChecks()));
         assertEquals(0, statistics(1).skillCardsDiscarded());
     }
 
@@ -245,7 +244,7 @@ class GameReporterTest {
         }
         playOut();
 
-        assertEquals(3, statistics(1).cardsIntoChecks());
+        assertEquals(3, total(statistics(1).cardsIntoChecks()));
         assertEquals(4, statistics(1).strengthForChecks());
         assertEquals(4, statistics(1).strengthAgainstChecks());
         // the Destiny cards are nobody's
@@ -470,8 +469,8 @@ class GameReporterTest {
             }
             assertEquals(expected, nuke.destroyed(), "a roll of " + roll);
             assertEquals(roll <= 2, nuke.basestarDamaged());
-            assertEquals(expected.getOrDefault(ShipType.BASESTAR, 0), statistics(1).basestarsDestroyed());
-            assertEquals(roll >= 7 ? 1 : 0, statistics(1).raidersDestroyed());
+            assertEquals(expected.getOrDefault(ShipType.BASESTAR, 0), statistics(1).cylonShipsDestroyed().getOrDefault(ShipType.BASESTAR, 0));
+            assertEquals(roll >= 7 ? 1 : 0, statistics(1).cylonShipsDestroyed().getOrDefault(ShipType.RAIDER, 0));
             assertTrue(story(MomentKind.BASESTAR_DESTROYED).isEmpty());
             assertEquals(1, report().statistics().nukesUsed());
         }
@@ -497,8 +496,8 @@ class GameReporterTest {
             playOut();
 
             val left = engine.view().boards().galactica().shipsInSpace(Raider.class).size();
-            assertEquals(1 - left, statistics(1).raidersDestroyed());
-            shotDown += statistics(1).raidersDestroyed();
+            assertEquals(1 - left, statistics(1).cylonShipsDestroyed().getOrDefault(ShipType.RAIDER, 0));
+            shotDown += statistics(1).cylonShipsDestroyed().getOrDefault(ShipType.RAIDER, 0);
             val dice = report().statistics().dice();
             assertEquals(1, dice.rolls());
             assertEquals(engine.view().turn().dieRoll().value(), dice.faces());
@@ -523,7 +522,7 @@ class GameReporterTest {
 
             val dice = report().statistics().dice();
             assertEquals(1, dice.viperAttacks());
-            assertEquals(statistics(1).raidersDestroyed(), dice.viperHits());
+            assertEquals(statistics(1).cylonShipsDestroyed().getOrDefault(ShipType.RAIDER, 0), dice.viperHits());
             hits += dice.viperHits();
         }
         assertTrue(hits > 0 && hits < 12, hits + " of 12 attacks");
@@ -540,7 +539,7 @@ class GameReporterTest {
         playOut();
 
         assertEquals(List.of(BoardingParty.START), story(MomentKind.GALACTICA_BOARDED).stream().map(Moment::furthest).toList());
-        assertEquals(0, sum(PlayerStatistics::heavyRaidersDestroyed));
+        assertEquals(0, sum(statistics -> total(statistics.cylonShipsDestroyed())));
     }
 
     @Test
@@ -666,7 +665,7 @@ class GameReporterTest {
                 CYLONS_WIN));
 
         assertEquals(2, statistics(2).skillCardsDiscarded()); // one pile each
-        assertEquals(0, statistics(2).skillCardsPlayed());
+        assertEquals(0, total(statistics(2).skillCardsPlayed()));
         assertEquals(1, statistics(2).sentToSickbay());
         assertEquals(0, statistics(1).sentToSickbay());
     }

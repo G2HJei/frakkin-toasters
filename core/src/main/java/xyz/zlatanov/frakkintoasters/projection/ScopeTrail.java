@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.event.LocationEvent;
 import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.QuorumCardPlays;
 import xyz.zlatanov.frakkintoasters.event.action.character.SacrificeEvent;
+import xyz.zlatanov.frakkintoasters.event.action.mutiny.SendAMessageResultEvent;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.PlayQuorumCardWithoutTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.NukeResultEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.DestroyShipsInAreaEvent;
@@ -19,6 +20,7 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveSuperCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ResolveDestinationCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.demetrius.BridgeEvent;
+import xyz.zlatanov.frakkintoasters.event.location.galactica.ArmoryResultEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.MainBatteriesResultEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.PegasusCicResultEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.ResolveFinalFiveCardEvent;
@@ -61,13 +63,27 @@ final class ScopeTrail {
         return causes().skip(1).map(ScopeOpened::event).findFirst();
     }
 
-    boolean comesFrom(Class<? extends Event> type) {
-        return causes().map(ScopeOpened::event).anyMatch(type::isInstance);
+    /**
+     * @return what queued the current scope, past the events of the type, e.g. an execution that comes again
+     */
+    Optional<Event> queuedBy(Class<? extends Event> past) {
+        return causes().skip(1).map(ScopeOpened::event).filter(event -> !past.isInstance(event)).findFirst();
     }
 
     /**
-     * Whose doing it is that the current scope destroys Cylon ships: empty for what a skill check, a Destination Card or
-     * the Crossroads phase destroys.
+     * @return the current scope's event or the nearest one that led to it, of the type
+     */
+    <T> Optional<T> nearest(Class<T> type) {
+        return causes().map(ScopeOpened::event).filter(type::isInstance).map(type::cast).findFirst();
+    }
+
+    boolean comesFrom(Class<? extends Event> type) {
+        return nearest(type).isPresent();
+    }
+
+    /**
+     * Whose doing it is that the current scope destroys Cylon ships or a centurion: empty for what a skill check, a
+     * Destination Card or the Crossroads phase destroys.
      */
     Optional<Integer> attacker() {
         return causes().map(ScopeTrail::attackerIn).filter(Objects::nonNull).findFirst();
@@ -79,6 +95,8 @@ final class ScopeTrail {
             case AttackCylonShipResultEvent ignored -> scope.actor();
             case MainBatteriesResultEvent ignored -> scope.actor();
             case PegasusCicResultEvent ignored -> scope.actor();
+            case ArmoryResultEvent ignored -> scope.actor();
+            case SendAMessageResultEvent ignored -> scope.actor();
             case NukeResultEvent nuke -> nuke.playerNumber();
             case QuorumCardEvent card -> card.playerNumber();
             case SacrificeEvent sacrifice -> sacrifice.playerNumber();

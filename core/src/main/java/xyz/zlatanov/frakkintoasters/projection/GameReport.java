@@ -40,7 +40,7 @@ public record GameReport(Team winner,
                          List<Moment> story) {
 
     public static Optional<GameReport> of(List<JournalEntry> journal) {
-        return new GameReporter(journal).report();
+        return GameTally.of(journal, SeatHolders.UNKNOWN).map(GameTally::report);
     }
 
     /**
@@ -59,32 +59,6 @@ public record GameReport(Team winner,
                                Integer revealedOnTurn,
                                PlayerStatistics statistics,
                                boolean eliminated) {
-    }
-
-    /**
-     * @param strengthForChecks     what his cards added to the totals of the skill checks, as each counted there
-     * @param strengthAgainstChecks what his cards took from them
-     * @param raidersDestroyed      by his attacks, weapons, nukes and cards, as the other Cylon ships
-     * @param turnsStartedInBrig    his own turns that began in the "Brig"
-     * @param executiveOrders how often an "Executive Order" was played on him
-     * @param rollsChanged how often a card or an ability of his changed what a die roll came to ({@link ChangedRolls})
-     */
-    public record PlayerStatistics(int skillCardsGained,
-                                   int cardsIntoChecks,
-                                   int strengthForChecks,
-                                   int strengthAgainstChecks,
-                                   int skillCardsPlayed,
-                                   int skillCardsDiscarded,
-                                   int crisisCards,
-                                   int abilitiesUsed,
-                                   int executiveOrders,
-                                   int rollsChanged,
-                                   int raidersDestroyed,
-                                   int heavyRaidersDestroyed,
-                                   int basestarsDestroyed,
-                                   int turnsStartedInBrig,
-                                   int sentToSickbay,
-                                   int turnsStartedInSickbay) {
     }
 
     /**

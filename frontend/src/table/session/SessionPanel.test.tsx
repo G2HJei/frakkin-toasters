@@ -167,9 +167,9 @@ describe('a bot at the table', () => {
     renderPanel('adama', withBot);
 
     fireEvent.click(seat(1).getByRole('button', { name: 'Leave my seat' }));
-    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('the game is abandoned for everyone'));
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('the game is abandoned and deleted for everyone'));
     fireEvent.change(seat(1).getByLabelText('Leave and let a bot play'), { target: { value: 'STEADY' } });
-    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('the game is abandoned for everyone'));
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('the game is abandoned and deleted for everyone'));
     expect(sent).not.toHaveBeenCalled();
   });
 
@@ -182,9 +182,9 @@ describe('a bot at the table', () => {
     });
 
     fireEvent.click(seat(1).getByRole('button', { name: 'Hand over' }));
-    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('the game is abandoned for everyone'));
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('the game is abandoned and deleted for everyone'));
     fireEvent.click(seat(1).getByRole('button', { name: 'Ban' }));
-    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('the game is abandoned for everyone'));
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('the game is abandoned and deleted for everyone'));
   });
 });
 

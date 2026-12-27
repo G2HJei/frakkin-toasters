@@ -148,7 +148,7 @@ public class Lobby {
     }
 
     // What a change of the seats leaves to do once its transaction is committed: the connections of the user it moved
-    // close (everyone's, after a cancel), an abandon ends the game under its lock, which mustn't wait for the row this
+    // close (everyone's, after a cancel), an abandon deletes the game under its lock, which mustn't wait for the row this
     // transaction locks, a seat of the running game that changed hands takes its new holder's toggles and clock, a live
     // game gets the time it was given, and the seat lines it wrote in the chat reach the tables.
     private record Change(Map<UUID, Disconnect> disconnect, Disconnect everyone, boolean abandon, boolean seats,
@@ -580,7 +580,7 @@ public class Lobby {
             val bundle = lock(gameBundleId);
             requireHost(bundle, hostId, "Only the host opens a rematch");
             if (bundle.mode() != GameMode.STANDARD || bundle.status() != GameStatus.FINISHED
-                    || bundle.endReason() == EndReason.CANCELLED) {
+                    || bundle.endReason() != EndReason.WON) {
                 throw refused(HttpStatus.CONFLICT, "Only a game that was played has a rematch");
             }
             if (bundle.rematchId() != null) {
@@ -830,11 +830,13 @@ public class Lobby {
         return character == null ? null : Character.valueOf(character);
     }
 
-    // The change runs in a transaction that locks the game's row; what it leaves to do runs once it is committed.
+    // The change runs in a transaction that locks the game's row; what it leaves to do runs once it is committed. No room
+    // is left of a game it abandoned.
     private Room change(UUID gameBundleId, java.util.function.Supplier<Change> change) {
         val done = transaction.execute(ignored -> change.get());
-        if (done.abandon()) {
-            sessions.abandon(gameBundleId);
+        if (done.abandon() && sessions.abandon(gameBundleId)) {
+            events.publishEvent(new RoomChanged(gameBundleId));
+            return null;
         }
         // First, so the room his connections are queued after the close never reaches them: a user out of the game hears
         // only why, and one whose seat changed gets the room on the connection he opens next.

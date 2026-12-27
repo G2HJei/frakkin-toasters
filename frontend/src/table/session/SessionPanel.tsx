@@ -4,7 +4,6 @@ import { characterArt } from '../../art/images';
 import { useRoomStore } from '../../live/roomStore';
 import { SeatPresence } from '../players/PlayersPanel';
 import { BotMenu, isBot, LAST_PERSON_WARNING, lastPerson } from './BotMenu';
-import { useResults } from '../results/ResultsDialog';
 import { useTable } from '../tableContext';
 
 export interface SessionPanelProps {
@@ -65,14 +64,7 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
         {room.vacantSeats.length > 0 && <span className="badge alert">{room.vacantSeats.length} vacant</span>}
         {votes > 0 && <span className="badge">{votes === 1 ? '1 vote' : `${votes} votes`}</span>}
       </h3>
-      {!running && room.endReason === 'ABANDONED' && (
-        <p className="note">
-          The game was abandoned.{' '}
-          <button type="button" className="link" onClick={() => useResults.getState().show()}>
-            Results
-          </button>
-        </p>
-      )}
+      {room.endReason === 'ABANDONED' && <p className="note">The game was abandoned.</p>}
       <ol className="session-seats">
         {seats.map((seat) => {
           const holder = room.players.find((player) => player.playerNumber === seat);
@@ -196,7 +188,7 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
             voteButton('EXTRA_TIME', 0, 'Vote for 30 more minutes', 'Add 30 minutes', "Add 30 minutes to everyone's time? The log tells everyone.")}
           {mySeat === null && !isHost && extraTime && <span className="muted">30 more minutes: {tally(extraTime)} votes</span>}
           {(mySeat !== null || isHost) &&
-            voteButton('ABANDON', 0, 'Vote to abandon', 'Abandon the game', 'Abandon the game? It ends without a winner.', true)}
+            voteButton('ABANDON', 0, 'Vote to abandon', 'Abandon the game', 'Abandon the game? It is deleted for everyone.', true)}
           {mySeat === null && !isHost && abandon && <span className="muted">Abandon: {tally(abandon)} votes</span>}
           {/* the server closes his connections, and the page says he left */}
           {observing && !isHost && (

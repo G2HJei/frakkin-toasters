@@ -21,7 +21,7 @@ function stubServer(loggedIn: boolean) {
         return new Response(JSON.stringify({ id: 'helo', name: 'Helo', settings: {} }), { status: 200 });
       }
       if (path === '/api/users/athena') {
-        return new Response(JSON.stringify({ id: 'athena', name: 'Athena', createdAt: '2026-11-02T10:00:00Z', ongoing: [], games: [] }), { status: 200 });
+        return new Response(JSON.stringify({ id: 'athena', name: 'Athena', createdAt: '2026-11-02T10:00:00Z', ongoing: [], games: [], statistics: { objectives: {} } }), { status: 200 });
       }
       return new Response('{}', { status: path === '/api/me' ? 401 : 404 });
     }),
@@ -56,6 +56,7 @@ describe("the tab's title", () => {
     ['/play', 'Play'],
     ['/users', 'Users'],
     ['/users/athena', 'Athena'],
+    ['/statistics', 'Statistics'],
     ['/settings', 'Settings'],
     ['/sandbox/new', 'New sandbox'],
     ['/games/g1', 'Game'],

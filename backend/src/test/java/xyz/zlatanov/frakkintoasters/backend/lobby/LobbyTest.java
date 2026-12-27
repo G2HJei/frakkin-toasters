@@ -10,12 +10,11 @@ import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.Pace;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
+import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.history.SiteHistory;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
-import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
-import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.backend.sandbox.Sandboxes;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameStarted;
 import xyz.zlatanov.frakkintoasters.state.GameOptions;
@@ -152,7 +151,7 @@ class LobbyTest extends BackendTest {
 
         assertEquals(new GameStarted(3, ObjectiveCard.EARTH), sessions.journal(game).facts().getFirst());
         assertConflict(() -> lobby.objective(game, host, ObjectiveCard.KOBOL));
-        lobby.vote(game, host, VoteKind.ABANDON, 0);
+        won(game);
         val rematch = lobby.rematch(game, host);
         assertEquals(ObjectiveCard.EARTH, rematch.objective());
         assertEquals(ObjectiveCard.EARTH, bundles.find(rematch.id()).orElseThrow().objective());
@@ -180,7 +179,7 @@ class LobbyTest extends BackendTest {
 
         assertEquals(new GameStarted(3, ObjectiveCard.KOBOL, options), sessions.journal(game).facts().getFirst());
         assertConflict(() -> lobby.options(game, host, GameOptions.DEFAULT));
-        lobby.vote(game, host, VoteKind.ABANDON, 0);
+        won(game);
         assertEquals(options, lobby.rematch(game, host).options());
     }
 
@@ -252,7 +251,7 @@ class LobbyTest extends BackendTest {
 
         assertConflict(() -> lobby.pace(game, host, Pace.LIVE, 60));
         setPace(game, Pace.LIVE);
-        lobby.vote(game, host, VoteKind.ABANDON, 0);
+        won(game);
         val rematch = lobby.rematch(game, host);
         assertEquals(Pace.LIVE, rematch.pace());
         assertEquals(180, rematch.minutesPerPlayer());
@@ -365,7 +364,7 @@ class LobbyTest extends BackendTest {
         lobby.leave(game, gaeta);
         lobby.closeSeats(game, host, 4);
         lobby.start(game, host);
-        lobby.vote(game, host, VoteKind.ABANDON, 0);
+        won(game);
 
         val rematch = lobby.rematch(game, host);
         assertEquals(4, rematch.closedSeats());
@@ -532,9 +531,6 @@ class LobbyTest extends BackendTest {
                         WHERE game_bundle_id = :game AND player_number = 2""")
                 .param("game", won)
                 .update();
-        // abandoned after it: not played to its end
-        val abandoned = started(me, "Abandoned", me);
-        lobby.vote(abandoned, me, VoteKind.ABANDON, 0);
         val canceled = lobby.host(me, "Canceled").id();
         lobby.cancel(canceled, me);
 
@@ -542,7 +538,7 @@ class LobbyTest extends BackendTest {
 
         val listed = Stream.of(games.open(), games.mine(), games.running()).flatMap(List::stream)
                 .map(Lobby.GameSummary::id).toList();
-        for (val finished : List.of(won, abandoned, canceled)) {
+        for (val finished : List.of(won, canceled)) {
             assertFalse(listed.contains(finished));
         }
         val last = games.lastGame();
@@ -571,8 +567,7 @@ class LobbyTest extends BackendTest {
             assertTrue(summary(list, practice).practice());
             assertFalse(summary(list, hosted).practice(), "its name says nothing");
         }
-        lobby.start(practice, me);
-        lobby.vote(practice, me, VoteKind.ABANDON, 0);
+        won(practice);
         val rematch = lobby.rematch(practice, me).id();
         assertTrue(bundles.find(rematch).orElseThrow().practice());
     }

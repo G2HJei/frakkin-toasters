@@ -1,9 +1,12 @@
 package xyz.zlatanov.frakkintoasters.backend.game;
 
+import lombok.extern.slf4j.Slf4j;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
+import xyz.zlatanov.frakkintoasters.projection.GameTally;
+import xyz.zlatanov.frakkintoasters.projection.SeatHolders;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
@@ -21,6 +24,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * It asks the engine for the journal and the view on every use, because a rollback replaces both.
  */
+@Slf4j
 public final class GameSession {
 
     private final UUID       gameBundleId;
@@ -147,10 +151,25 @@ public final class GameSession {
             return Optional.empty();
         }
         if (reportedAt != sequence()) {
-            report = GameReport.of(journal().entries()).orElse(null);
-            reportedAt = sequence();
+            tally(SeatHolders.UNKNOWN);
         }
         return Optional.ofNullable(report);
+    }
+
+    /**
+     * What the ended game adds to the statistics, read in one walk over the journal with its report, which is kept. A fault
+     * in reading them never keeps the game from ending: it has neither then.
+     */
+    Optional<GameTally> tally(SeatHolders holders) {
+        Optional<GameTally> tally = Optional.empty();
+        try {
+            tally = GameTally.of(journal().entries(), holders);
+        } catch (RuntimeException e) {
+            log.error("The report of game {} couldn't be read", gameBundleId, e);
+        }
+        report = tally.map(GameTally::report).orElse(null);
+        reportedAt = sequence();
+        return tally;
     }
 
     public boolean closed() {

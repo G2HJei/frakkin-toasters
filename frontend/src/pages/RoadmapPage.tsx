@@ -81,6 +81,19 @@ const WAYPOINTS: Waypoint[] = [
         reached: true,
     },
     {
+        id: 'stats',
+        kicker: 'Service record',
+        title: 'Player statistics',
+        text: 'What you have done over your finished games, on your page, and what the games of everyone add up to.',
+        details: [
+            {title: 'Your record', text: 'How often you won as a human, a Cylon or a Cylon Leader, in all or for one objective.'},
+            {title: 'Your characters', text: 'Who you played, how often, and how often you won with each.'},
+            {title: 'Your play', text: 'Skill Cards put into checks, locations activated, abilities used and trips to the Brig, beside the average of the site.'},
+        ],
+        scene: StatsScene,
+        reached: true,
+    },
+    {
         id: 'replays',
         kicker: 'The record',
         title: 'Replays of finished games',
@@ -91,18 +104,6 @@ const WAYPOINTS: Waypoint[] = [
             {title: 'Cards on the table', text: 'Once the game is over, every hand and every Loyalty Card face up.'},
         ],
         scene: ReplayScene,
-    },
-    {
-        id: 'stats',
-        kicker: 'Service record',
-        title: 'Player statistics',
-        text: 'What you have done over your finished games, on your page: your wins, your characters and how you played them.',
-        details: [
-            {title: 'Your record', text: 'How often you won as a human and as a Cylon, for each objective and number of players.'},
-            {title: 'Your characters', text: 'Who you played, how often, and how often you won with each.'},
-            {title: 'Your play', text: 'Skill Cards put into checks, Crisis Cards drawn, abilities used and trips to the Brig, over all your games.'},
-        ],
-        scene: StatsScene,
     },
     {
         id: 'ranked',

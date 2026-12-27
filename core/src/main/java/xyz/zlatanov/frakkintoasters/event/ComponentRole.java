@@ -31,11 +31,17 @@ public enum ComponentRole {
             "steps", "outcome",
             // the report of a finished game (GameReport)
             "distance", "crisisCards", "jumps", "vipersDamaged", "locationsDamaged", "nukesUsed", "revealedOnTurn",
-            "skillCardsGained", "cardsIntoChecks", "strengthForChecks", "strengthAgainstChecks", "skillCardsPlayed", "abilitiesUsed",
-            "needed", "skillCardsDiscarded", "raidersDestroyed", "heavyRaidersDestroyed", "basestarsDestroyed",
+            "cardsIntoChecks", "strengthForChecks", "strengthAgainstChecks", "skillCardsPlayed", "abilitiesUsed",
+            "needed", "skillCardsDiscarded",
             "turnsStartedInBrig", "sentToSickbay", "turnsStartedInSickbay", "executiveOrders", "rollsChanged", "cylonSinceTurn",
             "crisisCardsWithoutJumpIcon", "engineRoomActivations", "jumpIconsGiven", "jumpPreparationLost", "rolls", "faces", "raiderAttacks", "raiderHits", "viperAttacks",
             "viperHits",
+            // what games add up to (PlayerStatistics, GameTally and the backend's Statistics)
+            "dieRolls", "populationLostToJumps", "raptorsLostScouting", "centurionsDestroyed", "civilianShipsEscorted",
+            "quorumCardsDrawn", "quorumCardsPlayed", "mutinyCardsDrawn", "mutinyCardsPlayed", "mutineer", "brigByVote",
+            "brigOtherwise", "eliminated", "alliesMet", "games", "humanWins", "lengths", "cylonsAtStart",
+            "humanWinsByCylonsAtStart", "loneCylonGames", "loneCylonWins", "comebacks", "lostOnGoals", "wonUnrevealed",
+            "sandboxes", "live", "bots", "seatsFilled", "playedIn",
             // the occupation forces New Caprica's board has left to place
             "occupationForcesInSupply",
             // the players' bans before they choose (GameOptions)

@@ -17,6 +17,9 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Seats;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.LeaveReason;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.SeatHolder;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
+import xyz.zlatanov.frakkintoasters.backend.statistics.Statistics;
+import xyz.zlatanov.frakkintoasters.backend.statistics.Statistics.GamesPlayed;
+import xyz.zlatanov.frakkintoasters.backend.statistics.StatisticsStore;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
@@ -24,6 +27,7 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +60,8 @@ class SessionExitTest extends BackendTest {
     JournalCodec  codec;
     @Autowired
     PlayerHistory history;
+    @Autowired
+    StatisticsStore statistics;
 
     @Test
     void aGameOverDaysWithAPlayerReplacedMidGameFinishesWithItsResults() {
@@ -118,7 +124,6 @@ class SessionExitTest extends BackendTest {
         for (val player : report.players()) {
             val played = lastGame(holders.get(player.number() - 1));
             assertEquals(game, played.id());
-            assertEquals(EndReason.WON, played.endReason());
             assertEquals(outcome, played.winnerTeam());
             assertEquals(player.number(), played.playerNumber());
             assertTrue(played.heldToTheEnd());
@@ -131,6 +136,26 @@ class SessionExitTest extends BackendTest {
         assertFalse(votedOut.heldToTheEnd(), "she left the seat before the end");
         // not hers: the game runs in seconds, and an answer in the second her seat was taken counts for its next holder
         holders.forEach(user -> assertTrue(history.averageResponseSeconds(user, 1).isPresent(), "each of them responded in it"));
+
+        // what a seat did is its holder's, or of both who held it
+        for (val seat : List.of(1, 3, 4)) {
+            val played = played(holders.get(seat - 1));
+            assertEquals(1, played.table().games());
+            assertEquals(report.winners().contains(seat) ? 1 : 0, played.results().won().size());
+            assertEquals(report.players().get(seat - 1).statistics(), played.play());
+        }
+        val left = played(users.get(1));
+        assertEquals(1, left.left());
+        assertEquals(0, left.table().games());
+        val taken = played(dualla);
+        assertEquals(1, taken.seatsFilled());
+        assertEquals(1, taken.table().games());
+        assertTrue(taken.play().dieRolls() + left.play().dieRolls() <= report.players().get(1).statistics().dieRolls());
+    }
+
+    private GamesPlayed played(UUID user) {
+        val counted = (Statistics) codec.values().read(statistics.ofUser(user), Statistics.class);
+        return counted.objectives().get(ObjectiveCard.KOBOL).regular();
     }
 
     private FinishedGame lastGame(UUID user) {

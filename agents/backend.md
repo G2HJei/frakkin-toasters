@@ -11,10 +11,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the same), `WireCodec` (the projections), and
   `TypeWalker` (every type and its components, for the format lock). `FormatLockTest` checks the format against
   `src/test/resources/journal-format.txt`: a change needs a new `FORMAT_VERSION`, then run it with
-  `-DupdateFormatLock=true`. An event is named by its simple name, a fact with its area (`DeckFact.CardsDrawn`).
+  `-DupdateFormatLock=true`. An event is named by its simple name, a fact with its area (`DeckFact.CardsDrawn`). It locks
+  the stored statistics too (`statistics-format.txt`, see `statistics/`).
 - `game/` - `GameSessions` runs the commands of a game one at a time (a lock per game): session from memory or
   restored from the rows (a running game stays in memory until a restart, its engine holding the cards chosen ahead;
-  `release` drops an ended game, won or abandoned, and a sandbox once nobody has it open: the last connection's close
+  `release` drops an ended game and a sandbox once nobody has it open: the last connection's close
   asks, and `Cleanup`'s sweep for one that ended or was read meanwhile), the state token (`StateTokens`, the sequence hashed with `frakkin.token-secret`),
   the engine, the new entries and the `game_bundle` summary in one transaction (a failed write evicts the session),
   then the projections (with the engine's `pendingScope()`) to the `ProjectionSink`, under the lock. A viewer for whom
@@ -29,8 +30,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   for the running games from before it until their next move) says whether the input is secret: the games' list names
   whom a public one asks, and nobody while a secret one is asked, as the table's `Waiting`. Its `started_at` and `ended_at`
   (`V9`, the table's game clock): the first summary sets the start, the summary of the command that ends the game or
-  `end` (abandoned, cancelled) the ending. A finished game takes no command (`GameSessions.over`, `INVALID`: "The game
-  is over" once won, "The game was abandoned"): no answer, anytime event, `undo` or `inject`, so an ending is never
+  `end` (a cancelled lobby, an abandoned game kept for a report) the ending. A finished game takes no command
+  (`GameSessions.over`, `INVALID`): no answer, anytime event, `undo` or `inject`, so an ending is never
   undone. An abandon that comes after the game ended (the vote passes before the game's lock) leaves it as it ended,
   and `end` never rewrites a finished game.
   A live game (`game_bundle.pace`, `V57`) has a clock per seat, `SeatClock`, in its `GameSession`, stored with every
@@ -81,21 +82,22 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   and `GameSession.times()` beside the engine's journal (a start, a command, an undo: the entries it stored, all at
   once), for the times of the log's steps (`ScopeLog.at`). An imported sandbox's entries take the time of the import.
   `SeatResults` (`seat_result`, `V11`): each seat's character, written with the summary whenever one changes while the
-  game runs (the session keeps the last written, so a move that changes none writes nothing) and at an abandon (only
-  the characters: a running game hides who is a Cylon, and an abandon reveals nothing), and how each seat ended,
+  game runs (the session keeps the last written, so a move that changes none writes nothing; only the characters: a
+  running game hides who is a Cylon), and how each seat ended,
   written in the transaction of the command that ends it (from the `GameReport`: the character at the end, whether the
   seat won, whether it was a Cylon: an unrevealed one and a Cylon Leader too), so a history never replays a game. Nothing records them afterwards: a game from
   before `V11` has no character, and `V12` gave the seats of the games then running a row with nothing in it.
   `ResponseTimes` (`response_time`, `V59`): how often each person responded in a play-by-email game and how long it
   waited for him in all, written in the transaction of the command that ends it, for the average on his page: not for a
-  live, practice or abandoned game, nor for a bot. `V60__Response_times_of_ended_games`, a Java
+  live or practice game, nor for a bot. `V60__Response_times_of_ended_games`, a Java
   migration (a bean Spring hands to Flyway), filled it once for the games that ended before, those of a format this
   version reads, and skipped a journal it couldn't read; a wait since before the entries had times counts for nothing.
   `Response.of` reads
   them from the journal (`AgendaReplayer.pauses`, see [Engine](engine.md#engine)) and its entries' times: a response
   goes from when the game comes to a seat until it goes on without it, so the decisions a seat answers in a row are one,
   each player of a set has his own, and what the engine answers without a pause is none. An undo begins the wait anew.
-  It counts for the seat's holder as he answers, from when he took the seat at the earliest.
+  It counts for the seat's holder as he answers, from when he took the seat at the earliest (`SeatHoldings`: who held each
+  seat, to the second, as the journal's times are).
   Every publish of a game that goes on also publishes the application event `GameAdvanced {sequence, asked, unasked,
   ahead}` (the asked players, those holding Motive Cards, who may reveal one unasked, and those who may choose their
   cards into the skill check ahead: not one without a card to put in, who chose them already, or who passes it with a
@@ -227,7 +229,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     takes his seat at once. Anyone not banned takes a vacant seat (`takeSeat {playerNumber}`), but a user who held a
     seat of the game may only take that one back, and a seat with no time left takes a bot alone until time is added
     (`Room.outOfTime`, vacant seats only: a 0 of one somebody holds would tell whom a secret pause asks). Once no person holds a seat (he left, handed it to a bot, was voted
-    out, kicked, banned or timed out), the game is abandoned; one who is only disconnected still holds his.
+    out, kicked, banned or timed out), the game is abandoned, which deletes it; one who is only disconnected still holds his.
   - Votes (`vote {kind, playerNumber}`, `withdrawVote`): `VACATE` a seat needs more than half of the
     other seated players, `ABANDON` more than half of all of them, as `EXTRA_TIME` does (a live game's added time); only seated people vote and count (never a bot, and
     no vote vacates a bot's seat), and the host's vote passes at once (his "host action"). The room lists the open
@@ -241,8 +243,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     ended, which anyone watches), after which the client reconnects at once, getting the viewer of his seat and the
     room; `4003` (`LEFT`, an observer who left), `4004` (`REMOVED`) and `4005`
     (`BANNED`) by the host, `4006` (`CANCELLED`, everyone's, once the host cancelled the lobby) and `4007` (`DELETED`,
-    everyone's, see `housekeeping/`, or a sandbox its user deleted, see `sandbox/`), after which it stays
-    closed and says why (a room without him would only tell the page he isn't in the game). Leaving a lobby closes
+    everyone's, see `housekeeping/`), after which it stays
+    closed and says why (a room without him would only tell the page he isn't in the game), as after `4010`
+    (`ABANDONED`, everyone's: the game was abandoned, a sandbox its user deleted too). Leaving a lobby closes
     nothing: the connection stays, with the room.
   - `Presence`: who is there, in memory: a user with a connection to the game, in its lobby or at its table
     (`ProjectionSink.connected`). The room's `online` lists the participants among them. Also when each participant was
@@ -257,8 +260,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     bot): whoever asked for `GET /api/games` within the last minute, which the open play page does every 4 s, or has any
     game open (`Presence.online()`, `ConnectionPool.connected()`). In memory: no request, socket or row of its own, and
     one query of the names answers everyone who asks within 5 s, read anew for a user who just came. No rule reads it.
-  - `GameSessions.abandon`: `FINISHED` as `ABANDONED`, the session `closed()` (also once restored from the rows), so it
-    refuses every command and projects no input and no `anytime`. The engine stays as it was: nothing is revealed.
+  - `GameSessions.abandon` deletes the game with everything of it (`GameBundles.delete`), after its statistics counted who
+    left it before. Only one a problem was reported from (checked under the row's lock) stays, as the report needs its
+    journal: `FINISHED` as `ABANDONED`, in no list, page or limit, open to whoever has its address. Its session is
+    `closed()` (also once restored from the rows), so it refuses every command and projects no input and no `anytime`,
+    and nothing is revealed. `V75` did the same with the games abandoned before.
 - `live/` - `/ws/games/{id}`: two sockets per user at most (`ConnectionPool.CONNECTIONS_PER_USER`), from the game's
   lobby on: past them `ConnectionPool.add` closes his oldest with `4008` (`REPLACED`) once the new one is in, so opening
   the same game again never shows him away, and only his two game tabs opened last are connected. The handshake needs a logged-in user and
@@ -310,13 +316,31 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   lobby's room its `unavailableReason`.
 - `history/` - `PlayerHistory`: the running games a user holds a seat of (the one moved last first, each with its seat's
   character), and the finished games he played (held a seat of: the participant's seat at the end, or his last
-  `seat_holder` row, so the games from before `V4` count too), won or abandoned, never a sandbox, the last first, each
+  `seat_holder` row, so the games from before `V4` count too), never a sandbox, the last first, each
   with its seat's `seat_result` (none for a game of an older format) and whether he held the seat to the end.
   `GET /api/users/{id}` (`ProfileController`, anyone logged in): the user's name, when he was created, his running games, his last 200
-  finished games and `averagePbemResponseSeconds` (`response_time` over the responses of his last 10 play-by-email games
-  played to their end, none before the first), never his email. `SiteHistory.lastGame`: the site's last game won by a side (an abandoned one wasn't played to its
-  end, and a deploy abandons the running games of an older format), each seat with its holder at the end and its
+  finished games, his `statistics` and `averagePbemResponseSeconds` (`response_time` over the responses of his last 10 play-by-email games
+  played to their end, none before the first), never his email. `SiteHistory.lastGame`: the site's last game won by a side, each seat with its holder at the end and its
   `seat_result`.
+- `statistics/` - What the games of a person add up to (`app_user.statistics`) and those of the site (`site_statistics`, one
+  row), both `V73` and of one shape, `Statistics`: per objective the sandboxes created and, apart, the regular and the
+  practice games (`GamesPlayed`: core's counts, [projections.md](projections.md), and the ones only the backend knows).
+  `GameSessions` adds a game in the transaction of the command that ends it, from the tally of the walk that also makes its
+  report (`GameSession.tally`), so no page reads a journal; a tally that fails is logged and never keeps a game from
+  ending.
+  - A won game counts for everyone who held a seat: what he did there while he held it (`SeatHoldings`), and its end only
+    for who held the seat then. The others left the game. A person who took a seat over filled it. `playedIn` counts the
+    game once for each of them: what a figure of their play per game is over.
+  - A game that is abandoned, or deleted by the cleanup before it ended, counts only as left, for whoever left it before:
+    not what was played in it, nor that anyone filled a seat, nor for who held one until then.
+  - A bot has no statistics. A sandbox counts only as created, by its user.
+  - The site counts each game once (its length and end, live or not, its bots) and the rest for each person.
+  - The rows are locked in the order of the ids and the site's last (`StatisticsStore.add`).
+  `V74__Statistics_of_ended_games`, a Java migration like `V60`, counted once what was stored then: the won games of the
+  format it read, who left the abandoned ones (before `V75` deleted those), and the sandboxes not yet deleted. A new count starts at 0 for the games
+  that ended before it, and only needs the format lock's update. A count or a constant renamed or taken out needs a
+  migration of both columns, or nobody's statistics can be read any more.
+  `GET /api/statistics` (anyone logged in) is the site's, and a user's come with his page.
 - `chat/` - `Chat`: the public chat of a standard game, in `chat_message` (`V5__chat.sql`), apart from the journal.
   One chat for everyone at the table: the players and observers write and read it, whoever watches a finished game
   without being in it only reads. It starts in the lobby, where anyone with it open reads and its players and
@@ -371,10 +395,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   view, with the user's token (`BotDriver.answerOnce`), and the connection gets `botAnswered {policy, reason}`.
   `GET /api/games/{id}/journal` exports a sandbox (`formatVersion`, `seed`,
   `playerCount`, `entries`) and `POST /api/sandbox/import` stores one as a new sandbox once the engine restores it.
-  `DELETE /api/sandbox/{id}` (`Sandboxes.delete`, its user alone, finished or not) abandons it and deletes every row of
-  it through `GameSessions.delete`, which closes everyone's connections with `4007`; one a problem was reported from
-  (checked under the row's lock) is only abandoned (`GameSessions.abandon`, out of the lists and `GameLimit`), as the
-  cleanup keeps it for the report, and its connections close the same.
+  `DELETE /api/sandbox/{id}` (`Sandboxes.delete`, its user alone, finished or not) abandons it, which deletes it or
+  keeps it for a report (`GameSessions.abandon`).
 - Regression journals: `src/test/resources/journals/*.json` are sandbox exports, and `RegressionJournalsTest` checks
   that each restores. A bug found in the sandbox becomes a test: export the journal, drop it there, load it with
   `RegressionJournals.engine(name)` and assert. A fuzzer finding becomes one with `./gradlew :backend:test --tests
@@ -447,7 +469,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   session and closes the connections with `4007`. Each sweep also drops the ended games and sandboxes nobody has open
   from memory (`GameSessions.releaseAll`). Once the app has started (`ApplicationReadyEvent`, so after each
   deploy; `frakkin.cleanup-on-start`) it abandons the running games of an older `FORMAT_VERSION`, which this version
-  can't play (`GameSessions.abandon`), and so frees their seats (`GameLimit`). A lobby has no format until its start,
+  can't play, and so deletes them (`GameSessions.abandon`). A lobby has no format until its start,
   so it outlives a deploy that raises it. Only older ones: a deploy that fails starts the previous version again
   (`deploy/deploy.sh`), which leaves the newer games alone.
   A failure there is logged and never stops the app. `ActivityLog` logs at INFO every 5 minutes (`frakkin.activity-log`)
@@ -457,13 +479,14 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   that isn't by id needs an index (`V39__game_bundle_indexes.sql`: the live games, the last one won, the rematches),
   never one on `updated_at`, which every move changes: each move would write every index of the table.
   The tests (`BackendTest`) run against a Testcontainers Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
-  `SandboxLiveTest` plays, undoes, exports, imports and deletes a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `BotSeatsTest` the bots' seats (added and removed by the host, a seat handed to a bot, the abandon once no person is seated, votes and the game limit without them, their names), `BotDriverTest` a person and three bots through `GameSessions` to the ending (an eviction, a restart's lost tasks woken by the sweep, a host's undo, one that goes back past the bots' answers to his own, a stale answer dropped, a policy that throws, the seats as the start closed them up), `BotLiveTest` bots beside a socket client, answering only when asked and after the pace, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a stored "Pass once" of a toggle that no longer takes it, a change at a pause, a seat that changes hands, a sandbox's one row), `CardsAheadTest` the cards chosen ahead (put in as the engine reaches the player, only his projection showing them, judged, taken back, a "Pass once" stored used up, as it passes and as the cards drop it, in a sandbox too, a seat that changes hands), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `ReleaseTest` which games stay in memory with nobody there (a running game; not an ended, abandoned or sandbox one, each restored from its journal), `MemoryLiveTest` what closing the connections does to them, `CleanupTest` what the
+  `SandboxLiveTest` plays, undoes, exports, imports and deletes a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `BotSeatsTest` the bots' seats (added and removed by the host, a seat handed to a bot, the abandon once no person is seated, votes and the game limit without them, their names), `BotDriverTest` a person and three bots through `GameSessions` to the ending (an eviction, a restart's lost tasks woken by the sweep, a host's undo, one that goes back past the bots' answers to his own, a stale answer dropped, a policy that throws, the seats as the start closed them up), `BotLiveTest` bots beside a socket client, answering only when asked and after the pace, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a stored "Pass once" of a toggle that no longer takes it, a change at a pause, a seat that changes hands, a sandbox's one row), `CardsAheadTest` the cards chosen ahead (put in as the engine reaches the player, only his projection showing them, judged, taken back, a "Pass once" stored used up, as it passes and as the cards drop it, in a sandbox too, a seat that changes hands), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `ReleaseTest` which games stay in memory with nobody there (a running game; not an ended one, an abandoned one kept for a report, or a sandbox, each restored from its journal), `MemoryLiveTest` what closing the connections does to them, `CleanupTest` what the
   cleanup deletes and warns and what the start's cleanup retires and records, and `CleanupLiveTest` the warnings a
   lobby's and a running game's connections read and the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
   each sees only its own connections), `ProfileControllerTest` a user's page, `ResponseTest` the
   responses of a journal and `ResponseTimesTest` whose they are and their average on the page,
-  `ResponseTimesMigrationTest` `V60` on a schema of its own, `NotificationSettingsTest` the
+  `ResponseTimesMigrationTest` `V60` on a schema of its own, `StatisticsTest` whom a game's end counts for (a seat that
+  changed hands, a bot, an abandon, a sandbox, practice games apart) and `StatisticsMigrationTest` `V74` and `V75`, `NotificationSettingsTest` the
   notification settings, `NotifierTest` who is told of a move and when, `LockedPhoneTest` who is told once
   a silent connection is given up, `WebPushTest` the encryption (the RFC's example) and the signature,
   `WebPushSenderTest`, `PushSubscriptionsTest` and `NotificationMailTest` the rest of `notify/`, `PresenceLiveTest` who is

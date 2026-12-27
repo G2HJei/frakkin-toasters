@@ -15,8 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The games of the whole site: the last one played to its end, which the play page announces to everyone. An abandoned
- * game wasn't played to its end, and a deploy abandons the running games of an older format.
+ * The games of the whole site: the last one played to its end, which the play page announces to everyone.
  */
 @Repository
 @RequiredArgsConstructor

@@ -8,7 +8,7 @@ import { CARDS_INTO_CHECK, modeOf, useAutoPass } from '../input/autoPass';
 import { useShipView } from '../table/board/shipView';
 import { useSelection } from '../input/selection';
 import type { EventValue } from '../input/eventModel';
-import { DOWN_NOTICE, deletedNotice } from '../labels/connection';
+import { DOWN_NOTICE, abandonedNotice, deletedNotice } from '../labels/connection';
 import { GameSocket, isDown, type ConnectionState } from '../live/GameSocket';
 import { isChatMessage, useChatStore } from '../live/chatStore';
 import { cardsAheadMessage, chooseMessage, injectMessage, revealWaitedForMessage, submitMessage, undoMessage, useGameStore } from '../live/gameStore';
@@ -78,7 +78,7 @@ export function TablePage() {
     }
     return states;
   }, [seats, online, playerCount]);
-  const out = connection === 'deleted' ? deletedNotice(room, myId) : OUT_OF_THE_GAME[connection];
+  const out = connection === 'abandoned' ? abandonedNotice(room, myId) : connection === 'deleted' ? deletedNotice(room) : OUT_OF_THE_GAME[connection];
   if (out) {
     return <Unavailable reason={out} />;
   }

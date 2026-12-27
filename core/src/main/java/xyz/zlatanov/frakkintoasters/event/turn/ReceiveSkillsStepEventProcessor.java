@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.TakeLocationTraumaEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.TakeLocationTraumaEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.character.SkillSetOption;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
@@ -48,44 +49,54 @@ public class ReceiveSkillsStepEventProcessor extends EventProcessor<ReceiveSkill
         return draw(game, current);
     }
 
+    /**
+     * @param ability the one that changes how many cards he draws, null for none
+     */
+    public record SkillDraw(int cards, CharacterAbility ability) {
+
+        private static SkillDraw of(int cards) {
+            return new SkillDraw(cards, null);
+        }
+    }
+
     static Followup draw(GameView game, PlayerView player) {
-        val cards = cardsToDraw(game, player);
+        val cards = drawOf(game, player).cards();
         return cards == 0
                 ? NONE
                 : single(new PlayerDecisionEvent<>(player.number(), DrawSkillCardsEvent.class, drawExactly(cards)));
     }
 
-    private static int cardsToDraw(GameView game, PlayerView player) {
+    public static SkillDraw drawOf(GameView game, PlayerView player) {
         val location = game.locate(player.character());
         if (player.hasAbility(STARTS_ON_THE_BENCH) && player.turns() == 1) {
             // Samuel T. Anders skips the step on his first turn, and on his player's next turn when he replaces an
             // executed character (rule A2.1.1.14): his turns count from his selection.
-            return 0;
+            return new SkillDraw(0, STARTS_ON_THE_BENCH);
         }
         if (player.hasAbility(GRIEVING) && location.filter(Location::isHazardousLocation).isPresent()) {
-            return 0; // Sharon "Athena" Agathon draws nothing in a hazardous location
+            return new SkillDraw(0, GRIEVING); // Sharon "Athena" Agathon draws nothing in a hazardous location
         }
         if (location.filter(DRAW_ONE_CARD::contains).isPresent()) {
-            return 1;
+            return SkillDraw.of(1);
         }
         if (player.character().type() == CYLON_LEADER) {
-            return skillSetSize(player) + infiltrationCards(player); // rule 8.2.2.4
+            // An Infiltrating Cylon Leader draws 1 more (rule 6.2.3.2), Aaron Doral 2 more ("Industrious"). Neither applies
+            // in "Sickbay" or the "Medical Center", where every player draws 1.
+            if (!player.isInfiltrating()) {
+                return SkillDraw.of(skillSetSize(player)); // rule 8.2.2.4
+            }
+            return player.hasAbility(INDUSTRIOUS)
+                    ? new SkillDraw(skillSetSize(player) + 2, INDUSTRIOUS)
+                    : SkillDraw.of(skillSetSize(player) + 1);
         }
         if (player.isRevealedCylon()) {
-            return 2; // rule 8.2.2.3
+            return SkillDraw.of(2); // rule 8.2.2.3
         }
         // Karl "Helo" Agathon (alt.)'s "Family Commitments": one fewer when he isn't on Galactica, e.g. piloting
         val awayFromGalactica = location.filter(GALACTICA.locations()::contains).isEmpty();
-        return skillSetSize(player) - (player.hasAbility(FAMILY_COMMITMENTS) && awayFromGalactica ? 1 : 0);
-    }
-
-    // An Infiltrating Cylon Leader draws 1 more (rule 6.2.3.2), Aaron Doral 2 more ("Industrious"). Neither applies in
-    // "Sickbay" or the "Medical Center", where every player draws 1.
-    private static int infiltrationCards(PlayerView player) {
-        if (!player.isInfiltrating()) {
-            return 0;
-        }
-        return player.hasAbility(INDUSTRIOUS) ? 2 : 1;
+        return player.hasAbility(FAMILY_COMMITMENTS) && awayFromGalactica
+                ? new SkillDraw(skillSetSize(player) - 1, FAMILY_COMMITMENTS)
+                : SkillDraw.of(skillSetSize(player));
     }
 
     // The player always draws the full count, however many cards they hold (rule 8.2.2).

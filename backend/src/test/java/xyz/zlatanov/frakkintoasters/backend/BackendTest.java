@@ -3,9 +3,9 @@ package xyz.zlatanov.frakkintoasters.backend;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.ActiveProfiles;
 
 import java.util.UUID;
 
@@ -29,5 +29,12 @@ public abstract class BackendTest {
                 .param("name", name + " " + id.toString().substring(0, 6))
                 .update();
         return id;
+    }
+
+    /** The rows of a game its players won, which the lists and a rematch read: its engine knows nothing of it. */
+    protected void won(UUID game) {
+        jdbc.sql("UPDATE game_bundle SET status = 'FINISHED', end_reason = 'WON', winner_team = 'HUMANS', ended_at = now() WHERE id = :id")
+                .param("id", game)
+                .update();
     }
 }

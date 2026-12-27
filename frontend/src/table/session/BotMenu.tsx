@@ -43,4 +43,4 @@ export function lastPerson(room: Room, userId: string | undefined): boolean {
   return room.status === 'RUNNING' && people.length === 1 && people[0].userId === userId;
 }
 
-export const LAST_PERSON_WARNING = 'No other person holds a seat: the game is abandoned for everyone, the bots don\'t play on alone.';
+export const LAST_PERSON_WARNING = 'No other person holds a seat: the game is abandoned and deleted for everyone, the bots don\'t play on alone.';

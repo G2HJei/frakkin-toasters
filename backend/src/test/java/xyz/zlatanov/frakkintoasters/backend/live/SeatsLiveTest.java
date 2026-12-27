@@ -3,13 +3,16 @@ package xyz.zlatanov.frakkintoasters.backend.live;
 import lombok.val;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import xyz.zlatanov.frakkintoasters.backend.TestcontainersConfiguration;
+import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +31,9 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
 class SeatsLiveTest {
 
     @LocalServerPort
-    int port;
+    int                port;
+    @Autowired
+    ApplicationContext context;
 
     private final List<TestClient> clients = new ArrayList<>();
     private final List<UUID>       users   = new ArrayList<>();
@@ -153,6 +158,16 @@ class SeatsLiveTest {
         assertEquals("Observer", stranger.next("game").get("game").get("viewer").get("kind").stringValue());
     }
 
+    @Test
+    void anAbandonedGameClosesEveryoneAndIsGone() {
+        val game = startedGame();
+
+        clients.getFirst().vote("ABANDON", 0);
+
+        clients.forEach(client -> assertEquals(ConnectionPool.ABANDONED.getCode(), client.awaitClose()));
+        assertTrue(context.getBean(GameBundles.class).find(game).isEmpty());
+    }
+
     // One who had only the room when the game ended connects again, as anyone watching it.
     @Test
     void anyoneWatchesAFinishedGame() {
@@ -161,7 +176,7 @@ class SeatsLiveTest {
         stranger.connect(game);
         stranger.awaitRoom(room -> room.get("status").stringValue().equals("RUNNING"));
 
-        clients.getFirst().vote("ABANDON", 0);
+        EndedGame.of(context, game);
 
         assertEquals(ConnectionPool.SEAT_CHANGED.getCode(), stranger.awaitClose());
         stranger.connect(game);

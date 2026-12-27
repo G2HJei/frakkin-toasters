@@ -46,6 +46,7 @@ describe('SiteFrame', () => {
     for (const [name, href] of [
       ['Play', '/play'],
       ['Users', '/users'],
+      ['Statistics', '/statistics'],
       ['Roadmap', '/roadmap'],
     ]) {
       expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);

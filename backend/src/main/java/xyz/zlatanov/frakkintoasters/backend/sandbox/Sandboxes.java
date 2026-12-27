@@ -8,7 +8,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
-import xyz.zlatanov.frakkintoasters.backend.game.Disconnect;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameMode;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
@@ -17,7 +16,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.GameLimit;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants;
-import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
+import xyz.zlatanov.frakkintoasters.backend.statistics.StatisticsStore;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
@@ -42,7 +41,7 @@ public class Sandboxes {
     private final Participants        participants;
     private final GameLimit           limit;
     private final GameSessions        sessions;
-    private final ProblemReports      problems;
+    private final StatisticsStore     statistics;
     private final JournalCodec        codec;
     private final TransactionTemplate transaction;
 
@@ -78,24 +77,11 @@ public class Sandboxes {
     }
 
     /**
-     * Its user abandons the sandbox, finished or not, and it goes with every row of it. Whoever has it open is closed out
-     * as from a game the cleanup deletes. One a problem was reported from is only abandoned, out of the lists and the
-     * games limit, as the cleanup keeps it: the report needs its journal.
+     * Finished or not.
      */
     public void delete(UUID gameBundleId, UUID userId) {
         sandbox(gameBundleId, userId, "Only a sandbox can be deleted");
-        val deleted = sessions.delete(gameBundleId, () -> {
-            // the row's lock holds off a report until the rows are gone, and the check sees one that came before it
-            if (bundles.findForUpdate(gameBundleId).isPresent() && problems.reported(gameBundleId)) {
-                return false;
-            }
-            bundles.delete(gameBundleId);
-            return true;
-        });
-        if (!deleted) {
-            sessions.abandon(gameBundleId);
-            sessions.disconnectEveryone(gameBundleId, Disconnect.DELETED);
-        }
+        sessions.abandon(gameBundleId);
     }
 
     public UUID importJournal(UUID userId, JsonNode file, String name) {
@@ -135,6 +121,7 @@ public class Sandboxes {
             bundles.objective(created, engine.view().objective());
             bundles.options(created, engine.view().options());
             participants.add(created, userId, null);
+            statistics.sandboxCreated(userId, engine.view().objective());
             return created;
         });
         sessions.start(id, engine);

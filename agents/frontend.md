@@ -66,10 +66,10 @@ record is a civilian ship.
 - `src/input/`: the input panel, see [Answers](#answers).
 - `src/table/`: the table ([frontend-table.md](frontend-table.md)). `src/art/`: the images
   ([Art](frontend-table.md#art)).
-- `src/pages/`: the website, see [Website](#website). `src/notifications/`: see [Notifications](#notifications).
+- `src/pages/`: the website, see [Website](#website). `src/statistics/`: the statistics of its pages. `src/notifications/`: see [Notifications](#notifications).
 - `src/sandbox/`: the sandbox's tools, for its user alone: undo, export, restart with the seed, the objective and the
   options, "Let the bot answer" (`botAnswer.ts`), "Abandon and delete" (`DELETE /api/sandbox/{id}`: the server closes
-  the tab with `4007`), the inspector, and setup by injecting a `SandboxEvent` that `SetupForm` builds from the schema
+  the tab with `4010`), the inspector, and setup by injecting a `SandboxEvent` that `SetupForm` builds from the schema
   (exactly the codec's JSON). A finished game takes no command, so once it has an `outcome` there is no undo and no
   setup.
 
@@ -81,8 +81,8 @@ The server keeps two connections per user: only the two game tabs opened last ar
 - **Closed by the server** (`GameSocket.ts`): after `4001` (the seat changed, or the game started) it reconnects at
   once. `4002` means that the server serves another build than the one the handshake named, e.g. after a redeploy: the
   page reloads, once per tab and build (`mayReloadFrom`, in sessionStorage), and should the reload bring the same build
-  again (a cache in between), it plays on without naming it. After `4003` to `4007` the user is out of the game (`left`,
-  `removed`, `banned`, `canceled`, `deleted`), and the page gives way to one that says why. `4008` leaves it `replaced`
+  again (a cache in between), it plays on without naming it. After `4003` to `4007` and `4010` the user is out of the game (`left`,
+  `removed`, `banned`, `canceled`, `deleted`, `abandoned`), and the page gives way to one that says why. `4008` leaves it `replaced`
   (the user opened games in two other tabs) and `4009` `idle` (30 minutes without the user, whom each ping tells of:
   `active`).
 - **Any other drop**, 50 s without a word (it pings every 20 s) and a try that doesn't open within 10 s leave it
@@ -135,7 +135,7 @@ the player it names ("Choose the top option of Riots").
 - `newCaprica.ts`: `sentTo`, which `fillTemplate` asks so that the words of a send name "Detention" and the "Medical
   Center" for a target on New Caprica (an option names no place before it runs), and the Admiral's order's detail. The
   context's `objective` makes `EndGameEvent` "The game ends" there, where no final jump ends it.
-- `results.ts` words the results, `rules.ts` the [reference](frontend-table.md#reference), `gameOptions.ts` the options,
+- `results.ts` words the results, `statistics.ts` a player's counts there and over his games, `rules.ts` the [reference](frontend-table.md#reference), `gameOptions.ts` the options,
   `connection.ts` a connection that is down, `tips.ts` the tips shown while the game waits for someone else.
 
 ## Answers
@@ -241,9 +241,15 @@ backdrop in the page, not in the top layer (`showModal`, a native popover), so t
     never with bots alone, nor a live game while a seated player is away. Its chat is the table's and goes on there:
     what the viewer read in the lobby stays read.
   - `LobbyChat` (everyone's, polled every 10 s while the tab shows) with who is online, `UsersPage`, `PlayerPage` (a
-    user's games and results; a running game tells nothing its table hides), `SettingsPage` (the name, the
+    user's statistics, games and results; a running game tells nothing its table hides), `StatisticsPage` (the site's), `SettingsPage` (the name, the
     [notifications](#notifications) at `#notifications`, which a mail links to, the auto-pass defaults),
     `NewSandboxPage` (players, objective, seed, options, or an exported journal to import).
+  - The statistics of both pages (`src/statistics/`): the server sends them per objective, the practice games apart, and
+    `summarize` adds up the ones chosen. The words and figures are `labels/statistics.ts`'s, which leaves out what was
+    never counted: a figure, a location, a character, an objective to choose, a whole part of the play. "Per game" divides
+    what a person did by the games he played in (`playedIn`, on the site a game once for each of its players, and the words
+    say so), what a table shares by its games, and tells of how many games something is true as their percentage. The DRADIS compares each part of a game with the site's average of the same
+    choice, and on the site's page each objective with the average of all of them.
 
 ## Notifications
 

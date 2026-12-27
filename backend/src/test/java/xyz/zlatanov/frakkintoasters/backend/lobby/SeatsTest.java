@@ -11,13 +11,16 @@ import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Reason;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
+import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
+import xyz.zlatanov.frakkintoasters.backend.history.PlayerHistory;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Room;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.LeaveReason;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.SeatHolder;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
+import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
@@ -30,11 +33,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class SeatsTest extends BackendTest {
 
     @Autowired
-    Lobby        lobby;
+    Lobby          lobby;
     @Autowired
-    GameSessions sessions;
+    GameBundles    bundles;
     @Autowired
-    Chat         chat;
+    GameSessions   sessions;
+    @Autowired
+    ProblemReports problems;
+    @Autowired
+    PlayerHistory  history;
+    @Autowired
+    Chat           chat;
 
     @Test
     void theHostRemovesAUserBeforeTheStartAndABanKeepsHimOut() {
@@ -171,20 +180,31 @@ class SeatsTest extends BackendTest {
         assertEquals(GameStatus.RUNNING, room.status());
         assertEquals(3, room.votes().getFirst().needed());
 
-        room = lobby.vote(game.id(), users.get(3), VoteKind.ABANDON, 0);
+        assertNull(lobby.vote(game.id(), users.get(3), VoteKind.ABANDON, 0));
 
-        assertEquals(GameStatus.FINISHED, room.status());
-        assertEquals(EndReason.ABANDONED, room.endReason());
-        assertNotNull(room.endedAt());
-        assertNull(room.winnerTeam());
+        assertTrue(bundles.find(game.id()).isEmpty());
+        assertTrue(sessions.cached(game.id()).isEmpty());
+        assertRefused(() -> lobby.room(game.id()));
+        assertRefused(() -> lobby.vote(game.id(), users.get(1), VoteKind.ABANDON, 0));
+    }
+
+    // The report needs its journal: the game goes for its players, and whoever has its address sees it as it stood.
+    @Test
+    void anAbandonedGameAProblemWasReportedFromKeepsItsJournalAndTakesNoCommand() {
+        val game = runningGame(4);
+        val users = game.users();
+        problems.report(game.id(), users.get(1), "The table froze");
+
+        assertNull(lobby.vote(game.id(), users.getFirst(), VoteKind.ABANDON, 0));
+
+        assertEquals(EndReason.ABANDONED, bundles.find(game.id()).orElseThrow().endReason());
+        assertEquals(List.of(), history.finished(users.getFirst(), 10));
         for (int seat = 1; seat <= 4; seat++) {
             val game1 = sessions.status(game.id(), Viewer.player(seat)).game();
             assertNull(game1.input());
             assertEquals(List.of(), game1.anytime());
             assertNull(game1.outcome());
         }
-        // it takes no command, also once it is restored from the rows
-        sessions.evict(game.id());
         val status = sessions.status(game.id(), Viewer.player(1));
         assertNull(status.game().input());
         val rejected = (Rejected) sessions.choose(game.id(), Viewer.player(1), status.token(), 0);
@@ -196,7 +216,7 @@ class SeatsTest extends BackendTest {
     void aFinishedGameHasNoSeatToTake() {
         val game = runningGame(3);
         lobby.leave(game.id(), game.users().get(2));
-        lobby.vote(game.id(), game.users().getFirst(), VoteKind.ABANDON, 0);
+        won(game.id());
 
         assertEquals(List.of(), lobby.room(game.id()).vacantSeats());
         assertRefused(() -> lobby.takeSeat(game.id(), createUser("Ellen"), 3));
@@ -209,7 +229,7 @@ class SeatsTest extends BackendTest {
         val users = game.users();
         val dualla = createUser("Dualla");
         lobby.join(game.id(), dualla, Role.OBSERVER);
-        lobby.vote(game.id(), users.getFirst(), VoteKind.ABANDON, 0);
+        won(game.id());
         val ended = lobby.room(game.id());
 
         assertRefused(() -> lobby.join(game.id(), createUser("Gaeta"), Role.OBSERVER));
@@ -230,7 +250,7 @@ class SeatsTest extends BackendTest {
         val dualla = createUser("Dualla");
         lobby.leave(game.id(), game.users().get(1));
         lobby.takeSeat(game.id(), dualla, 2);
-        lobby.vote(game.id(), host, VoteKind.ABANDON, 0);
+        won(game.id());
         assertRefused(() -> lobby.rematch(game.id(), game.users().get(2)));
 
         val rematch = lobby.rematch(game.id(), host);

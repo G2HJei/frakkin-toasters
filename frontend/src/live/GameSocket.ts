@@ -6,7 +6,8 @@ import type { ClientMessage, ServerMessage } from '../wire/types';
 // reconnecting: the connection dropped and it tries again by itself; disconnected: those tries failed too, replaced: the
 // user opened games in two other tabs or windows (a user has two connections), idle: he didn't use the page for long; each
 // stays down until the page connects again. left, removed and banned: the user is out of the game; canceled: the host
-// canceled the lobby; deleted: the server deleted the game
+// canceled the lobby; abandoned: its players abandoned the game, or its user the sandbox, which deleted it; deleted: the
+// server deleted the game
 export type ConnectionState =
   | 'connecting'
   | 'open'
@@ -19,6 +20,7 @@ export type ConnectionState =
   | 'removed'
   | 'banned'
   | 'canceled'
+  | 'abandoned'
   | 'deleted';
 
 // a connection that is down until the user connects again
@@ -73,8 +75,15 @@ const SEAT_CHANGED = 4001;
 // the server serves another build than the page's, e.g. after a redeploy: the page reloads to get it
 const NEW_BUILD = 4002;
 // the user is out of the game: he left as an observer, the host removed or banned him or canceled the lobby, or the
-// server deleted the game (a lobby that didn't start, a sandbox done with or that its user deleted)
-const OUT: Partial<Record<number, ConnectionState>> = { 4003: 'left', 4004: 'removed', 4005: 'banned', 4006: 'canceled', 4007: 'deleted' };
+// game is gone: abandoned, or deleted by the server (a lobby that didn't start, a game nobody plays)
+const OUT: Partial<Record<number, ConnectionState>> = {
+  4003: 'left',
+  4004: 'removed',
+  4005: 'banned',
+  4006: 'canceled',
+  4007: 'deleted',
+  4010: 'abandoned',
+};
 // down until the user connects again: he opened a game elsewhere, or didn't use the page for long
 const DOWN: Partial<Record<number, ConnectionState>> = { 4008: 'replaced', 4009: 'idle' };
 

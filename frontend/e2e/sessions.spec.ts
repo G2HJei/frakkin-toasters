@@ -158,13 +158,12 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   await dualla.page.keyboard.press('Escape');
   await expect(dualla.page.getByRole('dialog', { name: 'notes' })).toHaveCount(0);
 
-  // the host abandons the game: everyone gets the results of a game without a winner
+  // the host abandons the game, which deletes it: everyone is told so
   await openSettings(host.page);
   await host.page.getByRole('button', { name: 'Abandon the game' }).click();
   for (const someone of [host, roslin, dualla]) {
-    await expect(someone.page.getByRole('dialog', { name: 'results' }).getByRole('heading', { name: 'The game was abandoned' })).toBeVisible();
+    await expect(someone.page.getByText('The game was abandoned, so it was deleted.')).toBeVisible();
   }
-  await expect(host.page.getByRole('dialog', { name: 'results' })).toContainText(`Starbuck ${suffix}, then Dualla ${suffix}`);
   for (const someone of [host, roslin, dualla]) {
     await someone.context.close();
   }

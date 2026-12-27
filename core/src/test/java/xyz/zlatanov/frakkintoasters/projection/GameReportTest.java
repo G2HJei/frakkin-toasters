@@ -17,7 +17,6 @@ import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.MomentKind;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.PlayerReport;
-import xyz.zlatanov.frakkintoasters.projection.GameReport.PlayerStatistics;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.Title;
@@ -44,6 +43,7 @@ import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static xyz.zlatanov.frakkintoasters.projection.GameTallyTest.total;
 
 class GameReportTest {
 
@@ -98,7 +98,7 @@ class GameReportTest {
             assertTrue(last.end());
             assertEquals(game.boards().galactica().morale(), last.morale());
             assertEquals(game.boards().galactica().population(), last.population());
-            assertTrue(sum(report, PlayerStatistics::skillCardsGained) > 0);
+            assertTrue(sum(report, statistics -> total(statistics.skillCardsDrawn())) > 0);
             // who holds each title at the end is whoever took it last, and the setup hands them out
             assertEquals(game.president(), holder(report, Title.PRESIDENT));
             assertEquals(game.admiral(), holder(report, Title.ADMIRAL));
@@ -145,7 +145,7 @@ class GameReportTest {
                         .filter(fact -> fact.playerNumber() == player.number() && fact.pile() == PlayerPile.SKILL)
                         .mapToInt(fact -> fact.cards().size()).sum();
                 val statistics = player.statistics();
-                assertTrue(statistics.skillCardsDiscarded() + statistics.cardsIntoChecks() + statistics.skillCardsPlayed() <= lost);
+                assertTrue(statistics.skillCardsDiscarded() + total(statistics.cardsIntoChecks()) + total(statistics.skillCardsPlayed()) <= lost);
                 discards += statistics.skillCardsDiscarded();
                 assertTrue(statistics.turnsStartedInSickbay() == 0 || statistics.sentToSickbay() > 0);
                 turnsInSickbay += statistics.turnsStartedInSickbay();
@@ -189,10 +189,10 @@ class GameReportTest {
             val told = story(report, MomentKind.BASESTAR_DESTROYED).size() + story(report, MomentKind.NUKE_LAUNCHED).stream()
                     .mapToInt(nuke -> nuke.destroyed().getOrDefault(ShipType.BASESTAR, 0)).sum();
             assertEquals(gone, told, "seed " + seed);
-            assertTrue(sum(report, PlayerStatistics::basestarsDestroyed) <= gone);
-            assertTrue(sum(report, PlayerStatistics::raidersDestroyed) <= shipsGoneFromSpace(engine, Raider.class));
+            assertTrue(sum(report, statistics -> statistics.cylonShipsDestroyed().getOrDefault(ShipType.BASESTAR, 0)) <= gone);
+            assertTrue(sum(report, statistics -> statistics.cylonShipsDestroyed().getOrDefault(ShipType.RAIDER, 0)) <= shipsGoneFromSpace(engine, Raider.class));
             basestars += told;
-            raiders += sum(report, PlayerStatistics::raidersDestroyed);
+            raiders += sum(report, statistics -> statistics.cylonShipsDestroyed().getOrDefault(ShipType.RAIDER, 0));
 
             val inBrig = turnsStartedInTheBrig(engine);
             for (val player : report.players()) {
@@ -237,10 +237,10 @@ class GameReportTest {
         val checks = report.statistics().skillChecks().values().stream().mapToInt(Integer::intValue).sum();
 
         if (checks > 0) {
-            assertTrue(report.players().stream().map(PlayerReport::statistics).anyMatch(statistics -> statistics.cardsIntoChecks() > 0));
+            assertTrue(report.players().stream().map(PlayerReport::statistics).anyMatch(statistics -> total(statistics.cardsIntoChecks()) > 0));
         }
         for (val player : report.players()) {
-            assertTrue(player.statistics().cardsIntoChecks() <= player.statistics().skillCardsGained());
+            assertTrue(total(player.statistics().cardsIntoChecks()) <= total(player.statistics().skillCardsDrawn()));
         }
     }
 

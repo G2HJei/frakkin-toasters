@@ -2,29 +2,24 @@
 // printed text.
 
 import { Resource_VALUES, ShipType_VALUES } from '../wire/types';
-import type { Cause, DiceStatistics, GameReport, GameStatistics, Moment, PlayerReport, PlayerStatistics, Team, TitleChange } from '../wire/types';
+import type { Cause, DiceStatistics, GameReport, GameStatistics, Moment, PlayerReport, PlayerStatistics, ShipType, Team, TitleChange } from '../wire/types';
 import type { TypeRef } from '../wire/schema';
 import { largestUnits } from './clock';
 import { commonNoun, constantLabel, joinParts, joinWords, partsText, playerPart, type LabelContext, type Part } from './describe';
+import { breakdown, total, type Counts } from './statistics';
 
-export function endingHeading(winner: Team | null | undefined, abandoned: boolean): string {
-  if (abandoned) {
-    return 'The game was abandoned';
-  }
+export function endingHeading(winner: Team | null | undefined): string {
   return winner === 'HUMANS' ? 'The humans win' : winner === 'CYLONS' ? 'The Cylons win' : 'The game is over';
 }
 
 // a finished game in a player's history
-export function endingLine(winner: Team | null | undefined, abandoned: boolean): string {
-  if (abandoned) {
-    return 'Abandoned';
-  }
+export function endingLine(winner: Team | null | undefined): string {
   return winner === 'HUMANS' ? 'The humans won' : winner === 'CYLONS' ? 'The Cylons won' : 'Finished';
 }
 
 export type SeatOutcome = 'won' | 'lost' | 'left';
 
-// The seat's result counts for whoever held it at the end. An abandoned game, or one of an older version, has none.
+// The seat's result counts for whoever held it at the end. A game of an older version has none.
 export function seatOutcome(heldToTheEnd: boolean, won: boolean | null | undefined): SeatOutcome | null {
   if (!heldToTheEnd) {
     return 'left';
@@ -111,7 +106,7 @@ export function momentParts(moment: Moment, context: LabelContext): Part[] {
       return sentence('The fleet’s worst turn', fromParts(moment, context), `: ${resourcesLost(moment)} lost`);
     case 'GAME_ENDED': {
       const reason = endingReason(moment, context);
-      return sentence(endingHeading(moment.winner, false), reason.length > 0 ? sentence(': ', reason, fromParts(moment, context)) : '');
+      return sentence(endingHeading(moment.winner), reason.length > 0 ? sentence(': ', reason, fromParts(moment, context)) : '');
     }
     default:
       return [];
@@ -253,43 +248,85 @@ export interface StatisticRow {
   label: string;
   title: string;
   value: (statistics: PlayerStatistics) => number;
+  // what the number is made of
+  parts?: (statistics: PlayerStatistics) => string;
 }
 
+function rowOf(label: string, title: string, enumName: string, counts: (statistics: PlayerStatistics) => Counts): StatisticRow {
+  return { label, title, value: (of) => total(counts(of)), parts: (of) => breakdown(enumName, counts(of)) };
+}
+
+const ship = (type: ShipType) => (of: PlayerStatistics) => of.cylonShipsDestroyed?.[type] ?? 0;
+
+/** A row nobody has a count in is left out of the table. */
 export const STATISTIC_GROUPS: { label: string; rows: StatisticRow[] }[] = [
   {
     label: 'Skill Cards',
     rows: [
-      { label: 'Gained', title: 'Skill Cards that came into the hand', value: (of) => of.skillCardsGained },
-      { label: 'Into checks', title: 'Skill Cards played into skill checks', value: (of) => of.cardsIntoChecks },
+      rowOf('Drawn', 'Skill Cards drawn', 'SkillCardColor', (of) => of.skillCardsDrawn),
+      rowOf('Played for their text', 'Skill Cards played for their text', 'SkillCardType', (of) => of.skillCardsPlayed),
+      rowOf('Before checks', 'Skill Cards played before skill checks', 'SkillCardColor', (of) => of.cardsBeforeChecks),
+      rowOf('Into checks', 'Skill Cards played into skill checks', 'SkillCardColor', (of) => of.cardsIntoChecks),
       { label: 'Helped checks by', title: 'Strength the cards of the player added to skill checks', value: (of) => of.strengthForChecks },
       { label: 'Hurt checks by', title: 'Strength the cards of the player took from skill checks', value: (of) => of.strengthAgainstChecks },
-      { label: 'Played for their text', title: 'Skill Cards played for their text', value: (of) => of.skillCardsPlayed },
       { label: 'Discarded', title: 'Skill Cards discarded from the hand, by choice or not', value: (of) => of.skillCardsDiscarded },
     ],
   },
   {
     label: 'Actions and crises',
     rows: [
+      rowOf('Locations activated', 'Locations the player activated', 'Location', (of) => of.locationsActivated),
+      rowOf('Location checks passed', 'Skill checks of locations the player activated that passed', 'Location', (of) => of.locationChecksPassed),
+      rowOf('Abilities used', 'Uses of the character’s abilities, the negative ones as they took effect', 'CharacterAbility', (of) => of.abilitiesUsed),
       { label: 'Crisis Cards', title: 'Crisis Cards drawn on the turns of the player', value: (of) => of.crisisCards },
-      { label: 'Abilities used', title: 'Uses of the character’s abilities', value: (of) => of.abilitiesUsed },
+      { label: 'Die rolls', title: 'Times the player rolled the die', value: (of) => of.dieRolls },
       { label: 'Die roll saves', title: 'Times a card or an ability of the player changed the outcome of a die roll', value: (of) => of.rollsChanged },
       { label: 'Targeted by XO', title: 'Times an Executive Order was played on the player', value: (of) => of.executiveOrders },
     ],
   },
   {
-    label: 'Ships shot down',
+    label: 'Titles and their cards',
     rows: [
-      { label: 'Raiders', title: 'Raiders the player destroyed, with a viper, a weapon, a nuke or a card', value: (of) => of.raidersDestroyed },
-      { label: 'Heavy raiders', title: 'Heavy raiders the player destroyed', value: (of) => of.heavyRaidersDestroyed },
-      { label: 'Basestars', title: 'Basestars the player destroyed', value: (of) => of.basestarsDestroyed },
+      rowOf('Titles gained', 'Times the player became President, Admiral or CAG, from the start too', 'Title', (of) => of.titlesGained),
+      rowOf('Titles lost', 'Times the player lost a title', 'Title', (of) => of.titlesLost),
+      { label: 'Quorum Cards drawn', title: 'Quorum Cards the player drew', value: (of) => of.quorumCardsDrawn },
+      { label: 'Quorum Cards played', title: 'Quorum Cards the player played', value: (of) => of.quorumCardsPlayed },
+      { label: 'Mutiny Cards drawn', title: 'Mutiny Cards the player drew', value: (of) => of.mutinyCardsDrawn },
+      { label: 'Mutiny Cards played', title: 'Mutiny Cards the player played', value: (of) => of.mutinyCardsPlayed },
+    ],
+  },
+  {
+    label: 'Ships',
+    rows: [
+      { label: 'Raiders shot down', title: 'Raiders the player destroyed, with a viper, a weapon, a nuke or a card', value: ship('RAIDER') },
+      { label: 'Heavy raiders shot down', title: 'Heavy raiders the player destroyed', value: ship('HEAVY_RAIDER') },
+      { label: 'Centurions destroyed', title: 'Centurions the player destroyed on Galactica', value: (of) => of.centurionsDestroyed },
+      { label: 'Basestars destroyed', title: 'Basestars the player destroyed', value: ship('BASESTAR') },
+      { label: 'Civilian ships escorted', title: 'Civilian ships the player escorted to safety', value: (of) => of.civilianShipsEscorted },
+      { label: 'Raptors lost scouting', title: 'Raptors the player lost with Launch Scout', value: (of) => of.raptorsLostScouting },
+      { label: 'Population left behind', title: 'Population lost to the early jumps the player made', value: (of) => of.populationLostToJumps },
+    ],
+  },
+  {
+    label: 'Allies and trauma',
+    rows: [
+      { label: 'Allies met', title: 'Allies the player encountered', value: (of) => of.alliesMet, parts: (of) => breakdown('TraumaToken', of.allyTokens) },
+      rowOf('Trauma tokens drawn', 'Trauma tokens the player drew', 'TraumaToken', (of) => of.traumaDrawn),
     ],
   },
   {
     label: 'Brig and Sickbay',
     rows: [
+      {
+        label: 'Sent to the “Brig”',
+        title: 'Times sent to the “Brig”',
+        value: (of) => of.brigByVote + of.brigOtherwise,
+        parts: (of) => (of.brigByVote > 0 ? `${of.brigByVote} from the ${constantLabel('Location', 'ADMIRALS_QUARTERS')}` : ''),
+      },
       { label: 'Turns begun in the “Brig”', title: 'Own turns that started in the “Brig”', value: (of) => of.turnsStartedInBrig },
       { label: 'Sent to “Sickbay”', title: 'Times sent to “Sickbay”', value: (of) => of.sentToSickbay },
       { label: 'Turns begun in “Sickbay”', title: 'Own turns that started in “Sickbay”', value: (of) => of.turnsStartedInSickbay },
+      rowOf('Executed', 'Times executed', 'ExecutionMeans', (of) => of.executions),
     ],
   },
 ];

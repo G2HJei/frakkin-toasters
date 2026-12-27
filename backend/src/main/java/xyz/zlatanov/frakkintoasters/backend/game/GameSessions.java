@@ -24,6 +24,8 @@ import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink.Publication;
 import xyz.zlatanov.frakkintoasters.backend.journal.CodecException;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec;
+import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
+import xyz.zlatanov.frakkintoasters.backend.statistics.StatisticsStore;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
@@ -84,6 +86,8 @@ public class GameSessions {
     private final GameBundles                         bundles;
     private final SeatResults                         results;
     private final ResponseTimes                       responseTimes;
+    private final StatisticsStore                     statistics;
+    private final ProblemReports                      problems;
     private final JournalStore                        store;
     private final PassSettings                        settings;
     private final MoveNotices                         notices;
@@ -102,23 +106,26 @@ public class GameSessions {
     private final ConcurrentHashMap<UUID, ReentrantLock> locks = new ConcurrentHashMap<>();
 
     @Autowired
-    public GameSessions(GameBundles bundles, SeatResults results, ResponseTimes responseTimes, JournalStore store,
-                        PassSettings settings, MoveNotices notices, JournalCodec codec, StateTokens tokens,
-                        RandomnessSource randomness, TransactionTemplate transaction,
-                        ObjectProvider<ProjectionSink> sinks, ApplicationEventPublisher events,
+    public GameSessions(GameBundles bundles, SeatResults results, ResponseTimes responseTimes,
+                        StatisticsStore statistics, ProblemReports problems, JournalStore store, PassSettings settings,
+                        MoveNotices notices, JournalCodec codec, StateTokens tokens, RandomnessSource randomness,
+                        TransactionTemplate transaction, ObjectProvider<ProjectionSink> sinks, ApplicationEventPublisher events,
                         @Value("${frakkin.take-only-answers:true}") boolean takeOnlyAnswers,
                         @Value("${frakkin.clock.sweeping:true}") boolean loadLiveGames) {
-        this(bundles, results, responseTimes, store, settings, notices, codec, tokens, randomness, transaction, sinks,
-                events, takeOnlyAnswers, loadLiveGames, Clock.systemUTC());
+        this(bundles, results, responseTimes, statistics, problems, store, settings, notices, codec, tokens, randomness,
+                transaction, sinks, events, takeOnlyAnswers, loadLiveGames, Clock.systemUTC());
     }
 
-    GameSessions(GameBundles bundles, SeatResults results, ResponseTimes responseTimes, JournalStore store,
-                 PassSettings settings, MoveNotices notices, JournalCodec codec, StateTokens tokens,
-                 RandomnessSource randomness, TransactionTemplate transaction, ObjectProvider<ProjectionSink> sinks,
-                 ApplicationEventPublisher events, boolean takeOnlyAnswers, boolean loadLiveGames, Clock time) {
+    GameSessions(GameBundles bundles, SeatResults results, ResponseTimes responseTimes, StatisticsStore statistics,
+                 ProblemReports problems, JournalStore store, PassSettings settings, MoveNotices notices, JournalCodec codec,
+                 StateTokens tokens, RandomnessSource randomness, TransactionTemplate transaction,
+                 ObjectProvider<ProjectionSink> sinks, ApplicationEventPublisher events, boolean takeOnlyAnswers,
+                 boolean loadLiveGames, Clock time) {
         this.bundles = bundles;
         this.results = results;
         this.responseTimes = responseTimes;
+        this.statistics = statistics;
+        this.problems = problems;
         this.store = store;
         this.settings = settings;
         this.notices = notices;
@@ -585,29 +592,28 @@ public class GameSessions {
     }
 
     /**
-     * The engine stays as it was, so nothing is revealed. A game that ended before the abandon came stays as it ended: a
-     * vote passes before the game's lock is taken, so a command may end the game in between.
+     * An abandoned game is deleted. One a problem was reported from only ends, out of every list, as the report needs its
+     * journal: whoever opens it by its address sees it as it stood, so nothing is revealed. A game that was won before the
+     * abandon came stays: a vote passes before the game's lock is taken, so a command may end the game in between.
+     *
+     * @return whether the game is gone for its players
      */
-    public void abandon(UUID gameBundleId) {
-        withLock(gameBundleId, () -> {
-            final GameSession session;
-            try {
-                session = session(gameBundleId);
-            } catch (GameNotAvailableException e) {
-                bundles.end(gameBundleId, EndReason.ABANDONED);
-                return null;
+    public boolean abandon(UUID gameBundleId) {
+        return delete(gameBundleId, Disconnect.ABANDONED, () -> {
+            // the row's lock holds off a report until the rows are gone, and the check sees one that came before it
+            val bundle = bundles.findForUpdate(gameBundleId);
+            if (bundle.isEmpty() || bundle.get().mode() == GameBundle.GameMode.STANDARD
+                    && bundle.get().status() == GameStatus.FINISHED) {
+                return false;
             }
-            if (over(session).isPresent()) {
-                return null;
-            }
-            transaction.executeWithoutResult(ignored -> {
+            statistics.unfinished(gameBundleId);
+            if (problems.reported(gameBundleId)) {
                 bundles.end(gameBundleId, EndReason.ABANDONED);
-                results.characters(gameBundleId, session.view());
-            });
-            session.close();
-            session.clock().ifPresent(clock -> keep(session, waiting(session, clock.at(time.instant()))));
-            publish(session, session.sequence(), false);
-            return null;
+                bundles.forgetRematch(gameBundleId);
+            } else {
+                bundles.delete(gameBundleId);
+            }
+            return true;
         });
     }
 
@@ -628,7 +634,7 @@ public class GameSessions {
     }
 
     /**
-     * Drops an ended game, won or abandoned, or a sandbox from memory once nobody has it open: the next use restores it
+     * Drops an ended game or a sandbox from memory once nobody has it open: the next use restores it
      * from its journal.
      */
     public void release(UUID gameBundleId) {
@@ -654,11 +660,16 @@ public class GameSessions {
 
     /**
      * Deletes a game under its lock, so no command runs meanwhile, and closes the connections of whoever still has it
-     * open.
+     * open. The finished game whose rematch it was offers a new one.
      *
      * @param rows in the transaction: deletes the game's rows if it still is one to delete, and says whether it did
      */
     public boolean delete(UUID gameBundleId, BooleanSupplier rows) {
+        return delete(gameBundleId, Disconnect.DELETED, rows);
+    }
+
+    private boolean delete(UUID gameBundleId, Disconnect why, BooleanSupplier rows) {
+        val rematchOf = bundles.rematchOf(gameBundleId);
         val deleted = withLock(gameBundleId, () -> {
             val done = Boolean.TRUE.equals(transaction.execute(ignored -> rows.getAsBoolean()));
             if (done) {
@@ -668,7 +679,8 @@ public class GameSessions {
         });
         if (deleted) {
             locks.remove(gameBundleId);
-            disconnectEveryone(gameBundleId, Disconnect.DELETED);
+            disconnectEveryone(gameBundleId, why);
+            rematchOf.forEach(game -> events.publishEvent(new RoomChanged(game)));
         }
         return deleted;
     }
@@ -782,14 +794,15 @@ public class GameSessions {
         try {
             transaction.executeWithoutResult(ignored -> {
                 store.append(id, before + 1, entries, at);
+                if (!ended && ended(session)) {
+                    // first, as it reads the report the summary writes the results of
+                    recordEnd(session, at);
+                }
                 if (entries.isEmpty()) {
                     // cards chosen ahead, or toggles that pass nothing: no move, so updated_at stays
                     session.clock().ifPresent(clock -> bundles.time(id, clock));
                 } else {
                     updateSummary(session);
-                }
-                if (!ended && ended(session)) {
-                    recordResponses(session, at);
                 }
                 // a "Pass once" is stored used up with its pass, so a restore doesn't give it back
                 passes.addAll(passChanges(session, modesBefore, expected));
@@ -865,7 +878,7 @@ public class GameSessions {
         return session.view().outcome().isPresent();
     }
 
-    // A finished game, won or abandoned, takes no command: not even an undo. Its chat goes on, outside the game.
+    // A finished game takes no command: not even an undo. Its chat goes on, outside the game.
     private static Optional<CommandResult> over(GameSession session) {
         if (session.closed()) {
             return Optional.of(rejected(Reason.INVALID, ABANDONED));
@@ -997,20 +1010,29 @@ public class GameSessions {
     }
 
     /**
-     * Only of a play-by-email game among people: nobody waits for the player of a practice game, and a live one has its
-     * clock. A fault in reading them never keeps the game from ending.
+     * What a game played to its end leaves for the players' pages and the site's.
      *
      * @param endedAt when the entries of the command that ended it are stored
      */
-    private void recordResponses(GameSession session, Instant endedAt) {
+    private void recordEnd(GameSession session, Instant endedAt) {
+        val times = new ArrayList<>(session.times());
+        while (times.size() < session.sequence()) {
+            times.add(endedAt);
+        }
+        statistics.table(session.gameBundleId())
+                .ifPresent(table -> session.tally(table.holders(times)).map(table::won).ifPresent(statistics::add));
+        recordResponses(session, times);
+    }
+
+    /**
+     * Only of a play-by-email game among people: nobody waits for the player of a practice game, and a live one has its
+     * clock. A fault in reading them never keeps the game from ending.
+     */
+    private void recordResponses(GameSession session, List<Instant> times) {
         val id = session.gameBundleId();
         val bundle = bundles.find(id).orElseThrow();
         if (bundle.mode() != GameBundle.GameMode.STANDARD || bundle.pace() != Pace.PBEM || bundle.practice()) {
             return;
-        }
-        val times = new ArrayList<>(session.times());
-        while (times.size() < session.sequence()) {
-            times.add(endedAt);
         }
         final List<Response> responses;
         try {

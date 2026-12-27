@@ -10,7 +10,6 @@ import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats;
-import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.backend.user.AppUserAuthentication;
 import xyz.zlatanov.frakkintoasters.backend.user.Users;
 import xyz.zlatanov.frakkintoasters.engine.ScriptedTurns;
@@ -53,7 +52,7 @@ class ProfileControllerTest extends BackendTest {
         lobby.join(game, createUser("Athena"), Role.PLAYER);
         lobby.join(game, createUser("Starbuck"), Role.PLAYER);
         lobby.start(game, helo);
-        lobby.vote(game, helo, VoteKind.ABANDON, 0);
+        won(game);
         val viewer = new AppUserAuthentication(createUser("Agathon"));
 
         val body = mvc.perform(get("/api/users/" + helo).with(authentication(viewer)))
@@ -63,7 +62,7 @@ class ProfileControllerTest extends BackendTest {
                 .andExpect(jsonPath("$.ongoing.length()").value(0))
                 .andExpect(jsonPath("$.games.length()").value(1))
                 .andExpect(jsonPath("$.games[0].id").value(game.toString()))
-                .andExpect(jsonPath("$.games[0].endReason").value("ABANDONED"))
+                .andExpect(jsonPath("$.games[0].winnerTeam").value("HUMANS"))
                 .andExpect(jsonPath("$.games[0].playerNumber").value(1))
                 .andExpect(jsonPath("$.games[0].heldToTheEnd").value(true))
                 .andReturn().getResponse().getContentAsString();

@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.game.RoomChanged;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Presence;
+import xyz.zlatanov.frakkintoasters.backend.statistics.StatisticsStore;
 
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -34,7 +35,7 @@ import java.util.function.Function;
  * closing connection doesn't: one ended or was read meanwhile.
  * <p>
  * Once the app has started, so after each deploy, it abandons the running games of an older journal format, which this
- * version can't play, so their seats are free. A lobby has no format until its start writes the journal, so it stays.
+ * version can't play, so they are deleted and their seats are free. A lobby has no format until its start writes the journal, so it stays.
  * Only older ones: a deploy that fails starts the previous version again, which leaves the newer games alone.
  */
 @Slf4j
@@ -69,6 +70,7 @@ public class Cleanup {
     private final GameSessions              sessions;
     private final Presence                  presence;
     private final Chat                      chat;
+    private final StatisticsStore           statistics;
     private final ApplicationEventPublisher events;
     private final Duration                  lobbyAge;
     private final Duration                  gameRest;
@@ -76,7 +78,7 @@ public class Cleanup {
     private final boolean                   onStart;
 
     public Cleanup(JdbcClient jdbc, GameBundles bundles, GameSessions sessions, Presence presence, Chat chat,
-                   ApplicationEventPublisher events,
+                   StatisticsStore statistics, ApplicationEventPublisher events,
                    @Value("${frakkin.lobby-age:48h}") Duration lobbyAge,
                    @Value("${frakkin.game-rest:7d}") Duration gameRest,
                    @Value("${frakkin.sandbox-rest:24h}") Duration sandboxRest,
@@ -86,6 +88,7 @@ public class Cleanup {
         this.sessions = sessions;
         this.presence = presence;
         this.chat = chat;
+        this.statistics = statistics;
         this.events = events;
         this.lobbyAge = lobbyAge;
         this.gameRest = gameRest;
@@ -194,18 +197,16 @@ public class Cleanup {
                 continue;
             }
             try {
-                val rematchOf = rematchOf(id);
                 val done = sessions.delete(id, () -> {
                     if (!stillToDelete(id, condition, params)) {
                         return false;
                     }
+                    statistics.unfinished(id);
                     bundles.delete(id);
                     return true;
                 });
                 if (done) {
                     deleted++;
-                    // the finished game's table offers a new rematch
-                    rematchOf.forEach(game -> events.publishEvent(new RoomChanged(game)));
                 }
             } catch (RuntimeException e) {
                 log.warn("Game {} couldn't be deleted", id, e);
@@ -228,12 +229,5 @@ public class Cleanup {
                 .query(UUID.class)
                 .optional()
                 .isPresent();
-    }
-
-    private List<UUID> rematchOf(UUID id) {
-        return jdbc.sql("SELECT id FROM game_bundle WHERE rematch_id = :id")
-                .param("id", id)
-                .query(UUID.class)
-                .list();
     }
 }

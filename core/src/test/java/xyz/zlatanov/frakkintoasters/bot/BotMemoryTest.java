@@ -34,6 +34,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static xyz.zlatanov.frakkintoasters.projection.GameTallyTest.total;
 
 /**
  * A bot's memory, folded as it went, against the game's report: both read the same journal, the report with
@@ -79,11 +80,11 @@ class BotMemoryTest {
                 check.cardsIn().forEach((player, cards) -> counted.merge(player, cards, Integer::sum));
             }
             for (val player : report.players()) {
-                assertEquals(player.statistics().cardsIntoChecks(), counted.getOrDefault(player.number(), 0),
+                assertEquals(total(player.statistics().cardsIntoChecks()), counted.getOrDefault(player.number(), 0),
                         "seat " + seat + ", player " + player.number());
             }
         }
-        assertTrue(report.players().stream().anyMatch(player -> player.statistics().cardsIntoChecks() > 0));
+        assertTrue(report.players().stream().anyMatch(player -> !player.statistics().cardsIntoChecks().isEmpty()));
     }
 
     // The cards a seat puts in face down are hidden in its own log too: its hand shows them leaving.

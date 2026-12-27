@@ -12,6 +12,7 @@ import { PlayPage } from './pages/PlayPage';
 import { RoadmapPage } from './pages/RoadmapPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { Site } from './pages/Site';
+import { StatisticsPage } from './pages/StatisticsPage';
 import { TablePage } from './pages/TablePage';
 import { UsersPage } from './pages/UsersPage';
 
@@ -29,6 +30,7 @@ export function App() {
           <Route path="/play" element={<PlayPage />} />
           <Route path="/users" element={<UsersPage />} />
           <Route path="/users/:id" element={<PlayerPage />} />
+          <Route path="/statistics" element={<StatisticsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/sandbox/new" element={<NewSandboxPage />} />
         </Route>

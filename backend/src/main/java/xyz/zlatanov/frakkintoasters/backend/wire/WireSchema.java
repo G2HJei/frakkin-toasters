@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.TypeRegistry;
 import xyz.zlatanov.frakkintoasters.backend.journal.TypeWalker;
 import xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.PracticeOptions;
+import xyz.zlatanov.frakkintoasters.backend.statistics.Statistics;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
@@ -80,6 +81,8 @@ public final class WireSchema {
         roots.addAll(WireMessages.TYPES.keySet());
         roots.add(WireMessages.ServerMessage.class);
         roots.add(WireMessages.ClientMessage.class);
+        // no message: a user's page and the site's get it from the API
+        roots.add(Statistics.class);
         val types = TypeWalker.reachable(roots).stream()
                 .filter(TypeWalker::isProduction)
                 .toList();

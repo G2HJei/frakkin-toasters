@@ -12,7 +12,6 @@ import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
-import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.backend.sandbox.Sandboxes;
 
 import java.util.ArrayList;
@@ -73,7 +72,7 @@ class GameLimitTest extends BackendTest {
 
         assertConflict(() -> lobby.takeSeat(game, tigh, 3));
 
-        lobby.vote(game, adama, VoteKind.ABANDON, 0);
+        won(game);
         host(roslin, GameLimit.MAX_GAMES);
         val rematch = lobby.rematch(game, adama);
 

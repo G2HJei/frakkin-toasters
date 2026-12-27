@@ -17,12 +17,15 @@ export const DOWN_NOTICE: Record<DownState, { short: string; heading: string; se
   idle: { short: 'Idle', heading: 'Disconnected while away', sentence: 'Disconnected after 30 minutes without activity.' },
 };
 
-// Why the server deleted the game, by what the room last said it was. The cleanup leaves alone a sandbox someone has
-// open, so one deleted under him was deleted by its user.
-export function deletedNotice(room: Pick<Room, 'mode' | 'status' | 'hostUserId'> | null, myId: string | undefined): string {
+// Why the game is gone, by what the room last said it was.
+export function abandonedNotice(room: Pick<Room, 'mode' | 'hostUserId'> | null, myId: string | undefined): string {
   if (room?.mode === 'SANDBOX') {
     return room.hostUserId === myId ? 'You deleted this sandbox.' : 'Its user deleted this sandbox.';
   }
+  return 'The game was abandoned, so it was deleted.';
+}
+
+export function deletedNotice(room: Pick<Room, 'status'> | null): string {
   return room?.status === 'RUNNING'
     ? 'This game was deleted: a game goes after 7 days without a move.'
     : "This lobby was deleted: a game that doesn't start within 48 hours goes.";

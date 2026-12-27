@@ -118,7 +118,10 @@ public final class TypeWalker {
     }
 
     public static List<String> fingerprint(TypeRegistry registry) {
-        val roots = registry.types().stream().filter(TypeWalker::isProduction).toList();
+        return fingerprint(registry, registry.types().stream().filter(TypeWalker::isProduction).toList());
+    }
+
+    public static List<String> fingerprint(TypeRegistry registry, Collection<Class<?>> roots) {
         return reachable(roots).stream()
                 .filter(TypeWalker::isProduction)
                 .map(type -> describeType(registry, type))

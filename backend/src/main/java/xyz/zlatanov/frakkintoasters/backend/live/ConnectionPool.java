@@ -36,6 +36,7 @@ public class ConnectionPool implements ProjectionSink {
     // the user opened games in two other tabs or windows since: a user has at most CONNECTIONS_PER_USER at a time
     public static final CloseStatus REPLACED     = new CloseStatus(4008, "Opened elsewhere");
     public static final CloseStatus IDLE         = new CloseStatus(4009, "Idle");
+    public static final CloseStatus ABANDONED    = new CloseStatus(4010, "The game was abandoned");
 
     static final int CONNECTIONS_PER_USER = 2;
 
@@ -179,6 +180,7 @@ public class ConnectionPool implements ProjectionSink {
             case REMOVED -> REMOVED;
             case BANNED -> BANNED;
             case CANCELLED -> CANCELLED;
+            case ABANDONED -> ABANDONED;
             case DELETED -> DELETED;
         };
     }

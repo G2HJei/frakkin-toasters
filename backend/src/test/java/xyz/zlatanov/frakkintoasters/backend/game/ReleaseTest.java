@@ -58,8 +58,12 @@ class ReleaseTest extends BackendTest {
     }
 
     @Test
-    void anAbandonedGameGoesAndComesBackAbandoned() {
+    void anAbandonedGameKeptForAReportComesBackAbandoned() {
         val game = started(bundles.create("abandoned", host), WAITS);
+        jdbc.sql("INSERT INTO problem_report (game_bundle_id, user_id, sequence, text, created_at) VALUES (:game, :user, 1, 'It froze', now())")
+                .param("game", game)
+                .param("user", host)
+                .update();
         sessions.abandon(game);
 
         sessions.releaseAll();

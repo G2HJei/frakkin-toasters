@@ -206,6 +206,30 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     HAND: 'The whole hand',
     DOWN_TO: 'Down to a number of cards',
   },
+  // of PlayerStatistics: who or what executed him, when he became a Cylon and how he was revealed
+  ExecutionMeans: {
+    RESISTANCE_HQ: 'Resistance HQ',
+    DISCHARGE_OF_A_FIREARM: 'Discharge of a Firearm',
+    CRISIS: 'a Crisis Card',
+    ALLY: 'an ally',
+    CROSSROADS: 'the Crossroads phase',
+    FINAL_FIVE: 'a Final Five card',
+    TRAUMA: 'a trauma disaster',
+    LEFT_BEHIND: 'left on New Caprica',
+    OTHER: 'something else',
+  },
+  CylonOrigin: {
+    SETUP: 'From the start',
+    SLEEPER_AGENT_PHASE: 'In the Sleeper Agent phase',
+    GIVEN: 'Handed a Loyalty Card',
+    DEALT_LATER: 'Dealt a card later',
+  },
+  Reveal: {
+    OUTSIDE_BRIG: 'Outside the “Brig”',
+    IN_BRIG: 'In the “Brig”',
+    BY_EXECUTION: 'By execution',
+    BY_TRIAL: 'By the Trial',
+  },
   SkillCheckResult: {
     PASS: 'Pass',
     PARTIAL_PASS: 'Partial pass',

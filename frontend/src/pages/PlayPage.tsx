@@ -127,7 +127,7 @@ function PracticeButton() {
   const { anchor, tip } = useInfoTip<HTMLButtonElement>(
     <>
       A lobby of yours with two bots: add more bots or pick the objective there, and start it. It is a game like any
-      other, so leaving your seat abandons it.
+      other, so leaving your seat abandons and deletes it.
     </>,
   );
   return (

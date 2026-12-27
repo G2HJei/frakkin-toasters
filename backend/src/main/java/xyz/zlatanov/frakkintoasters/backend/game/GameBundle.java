@@ -73,6 +73,7 @@ public record GameBundle(UUID id,
 
     public enum EndReason {
         WON,
+        // kept only for the problem reported from it
         ABANDONED,
         CANCELLED
     }

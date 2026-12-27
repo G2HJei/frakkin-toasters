@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.projection;
 
+import lombok.RequiredArgsConstructor;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
@@ -7,9 +8,8 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.InterruptFact;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.function.IntConsumer;
 
 import static xyz.zlatanov.frakkintoasters.event.interrupt.RollAbilities.rerolls;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
@@ -21,6 +21,7 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.MAXIMUM_FIR
  * by the finished roll without it: the modifiers of the others stay, and a reroll gives way to the face it rerolled. A
  * roll is finished once the next one starts, the turn ends or the game does.
  */
+@RequiredArgsConstructor
 final class ChangedRolls {
 
     /**
@@ -31,14 +32,11 @@ final class ChangedRolls {
     private record Play(int playerNumber, int modifier, Integer rerolled, boolean replaces) {
     }
 
-    private final Map<Integer, Integer> changed = new HashMap<>();
-    private final List<Play>            plays   = new ArrayList<>();
+    // told whose card or ability changed a roll, each time
+    private final IntConsumer counted;
+    private final List<Play>  plays = new ArrayList<>();
     // whose card or ability the window just resolved: the facts of the roll don't say it
-    private       int                   resolvedBy;
-
-    int by(int playerNumber) {
-        return changed.getOrDefault(playerNumber, 0);
-    }
+    private       int         resolvedBy;
 
     // To call before the fact applies, while the game still holds the roll.
     void read(GameView game, Fact fact) {
@@ -72,7 +70,7 @@ final class ChangedRolls {
                 val counts = rerolled.isPresent() || !roll.fixed();
                 if (play.replaces()
                         || counts && roll.differsFrom(rerolled.orElse(roll.value()), roll.modifier() - play.modifier())) {
-                    changed.merge(play.playerNumber(), 1, Integer::sum);
+                    counted.accept(play.playerNumber());
                 }
             }
         }

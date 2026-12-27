@@ -79,7 +79,7 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
               </span>
             )}
             <h2>{isLive ? pause.heading : 'The game plays on'}</h2>
-            {outcome && <span className="badge outcome">{endingHeading(outcome.winner, false)}</span>}
+            {outcome && <span className="badge outcome">{endingHeading(outcome.winner)}</span>}
             {user && <span className="user">{user}</span>}
           </div>
           {answersFor && !outcome && <AutoPassButton />}

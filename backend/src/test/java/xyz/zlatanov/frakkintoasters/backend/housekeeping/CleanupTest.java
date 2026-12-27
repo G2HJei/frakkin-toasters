@@ -6,17 +6,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat.ChatLine;
-import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
-import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
 import xyz.zlatanov.frakkintoasters.backend.notes.PlayerNotes;
 import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
 import xyz.zlatanov.frakkintoasters.backend.sandbox.Sandboxes;
+import xyz.zlatanov.frakkintoasters.backend.statistics.StatisticsStore;
 
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -47,6 +47,8 @@ class CleanupTest extends BackendTest {
     PlayerNotes    notes;
     @Autowired
     Chat           chat;
+    @Autowired
+    StatisticsStore statistics;
 
     @Test
     void aLobbyThatDidntStartWithinTwoDaysGoesWithEverythingInIt() {
@@ -133,9 +135,9 @@ class CleanupTest extends BackendTest {
         val reported = startedGame(adama);
         problems.report(reported, adama, "The table froze");
         val moved = startedGame(adama);
-        val abandoned = startedGame(adama);
-        lobby.vote(abandoned, adama, VoteKind.ABANDON, 0);
-        for (val game : new UUID[]{resting, reported, moved, abandoned}) {
+        val finished = startedGame(adama);
+        won(finished);
+        for (val game : new UUID[]{resting, reported, moved, finished}) {
             age(game, Duration.ofDays(7).plusHours(1));
         }
         age(moved, Duration.ofDays(7).plusHours(1), Duration.ofDays(7).minusHours(1));
@@ -150,8 +152,25 @@ class CleanupTest extends BackendTest {
         assertTrue(bundles.find(reported).isEmpty());
         assertEquals(0, rows("problem_report", reported));
         assertTrue(bundles.find(moved).isPresent());
-        // finished: a history keeps it
-        assertTrue(bundles.find(abandoned).isPresent());
+        // a history keeps it
+        assertTrue(bundles.find(finished).isPresent());
+    }
+
+    @Test
+    void aRunningGameThatIsDeletedCountsOnlyForWhoLeftItBefore() {
+        val adama = createUser("Adama");
+        val resting = startedGame(adama);
+        val left = lobby.room(resting).players().stream().map(Participant::userId).filter(user -> !user.equals(adama)).findFirst()
+                .orElseThrow();
+        lobby.kick(resting, adama, left, false);
+        age(resting, Duration.ofDays(7).plusHours(1));
+
+        cleanup.sweep();
+
+        assertTrue(bundles.find(resting).isEmpty());
+        assertEquals("{\"left\":1,\"play\":{},\"table\":{},\"results\":{}}",
+                statistics.ofUser(left).at("/objectives/KOBOL/regular").toString());
+        assertEquals("{}", statistics.ofUser(adama).toString());
     }
 
     @Test
@@ -191,7 +210,7 @@ class CleanupTest extends BackendTest {
     void theGameWhoseRematchWasDeletedOffersANewOne() {
         val adama = createUser("Adama");
         val game = startedGame(adama);
-        lobby.vote(game, adama, VoteKind.ABANDON, 0);
+        won(game);
         val rematch = lobby.rematch(game, adama).id();
         age(rematch, Duration.ofHours(49));
 
@@ -239,10 +258,7 @@ class CleanupTest extends BackendTest {
 
         cleanup.retireOlderFormats();
 
-        val abandoned = bundles.find(olderRunning).orElseThrow();
-        assertEquals(GameStatus.FINISHED, abandoned.status());
-        assertEquals(EndReason.ABANDONED, abandoned.endReason());
-        assertNotNull(abandoned.endedAt());
+        assertTrue(bundles.find(olderRunning).isEmpty());
         assertEquals(GameStatus.RUNNING, bundles.find(current).orElseThrow().status());
         assertEquals(GameStatus.RUNNING, bundles.find(newer).orElseThrow().status());
         assertEquals(GameStatus.LOBBY, bundles.find(currentLobby).orElseThrow().status());

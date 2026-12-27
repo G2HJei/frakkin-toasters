@@ -48,8 +48,8 @@
   `AnswerSearch` ([engine.md](engine.md#legal-answers)).
 - `engine/journal/`: `Journal`, `JournalEntry`, `FactRecorder`, `FactApplier`, `ShipZones`, `GameReplayer`, and `fact/`
   with the `Fact` records ([journal.md](journal.md)).
-- `projection/`: what a `Viewer` may see, as plain records the backend turns into JSON
-  ([projections.md](projections.md)). In `core` only `bot/` reads it.
+- `projection/`: what a `Viewer` may see, as plain records the backend turns into JSON, and what a finished game counts
+  (`GameReport`, `GameTally`; [projections.md](projections.md)). In `core` only `bot/` reads it.
 - `bot/`: the bots, which play a seat from what its player sees: `Bot`, `BotMemory`, `Situation`, `BotPreset`, the
   policies in `bot/policy/`, and the estimates they score with in `bot/eval/` (`EffectTable`, `PositionValue`,
   `CheckOdds`, `Suspicion`, `CardWorth`, `Dice`; [bots.md](bots.md)).

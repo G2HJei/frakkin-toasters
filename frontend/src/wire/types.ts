@@ -700,6 +700,9 @@ export type CharacterActionEvent = AbusePowerEvent | AttorneyEvent | BlindJumpEv
 
 export type CharacterMovementEvent = AggressiveTacticsEvent | GlimpseTheFaceOfGodEvent | IntimateEvent;
 
+export type CharacterType = 'PILOT' | 'POLITICAL_LEADER' | 'MILITARY_LEADER' | 'CYLON_LEADER' | 'SUPPORT';
+export const CharacterType_VALUES: readonly CharacterType[] = ['PILOT', 'POLITICAL_LEADER', 'MILITARY_LEADER', 'CYLON_LEADER', 'SUPPORT'];
+
 export interface ChatLine {
   id: number;
   userId: string | null;
@@ -1135,6 +1138,9 @@ export interface CylonHatredEvent {
   kind: 'CylonHatredEvent';
   playerNumber: number;
 }
+
+export type CylonOrigin = 'SETUP' | 'SLEEPER_AGENT_PHASE' | 'GIVEN' | 'DEALT_LATER';
+export const CylonOrigin_VALUES: readonly CylonOrigin[] = ['SETUP', 'SLEEPER_AGENT_PHASE', 'GIVEN', 'DEALT_LATER'];
 
 export interface CylonPowerDamageGalacticaEvent {
   kind: 'CylonPowerDamageGalacticaEvent';
@@ -1831,6 +1837,9 @@ export interface ExecutePrisonerEvent {
   targetPlayerNumber: number;
 }
 
+export type ExecutionMeans = 'AIRLOCK' | 'RESISTANCE_HQ' | 'DISCHARGE_OF_A_FIREARM' | 'INTOLERANT' | 'EMOTIONALLY_FRAGILE' | 'EXECUTE_PRISONER' | 'CRISIS' | 'ALLY' | 'CROSSROADS' | 'FINAL_FIVE' | 'TRAUMA' | 'LEFT_BEHIND' | 'OTHER';
+export const ExecutionMeans_VALUES: readonly ExecutionMeans[] = ['AIRLOCK', 'RESISTANCE_HQ', 'DISCHARGE_OF_A_FIREARM', 'INTOLERANT', 'EMOTIONALLY_FRAGILE', 'EXECUTE_PRISONER', 'CRISIS', 'ALLY', 'CROSSROADS', 'FINAL_FIVE', 'TRAUMA', 'LEFT_BEHIND', 'OTHER'];
+
 export interface ExecutiveOrderEvent {
   kind: 'ExecutiveOrderEvent';
   playerNumber: number;
@@ -2225,6 +2234,19 @@ export interface GameFact_TurnStarted {
   turn: number;
 }
 
+export interface GameFigures {
+  games: number;
+  humanWins: number;
+  distance: number;
+  lengths: Partial<Record<string, number>> | null;
+  cylonsAtStart: Partial<Record<string, number>> | null;
+  humanWinsByCylonsAtStart: Partial<Record<string, number>> | null;
+  loneCylonGames: number;
+  loneCylonWins: number;
+  comebacks: number;
+  lostOnGoals: number;
+}
+
 export interface GameMessage {
   type: 'game';
   token: string | null;
@@ -2313,6 +2335,17 @@ export const GameStatus_VALUES: readonly GameStatus[] = ['LOBBY', 'RUNNING', 'FI
 
 export type GameStep = 'SETUP' | 'RECEIVE_SKILLS' | 'MOVEMENT' | 'ACTION' | 'CRISIS' | 'ACTIVATE_CYLON_SHIPS' | 'PREPARE_FOR_JUMP' | 'DISCARD';
 export const GameStep_VALUES: readonly GameStep[] = ['SETUP', 'RECEIVE_SKILLS', 'MOVEMENT', 'ACTION', 'CRISIS', 'ACTIVATE_CYLON_SHIPS', 'PREPARE_FOR_JUMP', 'DISCARD'];
+
+export interface GamesPlayed {
+  live: number;
+  bots: number;
+  left: number;
+  seatsFilled: number;
+  table: GameFigures | null;
+  results: SeatFigures | null;
+  play: PlayerStatistics | null;
+  playedIn: number;
+}
 
 export interface GasCloudEvent {
   kind: 'GasCloudEvent';
@@ -3181,6 +3214,12 @@ export interface ObjectiveMessage {
   objective: ObjectiveCard | null;
 }
 
+export interface ObjectiveStatistics {
+  sandboxes: number;
+  regular: GamesPlayed | null;
+  practice: GamesPlayed | null;
+}
+
 export interface Observer {
   kind: 'Observer';
 }
@@ -3810,22 +3849,46 @@ export interface PlayerReport {
 }
 
 export interface PlayerStatistics {
-  skillCardsGained: number;
-  cardsIntoChecks: number;
+  skillCardsDrawn: Partial<Record<SkillCardColor, number>> | null;
+  skillCardsPlayed: Partial<Record<SkillCardType, number>> | null;
+  skillCardsDiscarded: number;
+  executiveOrders: number;
+  cardsBeforeChecks: Partial<Record<SkillCardColor, number>> | null;
+  cardsIntoChecks: Partial<Record<SkillCardColor, number>> | null;
   strengthForChecks: number;
   strengthAgainstChecks: number;
-  skillCardsPlayed: number;
-  skillCardsDiscarded: number;
   crisisCards: number;
-  abilitiesUsed: number;
-  executiveOrders: number;
+  dieRolls: number;
   rollsChanged: number;
-  raidersDestroyed: number;
-  heavyRaidersDestroyed: number;
-  basestarsDestroyed: number;
+  startingTypes: Partial<Record<CharacterType, number>> | null;
+  characters: Partial<Record<Character, number>> | null;
+  abilitiesUsed: Partial<Record<CharacterAbility, number>> | null;
+  locationsActivated: Partial<Record<Location, number>> | null;
+  locationChecksPassed: Partial<Record<Location, number>> | null;
+  populationLostToJumps: number;
+  raptorsLostScouting: number;
+  cylonShipsDestroyed: Partial<Record<ShipType, number>> | null;
+  centurionsDestroyed: number;
+  civilianShipsEscorted: number;
+  titlesGained: Partial<Record<Title, number>> | null;
+  titlesLost: Partial<Record<Title, number>> | null;
+  quorumCardsDrawn: number;
+  quorumCardsPlayed: number;
+  mutinyCardsDrawn: number;
+  mutinyCardsPlayed: number;
+  mutineer: number;
+  brigByVote: number;
+  brigOtherwise: number;
   turnsStartedInBrig: number;
   sentToSickbay: number;
   turnsStartedInSickbay: number;
+  executions: Partial<Record<ExecutionMeans, number>> | null;
+  eliminated: number;
+  becameCylon: Partial<Record<CylonOrigin, number>> | null;
+  revealed: Partial<Record<Reveal, number>> | null;
+  alliesMet: number;
+  allyTokens: Partial<Record<TraumaToken, number>> | null;
+  traumaDrawn: Partial<Record<TraumaToken, number>> | null;
 }
 
 export interface PlayerViewer {
@@ -4415,6 +4478,9 @@ export interface ReturnVipersToReservesEvent {
   exceptAssaultRaptors: boolean;
 }
 
+export type Reveal = 'OUTSIDE_BRIG' | 'IN_BRIG' | 'BY_EXECUTION' | 'BY_TRIAL';
+export const Reveal_VALUES: readonly Reveal[] = ['OUTSIDE_BRIG', 'IN_BRIG', 'BY_EXECUTION', 'BY_TRIAL'];
+
 export interface RevealCardsBeforeSkillCheckEvent {
   kind: 'RevealCardsBeforeSkillCheckEvent';
 }
@@ -4617,6 +4683,16 @@ export interface ScoutForFuelResultEvent {
 
 export type SeatChange = 'TOOK' | 'LEFT' | 'VOTED_OUT' | 'KICKED' | 'BANNED' | 'REMOVED' | 'TIMED_OUT';
 export const SeatChange_VALUES: readonly SeatChange[] = ['TOOK', 'LEFT', 'VOTED_OUT', 'KICKED', 'BANNED', 'REMOVED', 'TIMED_OUT'];
+
+export interface SeatFigures {
+  won: Partial<Record<Side, number>> | null;
+  lost: Partial<Record<Side, number>> | null;
+  wonUnrevealed: number;
+  loneCylonWins: number;
+  wonWith: Partial<Record<Character, number>> | null;
+  comebacks: number;
+  lostOnGoals: number;
+}
 
 export interface SeatHolder {
   playerNumber: number;
@@ -4834,6 +4910,9 @@ export interface ShuffleTreacheryIntoDestinyDeckEvent {
   kind: 'ShuffleTreacheryIntoDestinyDeckEvent';
   count: number;
 }
+
+export type Side = 'HUMAN' | 'CYLON' | 'CYLON_LEADER';
+export const Side_VALUES: readonly Side[] = ['HUMAN', 'CYLON', 'CYLON_LEADER'];
 
 export interface SimultaneousDecisionsEvent {
   kind: 'SimultaneousDecisionsEvent';
@@ -5074,6 +5153,10 @@ export interface StateOfEmergencyEvent {
   kind: 'StateOfEmergencyEvent';
   playerNumber: number;
   card: SkillCard | null;
+}
+
+export interface Statistics {
+  objectives: Partial<Record<ObjectiveCard, ObjectiveStatistics>> | null;
 }
 
 export interface StatusMessage {

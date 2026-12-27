@@ -52,8 +52,8 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
   - The seats (`session/SessionPanel.tsx`), while the game runs, send room commands (`roomStore`'s `act`): take a vacant
     seat (not one without time left, `Room.outOfTime`), leave one, also to a bot, vote to hand one over, to abandon the
     game or for more time; what the host asks for passes at once. No vote, ban or "Take this seat" reaches a bot's seat,
-    which only the host frees. Whoever is about to leave the bots alone is told that this abandons the game
-    (`lastPerson`).
+    which only the host frees. Whoever is about to leave the bots alone is told that this abandons the game,
+    which deletes it (`lastPerson`).
   - "Music" (`SpotifySetting`, the user's own, on the server) embeds Spotify's player only while it is on: otherwise the
     page asks nothing of Spotify, which the Privacy Policy says (`AboutPage`).
 - **Hotkeys** (`table/hotkey.ts`): R the reference, S the settings, L the live game, P a pause; none typed into a field.
@@ -64,8 +64,8 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
   close of the drawer and a reconnect, not over a reload.
 - **Report a problem** (`problem/ProblemDrawer.tsx`) goes over the game's socket (`reportProblem`), which answers
   `problemReported`, or `problemRefused` with why.
-- **Results** (`results/ResultsDialog.tsx`) show once the game has ended (its `report`) or was abandoned, which names
-  only who held each seat. An eliminated player loses whatever his side (`PlayerReport.eliminated`, rule 16.4). The
+- **Results** (`results/ResultsDialog.tsx`) show once the game has ended (its `report`). An eliminated player loses whatever his side (`PlayerReport.eliminated`, rule 16.4). Its
+  statistics are the ones the profiles add up, and one nobody has a count of is left out. The
   table's URL is the link to share: anyone logged in watches a finished game. "Rematch with the same seats" is the
   host's, a room command.
 

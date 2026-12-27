@@ -79,10 +79,7 @@ the frontend owns the wording.
 - `GameReport.of(journal)` tells a finished game whole, for its results (empty while it goes on): the winner and
   winners, every player's character (and the ones he lost), all his Loyalty and Motive Cards, whether he ended a Cylon
   (a Cylon Loyalty Card, hidden or revealed, or a Cylon Leader, infiltrating or not: not the rules' `isHuman`), the
-  turns he got that card and revealed it, his statistics (Skill Cards gained, played into checks, played for their text
-  and discarded from the hand, the strength his cards added to the checks' totals and took from them, Crisis Cards on his
-  turns, abilities used, Executive Orders played on him, die rolls he changed, raiders, heavy raiders and basestars he
-  destroyed, times sent to "Sickbay", turns begun there and in the "Brig"), the game's statistics (Crisis Cards and those
+  turns he got that card and revealed it, his statistics (`PlayerStatistics`), the game's statistics (Crisis Cards and those
   without a printed jump icon, "Engine Room" activations and the jump icons they gave cards that print none, skill
   checks by result, jumps, steps of jump preparation lost but to a jump, ships lost by
   type, vipers and locations damaged, nukes launched, the dice), the resources at each turn's start and at the end, who
@@ -109,6 +106,19 @@ the frontend owns the wording.
 
   `GameReportTest` plays seeded random games to their end and checks the report, `GameReporterTest` a scripted game per
   thing it counts or tells.
+- `GameTally.of(journal, holders)` is what a finished game adds to the statistics of who played it, from the same walk as
+  the report: a game is never counted twice. `GameFigures` is the game's (its length, distance, the Cylons at the start),
+  `SeatFigures` how it ended for each seat, and `PlayerStatistics` what each holder did: `SeatHolders` says who held the
+  seat at each entry, so a seat that changed hands counts for each only while he held it. The report's statistics are the
+  seat's, whoever held it. `PlayTally` counts them per fact:
+  - An ability counts each time it is used or, acting by itself, takes effect (`PassiveAbilities`, `CharacterPenalties`), a
+    negative one too. One that only forbids something never takes effect, so it is never counted.
+  - The Cylons at the start hold a "You Are a Cylon" card as the first turn begins. A Cylon Leader isn't one of them.
+  - The character a player won with is the one he had at the end: neither an executed human's nor an eliminated player's.
+  - An execution of a player left behind on New Caprica who was executed otherwise meanwhile is told by the story, and
+    counted once.
+  They hold only counts (ints, and maps of them by an enum or a number), so `Totals.sum` adds any two up, and a new count
+  needs no code there. `GameTallyTest` scripts a game per count.
 - What a player learns is a fact (backend decision 8): a player who looks at cards he doesn't take records
   `PlayerFact.CardsSeen` (`PlayerOps.see`), which applies nothing, like `LoyaltyCardSeen` and `CivilianShipRevealed`.
   `LoyaltyCardSeen` shows to the looker and to the owner, who may know which of his cards is looked at (FAQ).

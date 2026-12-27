@@ -1,18 +1,17 @@
 import { recordNamed, schema, typeNamed, type RecordType, type TypeRef } from './schema';
-import type { ServerMessage } from './types';
 
 type Bindings = Record<string, TypeRef>;
-
-const SERVER_MESSAGE: TypeRef = { t: 'ref', nullable: false, name: 'ServerMessage' };
 
 /**
  * The server leaves out a record's component at the empty value of its type (`ValueCodec`, whose reader takes a missing
  * one for that value): null, false, 0 of a primitive, an empty list or map. This puts each back, from the schema, so the
- * page reads the values its types promise, never undefined. It changes the message it is given.
+ * page reads the values its types promise, never undefined. It changes the value it is given.
+ *
+ * @param name the value's type in the schema
  */
-export function withEmptyValues(message: ServerMessage): ServerMessage {
-  restoreValue(message, SERVER_MESSAGE, {});
-  return message;
+export function withEmptyValues<T>(value: T, name = 'ServerMessage'): T {
+  restoreValue(value, { t: 'ref', nullable: false, name }, {});
+  return value;
 }
 
 function restoreValue(value: unknown, type: TypeRef, bindings: Bindings) {
