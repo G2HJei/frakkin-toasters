@@ -41,32 +41,28 @@ test('a sandbox settles on New Caprica, Galactica returns, and the Admiral order
   await reach(page, 'CYLON_AMBUSH', 6);
   await reach(page, 'ICY_MOON', 7);
 
-  // the phase: New Caprica's board in Colonial One's place, Galactica and Pegasus away under their plates, the jump
-  // track's end bringing Galactica back, the civilian ships locked
+  // the phase: New Caprica's board in Colonial One's place, Galactica and Pegasus away, the civilian ships locked
   await expect(board.locator('[data-piece="new-caprica"]')).toBeVisible();
   await expect(board.locator('[data-piece="colonial-one"]')).toHaveCount(0);
-  await expect(board.locator('[data-label="newCaprica"]')).toBeVisible();
   await expect(board.locator('[data-away="galactica"]')).toBeVisible();
   await expect(board.locator('[data-away="pegasus"]')).toBeVisible();
-  await expect(board.locator('[data-jump-end="OCCUPIED"]')).toHaveText('GALACTICARETURNS');
   await expect(board.locator('[data-stack="LOCKED"]')).not.toHaveAttribute('data-pile-size', '0');
   await expect(board.locator('[data-location="RESISTANCE_HQ"]')).toBeVisible();
-  // the Crisis deck is New Caprica's now, with its back
+  // the Crisis deck is New Caprica's now
   const phaseDecks = await openDecks(page);
   await expect(phaseDecks.locator('[data-deck="NEW_CAPRICA_CRISIS"]')).toHaveCount(0);
   await expect(phaseDecks.locator('[data-deck="CRISIS"] [data-art="DeckId/NEW_CAPRICA_CRISIS"]').first()).toBeVisible();
   await closeDecks(page);
 
-  // the occupation forces stand on their slots; the sandbox sees the Locked stack top first
+  // the occupation forces show at their location; the sandbox sees the Locked stack top first
   await inject(page, 'SetOccupationForcesEvent', { location: 'OCCUPATION_AUTHORITY', count: '2' });
   await expect(board.locator('[data-forces="OCCUPATION_AUTHORITY"]')).toHaveAttribute('aria-label', '2 occupation forces at Occupation Authority');
   await board.locator('[data-reveal="stack-LOCKED"]').hover();
   await expect(page.getByText(/Locked Civilian Ships: top first/)).toBeVisible();
   await page.mouse.move(0, 0);
 
-  // Galactica back in orbit: no plates, the jump track done
+  // Galactica back in orbit
   await inject(page, 'BringGalacticaBackEvent', {});
-  await expect(board.locator('[data-jump-end="GALACTICA_IN_ORBIT"]')).toHaveText('INORBIT');
   await expect(board.locator('.away-plate')).toHaveCount(0);
 
   // the current player made the Admiral, his Action step offers the order, which says what it leaves behind

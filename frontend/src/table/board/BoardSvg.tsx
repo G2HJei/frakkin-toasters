@@ -73,10 +73,8 @@ import { useShipView } from './shipView';
 import { cutBox, notchBox, outsideCut, topCutBox } from './shapes';
 
 /**
- * The starfield with the board's pieces on it, every component on its slot, and the Cylon locations' overlay where the
- * objective lays it. The card being resolved, its skill check and the die are the turn panel's, the nukes the Admiral's
- * mat's, and the decks the decks dialog's, whose button lies over it (BoardButtons). It stays in the page, out of sight,
- * while the Crossroads board takes its place.
+ * The card being resolved, its skill check and the die are the turn panel's, the nukes the Admiral's mat's, and the
+ * decks the decks dialog's. It stays in the page while the Crossroads board takes its place.
  */
 export function BoardSvg() {
   const table = useTable();
@@ -85,10 +83,8 @@ export function BoardSvg() {
   const chosenShip = useShipView((state) => state.shown);
   const shipSwapped = useShipView((state) => state.swapped);
   const aside = useCrossroadsShown();
-  // the board fades in as it comes back from the Crossroads board, not as the table opens
   const wasAside = useRef(false);
   wasAside.current ||= aside;
-  // the New Caprica board fades in as its phase begins, not as the table opens on it
   const beforeNewCaprica = useRef<boolean | null>(null);
   const newCapricaAppears = useRef(false);
   const game = table.game;
@@ -148,7 +144,6 @@ export function BoardSvg() {
       <Piece name="pursuit-track" />
       <PursuitEnd />
       <image href={assetUrl('Board/cylon-locations')} {...layout.cylonLocations} className="board-piece cylon-locations" />
-      {/* by the board shown, so the other one fades in as it comes */}
       {shipBox && shipView && <ShipBoxImage key={shipView.shown} shipBox={shipBox} shown={shipView.shown} allegiance={game.rebelBasestar?.allegiance ?? null} />}
       <SpaceSectorDefs />
       <ShotDefs />
@@ -181,9 +176,6 @@ export function BoardSvg() {
           || (place.area === 'pegasus' && (game.pegasus?.destroyed ?? false))
           // away from New Caprica, out of reach as a destroyed one is
           || (away && (place.area === 'galactica' || place.area === 'pegasus'));
-        // the location's card, large enough to read, on hover of it or of an ally on it; the space areas have none.
-        // Beside it the Bridge shows a completed mission's card, but one that counts as distance, which lies in the
-        // distance pile, and a location the cards of its allies.
         const card = locationArt(name);
         const mission = name === 'BRIDGE' && plate === 'PASSED' && !activeMissionReached(game) ? cardArt('MissionCard', game.missions?.active) : null;
         const allies = space ? [] : alliesOn(game, name);
@@ -214,7 +206,6 @@ export function BoardSvg() {
             {lit && <TargetHint text={hintOf(lit, table)} />}
             <InTarget value={isTarget}>
               {name === 'HUB_DESTROYED' && card && <HubDestroyedCard place={place} art={card} />}
-              {/* a space area has no frame: it lights as a whole while it is a target or picked */}
               {!space && <polygon className="frame" points={cutBox(place.x - 6, place.y - 6, place.width + 12, place.height + 12, outsideCut(LOCATION_CUT, 6))} />}
               {space && (isTarget || picked) && <SpaceSector name={name} model={place.area === 'cylonFleetSpace' ? 'basestar' : 'galactica'} />}
               {space ? (
@@ -228,8 +219,6 @@ export function BoardSvg() {
                   mission={name === 'BRIDGE' ? plate : null}
                 />
               )}
-              {/* under the standees, which show their own cards; a card flies from the location as a whole, not from a
-                  standee on it */}
               {card && (
                 <rect
                   className="location-hotspot"
@@ -274,13 +263,8 @@ export function BoardSvg() {
   );
 }
 
-// the locations cards fly from (flights.ts): the active mission lies on the Bridge until the jump, and the fleet jumps
-// from FTL Control to the destination it reaches
 const LOCATION_FLIGHTS: Partial<Record<Location, string>> = { BRIDGE: 'mission', FTL_CONTROL: 'ftl-control' };
 
-// Over a location's name stand its characters, and right of them its Ionian Nebula tokens, both rows centered together.
-// Where the location is too narrow for them they reach up to NAME_REACH past its sides, and closer still each item
-// lies over part of the one before it in its row; the two rows never mix.
 const NAME_GAP = 4;
 const NAME_GROUP_GAP = 10;
 const NAME_REACH = 12;
@@ -288,18 +272,15 @@ const NAME_REACH = 12;
 interface NameBand {
   top: number;
   height: number;
-  // a standee's width, in its portrait's proportions
   standee: number;
 }
 
-// the standees as high as the name's panel and a little more, standing on its bottom
 function nameBand(place: Place, title: Box | undefined): NameBand {
   const height = title ? title.height + 12 : 109;
   const top = title ? title.y + title.height - height - 2 : place.y + place.height - height - 8;
   return { top, height, standee: (height * 74) / 109 };
 }
 
-// the left of each item of each group, from the items' widths
 function overName(place: Place, groups: number[][]): number[][] {
   const kept = groups.filter((widths) => widths.length > 0);
   const lasts = kept.reduce((sum, widths) => sum + widths[widths.length - 1], 0) + NAME_GROUP_GAP * Math.max(0, kept.length - 1);
@@ -315,14 +296,9 @@ function overName(place: Place, groups: number[][]): number[][] {
   );
 }
 
-// The Ionian Nebula's tokens over a location's name: the token of "Sickbay" or the "Brig", then its allies, each with
-// its trauma token on its bottom right (face up to a viewer who knows it). Each lies over the next, so the trauma tokens
-// show where they fan. A hover over one shows what one over the location does; where a player picks among allies, they
-// are board answers.
 const ALLY_TOKEN = 66;
 const ALLY_TRAUMA = 38;
 const LOCATION_TRAUMA = 56;
-// the trauma tokens' images are higher than wide
 const TRAUMA_HEIGHT = 113 / 100;
 
 function alliesOn(game: GameProjection, name: Location): AllyProjection[] {
@@ -415,8 +391,6 @@ function IonianTokens({ band, xs, spot, allies, hover }: {
 
 type Placer = { number: number; character: Character | null };
 
-// "Ally token: benevolent, placed by William Adama", "Location token: unknown, placed by fate": a token from the pool is
-// fate's, one from a player's own the player's, with his portrait; the kind in its token's color
 function TokenLine({ what, token, art, placer }: { what: string; token: string | null; art: ArtRef; placer: Placer | null }) {
   const portrait = placer ? characterArt(placer.character) : null;
   return (
@@ -438,8 +412,6 @@ function TokenLine({ what, token, art, placer }: { what: string; token: string |
   );
 }
 
-// beside a location's card on hover: a completed mission's card, each ally on it with its trauma token under its card,
-// and the token of "Sickbay" or the "Brig", each token face up or down as the board shows it
 function LocationBeside({ mission, allies, spot, players }: {
   mission: ArtRef | null;
   allies: AllyProjection[];
@@ -471,8 +443,6 @@ function LocationBeside({ mission, allies, spot, players }: {
   );
 }
 
-// The overlay prints the "Resurrection Ship": once the hub is destroyed, "Hub Destroyed"'s card lies over it, without
-// the hazard band of its image (HUB_DESTROYED_CARD, in the image's pixels), since the overlay prints one around it.
 const HUB_DESTROYED_CARD = { x: 11, y: 11, width: 181, height: 299, imageWidth: 203, imageHeight: 321 };
 
 function HubDestroyedCard({ place, art }: { place: Place; art: ArtRef }) {
@@ -487,7 +457,6 @@ function HubDestroyedCard({ place, art }: { place: Place; art: ArtRef }) {
   );
 }
 
-// a completed mission's card, which the Bridge's hover shows beside the Bridge's
 function MissionBeside({ art }: { art: ArtRef }) {
   return (
     <figure className="preview-mission">
@@ -497,8 +466,6 @@ function MissionBeside({ art }: { art: ArtRef }) {
   );
 }
 
-// What changed with the last game message floats up where it shows: the resources and the distance. Keyed by the
-// version, so each change plays once.
 function Deltas({ changes, version }: { changes: Changes; version: number }) {
   return (
     <g className="deltas" aria-hidden="true" data-motion="">
@@ -533,15 +500,12 @@ function targetHandlers(target: Target, onTarget: (target: Target, anchor: { x: 
   };
 }
 
-// like the badges on the players' mats: a chip with its top left and bottom right corners cut, in grays here so it stays
-// out of the way; the board's font is about 0.62 of its size a letter, its letters 0.08 of it apart
 const LABEL_HEIGHT = 30;
 const LABEL_FONT = 15;
 const LABEL_LETTER = 0.7;
 const LABEL_PAD = 12;
 const LABEL_CUT = 7;
 
-// the shown board of Earth's ship box is named over its hull
 const SHIP_LABELS: Record<ShipBoard, BoardLabel> = { DEMETRIUS: 'demetrius', REBEL_BASESTAR: 'rebelBasestar' };
 
 function SectionLabels({ labels }: { labels: Partial<Record<BoardLabel, Point>> }) {
@@ -567,7 +531,6 @@ function SectionLabels({ labels }: { labels: Partial<Record<BoardLabel, Point>> 
   );
 }
 
-// The board has no space of its own: it lies on the page's. What reaches its edges fades out there, so no seam shows.
 const BOARD_FADE = 'url(#board-fade)';
 
 function BoardFade() {
@@ -605,14 +568,11 @@ function withoutLabel(labels: Partial<Record<BoardLabel, Point>>, key: BoardLabe
   return kept;
 }
 
-// The New Caprica board, which fades in where Colonial One was: the settlement with its locations, the two stacks and
-// the occupation forces' slots, its edges fading into the starfield.
 function NewCapricaPiece({ board, appears }: { board: NewCapricaBoard; appears: boolean }) {
   return <image href={assetUrl('Board/new-caprica')} {...board.image} className={appears ? 'board-piece new-caprica-board appears' : 'board-piece new-caprica-board'} data-piece="new-caprica" />;
 }
 
-// The printed "Jump" at the jump track's end, and what stands there instead during New Caprica's phase: Galactica
-// returns when the track reaches it (rule 14.5), and once in orbit the track is done.
+// During New Caprica's phase Galactica returns when the jump track reaches its end (rule 14.5).
 const JUMP_WORD: Box = { x: 700, y: 1383, width: 66, height: 36 };
 const JUMP_END_FONT = 24;
 
@@ -643,7 +603,6 @@ function JumpTrack({ phase }: { phase: NewCapricaStep | null }) {
   );
 }
 
-// While Galactica is away its board and Pegasus' lie veiled, each under a plate that says when it comes back.
 const AWAY_FONT = 26;
 const AWAY_LINE_FONT = 17;
 const AWAY_CUT = 10;
@@ -676,9 +635,8 @@ function AwayPlate({ at, title, line, name }: { at: { x: number; y: number; widt
   );
 }
 
-// What lies on the New Caprica board besides its locations: the occupation forces on their slots, a few tokens of a
-// slot each a little up and right of the one under it and their count past one, and the two stacks face down as piles
-// of civilian ships with their counts. Hovering a stack shows the ships its viewer looked at, with their costs.
+// The occupation forces, and the two stacks face down with their counts. Hovering a stack shows the ships its viewer
+// looked at, with their costs.
 const FORCES_SHOWN = 3;
 const FORCE_STEP = 8;
 const STACK_TITLES: Record<CivilianStack, string> = { PREPARED: 'Prepared Civilian Ships', LOCKED: 'Locked Civilian Ships' };
@@ -712,9 +670,6 @@ function NewCapricaPieces({ board, newCaprica }: { board: NewCapricaBoard; newCa
   );
 }
 
-// The pieces on the settlement picture would sink into it: an occupation force takes a red edge along its outline, and
-// a stack's civilian ships a white one with the standees' two shadows, lifted off the stack's picture
-// (`.occupation-force` and `.stack-ship` in styles.css). In the board's pixels, about 2 a screen pixel.
 function NewCapricaPieceDefs() {
   return (
     <defs>
@@ -769,7 +724,6 @@ function CivilianStackPile({ name, board, stack }: { name: CivilianStack; board:
   const title = STACK_TITLES[name];
   return (
     <RevealGroup id={`stack-${name}`} title={title} sections={stackSections(title, stack)}>
-      {/* a ship a stack gives or takes glides from or to it (motion.ts) */}
       <g className="civilian-stack" data-stack={name} data-pile-of={`${name}_CIVILIAN_SHIPS`} data-pile-holds="CIVILIAN" data-pile-size={count} aria-label={`${title}: ${count}`}>
         <rect className="hotspot" {...board.stacks[name]} />
         {back &&
@@ -782,13 +736,11 @@ function CivilianStackPile({ name, board, stack }: { name: CivilianStack; board:
   );
 }
 
-// The pursuit track's last space has no tile: its name stands on the starfield, a word a line within the space's width,
-// where the track's last arrow points. Its capitals are as tall as the jump track's printed "Jump", 20 pixels.
 const PURSUIT_END_FONT = 28;
 const PURSUIT_END_LINE = 1.1;
 
-// Narrowed to the printed letters' width, narrower than the font's narrowest, around the words' own middle. Not in CSS
-// with `transform-box: fill-box`: Safari's engine, every iOS browser's, takes a wrong box for a text and moves it away.
+// Not in CSS with `transform-box: fill-box`: Safari's engine, every iOS browser's, takes a wrong box for a text and
+// moves it away.
 function narrowedAt(x: number): string {
   return `translate(${x} 0) scale(0.8 1)`;
 }
@@ -811,7 +763,6 @@ function PursuitEnd() {
 
 const AREA_PREFIX: Record<ShipModel, string> = { galactica: 'GALACTICA_SPACE_', basestar: 'CYLON_FLEET_SPACE_' };
 
-/** A ship model with what lies around it, under it: its halos, the sector lines its space areas lie between, and their numbers. */
 function ShipModelPiece({ model }: { model: ShipModel }) {
   const { halos, lines } = SPACE_MARKS[model];
   return (
@@ -821,7 +772,6 @@ function ShipModelPiece({ model }: { model: ShipModel }) {
           <ellipse key={index} className={index === 0 ? 'halo outer' : 'halo inner'} {...halo} />
         ))}
         {lines.map((line, index) => (
-          // the line straight up and down is fainter than the slanted ones
           <g key={index} className={line.x1 === line.x2 ? 'sector-line upright' : 'sector-line'}>
             <line className="glow wide" {...line} />
             <line className="glow" {...line} />
@@ -835,7 +785,6 @@ function ShipModelPiece({ model }: { model: ShipModel }) {
   );
 }
 
-// AREA_NUMBER_HEIGHT is the digits' height, the board's font's digits 0.76 of its size
 const AREA_NUMBER_HEIGHT = 22;
 const AREA_NUMBER_FONT = AREA_NUMBER_HEIGHT / 0.76;
 
@@ -853,19 +802,13 @@ function AreaNumbers({ prefix }: { prefix: string }) {
   );
 }
 
-// a section label's chip in red, its corners cut deeper, and at each end a band of the hazard stripes that the printed
-// frames of the Sickbay and the Brig have, in red and black
 const CRITICAL_FONT = 22;
 const CRITICAL_CUT = 9;
 const CRITICAL_BAND = 18;
 const CRITICAL_PAD = 10;
 const HAZARD_STRIPES = 14;
 
-/**
- * A warning plate on the hull plating above the Armory, between the Research Lab and the Brig, from 4 damaged
- * Galactica locations on. Its words are fitted between the bands whatever the font, and it flickers on as the damage
- * becomes critical. Hovering it explains that 6 destroy Galactica, in the table's popover.
- */
+/** A warning from 4 damaged Galactica locations on: 6 destroy Galactica. */
 function CriticalDamage({ game, changes }: { game: GameProjection; changes: Changes }) {
   if (!isCriticallyDamaged(game)) {
     return null;
@@ -901,7 +844,6 @@ function CriticalDamagePlate({ critical }: { critical: boolean }) {
       <polygon className="plate" points={svgPoints(plate)} />
       <polygon className="hazard" points={svgPoints(leftBand)} fill="url(#critical-damage-hazard)" />
       <polygon className="hazard" points={svgPoints(rightBand)} fill="url(#critical-damage-hazard)" />
-      {/* the outline over the bands, so it runs unbroken */}
       <polygon className="rim" points={svgPoints(plate)} />
       <text
         x={x + width / 2}
@@ -930,10 +872,6 @@ function Resources({ game }: { game: GameProjection }) {
   );
 }
 
-/**
- * A resource's gauge, and while "Preventive Policy" makes its next loss this turn smaller armor around it, which
- * explains that in the table's popover.
- */
 function ResourceSlot({ game, resource }: { game: GameProjection; resource: ResourceName }) {
   const box = RESOURCES[resource];
   const reduction = lossReduction(game, resource);
@@ -951,10 +889,8 @@ function ResourceSlot({ game, resource }: { game: GameProjection; resource: Reso
   );
 }
 
-// the armor reaches past the gauge's box on every side, and short of the next gauge's armor
 const ARMOR_PAD_X = 14;
 const ARMOR_PAD_Y = 12;
-// a corner plate: as thick as a rail is apart from the box, its arms along the top and down the side, its corner cut
 const PLATE = 9;
 const PLATE_ARM_X = 46;
 const PLATE_ARM_Y = 30;
@@ -962,11 +898,9 @@ const PLATE_CUT = 10;
 const RAIL = 4;
 const RAIL_INSET = 3;
 const BOLT = 2.6;
-// the top left plate, and its outer edge: lit on the top plates, amber on the bottom ones
 const PLATE_OUTLINE = `M0,${PLATE_CUT} L${PLATE_CUT},0 H${PLATE_ARM_X} V${PLATE} H${PLATE} V${PLATE_ARM_Y} H0 Z`;
 const PLATE_EDGE = `M0,${PLATE_ARM_Y} V${PLATE_CUT} L${PLATE_CUT},0 H${PLATE_ARM_X}`;
 
-// The steel's and the bolts' gradients, once for every armor.
 function ArmorDefs() {
   return (
     <defs>
@@ -984,11 +918,9 @@ function ArmorDefs() {
   );
 }
 
-/** Four bolted steel plates at the corners of the gauge on rails along its top and bottom, its sides open. */
 function Armor({ resource, box, label }: { resource: ResourceName; box: Box; label: string }) {
   const [x, y, width, height] = [box.x - ARMOR_PAD_X, box.y - ARMOR_PAD_Y, box.width + 2 * ARMOR_PAD_X, box.height + 2 * ARMOR_PAD_Y];
   const rail = { x: x + PLATE_ARM_X - 2, width: width - 2 * PLATE_ARM_X + 4, height: RAIL };
-  // each corner's plate is the top left one turned over onto it
   const corners = [
     [x, y, 1, 1],
     [x + width, y, -1, 1],
@@ -1010,34 +942,22 @@ function Armor({ resource, box, label }: { resource: ResourceName; box: Box; lab
   );
 }
 
-// the icon right-aligned in its place, so each strip starts as far from it; the printed dials go up to 15: a pip for
-// each, as high as the resource's box, in fives a little apart
 const ICON_WIDTH = 54;
-// the phoenix is taller than wide, so it stands taller than the others to look as large
 const ICON_HEIGHT: Record<ResourceName, number> = { fuel: 28, food: 28, morale: 42, population: 28 };
 const ICON_GAP = 8;
 const PIPS = 15;
 const PIP_WIDTH = 6;
 const PIP_GAP = 3;
 const FIVES_GAP = 4;
-// the amount hangs off the box's bottom left corner, as a deck's count does, and covers no icon: it ends left of where
-// the narrow ones start (the phoenix 19 in) and starts under where the battlestar ends (39 down); growing left, it stays
-// short of the gauge before and its armor
 const AMOUNT_SIZE = 24;
 const AMOUNT_RIGHT = 16;
 const AMOUNT_TOP = 40;
 
-/**
- * A resource as its icon, a pip after it for each of its amount, the red zone's pips red, and the amount in a chip at its
- * corner; while the amount is in the red zone the pips glow red and the chip turns red. Hovering anywhere on its box
- * shows its name and amount.
- */
 function Gauge({ resource, value, box }: { resource: ResourceName; value: number | null; box: Box }) {
   const label = resourceLabel(resource);
   const left = box.x + ICON_WIDTH + ICON_GAP;
   return (
     <g className={inRedZone(resource, value) ? 'gauge red-zone' : 'gauge'} data-gauge={resource} role="img" aria-label={`${label}: ${value ?? 'unknown'}`}>
-      {/* takes the hover over the gaps too */}
       <rect className="gauge-hit" x={box.x - 6} y={box.y - 6} width={box.width + 12} height={box.height + 12} />
       <image
         href={resourceIconUrl(resource)}
@@ -1047,7 +967,6 @@ function Gauge({ resource, value, box }: { resource: ResourceName; value: number
         height={ICON_HEIGHT[resource]}
         preserveAspectRatio="xMaxYMid meet"
       />
-      {/* only the pips up to the amount: the box keeps its place and the hover */}
       <g className="pips">
         {Array.from({ length: Math.min(Math.max(value ?? 0, 0), PIPS) }, (_, index) => {
           const pip = index + 1;
@@ -1075,7 +994,6 @@ const TRACK_SPACES: Record<Track, Record<string, Point>> = { JumpPreparation: JU
 function Tracks({ game }: { game: GameProjection }) {
   const table = useTable();
   const { offer, onTarget, onUnpick } = useAnswering();
-  // the centurions of a space stand side by side
   const boarding = new Map<string, number[]>();
   for (const centurion of game.galactica?.boardingParty ?? []) {
     if (centurion.position) {
@@ -1091,7 +1009,6 @@ function Tracks({ game }: { game: GameProjection }) {
         const at = position ? TRACK_SPACES[track][position] : undefined;
         return position && at ? <Marker key={track} track={track} position={position} at={at} size={88} label={constantLabel(track, position)} /> : null;
       })}
-      {/* the track isn't printed: it lies over the hull */}
       <g className="boarding" data-track="BoardingParty">
         <image href={assetUrl('Board/boarding-party')} x={panel.x} y={panel.y} width={panel.width} height={panel.height} />
         {[...boarding.entries()].map(([position, ids]) => {
@@ -1146,29 +1063,21 @@ function Tracks({ game }: { game: GameProjection }) {
   );
 }
 
-// the printed spaces of the Jump Preparation and Pursuit tracks: 79 pixels, their corners cut by 12
 const TRACK_SPACE = 79;
 const TRACK_SPACE_CUT = 12;
 
-// the printed locations' corners are cut by 15, and the rings around the ships by about as much as the table's buttons
-// at a usual height
 const LOCATION_CUT = 15;
 const RING_CUT = 12;
-// a location action's "Act" chip lies across the top right corner of its location's frame, a little past its side
 const ACT_WIDTH = 100;
 const ACT_HEIGHT = 44;
 const ACT_FONT = 24;
 const ACT_CUT = 10;
 const ACT_OUT = 12;
-// how far the halo of a civilian ship the viewer looked at reaches past its pile
 const HALO_GAP = 7;
 
-// the portraits' top corners are cut by 14 of their 87 pixels, their bottom is square. The ring around a standee lies
-// this far out, the middle of its stroke, which is twice as wide (styles.css)
 const PORTRAIT_CUT = 14 / 87;
 const TOKEN_RING_OUT = 2.5;
 
-/** A highlight around a track's space, its corners cut as the space's, at the same 45 degrees. */
 function Marker({ track, position, at, size, label }: { track: string; position: string; at: Point; size: number; label: string }) {
   const cut = outsideCut(TRACK_SPACE_CUT, (size - TRACK_SPACE) / 2);
   return (
@@ -1179,7 +1088,6 @@ function Marker({ track, position, at, size, label }: { track: string; position:
   );
 }
 
-// A reserves' frame: a thin outer line, a heavier one inside it, as the frames printed on the board's old picture.
 const FRAME_INSET = 7;
 const FRAME_RADIUS = 12;
 
@@ -1206,7 +1114,6 @@ function Reserves({ game, cylon }: { game: GameProjection; cylon: Box }) {
     counts[ship.type ?? ''] = (counts[ship.type ?? ''] ?? 0) + 1;
   }
   const reserves = inset(SLOTS.shipReserves, 14, 24);
-  // the civilian ships lie face down at the right end of the ship reserves
   const civilians = { ...reserves, x: reserves.x + reserves.width - CIVILIAN_PILE, width: CIVILIAN_PILE };
   return (
     <g className="reserves">
@@ -1233,10 +1140,9 @@ function inset(box: Box, dx: number, dy: number): Box {
 function Objective({ game }: { game: GameProjection }) {
   const slot = SLOTS.objective;
   const objective = cardArt('ObjectiveCard', game.objective);
-  // the Mission Cards reached lie among the destinations, each showing its distance on its strip as a destination does:
-  // after them, since the game keeps the two apart, then a passed one still on "Active Mission" that already counts,
-  // and "Legendary Discovery" kept in play after those. "Misjump" follows the destinations, as the game doesn't say
-  // which of them replaced it
+  // the Mission Cards reached come after the destinations, since the game keeps the two apart, then a passed one still
+  // on "Active Mission" that already counts, then "Legendary Discovery". "Misjump" follows the destinations, as the
+  // game doesn't say which of them replaced it
   const reachedMission = activeMissionReached(game);
   const destinations = [
     ...[...(game.destinations ?? []), ...(misjumped(game) ? [MISJUMP] : [])].map((card) => ({ card, art: cardArt('DestinationCard', card), label: constantLabel('DestinationCard', card) })),
@@ -1249,16 +1155,13 @@ function Objective({ game }: { game: GameProjection }) {
       .filter(countsAsDistance)
       .map((type) => ({ card: type, art: skillCheckArt(type), label: constantLabel('SkillCheckType', type) })),
   ];
-  // the strips close up when more cards are reached than the printed space holds
   const strip = destinations.length > DISTANCE.count ? (DISTANCE.strip * DISTANCE.count) / destinations.length : DISTANCE.strip;
-  // the popover shows the column as it lies: the objective, then the cards under it, the first reached first
   const cards = [...(objective ? [{ art: objective, label: objective.label }] : []), ...destinations.map(({ art, label }) => ({ art, label }))];
   return (
     <g className="objective">
       <RevealGroup id="distance" title="Objective and distance" sections={[{ title: '', cards }]}>
         <g data-slot="distance" data-flight="distance">
           <rect className="hotspot" x={slot.x} y={slot.y} width={slot.width} height={slot.height + strip * destinations.length} />
-          {/* the later cards lie under the earlier ones, so each shows its own strip */}
           {destinations
             .map(({ card, art }, index) => ({ card, index, art }))
             .reverse()
@@ -1275,7 +1178,6 @@ function Objective({ game }: { game: GameProjection }) {
   );
 }
 
-// the civilian ships' draw pile, which lies face down at the end of the ship reserves
 function CivilianPile({ deck, slot }: { deck: DeckProjection | undefined; slot: Box }) {
   const back = shipArt('CIVILIAN');
   if (!deck) {
@@ -1302,7 +1204,6 @@ function CivilianPile({ deck, slot }: { deck: DeckProjection | undefined; slot: 
 function FreeSpace({ game }: { game: GameProjection }) {
   const slot = SLOTS.inPlay;
   const kept = (game.crisisCardsInPlay ?? []).filter((type) => !countsAsDistance(type));
-  // they overlap, so they show together on hover, each without a preview of its own
   const sections = [{ title: '', cards: kept.map((type) => ({ art: skillCheckArt(type), label: constantLabel('SkillCheckType', type) })) }];
   return (
     <g className="free-space">
@@ -1318,7 +1219,6 @@ function FreeSpace({ game }: { game: GameProjection }) {
   );
 }
 
-// The paint of an attack's rounds and flashes (table/spotlight.ts): a round runs from a clear tail to a white-hot head.
 function ShotDefs() {
   return (
     <defs>
@@ -1337,7 +1237,6 @@ function ShotDefs() {
   );
 }
 
-// The ship cuts: everything on the board but its model, once for every space area.
 function SpaceSectorDefs() {
   return (
     <defs>
@@ -1350,9 +1249,6 @@ function SpaceSectorDefs() {
   );
 }
 
-// A standee is as gray as the location panel it stands on, so it stands off the board: a pale edge along its outline, a
-// dark shadow close under it and a wide soft one (`.standee` in styles.css). In the board's pixels, about 2 a screen
-// pixel.
 function StandeeLiftDef() {
   return (
     <defs>
@@ -1380,7 +1276,6 @@ function StandeeLiftDef() {
   );
 }
 
-// a lit space area's glow from its outer side (0) to the center its lines converge on (1): most of it near the outside
 const SECTOR_FADE: [offset: number, opacity: number][] = [
   [0, 1],
   [0.3, 0.35],
@@ -1388,11 +1283,6 @@ const SECTOR_FADE: [offset: number, opacity: number][] = [
   [1, 0],
 ];
 
-/**
- * Where a space area's glow starts and where it ends: on its outer side, and at the center its lines converge on (the
- * polygon's first point). The outer side runs between the two lines' ends (its second and last points), and the glow
- * crosses it square, so the whole side is as bright.
- */
 function sectorAxis(points: string): { outside: Point; center: Point } {
   const corners = points.split(' ').map((point) => point.split(',').map(Number));
   const [[cx, cy], [x1, y1], [x2, y2]] = [corners[0], corners[1], corners[corners.length - 1]];
@@ -1401,10 +1291,6 @@ function sectorAxis(points: string): { outside: Point; center: Point } {
   return { outside: { x: x1 + along * dx, y: y1 + along * dy }, center: { x: cx, y: cy } };
 }
 
-/**
- * A lit space area: the whole of it the sector lines cut out, glowing from its outer side and fading out toward the
- * center the areas converge on, cut off at the ship model it lies around. Its fill takes the click.
- */
 function SpaceSector({ name, model }: { name: Location; model: ShipModel }) {
   const points = SPACE_SECTORS[name];
   if (!points) {
@@ -1414,7 +1300,6 @@ function SpaceSector({ name, model }: { name: Location; model: ShipModel }) {
   const fade = `url(#space-sector-fade-${name})`;
   return (
     <g className={`space-sector ${model}`} clipPath={`url(#ship-cut-${model})`}>
-      {/* inside the group, so its stops take the group's color */}
       <linearGradient id={`space-sector-fade-${name}`} gradientUnits="userSpaceOnUse" x1={outside.x} y1={outside.y} x2={center.x} y2={center.y}>
         {SECTOR_FADE.map(([offset, opacity]) => (
           <stop key={offset} offset={offset} stopColor="currentColor" stopOpacity={opacity} />
@@ -1423,7 +1308,6 @@ function SpaceSector({ name, model }: { name: Location; model: ShipModel }) {
       <clipPath id={`space-sector-${name}`}>
         <polygon points={points} />
       </clipPath>
-      {/* the area clips the edge to its inner half */}
       <g clipPath={`url(#space-sector-${name})`}>
         <polygon className="sector-fill" points={points} fill={fade} />
         <polygon className="sector-edge" points={points} stroke={fade} />
@@ -1432,7 +1316,6 @@ function SpaceSector({ name, model }: { name: Location; model: ShipModel }) {
   );
 }
 
-// the size of the Bridge's plate: "completed" at a third larger fits the card's width with the Engine Room's margins
 const MISSION_PLATE = 17;
 
 function LocationMarks({ name, place, destroyed, engineRoom, mission }: { name: Location; place: Place; destroyed: boolean; engineRoom: boolean; mission: MissionOutcome | null }) {
@@ -1445,8 +1328,6 @@ function LocationMarks({ name, place, destroyed, engineRoom, mission }: { name: 
   );
 }
 
-// A damaged location's label, like the Engine Room's "activated": at the bottom of the panel its name is printed in,
-// under the name (two lines of it leave room for no more than this size) and over the standees' feet.
 const DAMAGED_SIZE = 24;
 
 function DamagedLabel({ name, place, title }: { name: Location; place: Place; title: Box | undefined }) {
@@ -1454,10 +1335,6 @@ function DamagedLabel({ name, place, title }: { name: Location; place: Place; ti
   return <Count x={place.x + place.width / 2} y={bottom - DAMAGED_SIZE * 1.44} value="damaged" size={DAMAGED_SIZE} align="middle" className="damaged-label" motion={name} />;
 }
 
-// The standees stand on the printed name of their location, a little taller than its panel, so they reach up into the
-// picture, side by side while they fit and overlapping when they don't (overName). In a space area, where nothing is printed,
-// they stand at the bottom. Hovering one shows the character sheet with the player's mat beside it. The acting
-// player's standee has a red ring.
 function Standees({ place, band, xs, characters, acting, nameOf, game }: {
   place: Place;
   band: NameBand;
@@ -1502,7 +1379,6 @@ function Standees({ place, band, xs, characters, acting, nameOf, game }: {
                     className="token-ring"
                     points={topCutBox(x - TOKEN_RING_OUT, top - TOKEN_RING_OUT, width + 2 * TOKEN_RING_OUT, height + 2 * TOKEN_RING_OUT, outsideCut(width * PORTRAIT_CUT, TOKEN_RING_OUT))}
                   />
-                  {/* the portrait's clip would cut off a filter of its own: the lift goes around it */}
                   <g className="standee">
                     <SvgArt art={art} x={x} y={top} width={width} height={height} title={name} previewExtra={player ? <PlayerMatOf playerNumber={player.number} /> : undefined} />
                   </g>
@@ -1523,8 +1399,6 @@ function Standees({ place, band, xs, characters, acting, nameOf, game }: {
   );
 }
 
-// The size of each ship's image on the board, in the proportions of the scans, and the order the ships of a space area
-// lie in: the Cylon ships first.
 const SHIP_SIZE: Record<string, [number, number]> = {
   BASESTAR: [214, 112],
   HEAVY_RAIDER: [122, 38],
@@ -1539,16 +1413,10 @@ const SHIP_SIZE: Record<string, [number, number]> = {
 const SHIP_ORDER = Object.keys(SHIP_SIZE);
 const PILE_STEP = 12;
 const PILE_MAX = 4;
-// A pilot's token lies on its ship's top left corner, reaching PILOT_LEFT past its left end and PILOT_ABOVE above it: on
-// the top right, the pile's count chip and the ship stepping up next in a pile would cover it.
 const PILOT_TOKEN = 50;
 const PILOT_LEFT = 20;
 const PILOT_ABOVE = 30;
-// A ship is as large in every Galactica space area, alone or piled: a basestar just fits the strips at its bow and stern.
 const GALACTICA_SPACE_SCALE = 0.8;
-// On the Cylon Fleet board, raiders and heavy raiders are as large as in the Cylon reserves, and a basestar larger: as
-// large as it still fits every area beside a pile of raiders (Galactica's size fits it only alone). The gaps between
-// piles are Galactica's.
 const CYLON_FLEET_SCALE: Record<string, number> = {
   RAIDER: supplyScale('RAIDER'),
   HEAVY_RAIDER: supplyScale('HEAVY_RAIDER'),
@@ -1559,10 +1427,7 @@ const CYLON_FLEET_GAPS = GALACTICA_SPACE_SCALE;
 function supplyScale(type: string): number {
   return CYLON_SUPPLY.find((pile) => pile.type === type)!.size[0] / SHIP_SIZE[type][0];
 }
-// the reserves are a narrow strip: smaller ships
 const RESERVE_SCALE = 0.7;
-// In a Galactica space area each ship lies a little askew, so that ships of a type look less alike: turned up to
-// SHIP_TILT degrees either way and nudged up to SHIP_NUDGE pixels, by its id, so it lies the same on every render.
 const SHIP_TILT = 3;
 const SHIP_NUDGE = 3;
 
@@ -1573,12 +1438,10 @@ function tiltOf(id: number, { x, y, width, height }: Box): string {
   return `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${turn.toFixed(2)} ${(x + width / 2).toFixed(1)} ${(y + height / 2).toFixed(1)})`;
 }
 
-// how far a tilted ship reaches past its box at most: the ends of its long side swing out the furthest
 function tiltReach(width: number): number {
   return SHIP_NUDGE + (width / 2) * Math.sin((SHIP_TILT * Math.PI) / 180);
 }
 
-// a number in [-1, 1] from a ship's id alone, another one for each salt (a 32-bit integer hash)
 function scatter(id: number, salt: number): number {
   let hash = Math.imul(id ^ Math.imul(salt, 0x9e3779b1), 0x85ebca6b);
   hash ^= hash >>> 13;
@@ -1586,7 +1449,6 @@ function scatter(id: number, salt: number): number {
   hash ^= hash >>> 16;
   return ((hash >>> 0) / 0xffffffff) * 2 - 1;
 }
-// the civilian ships' pile at the end of the reserves: as many as it shows, and its width
 const CIVILIAN_SHOWN = 3;
 const CIVILIAN_PILE = (SHIP_SIZE.CIVILIAN[0] + (CIVILIAN_SHOWN - 1) * PILE_STEP) * RESERVE_SCALE;
 
@@ -1601,8 +1463,6 @@ const marked = (ship: ShipProjection) => !!ship.pilot || (ship.damage ?? []).len
 // differs by what it holds.
 const interchangeable = (ship: ShipProjection) => ship.type !== 'CIVILIAN' && !marked(ship);
 
-// The kinds of ships that pile up, one more at a time, while a Galactica space area runs out of room: the piloted
-// fighters last, which then join their type's pile.
 const GALACTICA_SPACE_PILING: ((ship: ShipProjection) => boolean)[] = [
   (ship) => ship.type === 'RAIDER',
   (ship) => ship.type === 'HEAVY_RAIDER',
@@ -1614,10 +1474,6 @@ const GALACTICA_SPACE_PILING: ((ship: ShipProjection) => boolean)[] = [
   (ship) => !!ship.pilot,
 ];
 
-/**
- * The ships `piles` takes pile up by type, the others lie alone. Unless told otherwise, a pilot or damage sets a ship
- * apart. A pile's piloted or damaged ships lie on top, where their tokens show.
- */
 export function groupShips(ships: ShipProjection[], piles: (ship: ShipProjection) => boolean = (ship) => !marked(ship)): ShipGroup[] {
   const groups: ShipGroup[] = [];
   const byType = new Map<string, ShipGroup>();
@@ -1654,19 +1510,16 @@ interface SizedPile {
   group: ShipGroup;
   width: number;
   height: number;
-  // the room the pile takes: the ships stepping up to the right, a pilot's token on the top left, damage tokens below
   outerWidth: number;
   outerHeight: number;
   pilotLeft: number;
   pilotAbove: number;
-  // how far each ship of the pile steps up to the right
   step: number;
 }
 
 interface Rows {
   rows: SizedPile[][];
   heights: number[];
-  // the rows' height with the gaps between them
   total: number;
 }
 
@@ -1693,7 +1546,6 @@ function sizePile(group: ShipGroup, scale: number): SizedPile {
   };
 }
 
-// The piles in rows as wide as the box, each pile in the first row it fits.
 function rowsOf(box: Box, groups: ShipGroup[], scale: number): Rows {
   const gap = gapOf(scale);
   const piles = groups.map((group) => sizePile(group, scale));
@@ -1712,12 +1564,6 @@ function rowsOf(box: Box, groups: ShipGroup[], scale: number): Rows {
   return { rows, heights, total };
 }
 
-/**
- * The ships of a Galactica space area, each apart while they fit, and piled up by kind, one more at a time
- * (`GALACTICA_SPACE_PILING`), once they don't. A single row fits however low the area: a basestar is taller than the
- * Space 5–6 strip, which no pile helps. An area number in the area (`keepClear`, across the area) has the rows close up
- * above and below it instead.
- */
 export function layOutGalacticaSpace(box: Box, ships: ShipProjection[], keepClear?: Band): PlacedGroup[] {
   const scale = GALACTICA_SPACE_SCALE;
   for (let kinds = 0; ; kinds++) {
@@ -1743,7 +1589,6 @@ interface Band {
   bottom: number;
 }
 
-// how far the ships of a Galactica side area keep from its number: as far as a pile's count chip reaches above it
 const AREA_NUMBER_CLEARANCE = 18;
 
 function numberBand(at: Point): Band {
@@ -1751,7 +1596,6 @@ function numberBand(at: Point): Band {
   return { top: at.y - half, bottom: at.y + half };
 }
 
-// The rows on either side of the band, each half next to it, or as near half as fit; null if no split fits.
 function layOutAround(box: Box, groups: ShipGroup[], scale: number, band: Band): PlacedGroup[] | null {
   const { rows, heights } = rowsOf(box, groups, scale);
   const rowGap = rowGapOf(scale);
@@ -1775,37 +1619,23 @@ function layOutAround(box: Box, groups: ShipGroup[], scale: number, band: Band):
   return placeRows(box, rows, heights, tops, scale, true);
 }
 
-// how far a Cylon Fleet area's ships keep in from its printed lines
 const SECTOR_MARGIN = 8;
-// a pile's count chip reaches this far above its top and past its right end (Piles)
 const COUNT_ABOVE = 18;
 const COUNT_PAST = 8;
 
-/**
- * The piles of a Cylon Fleet board's space area, each type as large as anywhere on the board (`CYLON_FLEET_SCALE`), in
- * rows along the area's outer edge (`lineUp`) within the sector its printed lines cut out, over the basestar in its
- * middle too, and clear of an area number printed in it: SECTOR_MARGIN in from the lines, or up to them. Where they
- * don't fit even so, each row still lies in the middle of its area, past its lines.
- */
 export function layOutInSector(sector: Point[], groups: ShipGroup[], keepClear?: Box): PlacedGroup[] {
   if (groups.length === 0) {
     return [];
   }
   const frame = frameOf(sector);
-  // the number keeps the margin either way
   const region = (clearance: number) => (keepClear ? clearOf(sector, keepClear, clearance) : sector).map((point) => intoFrame(frame, point));
   const inset = insetPolygon(region(0), SECTOR_MARGIN);
   const tight = inset.length < 3 ? null : lineUp(inset, frame, groups);
   return tight && tight.overflow === 0 ? tight.placed : lineUp(region(SECTOR_MARGIN), frame, groups).placed;
 }
 
-// Where a Cylon Fleet area's outer edge lies, the one away from where the sectors meet in the board's middle (their
-// first point). In the frame, a point's x runs along that edge and its y in from it, so that the piles lie in rows
-// along it, the first one by it at the top.
 interface Frame {
-  // the edge runs up and down the board: x and y trade places
   transposed: boolean;
-  // the edge lies on the far side of the middle: y counts the other way
   flipped: boolean;
 }
 
@@ -1828,19 +1658,11 @@ function boxOutOfFrame(frame: Frame, { x, y, width, height }: Box): Box {
 
 interface LinedPile {
   pile: SizedPile;
-  // the count chip's room above the ships
   above: number;
-  // the pile's room in the frame, its count chip's too: along the edge and in from it
   along: number;
   across: number;
 }
 
-/**
- * The piles in rows along the frame's top, and how much they overlap or reach past the room (0 where they fit): of the
- * ways to break them into rows (the first row holding the first one, two, ... piles and the others breaking at its
- * length), the first that fits, or else the one that crowds the least. The longest row lies at the top, each as near it
- * as the narrowing room lets it lie, in the middle of the room there.
- */
 function lineUp(room: Point[], frame: Frame, groups: ShipGroup[]): { placed: PlacedGroup[]; overflow: number } {
   const gap = gapOf(CYLON_FLEET_GAPS);
   const piles: LinedPile[] = groups.map((group) => {
@@ -1853,7 +1675,6 @@ function lineUp(room: Point[], frame: Frame, groups: ShipGroup[]): { placed: Pla
   const lengthOf = (row: LinedPile[]) => row.reduce((sum, lined) => sum + lined.along, 0) + gap * (row.length - 1);
   let best: { placed: PlacedGroup[]; overflow: number } | null = null;
   for (let first = 1; first <= piles.length; first++) {
-    // a hair longer, so that the sum's rounding doesn't send its last pile down a row
     const length = lengthOf(piles.slice(0, first)) + 0.01;
     const rows: LinedPile[][] = [];
     for (const lined of piles) {
@@ -1871,8 +1692,6 @@ function lineUp(room: Point[], frame: Frame, groups: ShipGroup[]): { placed: Pla
     for (const row of rows) {
       const thickness = Math.max(...row.map((lined) => lined.across));
       const at = nearestRoom(room, top, thickness, lengthOf(row));
-      // a row too long for its band closes up, its piles overlapping by up to half the shortest one, before it reaches
-      // past the room, which counts ten times as much
       const closing = row.length < 2 ? 0 : Math.min(at.overflow, (gap + Math.min(...row.map((lined) => lined.along)) / 2) * (row.length - 1));
       const spacing = gap - closing / Math.max(row.length - 1, 1);
       overflow += closing + 10 * (at.overflow - closing);
@@ -1896,12 +1715,6 @@ function lineUp(room: Point[], frame: Frame, groups: ShipGroup[]): { placed: Pla
   return best!;
 }
 
-/**
- * The band of the convex room `thickness` deep nearest its top from `from` on that is `length` wide, its middle, and how
- * far a row that long reaches past it (0 where it fits): the band's width rises and then falls the further down it lies,
- * so the widest by thirds, then the nearest one wide enough by halves. A row that fits nowhere lies in the widest band,
- * and one the room is too shallow for at its far point.
- */
 function nearestRoom(room: Point[], from: number, thickness: number, length: number): { y: number; middle: number; overflow: number } {
   const to = Math.max(...room.map((point) => point.y)) - thickness;
   if (to < from) {
@@ -1950,7 +1763,6 @@ function nearestRoom(room: Point[], from: number, thickness: number, length: num
   return { y, middle: (band.left + band.right) / 2, overflow: 0 };
 }
 
-// where the line at height y crosses a convex polygon
 function across(polygon: Point[], y: number): { left: number; right: number } | null {
   let left = Infinity;
   let right = -Infinity;
@@ -1966,12 +1778,10 @@ function across(polygon: Point[], y: number): { left: number; right: number } | 
   return left <= right ? { left, right } : null;
 }
 
-// a convex polygon with each edge moved in by the margin
 function insetPolygon(polygon: Point[], margin: number): Point[] {
   return inwardEdges(polygon).reduce((room, { normal, offset }) => (room.length < 3 ? room : clip(room, normal, offset + margin)), polygon);
 }
 
-// The sector less what lies between its printed number and the edge it is printed by: cut along that edge, past it.
 function clearOf(sector: Point[], number: Box, clearance: number): Point[] {
   const corners = [
     { x: number.x, y: number.y },
@@ -1985,7 +1795,6 @@ function clearOf(sector: Point[], number: Box, clearance: number): Point[] {
   return clip(sector, edge.normal, clearance + Math.max(...corners.map((corner) => edge.normal.x * corner.x + edge.normal.y * corner.y)));
 }
 
-// each edge of a convex polygon as the half-plane normal · p >= offset it bounds, the normal of length 1
 function inwardEdges(polygon: Point[]): { normal: Point; offset: number }[] {
   const middle = centroid(polygon);
   return polygon.flatMap((from, index) => {
@@ -2049,7 +1858,6 @@ function placeRows(box: Box, rows: SizedPile[][], heights: number[], tops: numbe
   });
 }
 
-// The part of a space area beside its printed launch tube, on the side with more room.
 function besideTube(area: Box, tube: Box | undefined): Box {
   if (!tube) {
     return area;
@@ -2062,7 +1870,6 @@ function besideTube(area: Box, tube: Box | undefined): Box {
 
 function Ships({ name, place, ships, toMiss }: { name: Location; place: Place; ships: ShipProjection[]; toMiss: number }) {
   const number = AREA_NUMBERS[name];
-  // the side areas' numbers lie in them, the others' outside
   const keepClear = number && number.y > place.y && number.y < place.y + place.height ? numberBand(number) : undefined;
   const placed =
     place.area === 'cylonFleetSpace'
@@ -2080,13 +1887,10 @@ function ShipPiles({ box, ships }: { box: Box; ships: ShipProjection[] }) {
   return <Piles placed={layOut(box, groupShips(ships), { scale: RESERVE_SCALE })} />;
 }
 
-// Each pile with its count on it. Hovering civilian ships shows what each costs when destroyed, to whoever knows it:
-// the players who looked at it, and a sandbox, each by its number in the pile, which the answers name it by too. A halo
-// lies under a pile that holds a ship the viewer looked at (the asked player in a sandbox). In a space area (`stacks`),
-// a stack with a lit ship is one target, ringed whole, as its ships lie too close to click one (from the fifth on, they
-// hide under the fourth): a click picks its first lit ship, or lists the lit ones to pick from when they differ (civilian
-// ships, and the piloted fighters or damaged basestars a crowded Galactica area piles). The reserves' piles keep a target
-// per ship.
+// What a civilian ship costs when destroyed shows only to whoever knows it: the players who looked at it, and a
+// sandbox. In a space area (`stacks`), a stack with a lit ship is one target: a click picks its first lit ship, or
+// lists the lit ones to pick from when they differ (civilian ships, piloted fighters, damaged basestars). The reserves'
+// piles keep a target per ship.
 function Piles({ placed, stacks = false, askew = false }: { placed: PlacedGroup[]; stacks?: boolean; askew?: boolean }) {
   const table = useTable();
   const { offer, onTarget, onStack, onUnpick } = useAnswering();
@@ -2101,7 +1905,6 @@ function Piles({ placed, stacks = false, askew = false }: { placed: PlacedGroup[
           return { x: x + at * step, y: y + (shown - 1 - at) * 6 };
         };
         const tilt = (ship: ShipProjection, index: number) => (askew ? tiltOf(ship.id, { ...shipAt(index), width, height }) : undefined);
-        // the rings around the pile clear its ships however they lie
         const reach = askew ? tiltReach(width) : 0;
         const known = group.ships.filter((ship) => ship.cargo);
         const halo = group.ships.some((ship) => looked.has(ship.id));
@@ -2109,8 +1912,6 @@ function Piles({ placed, stacks = false, askew = false }: { placed: PlacedGroup[
         // the ships of it picked, which a click takes back
         const taken = group.ships.map((ship) => ship.id).filter((id) => offer.unpicks?.has(`ship:${id}`) ?? false);
         const stacked = stacks && group.ships.length > 1 && lit.length > 0;
-        // a stack with a ship picked, or about which every answer is, shows picked whole: its ships lie too close to
-        // outline one; still lit, its amber ring goes around the blue one
         const shownPicked = group.ships.filter((ship) => offer.picked.has(`ship:${ship.id}`)).map((ship) => ship.id);
         const stackPicked = stacks && group.ships.length > 1 && shownPicked.length > 0;
         // a stack lit by nothing but a pick: its click takes the pick back
@@ -2160,7 +1961,6 @@ function Piles({ placed, stacks = false, askew = false }: { placed: PlacedGroup[
                   <Ship key={ship.id} ship={ship} {...shipAt(index)} width={width} height={height} tilt={tilt(ship, index)} preview={cargo.length === 0} inStack={stacked || unpicks} />
                 ))}
               </InTarget>
-              {/* a ship picked here or in the panel, outlined over the ships that lie on it; in a stack, the stack */}
               {stackPicked ? (
                 <polygon className="picked-ring" data-picked={shownPicked.join(' ')} points={around(4)} />
               ) : (
@@ -2188,7 +1988,6 @@ function Piles({ placed, stacks = false, askew = false }: { placed: PlacedGroup[
 
 // what a click on a picked ship, or a stack lit by nothing but one, does
 const UNPICK_HINT = 'Deselect';
-// how far a picked stack's amber ring, while still lit, lies outside its blue one
 const PICKED_STACK_GAP = 10;
 
 // What a click on a lit stack does: the move of the ship it picks, named as the answers name it, or the pick of one.
@@ -2203,8 +2002,7 @@ function stackHint(choices: number[], lists: boolean, offer: Offer, table: Table
   return hintOf(moves, shipsApart(table, shipsOf(moves)));
 }
 
-// A ship of a lit stack isn't a target of its own: the stack is (Piles). A picked one takes its click back. Its tilt goes
-// on a group inside it, as a glide animates the outer one's transform.
+// A ship of a lit stack isn't a target of its own: the stack is (Piles). A picked one takes its click back.
 function Ship({ ship, x, y, width, height, tilt, preview = true, inStack = false }: {
   ship: ShipProjection;
   x: number;
@@ -2281,7 +2079,6 @@ function CountedPile({ type, count, x, y, size }: { type: string; count: number;
         Array.from({ length: shown }, (_, index) => (
           <SvgArt key={index} art={art} x={x + index * step} y={y + (shown - 1 - index) * 5} width={width} height={height} className="piece" preview={false} motion={`pile:${type}:${index}`} />
         ))}
-      {/* none left shows nothing, not a 0 */}
       {count > 0 && <Count x={x + width + Math.max(shown - 1, 0) * step + 8} y={y - 18} value={count} size={24} align="end" motion={`piled:${type}`} />}
     </g>
   );
@@ -2292,11 +2089,6 @@ export function boardShipLabel(ship: ShipProjection): string {
   return [constantLabel('ShipType', ship.type), ...shipMarks(ship)].join(' · ');
 }
 
-/**
- * A number on the board in a chip with cut corners: a count, a difficulty, a value. `y` is its top, and `x` its left
- * edge, its middle or its right edge.
- * @param motion what it counts, for its data-motion key (motion.ts)
- */
 function Count({ x, y, value, size = 36, align = 'start', accent = false, className = '', motion }: {
   x: number;
   y: number;

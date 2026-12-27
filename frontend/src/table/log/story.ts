@@ -49,18 +49,17 @@ import { resourceCause } from './resourceCause';
 
 export interface LogLine {
   key: string;
-  // the scope or the choice it tells, for what a click lights on the board
+  // the scope or the choice it tells
   entry: LogEntry;
   // the player it is about, named above it; null for what happens to the game
   actor: number | null;
-  // the actor's character when it happened, which names him and leads the line with its portrait: an executed player
-  // has none until he chooses the next
+  // the actor's character when it happened: an executed player has none until he chooses the next
   character: string | null;
-  // the player whose portrait leads it where no name does: the one who rolls the die it tells
+  // who rolls the die it tells, where no name says it
   portrait?: number;
-  // named above it by the user in his seat instead of his character: the starting player and the choice of a character
+  // by the user in his seat instead of his character: the starting player and the choice of a character
   namesUser?: boolean;
-  // named above it so instead: the host who used one of his tools from his seat, led by its glyph
+  // the host who used one of his tools from his seat
   namedAs?: string;
   words: Part[];
   // the card or ability it comes from, when its words don't name it
@@ -71,14 +70,12 @@ export interface LogLine {
   told: FactProjection[];
   art: ArtRef[];
   automatic: boolean;
-  // ships that moved alike, which the next such line joins
   ships?: { names: Part[]; move: ShipMove };
   // the skill check it happens in, whose group of the log it shows in
   check?: CheckStory;
   // in that check: the line that only says it begins, which the group's title says; or a line of what the check did to
   // the game, which shows under its overview
   checkPart?: 'start' | 'effect';
-  // the piles a skill check's shuffle sorts its cards into, shown as its overview shows them instead of words
   piles?: CheckPile[];
 }
 
@@ -103,8 +100,8 @@ export interface CheckPile {
 }
 
 /**
- * The piles that hold cards, each card under the player who put it in face up ("Investigative Committee") and the others
- * under nobody, as the turn panel shows them (`pilesByPlayer`).
+ * The piles that hold cards, each card under the player who put it in face up ("Investigative Committee") and the
+ * others under nobody (`pilesByPlayer`).
  */
 export function checkPiles(matching: SkillCard[], notMatching: SkillCard[], faceUp: CheckCards[]): CheckPile[] {
   const named = (groups: PlayedCards<SkillCard>[]) => groups.map((group) => ({ ...group, character: faceUp.find((one) => one.player === group.player)?.character ?? null }));
@@ -116,9 +113,9 @@ export function checkPiles(matching: SkillCard[], notMatching: SkillCard[], face
 }
 
 /**
- * The face-down cards of a skill check by who put them in, the ones nobody played first, as the piles show theirs: the
- * placements as far as the count holds them, in the order they came, and what it holds beyond them by nobody. A
- * player who put cards in twice ("Fast Learner") has them together.
+ * The face-down cards of a skill check by who put them in, the ones nobody played first: the placements as far as the
+ * count holds them, in the order they came, and what it holds beyond them by nobody. A player who put cards in twice
+ * ("Fast Learner") has them together.
  */
 export function faceDownBy(placed: readonly CheckCount[], count: number): CheckCount[] {
   const groups: CheckCount[] = [];
@@ -480,8 +477,7 @@ function placeHitOrInjured(one: Sentence): string | null {
 // Basestar", then "Basestar is destroyed").
 const SAY_ONLY_THE_HIT = new Set(['NukeBasestarEvent']);
 
-// A pilot by the token on his ship, not his portrait: "launches herself in a Viper", then her piloting token. The
-// characters the host banned would stand on "The game is set up" as if they were in it.
+// The characters the host banned would stand on "The game is set up" as if they were in it.
 const LOG_VALUE_ART: ValueArt = (value, component) => {
   if (component.name === 'bannedCharacters') {
     return [];
@@ -516,7 +512,7 @@ interface RollState extends RollLabel {
   modifier: number;
   // "Longshot" set a face that nothing modifies
   fixed: boolean;
-  // the player who rolls it, whose portrait leads its lines
+  // the player who rolls it
   roller: number | null;
 }
 
@@ -559,9 +555,8 @@ function followRoll(roll: RollState | null, entry: ScopeLog): RollState | null {
 const LOWEST_ROLL = 1;
 const HIGHEST_ROLL = 8;
 
-// The die's lines lead with the portrait of the player who rolls it, without his name. A card played on the roll once
-// the die shows ("Calculations") gets a line of what the roll comes to then, after its play; one that rerolls it
-// ("Evasive Maneuvers") doesn't, as the new die's line says it.
+// A card played on the roll once the die shows ("Calculations") gets a line of what the roll comes to then, after its
+// play; one that rerolls it ("Evasive Maneuvers") doesn't, as the new die's line says it.
 function withRoll(lines: StoryLine[], roll: RollState, rolledBefore: boolean, entry: ScopeLog, key: string, context: FactContext): StoryLine[] {
   const portrait = roll.roller ?? undefined;
   const pictured = lines.map((line) => (line.told.some((fact) => DIE_SHOWN.has(factKind(fact))) ? { ...line, portrait } : line));
@@ -849,8 +844,7 @@ function followCards(check: CheckStory, shown: Record<string, unknown>, revealed
   }
 }
 
-// The shuffle of a skill check shows the piles it sorts the cards into, as the check's overview does, instead of saying
-// that they are shuffled and sorted: who put a card in face up is known since, the face-down ones no longer are.
+// Who put a card in face up is known since the shuffle, the face-down ones no longer are.
 function withPiles(lines: StoryLine[], check: CheckStory): StoryLine[] {
   return lines.map((line) => {
     const placed = (pile: string) =>
@@ -883,7 +877,6 @@ function takeCard(cards: SkillCard[], card: unknown): boolean {
   return at >= 0;
 }
 
-// The damage tokens a player chooses among: his words say what they damage, so no token is pictured after them.
 const DAMAGE_CHOSEN = new Set(['ChooseGalacticaDamageEvent', 'ChooseGalacticaDamageTokensEvent', 'ChooseBattlestarDamageTokensEvent']);
 
 // A draw of allies names each ally that joins the board: not the Ally deck it draws from, nor the allies set aside on
@@ -894,7 +887,6 @@ const ALLY_DRAWS = new Set(['DrawAllyEvent', 'DealStartingAlliesEvent']);
 // reveals and who placed it, which the ally holds and the event doesn't name.
 const TOLD_BY_FACT: Record<string, string> = { EncounterAllyEvent: 'AllyFact.AllyEncountered' };
 
-// its line's key and its words, which the host's name leads
 function hostTrace(entry: UndoLog | WaitRevealedLog | TimeAddedLog, context: LabelContext): [string, Part[]] {
   switch (entry.kind) {
     case 'UndoLog':
@@ -1077,8 +1069,6 @@ function followShipAreas(areas: Map<number, string>, facts: FactProjection[]) {
   }
 }
 
-// The portrait of the line's own player leads it already: where its words name him again, they do without it, unless
-// they keep it on purpose ({field|portrait}).
 function withoutOwnPortrait(line: LogLine): LogLine {
   if (line.actor === null) {
     return line;
@@ -1087,9 +1077,6 @@ function withoutOwnPortrait(line: LogLine): LogLine {
   return { ...line, words: own(line.words) };
 }
 
-// The images a line's words show already, as a name to hover or an icon, aren't repeated after them. A face-up card is
-// named, never pictured: the words name the ones they don't yet after a colon ("draws 1 Politics card: Consolidate
-// Power 2"). The back of a card nobody sees stays pictured, and so do the tokens, the ships, the places and the sheets.
 function withoutShownArt(line: LogLine, context: FactContext): LogLine {
   const shown = new Set([...line.words, ...(line.source ? [line.source] : [])].flatMap((part) => [part.art?.key, part.icon?.key]).filter((key) => key));
   const art = line.art.filter((ref) => !shown.has(ref.key));
@@ -1103,13 +1090,10 @@ function withoutShownArt(line: LogLine, context: FactContext): LogLine {
   return { ...line, words, art: art.filter((ref) => !isCardFace(ref)) };
 }
 
-// a card's face: a Skill Card, a card of a deck or a Title Card, not a character's sheet, which pictures his ability
 function isCardFace(ref: ArtRef): boolean {
   return ref.shape === 'card' && !ref.key.startsWith('Character/');
 }
 
-// a card by its name, its image on hover, as the words name a card: a Skill Card in its color, an ally with its round
-// token in front where the context pictures them
 function cardNamePart(ref: ArtRef, context: FactContext): Part {
   const skillType = /^SkillCardType\/(.+)_\d+$/.exec(ref.key)?.[1];
   const ally = /^AllyCard\/(.+)$/.exec(ref.key)?.[1];
@@ -1189,7 +1173,6 @@ function addLine(turns: TurnStory[], line: LogLine) {
   const lines = steps[steps.length - 1].lines;
   const previous = lines[lines.length - 1];
   if (previous && previous.actor === line.actor && previous.ships && line.ships && sameShipMove(previous.ships.move, line.ships.move)) {
-    // "Raider #1016, Raider #1017 and Raider #1018 move to Space 4", one activation each
     const ships = { ...previous.ships, names: [...previous.ships.names, ...line.ships.names] };
     lines[lines.length - 1] = { ...previous, ships, words: shipMovesParts(ships.names, ships.move), told: [...previous.told, ...line.told], art: [...previous.art, ...line.art] };
   } else if (previous && saysTheLook(previous, line)) {
@@ -1232,7 +1215,7 @@ function launchSaid(lines: LogLine[], line: LogLine): boolean {
 }
 
 // The abilities and actions whose words say already that the player looks at the top card ("looks at the top Crisis
-// Card"): the look they queue joins their line, which flies and pictures its card.
+// Card"): the look they queue joins their line.
 const SAY_THE_LOOK = new Set(['ReconEvent', 'HumanFleetLookAtTopCrisisCardEvent', 'HumanFleetLookAtTopDestinationCardEvent']);
 
 function saysTheLook(previous: LogLine, line: LogLine): boolean {
@@ -1372,8 +1355,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   if (costPaid(facts) != null) {
     return [];
   }
-  // all cards of a skill check go to their discard piles (rule 10.3.1): one line says so, whichever they are, and they
-  // fly there
+  // all cards of a skill check go to their discard piles (rule 10.3.1): one line says so, whichever they are
   if (kind === 'EndSkillCheckEvent') {
     return sentences.length === 0
       ? []
@@ -1486,8 +1468,6 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   const ownLines = sentences.filter((one) => ownLine(one) && !said(one));
   const starting = kind === 'StartGameEvent' ? startingPlayerLines(facts, key, base) : [];
   const apart = new Set([...ownLines.flatMap((one) => one.facts), ...starting.flatMap((one) => one.told)]);
-  // a card a line of its own shows isn't pictured on this one again: the Loyalty Cards an execution reveals, which it
-  // then discards face down or removes from the game
   const loyaltyBack = ownLines.some(revealsLoyaltyCards) ? deckBackArt('LOYALTY') : null;
   const apartArt = new Set([...ownLines.flatMap((one) => one.facts.flatMap(lineArt)), ...(loyaltyBack ? [loyaltyBack] : [])].map((ref) => ref.key));
   const kept = facts.filter((fact) => !apart.has(fact));
@@ -1562,16 +1542,12 @@ function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic
 
 const MIRACLE_TOKEN_LOST = 'PlayerFact.MiracleTokenLost';
 
-// A miracle token per token the facts spend, at the end of the line: what a miracle ability cost ("Broadcast" 3), or
-// the tokens a player discards. A line whose words show the token already doesn't picture it again.
 function tokensSpent(facts: FactProjection[]): ArtRef[] {
   const token = tokenArt('MIRACLE');
   const spent = facts.filter((fact) => factKind(fact) === MIRACLE_TOKEN_LOST).length;
   return token ? Array.from({ length: spent }, () => token) : [];
 }
 
-// A miracle ability its facts alone tell ("uses Longshot" as its roll's window closes): the tokens it spends join its
-// line, pictured at the end, instead of a line of their own.
 function withTokensSpent(sentences: Sentence[]): Sentence[] {
   const out: Sentence[] = [];
   for (const one of sentences) {
@@ -1590,9 +1566,6 @@ function usesMiracle(one: Sentence): boolean {
   return one.facts.some((fact) => fact.kind === 'Shown' && factKind(fact) === 'PlayerFact.AbilityUsed' && isMiracle((fact.fact as unknown as { ability: string | null }).ability));
 }
 
-// The images a fact names beside its line; a shuffled deck's order is no picture of what happened, a card played on a
-// roll is pictured by its play, with its value, and the trauma tokens by the words of their line, each of them. An ally
-// that joins the board goes without its location, which its card names.
 function lineArt(fact: FactProjection): ArtRef[] {
   const kind = factKind(fact);
   if (kind === 'DeckFact.DeckShuffled' || kind === 'GameFact.DieRollCardPlayed' || kind.startsWith('TraumaFact.')) {

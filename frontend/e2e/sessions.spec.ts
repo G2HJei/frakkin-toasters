@@ -105,16 +105,10 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   await expect(host.page.getByRole('region', { name: 'chat' })).toContainText('Starbuck looks nervous');
   await expect(roslin.page.getByRole('region', { name: 'chat' })).toContainText('observer');
 
-  // Starbuck's notes: a drawer over the mats, as wide as they are and at most twice as high as wide, that closes once the
-  // server has them, and saved ones are there after a reload
+  // Starbuck's notes: they close once the server has them, and saved ones are there after a reload
   const notesOf = (someone: { page: Page }) => someone.page.locator('.player .notes-open');
   const notes = starbuck.page.getByRole('dialog', { name: 'notes' });
-  const mat = (await starbuck.page.locator('.player[data-player="3"]').boundingBox())!;
   await notesOf(starbuck).click();
-  const drawer = (await notes.boundingBox())!;
-  expect(Math.abs(drawer.width - mat.width)).toBeLessThanOrEqual(12);
-  expect(Math.abs(drawer.x + drawer.width / 2 - (mat.x + mat.width / 2))).toBeLessThanOrEqual(1);
-  expect(drawer.height).toBeLessThanOrEqual(2 * drawer.width);
   await notes.getByLabel('your notes').fill('Roslin knows\nsomething');
   await notes.getByRole('button', { name: 'Save' }).click();
   await expect(notes).toBeHidden();
@@ -124,8 +118,8 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   await expect(notes.getByRole('status')).toHaveText('Saved');
   await expect(notesOf(dualla)).toHaveCount(0);
 
-  // Starbuck looks at her other games: an envelope says that the chat of this one has something new, which is marked as
-  // she is back, until she clicks the mark
+  // Starbuck looks at her other games: they say that the chat of this one has something new, which is marked as she is
+  // back, until she clicks the mark
   await starbuck.page.goto('/play');
   const row = starbuck.page.getByRole('region', { name: 'My games' }).getByRole('listitem').filter({ hasText: game });
   await expect(row).toBeVisible();
@@ -147,7 +141,7 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   await expect(host.page.locator('.player[data-player="3"]').locator('.presence-chip')).toHaveText('away', { timeout: 15_000 });
   await openSettings(roslin.page);
   await seat(roslin.page, 3).getByRole('button', { name: 'Vote to hand over' }).click();
-  // the gear counts the open vote
+  // the settings' button counts the open vote
   await expect(host.page.getByRole('button', { name: 'Settings: 1 vote' })).toBeVisible();
   await openSettings(host.page);
   await expect(seat(host.page, 3)).toContainText('1 of 2');

@@ -103,11 +103,11 @@ function ownWords(event: string, details: Record<string, unknown> | null, contex
 
 export interface Pause {
   heading: string;
-  // the player the heading names, whose portrait leads it; null when it names nobody, or counts several
+  // the player the heading names; null when it names nobody, or counts several
   player: number | null;
-  // what for, its names with their images; null when nothing more is known
+  // what for; null when nothing more is known
   line: Part[] | null;
-  // the Location the player stands on, beside the line where the pause is about leaving it; null elsewhere
+  // the Location the player stands on, where the pause is about leaving it; null elsewhere
   location: string | null;
 }
 

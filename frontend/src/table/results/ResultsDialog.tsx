@@ -104,8 +104,8 @@ function characterOf(player: PlayerReport) {
   return player.character ?? (player.formerCharacters ?? []).at(-1) ?? null;
 }
 
-// The characters of the players who ended as Cylons, whose portraits are ringed wherever they are. Not the ones they
-// had before: an executed character was proven human (rule 7.1).
+// The characters of the players who ended as Cylons. Not the ones they had before: an executed character was proven
+// human (rule 7.1).
 function cylonsOf(report: GameReport): ReadonlySet<string | null> {
   return new Set(playersOf(report).filter((player) => player.cylon).map(characterOf));
 }
@@ -114,7 +114,6 @@ function hasWon(report: GameReport, player: PlayerReport): boolean {
   return (report.winners ?? []).includes(player.number);
 }
 
-// the table's names, each card, location, ability and character a name that shows it on hover, as in the log
 function useWords(): TableContext {
   const table = useTable();
   return useMemo(() => ({ ...table, artOf: partArt }), [table]);
@@ -214,7 +213,6 @@ function Player({ player, users, won }: { player: PlayerReport; users: string; w
   );
 }
 
-// A column per player and a row per statistic: seven players fit a phone, and a row compares them.
 function PlayerStatisticsTable({ report }: { report: GameReport }) {
   const players = playersOf(report);
   return (

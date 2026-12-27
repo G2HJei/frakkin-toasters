@@ -211,7 +211,6 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
   );
 }
 
-// his character's token, his initial before he has one
 function SeatPortrait({ seat }: { seat: number }) {
   const table = useTable();
   const character = table.game?.players?.find((player) => player.number === seat)?.character;

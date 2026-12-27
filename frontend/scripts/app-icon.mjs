@@ -1,6 +1,5 @@
-// Renders public/logo-512.png, the installed app's icon (manifest.webmanifest): node scripts/app-icon.mjs. Chrome offers
-// the install only with one of 512 px. Android cuts it to its own shape, at most down to a circle of 80% of its width,
-// which the helmet stays inside.
+// Renders public/logo-512.png, the installed app's icon (manifest.webmanifest): node scripts/app-icon.mjs. Chrome
+// offers the install only with one of 512 px.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';

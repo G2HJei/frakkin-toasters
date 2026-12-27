@@ -1,5 +1,3 @@
-// How far the table is behind the live game, the way there, a pause and the speeds, while the table plays on: under the
-// turn's row, where nothing above them changes as it does, and in the mobile layout over its panels.
 import { useGameStore } from '../live/gameStore';
 import { lineText } from './log/story';
 import { storyLines, useIsLive, usePlayback } from './playback';
@@ -63,7 +61,6 @@ function JumpToLive({ className }: { className: string }) {
   );
 }
 
-/** Under the turn's row, so that it stays where it is as the turn's cards come and go. */
 export function PlaybackRow() {
   const toCome = useToCome();
   if (!toCome) {
@@ -80,10 +77,6 @@ export function PlaybackRow() {
   );
 }
 
-/**
- * The mobile layout's, with the line the table plays: over the top of the log and the chat, whose
- * newest lines are at their end, and over the bottom of the other panels, beside the switch.
- */
 export function PlaybackBar({ top }: { top: boolean }) {
   const toCome = useToCome();
   const story = usePlayback((state) => state.story);

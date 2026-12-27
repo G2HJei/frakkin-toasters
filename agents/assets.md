@@ -15,16 +15,9 @@ The folders:
 
 - A folder per enum of `core`, a file per constant named like it (`CrisisCard/WATER_SABOTAGED.webp`, a Skill Card as
   `SkillCardType/TYPE_value`, a dial as `Resource/RESOURCE_value`), and for what no enum names: `Character/` (`card/`,
-  `player-token/`, `piloting-token/`), `Title/`, `TitleIcon/` (the insignia cut out of the title cards), `JumpIcon/`
-  (the "prepare for jump" icon cut out of a Crisis Card, `PREPARE_FOR_JUMP`), `MutineerIcon/` (the Mutineer's
-  insignia, a brass dog tag with the fleet's emblem cut out of a photo of one, `MUTINEER`), `Token/`,
-  `Die/`, `Back/`, `DeckId/` (the decks' backs) and `AllyToken/` (an ally's round token, by its card).
-- `Board/`: the board's pieces (`galactica`, `basestar`, `colonial-one`, `pegasus`, `jump-track`, `pursuit-track`,
-  `cylon-locations`, `demetrius`, `rebel-basestar`, `rebel-basestar-cylon`, `boarding-party`), and `BOARD.webp`, the
-  scan they were cut from, which no page shows. `new-caprica` is New Caprica's board, composed on the settlement picture
-  of `materials-unsorted/`: its locations in frames cut from `galactica` holding their `Location/` cards' pictures (the
-  cards cut whole from the New Caprica board's scan there), its stacks cut from that scan, whose occupation force
-  piece is `Token/OCCUPATION_FORCE`.
+  `player-token/`, `piloting-token/`), `Title/`, `TitleIcon/`, `JumpIcon/`, `MutineerIcon/`, `Token/`, `Die/`, `Back/`,
+  `DeckId/` (the decks' backs) and `AllyToken/` (by the ally's card).
+- `Board/`: the board's pieces, and `BOARD.webp`, the scan most of them were cut from, which no page shows.
 - `Rules/`: the combined rulebook and its Appendix (CLAUDE.md "Scope"), which the reference opens (`labels/rules.ts`),
   the FAQ 2.1 (`Battlestar Galactica - Official FAQ.pdf`), which the code cites as "FAQ" and no page opens, and the
   components sheet (`BSG_All_texts_and_components.xls`: every card, token and ship with its copies, before rule A2.7

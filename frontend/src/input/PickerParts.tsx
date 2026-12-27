@@ -16,8 +16,8 @@ import { type FullCard, FullHand } from './FullHand';
 export const SaidAbove = createContext<string[]>([]);
 
 /**
- * A group's name, where a skill check's play of cards shows the word that tells the two apart in bold and in its color,
- * "before" blue and "into" amber, so a player sees at once which cards he plays.
+ * A group's name, where a skill check's play of cards marks the word that tells the two apart, "before" or "into", so a
+ * player sees at once which cards he plays.
  */
 export function TitleWords({ title, kind }: { title: string; kind: string | null | undefined }) {
   return <Words parts={[stagedPart(title, kind)]} />;
@@ -38,7 +38,6 @@ export function GroupTitle({ title, kind, art = [], detail }: { title: string; k
   );
 }
 
-/** How many are picked of the most that may be, after a picker's Clear: muted until they are enough. */
 export function PickCount({ picked, most, ok, word = 'selected' }: { picked: number; most: number; ok: boolean; word?: string }) {
   return <span className={`pick-count ${ok ? 'count-ok' : 'count-off'}`}>{picked} of {most} {word}</span>;
 }
@@ -74,10 +73,7 @@ export interface AnswerCard extends FullCard {
   move: Move;
 }
 
-/**
- * Cards of which one is picked, then sent by the button under them: the hand's as its tiles, a choice's across the
- * panel. A click on the picked one lets go of it.
- */
+/** Cards of which one is picked, then sent by the button under them. A click on the picked one lets go of it. */
 export function OneCardPicker({ cards, left = [], look, title, heading, sendLabel, counted = false }: {
   cards: AnswerCard[];
   // cards that can't be picked, after the others, each with the reason as its title
@@ -86,13 +82,11 @@ export function OneCardPicker({ cards, left = [], look, title, heading, sendLabe
   title: string;
   heading?: ReactNode;
   sendLabel: string;
-  // whether the buttons say how many are picked, where nothing else says it takes one
   counted?: boolean;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   useHoldsPass(picked !== null);
   const toggle = (at: number) => setPicked(picked === at ? null : at);
-  // a send from the full size view closes it first
   const buttons = (before?: () => void) => (
     <>
       <button type="button" className="primary" disabled={picked === null} onClick={() => {
@@ -122,7 +116,6 @@ export function OneCardPicker({ cards, left = [], look, title, heading, sendLabe
             <span className="pick-label">{card.label}</span>
           </button>
         ))}
-        {/* no disabled button, which wouldn't show its card large on hover */}
         {left.map((card, at) => (
           <div key={`left:${at}`} className="tile card-pick card-left">
             {card.art && <ArtImg art={card.art} />}

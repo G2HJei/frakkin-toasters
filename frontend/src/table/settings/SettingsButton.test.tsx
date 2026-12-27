@@ -98,22 +98,16 @@ describe('SettingsButton', () => {
 
     expect(gear()).toHaveAccessibleName('Settings: 1 vacant seat, 1 vote');
     expect(gear()).toHaveTextContent('2');
-    const tip = document.getElementById(gear().getAttribute('aria-describedby')!)!;
-    expect([...tip.children].map((row) => row.textContent)).toEqual(['Settings', '1 vacant seat, 1 vote', 'hotkey: S']);
     expect(settings().getByRole('region', { name: 'seats', hidden: true })).toHaveTextContent('1 vacant');
     fireEvent.click(within(settings().getByRole('region', { name: 'host', hidden: true })).getByRole('button', { name: 'Undo', hidden: true }));
     expect(onUndo).toHaveBeenCalled();
     // the site's settings page has the notifications
     expect(settings().queryByRole('region', { name: 'notifications', hidden: true })).toBeNull();
     const display = settings().getByRole('region', { name: 'display', hidden: true });
-    expect(within(display).getByRole('radiogroup', { name: 'Layout', hidden: true })).toBeInTheDocument();
     const chat = within(display).getByRole('radiogroup', { name: 'Chat', hidden: true });
-    expect(chat).toHaveAccessibleDescription('The chat in a panel of its own');
     fireEvent.click(within(chat).getByRole('radio', { name: 'In the log', hidden: true }));
-    expect(chat).toHaveAccessibleDescription('Each message in the log, after the lines that came before it');
     expect(useChatPlace.getState().place).toBe('IN_LOG');
     expect(window.localStorage.getItem('frakkin:chat')).toBe('IN_LOG');
-    expect(display).toHaveTextContent('to zoom in/out');
     expect(settings().queryByRole('region', { name: 'sandbox', hidden: true })).toBeNull();
 
     fireEvent.click(settings().getByRole('button', { name: 'Report a problem', hidden: true }));
@@ -267,31 +261,4 @@ describe('SettingsButton', () => {
     expect(deletes()).toHaveLength(1);
   });
 
-  it('shows how long the game has run, ticking while it is open', () => {
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
-    vi.setSystemTime(new Date('2026-11-26T13:02:05Z'));
-    renderButton({ times: { startedAt: '2026-11-26T12:00:00Z' } });
-    const clock = () => settings().getByRole('timer', { name: 'Game time', hidden: true });
-    expect(clock()).toHaveTextContent('1:02:05');
-
-    vi.setSystemTime(new Date('2026-11-26T13:10:00Z'));
-    fireEvent.click(gear());
-    expect(clock()).toHaveTextContent('1:10:00');
-    act(() => void vi.advanceTimersByTime(2000));
-    expect(clock()).toHaveTextContent('1:10:02');
-    expect(clock().querySelector('time')).toHaveAttribute('datetime', 'PT1H10M2S');
-
-    fireEvent.keyDown(window, { key: 'Escape' });
-    act(() => void vi.advanceTimersByTime(5000));
-    expect(clock()).toHaveTextContent('1:10:02');
-  });
-
-  it('shows how long a game that ended lasted, days first, and nothing before the start', () => {
-    const { unmount } = renderButton({ times: { status: 'FINISHED', startedAt: '2026-11-26T12:00:00Z', endedAt: '2026-11-28T15:04:05Z' } });
-    expect(settings().getByRole('timer', { name: 'Game lasted', hidden: true })).toHaveTextContent('2 days, 3:04:05');
-    unmount();
-
-    renderButton({ sandbox: true, times: { startedAt: null } });
-    expect(settings().queryByRole('timer', { hidden: true })).toBeNull();
-  });
 });

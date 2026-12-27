@@ -2,10 +2,6 @@ import type { Participant, Room } from '../../api/queries';
 import { constantLabel } from '../../labels/describe';
 import { BotPreset_VALUES, type BotPreset } from '../../wire/types';
 
-/**
- * The bot presets as one menu that acts on a pick: its first line says what it does, and "Steady", the default, comes
- * first. In a frame, which cuts it as the buttons beside it in the settings: a select has no ::before to draw the edge.
- */
 export function BotMenu({ label, prompt, onPick }: { label: string; prompt: string; onPick: (preset: BotPreset) => void }) {
   return (
     <span className="bot-menu-frame">
@@ -30,7 +26,6 @@ export function BotMenu({ label, prompt, onPick }: { label: string; prompt: stri
   );
 }
 
-/** A bot's seat, on the mats and in the lobby: a Centurion's visor, its red light sweeping the slot. */
 export function BotVisor() {
   return <span className="bot-visor" role="img" aria-label="bot" title="Bot" />;
 }

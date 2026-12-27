@@ -1,8 +1,7 @@
-// Runs the playback (playback.ts): takes in what the game store got, shows the beats the player (player.ts) has come to,
-// flies their cards (cardFlights.ts), animates whatever else changed (motion.ts) and lights what the line is about
-// (spotlight.ts). Nothing animates where it can't be seen: who asked for less motion, or for "Instant", sees each message
-// at once, and a tab in the background shows each line in its time without the animations. A log that isn't the one
-// before it grown (an undo) shows at once too, in one step.
+// Runs the playback (playback.ts): takes in what the game store got, shows the beats the player (player.ts) has come
+// to, and animates what changed. Who asked for less motion, or for "Instant", sees each message at once, and a tab in
+// the background shows each line in its time without the animations. A log that isn't the one before it grown (an undo)
+// shows at once too, in one step.
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { partArt, partIcon } from '../art/Words';
 import { useGameStore } from '../live/gameStore';
@@ -26,7 +25,6 @@ import type { TableContext } from './tableContext';
 // whole log is told anew.
 const TAKE_EVERY = 200;
 
-// what plays by the stylesheet once the pieces have arrived (--after-move)
 const PLAY_AFTER = '.delta, .float-delta, .just-damaged, .just-critical, .die-tumble';
 
 interface Run {
@@ -39,7 +37,6 @@ interface Run {
   tookAt: number;
   // the beat the table is about to show, and how the table was before it: null while nothing animates
   next: { beat: Beat; joins: boolean; marks: Marks; places: Places } | null;
-  // the last attack traced: the lines after its first tell its die and its hit
   traced: LogEntry | null;
 }
 
@@ -152,7 +149,6 @@ function togglePause() {
   usePlayback.getState().togglePause();
 }
 
-// what plays keeps the speed of the lines
 function keepPace() {
   const rate = rateOf(usePlaybackSpeed.getState().speed);
   playingNow()
@@ -222,7 +218,6 @@ function show(run: Run, beat: Beat, ahead: Beat[]) {
   }));
 }
 
-// back to an earlier game: nothing floats up for what that takes back
 function rewind(run: Run, game: GameProjection, ahead: Beat[]) {
   about(run, { line: null, besides: [], cards: [], facts: [], game }, false);
   usePlayback.setState(({ shown }) => ({
@@ -239,14 +234,12 @@ function join(run: Run, beat: Beat) {
   usePlayback.setState(({ shown }) => (shown ? { shown: { ...shown, game, facts: [...shown.facts, ...facts] }, hidden: new Set<string>() } : {}));
 }
 
-// A table that just opens shows as it is.
 function about(run: Run, beat: Beat, joins: boolean) {
   const opens = !usePlayback.getState().shown?.game;
   const animates = !opens && !document.hidden && !showsAtOnce() && typeof document.body.animate === 'function';
   run.next = animates ? { beat, joins, marks: marksNow(true), places: measure() } : null;
 }
 
-// the marks of the pieces the facts move, in their order, and the ships they destroy
 function movesOf(facts: FactProjection[]): { order: string[]; destroyed: Set<number> } {
   const order = new Set<string>();
   const destroyed = new Set<number>();

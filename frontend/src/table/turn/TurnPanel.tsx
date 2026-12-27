@@ -24,7 +24,6 @@ import { PlaybackRow } from '../PlaybackBar';
 
 const STEPS: TurnStep[] = ['RECEIVE_SKILLS', 'MOVEMENT', 'ACTION', 'CRISIS', 'ACTIVATE_CYLON_SHIPS', 'PREPARE_FOR_JUMP', 'DISCARD'];
 
-// the turn's panel's first row, apart from the turn: it stays while the rest of the panel scrolls under it (TablePage)
 export function TurnTab({ name, connection, room }: { name: string; connection: ConnectionState; room: Room | null }) {
   return (
     <div className="tab">
@@ -48,7 +47,6 @@ export function TurnTab({ name, connection, room }: { name: string; connection: 
   );
 }
 
-/** @param playback whether the play-by-play's controls lie under the turn's row: not in the mobile layout (TablePage) */
 export function TurnPanel({ playback = false }: { playback?: boolean }) {
   const table = useTable();
   const game = table.game;
@@ -73,9 +71,6 @@ export function TurnPanel({ playback = false }: { playback?: boolean }) {
     <section className="turn" aria-label="turn" data-motion-in="turn">
       {turn && (
         <div className="turn-row">
-          {/* red names the character acting now: the current one, or the other one beside him, who is then amber. The
-              lines say only "T4" and the names, so the titles and the heading's name say what they are, and the titles
-              name the character too where his line cuts the name short */}
           <h2
             className="turn-lines"
             aria-label={`Turn ${turn.number}: ${turnName(turn.currentPlayer)}${otherActs ? `, acting: ${turnName(turn.actingPlayer)}` : ''}`}
@@ -104,8 +99,6 @@ export function TurnPanel({ playback = false }: { playback?: boolean }) {
           {turn.returnsToCrisisStep ? 'The turn returns to the Crisis step.' : ''}
         </p>
       )}
-      {/* the cards at full size, stacked left to right with the active one whole on top, each card naming itself, and
-          under them the turn's other cards, each group in a frame named on its edge; the skill check beside them */}
       {!over && (
         <div className="turn-body">
           {side && (
@@ -116,7 +109,6 @@ export function TurnPanel({ playback = false }: { playback?: boolean }) {
                     <div
                       key={index}
                       className={`stack-card ${index === active ? 'active' : ''}`.trim()}
-                      // the further from the active card, the lower
                       style={{ '--at': index, '--z': turnCards.length - Math.abs(index - active) } as CSSProperties}
                     >
                       <CardTile art={card.art} label={card.label} size="full" />
@@ -232,7 +224,6 @@ interface TurnCard {
   encounter?: AllyEncounter;
 }
 
-// The turn's cards stacked left to right, and the one being resolved, which lies whole on top.
 function turnStack(game: GameProjection, input: InputProjection | null): { cards: TurnCard[]; active: number } {
   const turn = game.turn;
   const drawn = turn?.crisisCards ?? [];
@@ -244,8 +235,8 @@ function turnStack(game: GameProjection, input: InputProjection | null): { cards
     check && !drawn.some((card) => card === check.type) && !onTheBoard(game, check.type)
       ? { art: skillCheckArt(check.type), label: constantLabel('SkillCheckType', check.type) }
       : null;
-  // the ally a player drew and puts his token on, on top, in place of the one met; else the ally the current player met
-  // at the end of his Movement step, until the step ends
+  // the ally a player drew and puts his token on, in place of the one met; else the ally the current player met at the
+  // end of his Movement step, until the step ends
   const placing = allyToPlaceOn(input, game.ionianNebula?.allies ?? []);
   const encounter = !placing && turn?.step === 'MOVEMENT' && turn.allyEncounter?.card ? turn.allyEncounter : null;
   const ally = placing ?? encounter?.card ?? null;
@@ -261,8 +252,8 @@ function turnStack(game: GameProjection, input: InputProjection | null): { cards
   return { cards, active: checked >= 0 ? checked : cards.length - 1 };
 }
 
-// Whether the card of a turn's Crisis Card or skill check has flown to the board, while the check that sent it there may
-// still be ending: one kept in play (the board's free space, or the distance pile), a passed distance mission.
+// Whether the card of a turn's Crisis Card or skill check lies on the board already, while the check that sent it there
+// may still be ending: one kept in play, a passed distance mission.
 function onTheBoard(game: GameProjection, type: string | null): boolean {
   if (type === null) {
     return false;
@@ -287,8 +278,8 @@ function allyToPlaceOn(input: InputProjection | null, allies: AllyProjection[]):
   return asked ? (allies.filter((ally) => !ally.hasToken).at(-1)?.card ?? null) : null;
 }
 
-// The token the encounter revealed, flipping over on the icon of the result it picked, which is lit: the upper for a
-// benevolent token, the lower for an antagonistic one; neither for a disaster, which lies between them (rule 8.3.6).
+// The result the encounter picked: the upper for a benevolent token, the lower for an antagonistic one; neither for a
+// disaster (rule 8.3.6).
 function EncounterMarks({ encounter }: { encounter: AllyEncounter }) {
   const art = encounter.token ? traumaArt(encounter.token) : null;
   const result = encounter.token === 'BENEVOLENT' ? 'upper' : encounter.token === 'ANTAGONISTIC' ? 'lower' : null;
@@ -314,7 +305,6 @@ function DieRoll({ withWindow }: { withWindow: boolean }) {
     return null;
   }
   const die = dieArt(roll.value);
-  // what the roll is for, before it, while it tumbles and after it: what rolls it (its card on hover) or the attack
   const why = rollParts(roll, { ...table, artOf: partArt });
   return (
     <Frame
@@ -337,7 +327,6 @@ function DieRoll({ withWindow }: { withWindow: boolean }) {
           </span>
         ) : (
           <>
-            {/* a new roll tumbles once, keyed by the game message */}
             <span key={changes.rolled ? `rolled-${version}` : 'die'} className={changes.rolled ? 'die-tumble' : undefined} data-motion="">
               {die ? <ArtImg art={die} className="die-face" /> : <span className="die">{roll.value}</span>}
             </span>
@@ -389,7 +378,6 @@ function Steps({ step }: { step: string | null }) {
           aria-current={index === at ? 'step' : undefined}
         >
           <StepIcon step={stepName} />
-          {/* only the step the turn is at shows its name, the others keep it for screen readers */}
           <span className="step-label">{constantLabel('GameStep', stepName)}</span>
         </li>
       ))}
@@ -425,7 +413,6 @@ interface PlayerCard {
   card: SkillCard | null;
 }
 
-// the cards in the order they came, a group per player in the order each first played
 function groupByPlayer(cards: PlayerCard[]): { player: number | null; cards: (SkillCard | null)[] }[] {
   const groups: { player: number | null; cards: (SkillCard | null)[] }[] = [];
   cards.forEach(({ player, card }) => {
@@ -439,10 +426,6 @@ function groupByPlayer(cards: PlayerCard[]): { player: number | null; cards: (Sk
   return groups;
 }
 
-// The cards of several players in one line, in the order they came: each player's portrait before his cards, more
-// space between the players than between the cards, and no portrait before the cards nobody is known to have played (a
-// skill check's Destiny cards). The line wraps between the players where it is out of room, never between a portrait
-// and its cards. Their popover shows them all, by player.
 function PlayerGroups({ groups }: { groups: { player: number | null; cards: ReactNode }[] }) {
   return (
     <span className="by-player">
@@ -466,7 +449,6 @@ interface FrameReveal {
   sections: RevealSection[];
 }
 
-// a group's popover by player (sectionsByPlayer), each named as the table names him now
 function revealByPlayer(table: TableContext, id: string, title: string, groups: { player: number | null; cards: RevealCard[]; hidden?: boolean }[], nobody = ''): FrameReveal {
   const sections = sectionsByPlayer(
     groups.map(({ player, ...group }) => ({ ...group, player: player === null ? null : { name: table.playerName(player), portrait: portraitOf(table, player) } })),
@@ -505,9 +487,7 @@ function SkillCheck() {
       )}
       <CheckChips check={check} />
       <StrengthTrack check={check} />
-      {/* the cards in the order they come into the check, each group in a frame named on its edge */}
       <div className="check-piles" data-flight="check">
-        {/* while the cards are played before the check, only their frame shows, lit; then the frames they go into */}
         {(playedBefore.length > 0 || stage === 'before') && (
           <Frame
             name="before"
@@ -579,9 +559,7 @@ function SkillCheck() {
 }
 
 // The chips of a check: the colors whose cards count positive, as the card prints them, and what changed how a color
-// counts (a color that counts 0 shows only that), all in the order of SkillCardColor as the decks lie (yellow, green,
-// purple, red, blue, brown), a color's own chip before what changed it; then what counts for every color, in the
-// colors of the Destiny deck; then the rest, in gray, and the emergency last.
+// counts (a color that counts 0 shows only that); then what counts for every color, then the rest.
 interface Chip {
   text: string;
   title?: string;
@@ -589,7 +567,6 @@ interface Chip {
   kind?: string;
 }
 
-// the deck an effect is about, which its chip takes the color of
 const EFFECT_CHIPS: Record<string, { color?: string; kind: string }> = {
   ENGINEERING_COUNTS_POSITIVE: { color: 'ENGINEERING', kind: 'changed' },
   TREACHERY_COUNTS_POSITIVE: { color: 'TREACHERY', kind: 'changed' },
@@ -651,11 +628,8 @@ const STANDINGS: Record<string, { tone: string; word: string }> = {
   FAIL: { tone: 'fail', word: 'fails' },
 };
 
-// The strength on a track from 0, or below where it went, past the difficulty, and the strength beside it in the color
-// of the result the engine says it gets (standing): red, yellow from the partial pass, green from the difficulty. The
-// partial pass and the difficulty are marked over the track; under it the engine's other marks: Iron Will's no fail and
-// A Second Chance's miracle, and in a row of its own the 0 where Iron Will costs 1 morale. The result, and a pass
-// replaced or a fail prevented, show only in the colors and to screen readers.
+// The result the strength gets is the engine's (standing), and so are the marks beside the partial pass and the
+// difficulty: Iron Will's no fail and its 1 morale, and A Second Chance's miracle.
 function StrengthTrack({ check }: { check: SkillCheckProjection }) {
   const { difficulty } = check;
   const strength = check.strength ?? null;
@@ -665,15 +639,12 @@ function StrengthTrack({ check }: { check: SkillCheckProjection }) {
   const miracle = check.miracleFrom ?? null;
   const standing = check.standing ?? check.result ?? null;
   const low = Math.min(0, strength ?? 0, difficulty, noFail ?? 0, moraleLoss ?? 0);
-  // room past the difficulty and the miracle for their labels, and the strength's end when it is beyond
   const high = Math.max(difficulty + Math.max(2, Math.ceil(difficulty * 0.2)), (strength ?? 0) + 1, miracle === null ? 0 : miracle + 2);
   const span = high - low;
   const length = (amount: number) => `${(amount * 100) / span}%`;
   const at = (value: number) => length(value - low);
   const known = standing ? STANDINGS[standing] : undefined;
   const word = known?.word ?? (standing ? constantLabel('SkillCheckResult', standing).toLowerCase() : '');
-  // the rows under the track: Iron Will's no fail in the first and its morale in the second, which A Second Chance's
-  // miracle shares, ending at its tick at the other end; the miracle alone is in the first
   const moraleRow = noFail !== null ? 2 : 1;
   const miracleRow = noFail !== null || moraleLoss !== null ? moraleRow : 1;
   const below = Math.max(noFail !== null ? 1 : 0, moraleLoss !== null ? moraleRow : 0, miracle !== null ? miracleRow : 0);
@@ -751,7 +722,6 @@ function portraitOf(table: TableContext, player: number): ArtRef | null {
   return character ? characterArt(character) : null;
 }
 
-// a player's portrait in a circle, his initial before he has a character; the input's heading leads with it too
 export function PlayerPortrait({ player, title }: { player: number; title?: string }) {
   const table = useTable();
   const character = characterOf(table, player);
@@ -784,8 +754,6 @@ function NoneYet() {
   );
 }
 
-// A fieldset's legend sits on its frame, above the cards, and names the group for screen readers; awaited, it is lit
-// while the game waits for cards to go into it. Hovering it shows its whole group in the popover (reveal).
 function Frame({ name, label, tone = '', awaited = false, reveal, children }: {
   name: string;
   label: ReactNode;
@@ -833,10 +801,8 @@ function handReveal(hand: SkillHand | null, faceUp: boolean, sandbox: boolean): 
   return hand.cards && sandbox ? { cards: revealSkillCards(hand.cards), hidden: true } : { cards: revealSkillBacks(hand.count) };
 }
 
-// The face-down cards by who put them in, as the face-up ones show: each player's portrait before the backs of his
-// cards, after the ones nobody played (the Destiny cards), and only the backs where nobody is known. The frame's
-// popover names the players, so their portraits have no tooltip that would lie over it. The popover shows
-// the backs by player, large, and a sandbox the faces, whose owners the table doesn't know.
+// The face-down cards by who put them in, after the ones nobody played (the Destiny cards). A sandbox shows the faces,
+// whose owners the table doesn't know.
 function FaceDownFrame({ hand, awaited }: { hand: SkillHand | null; awaited: boolean }) {
   const table = useTable();
   const groups = useFaceDownBy(hand?.count ?? 0);
@@ -877,8 +843,6 @@ function useFaceDownBy(count: number): CheckCount[] {
   return useMemo(() => faceDownBy(check?.faceDown ?? [], count), [check, count]);
 }
 
-// A pile's cards, the ones put in face up by player after the ones nobody is known to have played (the Destiny cards);
-// when nobody is known, only the cards.
 function PileCards({ groups }: { groups: PlayedCards<SkillCard>[] }) {
   if (groups.every((group) => group.player === null)) {
     return <Tiles cards={skillTiles(groups.flatMap((group) => group.cards))} />;
@@ -891,7 +855,6 @@ function pileReveal(table: TableContext, id: string, title: string, groups: Play
   return revealByPlayer(table, id, title, groups.map((group) => ({ player: group.player, cards: revealSkillCards(group.cards) })), SKILL_CHECK_POPOVERS.putInFaceDown);
 }
 
-// cards face up in a frame, whose popover shows them all, so a card has no preview of its own
 function Tiles({ cards }: { cards: RevealCard[] }) {
   return (
     <span className="pile-cards">
@@ -910,7 +873,6 @@ function abilityTiles(types: string[]): RevealCard[] {
   return types.map((type) => ({ art: skillTypeArt(type), label: constantLabel('SkillCardType', type) }));
 }
 
-// the reference's book, lit while the reference is open, like the gear beside it
 function ReferenceButton() {
   const open = useReference((state) => state.open);
   return (
@@ -927,7 +889,6 @@ function ReferenceButton() {
   );
 }
 
-// an open book, its two pages in the button's color
 function BookIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" aria-hidden="true">

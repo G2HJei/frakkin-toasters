@@ -47,12 +47,10 @@ export function gameSummary(report: GameReport): string {
 
 const ENUM = (name: string): TypeRef => ({ t: 'enum', nullable: false, name });
 
-/** A card, location, ability or character by its name, which shows it on hover where the context pictures it (`artOf`). */
 export function namedPart(enumName: string, constant: string | null | undefined, context: LabelContext, text = constantLabel(enumName, constant)): Part {
   return { text, art: constant ? (context.artOf?.(constant, ENUM(enumName)) ?? null) : null };
 }
 
-// words and names in a row, an empty string left out
 function sentence(...words: (string | Part | Part[])[]): Part[] {
   return words.flatMap((word) => (typeof word === 'string' ? (word ? [{ text: word }] : []) : Array.isArray(word) ? word : [word]));
 }
@@ -61,7 +59,6 @@ export function momentLabel(moment: Moment, context: LabelContext): string {
   return partsText(momentParts(moment, context));
 }
 
-/** A moment of the story, each card, location, ability and character it names a name to hover, as in the log. */
 export function momentParts(moment: Moment, context: LabelContext): Part[] {
   const who = moment.character
     ? namedPart('Character', moment.character, context)
@@ -182,7 +179,6 @@ function jumpParts(moment: Moment, who: Part, context: LabelContext): Part[] {
   return sentence('The fleet jumps early to ', destination, lost && `, leaving ${lost} behind`);
 }
 
-// "2 population and 1 morale", empty without a loss
 function resourcesLost(moment: Moment): string {
   const losses = moment.losses ?? {};
   return joinWords(Resource_VALUES.filter((resource) => losses[resource]).map((resource) => `${losses[resource]} ${commonNoun('Resource', resource)}`));
@@ -259,7 +255,6 @@ export interface StatisticRow {
   value: (statistics: PlayerStatistics) => number;
 }
 
-/** The players' statistics, a row each, the ones that tell of the same thing together. */
 export const STATISTIC_GROUPS: { label: string; rows: StatisticRow[] }[] = [
   {
     label: 'Skill Cards',

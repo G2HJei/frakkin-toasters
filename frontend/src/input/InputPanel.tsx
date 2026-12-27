@@ -40,7 +40,6 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
   const input = table.game?.input ?? null;
   const outcome = table.game?.outcome ?? null;
   const hasReport = useGameStore((state) => state.report !== null);
-  // what every option names, but the cards the options lie as and the ally the turn panel shows as the card being resolved
   const tiled = choiceCardKeys(input, table);
   const ally = activeAllyArt(table.game)?.key;
   const art = input?.kind === 'Choose' ? choiceArt(input.options ?? []).filter((ref) => !tiled.has(ref.key) && ref.key !== ally) : [];
@@ -58,8 +57,7 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
   // under the heading
   const user = waitedFor.length === 1 && table.seatState(waitedFor[0]) !== 'bot' ? table.userName(waitedFor[0]) : null;
   const panelRef = useRef<HTMLElement>(null);
-  // a new input starts at its top, not where the last one was scrolled to: the turn's panel scrolls as a whole
-  // (TablePage's .turn-scroll), and brings the decision's top back under its tab where it went past it
+  // a new input starts at its top, not where the last one was scrolled to
   useEffect(() => {
     const panel = panelRef.current;
     const scroller = panel?.closest('.turn-scroll');
@@ -71,19 +69,16 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
     }
   }, [asked, isLive]);
   return (
-    // the lower part of the turn's panel, which lights up while the viewer is asked (TablePage)
     <section ref={panelRef} className={['input-panel', yourMove && 'asking', sending && 'sending'].filter(Boolean).join(' ')} aria-label="input" aria-busy={sending || awaiting}>
       <div className="input-head">
         <div className="input-title">
           <div className="input-who">
-            {/* the heading names the player */}
             {pause.player !== null && (
               <span aria-hidden="true">
                 <PlayerPortrait player={pause.player} />
               </span>
             )}
             <h2>{isLive ? pause.heading : 'The game plays on'}</h2>
-            {/* amber as the play page's last game */}
             {outcome && <span className="badge outcome">{endingHeading(outcome.winner, false)}</span>}
             {user && <span className="user">{user}</span>}
           </div>
@@ -105,7 +100,6 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
       <div className="input-body">
         {outcome && (
           <div className="game-over">
-            {/* the winners by their characters, as the play page's last game shows them */}
             {(outcome.winners ?? []).length > 0 && (
               <ul className="announcement-seats">
                 {(outcome.winners ?? []).map((player) => (
@@ -113,7 +107,6 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
                 ))}
               </ul>
             )}
-            {/* a row of its own, as wide and as high as an answer's */}
             {hasReport && (
               <button type="button" className="option answer-row results-row" onClick={() => useResults.getState().show()}>
                 <span className="art-slot">
@@ -169,7 +162,6 @@ function SeatNote({ player }: { player: number }) {
   );
 }
 
-// a seat that won: its character's token, its player's name with the trophy, and its character
 function Winner({ player, cylon }: { player: number; cylon: boolean }) {
   const table = useTable();
   const character = (table.game?.players ?? []).find((candidate) => candidate.number === player)?.character ?? null;
@@ -187,7 +179,6 @@ function Winner({ player, cylon }: { player: number; cylon: boolean }) {
   );
 }
 
-// where the player stands, at the pin of the board's answers, its card on hover
 function PauseLocation({ location, after }: { location: string; after: boolean }) {
   const card = locationArt(location);
   return (

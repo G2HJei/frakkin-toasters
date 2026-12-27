@@ -76,14 +76,12 @@ export function characterSheetArt(character: Constant): ArtRef | null {
   return character ? art(`Character/card/${character}`, constantLabel('Character', character), 'card') : null;
 }
 
-/** A pilot's round token, for his ship. Only the pilots have one. */
 export function pilotArt(character: Constant): ArtRef | null {
   return character
     ? art(`Character/piloting-token/${character}`, constantLabel('Character', character), 'pilot', [`Character/card/${character}`])
     : null;
 }
 
-// The Basestar Bridge card comes in three parts, its name and its six abilities.
 const LOCATION_PARTS: Partial<Record<string, string[]>> = {
   BASESTAR_BRIDGE: ['BASESTAR_BRIDGE_1', 'BASESTAR_BRIDGE_2', 'BASESTAR_BRIDGE_3'],
 };
@@ -113,8 +111,6 @@ export function titleArt(title: TitleName): ArtRef | null {
   return art(`Title/${title}`, TITLE_LABELS[title], 'card');
 }
 
-// The insignia of the title cards, cut out of their cards: the whole card is too small to read in a badge or a button.
-// The Infiltration Card has none.
 const TITLE_ICONS: Partial<Record<TitleName, string>> = {
   PRESIDENT: assetUrl('TitleIcon/PRESIDENT'),
   ADMIRAL: assetUrl('TitleIcon/ADMIRAL'),
@@ -131,12 +127,10 @@ export function titleIconArt(title: TitleName): ArtRef | null {
   return icon && card ? { key: `TitleIcon/${title}`, url: icon, label: card.label, shape: 'icon', preview: card.preview } : card;
 }
 
-// The "prepare for jump" icon, cut out of a Crisis Card that prints it.
 export function jumpIconArt(): ArtRef | null {
   return art('JumpIcon/PREPARE_FOR_JUMP', 'Prepare for jump', 'icon', []);
 }
 
-// The Mutineer's insignia, a brass dog tag with the fleet's emblem: the card is too small to read in a badge or a line.
 export const MUTINEER_ICON = assetUrl('MutineerIcon/MUTINEER');
 
 export function mutineerIconArt(): ArtRef | null {
@@ -164,12 +158,11 @@ export function tokenArt(token: TokenName): ArtRef | null {
   return art(`Token/${token}`, TOKEN_LABELS[token], 'token', []);
 }
 
-// A trauma token face up, or its back where its kind is hidden (null): the Ionian Nebula's face-down tokens.
+// A trauma token face up, or its back where its kind is hidden (null).
 export function traumaArt(token: Constant): ArtRef | null {
   return token ? art(`TraumaToken/${token}`, `${constantLabel('TraumaToken', token)} trauma token`, 'token', []) : art('Back/TRAUMA', 'Trauma token', 'token', []);
 }
 
-// The round token that marks an ally on its location, which previews its location's card with the allies' beside it.
 export function allyTokenArt(card: Constant): ArtRef | null {
   return card ? art(`AllyToken/${card}`, constantLabel('AllyCard', card), 'token', []) : null;
 }
@@ -182,7 +175,6 @@ export function skillBackArt(): ArtRef | null {
   return art('Back/SKILL', 'Skill Card', 'back', []);
 }
 
-// the colors of the Skill Cards, as the table's styles have them (--politics, ...)
 const SKILL_COLORS: Record<string, string> = {
   POLITICS: '#c9a227',
   LEADERSHIP: '#5f9e4f',
@@ -205,10 +197,7 @@ export function skillColorBackArt(color: Constant): ArtRef | null {
   return { key: `SkillCardColor/${color}`, url: `data:image/svg+xml,${encodeURIComponent(svg)}`, label: constantLabel('SkillCardColor', color), shape: 'back', preview: [] };
 }
 
-/**
- * The back of a deck's cards. The Skill Card decks have none: their color shows instead. A back has nothing to read, so
- * it has no preview, which would only cover the pile's popover.
- */
+/** The back of a deck's cards. The Skill Card decks have none: their color shows instead. */
 export function deckBackArt(deck: Constant): ArtRef | null {
   if (deck === 'PEGASUS_DAMAGE') {
     return pegasusDamageBackArt();
@@ -218,7 +207,6 @@ export function deckBackArt(deck: Constant): ArtRef | null {
   return back ? art(`DeckId/${back}`, constantLabel('DeckId', deck), 'back', []) : null;
 }
 
-// Pegasus' damage tokens, which the materials have no back of: drawn round like Galactica's, a fire on black
 function pegasusDamageBackArt(): ArtRef {
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">' +
@@ -241,7 +229,6 @@ export function resourceIconArt(resource: Constant): ArtRef | null {
   return { key: `ResourceIcon/${resource}`, url: resourceIconUrl(own), label: resourceLabel(own), shape: 'icon', preview: [] };
 }
 
-// the line icons in the resource icons' light steel
 const ICON_COLOR = '#cfe0f0';
 
 export function stepIconArt(step: TurnStep): ArtRef {
@@ -260,9 +247,6 @@ export function locationPinArt(location?: Constant): ArtRef {
   return glyphArt(`Glyph/LOCATION/${location}`, 'LOCATION', constantLabel('Location', location), locationArt(location)?.preview);
 }
 
-// The six space areas of Galactica and of the Cylon Fleet board lie alike around their middle (the layout's
-// `spaceSectors`): the corners of a hexagon wider than high, clockwise from the top left, and the corners each area
-// lies between.
 const HEXAGON = [
   [1, 4],
   [15, 1],
@@ -274,10 +258,6 @@ const HEXAGON = [
 const SPACE_SECTORS: Record<string, number> = { '5_6': 0, '3': 1, '1': 2, '2': 3, '4': 4, '7_8': 5 };
 const SPACE_AREA = /^(GALACTICA|CYLON_FLEET)_SPACE_(\d(?:_\d)?)$/;
 
-/**
- * A space area in a hexagon cut into the six, the area lit in the dradis blue on Galactica's board and in the Cylons'
- * red (the stylesheet's `--cylon`) on the Cylon Fleet board. Null for a location that isn't one.
- */
 export function spaceAreaArt(location: Constant): ArtRef | null {
   const area = location?.match(SPACE_AREA);
   const sector = SPACE_SECTORS[area?.[2] ?? ''];
@@ -289,7 +269,6 @@ export function spaceAreaArt(location: Constant): ArtRef | null {
     const next = HEXAGON[(at + 1) % HEXAGON.length];
     return `<path d="M15 8L${corner.join(' ')}L${next.join(' ')}z" fill="${at === sector ? lit : '#6d7783'}"/>`;
   });
-  // the cuts are left out of the pieces, so they show whatever lies under the icon
   const cuts = HEXAGON.map((corner) => `M15 8L${corner.join(' ')}`).join('');
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 16">' +

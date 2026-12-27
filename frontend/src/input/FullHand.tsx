@@ -2,7 +2,6 @@ import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useRef,
 import { ArtImg } from '../art/Art';
 import type { ArtRef } from '../art/images';
 
-/** A card of a picker as the full size view shows it: its image, or its name alone, e.g. the picker's "none". */
 export interface FullCard {
   art: ArtRef | null;
   label: string;
@@ -12,7 +11,6 @@ export interface FullCard {
   disabled?: boolean;
   // its place in an ordered pick
   order?: number;
-  // what the picker says of it above and below the card, e.g. where a placement puts it
   above?: ReactNode;
   below?: ReactNode;
   title?: string;
@@ -25,18 +23,14 @@ export interface FullHandSection {
 }
 
 /**
- * The cards of a picker as large as they are printed, so their text reads: the button opens them over the table,
- * where a click picks as one on its tile does, above the picker's own actions. A modal dialog, in the top layer: the
- * panel's chamfer (a clip-path) would cut off anything inside it. A click that sends closes it first.
+ * The cards of a picker as large as they are printed, where a click picks as one on its tile does. A click that sends
+ * closes it first.
  */
 export function FullHand({ title, heading, detail, sections, sends = false, actions }: {
   title: string;
-  // the title as the picker shows it, e.g. with a word in color; the title's text by default
   heading?: ReactNode;
-  // the picker's line under its name, e.g. how many are picked
   detail?: ReactNode;
   sections: FullHandSection[];
-  // a click on a card sends its answer, as the hand's tiles do
   sends?: boolean;
   // the picker's actions; a send calls close first
   actions?(close: () => void): ReactNode;
@@ -77,14 +71,12 @@ function FullHandDialog({ title, heading, detail, sections, sends, actions, onCl
       dialog.setAttribute('open', '');
     }
   }, []);
-  // the native close gives the focus back to the button that opened it
   const close = () => {
     ref.current?.close?.();
     onClosed();
   };
   // a click outside the panel lands on the dialog itself, which only the backdrop shows
   const outside = (event: MouseEvent) => event.target === event.currentTarget && close();
-  // the cards are as large as the window lets the most of a section lie in a row, and every section fit its height
   const size = { '--cards': Math.max(1, ...sections.map((section) => section.cards.length)), '--sections': sections.length } as CSSProperties;
   const sided = sections.some((section) => section.cards.some((card) => Boolean(card.above || card.below)));
   return (

@@ -1,13 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
-import { useReference } from '../reference/ReferenceDrawer';
-import { useSettings } from '../settings/SettingsDialog';
 import { Table, tableContext } from '../tableContext';
 import type { GameProjection, LogEntry, PicksAtOnce, SkillCard, SkillCheckProjection } from '../../wire/types';
-import { TurnPanel, TurnTab } from './TurnPanel';
+import { TurnPanel } from './TurnPanel';
 import { idlePlayback, usePlayback } from '../playback';
-import { RevealLayer, useReveal } from '../reveal';
 import type { CheckStory, LogLine } from '../log/story';
 
 const SCOUT = { type: 'LAUNCH_SCOUT', value: 2 } as unknown as SkillCard;
@@ -57,9 +54,7 @@ function renderTurn(check: SkillCheckProjection) {
   return render(
     <MemoryRouter>
       <Table.Provider value={tableContext(game, false, 1)}>
-        <TurnTab name="Game" connection="open" room={null} />
         <TurnPanel />
-        <RevealLayer />
       </Table.Provider>
     </MemoryRouter>,
   );
@@ -153,7 +148,7 @@ function frame(name: string): HTMLElement {
   return screen.getByText(name, { selector: 'legend' }).parentElement!;
 }
 
-// the groups of a frame's cards: whose portrait leads them, if any, and whether cards follow
+// the groups of a frame's cards: whose they are, if known, and whether cards follow
 function groups(name: string) {
   return [...frame(name).querySelectorAll('.player-cards')].map((group) => [
     group.querySelector('.pile-player img')?.getAttribute('alt') ?? null,
@@ -161,50 +156,7 @@ function groups(name: string) {
   ]);
 }
 
-// the popover a frame opens on hover: each section's heading, the portrait that leads it, and its cards
-function hover(name: string) {
-  act(() => {
-    fireEvent.pointerEnter(frame(name), { clientX: 10, clientY: 10 });
-  });
-  return [...document.querySelectorAll('.reveal-pop .reveal-section')].map((section) => [
-    section.querySelector('.reveal-section-title')?.textContent ?? '',
-    section.querySelector('.reveal-portrait')?.getAttribute('alt') ?? null,
-    [...section.querySelectorAll('ol img')].map((image) => image.getAttribute('alt')),
-  ]);
-}
-
-// the rows of a button's tip: its name, a note, its hotkey
-function tipRows(button: HTMLElement): string[] {
-  const tip = document.getElementById(button.getAttribute('aria-describedby')!)!;
-  return [...tip.children].map((row) => row.textContent ?? '');
-}
-
-describe("the turn panel's tab", () => {
-  afterEach(() => {
-    useReference.getState().close();
-    useSettings.getState().hide();
-  });
-
-  it("holds the reference's book and the settings' gear, each naming itself and its hotkey in its tip, one open at a time", () => {
-    renderTurn(CHECK);
-    const book = screen.getByRole('button', { name: 'Reference' });
-    const gear = screen.getByRole('button', { name: 'Settings' });
-
-    expect(tipRows(book)).toEqual(['Reference', 'hotkey: R']);
-    expect(tipRows(gear)).toEqual(['Settings', 'hotkey: S']);
-    expect(book.closest('.tab-links')).toBe(gear.closest('.tab-links'));
-    fireEvent.click(book);
-    expect(useReference.getState().open).toBe(true);
-    expect(book).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(gear);
-    expect(useSettings.getState().open).toBe(true);
-    expect(useReference.getState().open).toBe(false);
-  });
-});
-
 describe('the turn panel during a skill check', () => {
-  afterEach(() => useReveal.getState().hide());
-
   it('shows the cards put in face up in their own frame until the shuffle', () => {
     renderTurn(CHECK);
 
@@ -212,7 +164,7 @@ describe('the turn panel during a skill check', () => {
     expect(screen.queryByText('Matching', { selector: 'legend' })).toBeNull();
   });
 
-  it('once divided, names in the piles who put a card in face up, after the Destiny cards, and drops the face-up frame', () => {
+  it('once divided, names in the piles who put a card in face up, and drops the face-up frame', () => {
     renderTurn({ ...CHECK, cards: { count: 0, cards: [] }, matchingPile: [SCOUT, ORDER], nonMatchingPile: [], strength: 3 });
 
     expect(screen.queryByText('Face up', { selector: 'legend' })).toBeNull();
@@ -222,33 +174,12 @@ describe('the turn panel during a skill check', () => {
     ]);
   });
 
-  it("shows a pile's whole group on hover, each player's cards under his portrait, after the ones put in face down", () => {
-    renderTurn({ ...CHECK, cards: { count: 0, cards: [] }, matchingPile: [SCOUT, ORDER], nonMatchingPile: [], strength: 3 });
-
-    expect(hover('Matching')).toEqual([
-      ['Put in face down · 1', null, ['Executive Order 1']],
-      ['Laura Roslin · 1', 'Laura Roslin', ['Launch Scout 2']],
-    ]);
-  });
-
-  it('shows the cards put in face up together on hover, by player', () => {
-    renderTurn(CHECK);
-
-    expect(hover('Face up')).toEqual([['Laura Roslin · 1', 'Laura Roslin', ['Launch Scout 2']]]);
-  });
-
-  it('shows a pile nobody is known to have put a card in face up whole on hover, without headings', () => {
-    renderTurn({ ...CHECK, shownCards: null, investigated: false, cards: { count: 0, cards: [] }, matchingPile: [SCOUT, ORDER], nonMatchingPile: [], strength: 3 });
-
-    expect(hover('Matching')).toEqual([['', null, ['Launch Scout 2', 'Executive Order 1']]]);
-  });
-
   describe('its face-down cards', () => {
     // the log of the check: the Destiny cards, then Laura Roslin's 2 cards, then William Adama's 1
     const check = { faceDown: [{ player: null, character: null, count: 2 }, { player: 2, character: null, count: 2 }, { player: 1, character: null, count: 1 }] } as unknown as CheckStory;
     const line = (key: string): LogLine => ({ key, entry: { kind: 'ScopeLog' } as unknown as LogEntry, actor: null, character: null, words: [], source: null, told: [], art: [], automatic: false, check });
     const FACE_DOWN = { ...CHECK, investigated: false, shownCards: null } as unknown as SkillCheckProjection;
-    // each group's portrait, if any, and how many cards its backs count
+    // whose each group is, if known, and how many cards it counts
     const rows = () =>
       [...frame('Face down').querySelectorAll('.player-cards')].map((row) => [
         row.querySelector('.pile-player img')?.getAttribute('alt') ?? null,
@@ -257,7 +188,7 @@ describe('the turn panel during a skill check', () => {
 
     afterEach(() => usePlayback.setState(idlePlayback));
 
-    it('shows who put how many in, as the log tells it, after the ones nobody played', () => {
+    it('shows who put how many in, as the log tells it', () => {
       usePlayback.setState({ story: [{ turn: 1, player: 1, character: null, steps: [{ step: null, at: null, lines: [line('destiny'), line('roslin'), line('adama')] }] }] });
       renderTurn({ ...FACE_DOWN, cards: { count: 5, cards: null } });
 
@@ -265,17 +196,6 @@ describe('the turn panel during a skill check', () => {
         [null, '2 Skill Cards'],
         ['Laura Roslin', '2 Skill Cards'],
         ['William Adama', '1 Skill Card'],
-      ]);
-    });
-
-    it("shows the backs by player on hover, each player's under his portrait", () => {
-      usePlayback.setState({ story: [{ turn: 1, player: 1, character: null, steps: [{ step: null, at: null, lines: [line('destiny'), line('roslin'), line('adama')] }] }] });
-      renderTurn({ ...FACE_DOWN, cards: { count: 5, cards: null } });
-
-      expect(hover('Face down')).toEqual([
-        ['Destiny · 2', null, ['Skill Card', 'Skill Card']],
-        ['Laura Roslin · 2', 'Laura Roslin', ['Skill Card', 'Skill Card']],
-        ['William Adama · 1', 'William Adama', ['Skill Card']],
       ]);
     });
 
@@ -319,15 +239,12 @@ describe("the turn panel's encounter", () => {
     const card = panel.querySelector('.turn-cards .stack-card')!;
     expect(card.querySelector('.ally-result')?.getAttribute('data-result')).toBe('lower');
     expect(card.querySelector('.encounter-token')?.getAttribute('alt')).toBe('Antagonistic trauma token');
-    // on the lower result's icon
-    expect(card.querySelector('.encounter-token')?.classList).toContain('lower');
   });
 
-  it('lights no result for a disaster', () => {
+  it('picks no result for a disaster', () => {
     const panel = renderEncounter('DISASTER');
     expect(panel.querySelector('.ally-result')).toBeNull();
     expect(panel.querySelector('.encounter-token')?.getAttribute('alt')).toBe('Disaster trauma token');
-    expect(panel.querySelector('.encounter-token')?.classList).toContain('between');
   });
 
   it('leaves the Ally Card out once the Movement step is over', () => {
@@ -335,7 +252,7 @@ describe("the turn panel's encounter", () => {
     expect(shown(renderEncounter('ANTAGONISTIC', {}, 'CRISIS', ['WATER_SABOTAGED']))).toEqual(['CrisisCard/WATER_SABOTAGED']);
   });
 
-  it('shows the ally drawn in place of the one met while a player puts his token on it, on top in any step', () => {
+  it('shows the ally drawn in place of the one met while a player puts his token on it, in any step', () => {
     const ionianNebula = {
       allies: [
         { card: 'AARON_DORAL', location: 'ADMINISTRATION', hasToken: true, token: null, placedBy: null },
@@ -348,10 +265,9 @@ describe("the turn panel's encounter", () => {
     expect(panel.querySelector('.encounter-token')).toBeNull();
     expect(panel.querySelector('.ally-result')).toBeNull();
 
-    // a replacement in the Crisis step lies on top of the Crisis Card
+    // a replacement in the Crisis step, over the Crisis Card
     const crisis = renderEncounter(null, { ionianNebula, input }, 'CRISIS', ['WATER_SABOTAGED']);
     expect(shown(crisis)).toEqual(['AllyCard/TOM_ZAREK', 'CrisisCard/WATER_SABOTAGED']);
-    expect(crisis.querySelector('.turn-cards .stack-card')!.classList).toContain('active');
   });
 });
 
@@ -384,7 +300,7 @@ describe('the turn panel and the cards that count as distance', () => {
     expect(panel.querySelector('[data-art="CrisisCard/DETECTOR_SABOTAGE"], [data-art="CrisisCard/LEGENDARY_DISCOVERY"]')).toBeNull();
   });
 
-  it('takes a Crisis Card out of the turn once it is kept in play, having flown to the board, "Legendary Discovery" too', () => {
+  it('takes a Crisis Card out of the turn once it is kept in play, "Legendary Discovery" too', () => {
     for (const card of ['LEGENDARY_DISCOVERY', 'DETECTOR_SABOTAGE']) {
       const turn = { currentPlayer: 1, actingPlayer: 1, step: 'CRISIS', crisisCards: ['WATER_SABOTAGED', card] };
       expect(stack(renderPanel({ turn }))).toEqual(['CrisisCard/WATER_SABOTAGED', `CrisisCard/${card}`]);

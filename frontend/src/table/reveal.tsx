@@ -1,7 +1,6 @@
 // What a pile holds, shown on hover: a deck's discard pile for everyone, and in a sandbox what the players at the table
 // can't see (a hand, a draw pile, the face-down cards of a skill check). The table looks the same in a sandbox and in a
-// live game; only hovering shows more. The popover lives in one fixed layer, so no panel clips it, and shows the cards
-// as large as their images.
+// live game; only hovering shows more.
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { ArtImg, CardTile, type CardSize } from '../art/Art';
@@ -15,24 +14,19 @@ import { useTable } from './tableContext';
 export interface RevealCard {
   art: ArtRef | null;
   label: string;
-  // drawn in place of an image, e.g. a step's icon
   icon?: ReactNode;
-  // its number in the pile, which leads its row: a civilian ship's, which the answers name it by
+  // a civilian ship's number in its pile, which the answers name it by
   number?: number;
 }
 
 export interface RevealSection {
-  // empty for a list with nothing to count, which then has no heading
   title: string;
   cards: RevealCard[];
   // what the players at the table can't see, which only a sandbox shows
   hidden?: boolean;
-  // a player's Skill Cards, in rows of 5 like on his mat
   hand?: boolean;
   // what the heading counts when it isn't the cards shown: the size of a pile that shows only its top
   count?: number;
-  // the cards of the player the title names, e.g. in a skill check's pile: his portrait leads the heading, large, to
-  // tell whose they are at a glance; null before he has a character, which shows his initial
   portrait?: ArtRef | null;
 }
 
@@ -40,13 +34,10 @@ interface Open {
   id: string;
   // the element that opened it, which alone knows its piles: another element can show the same id
   owner: string;
-  // its DOM element, a click on which is one on what the popover shows
   element: Element;
   title: string;
   sections: RevealSection[];
-  // where the pointer entered the element; the popover stays there, so the pointer can move onto it
   pointer: Point;
-  // opened from a dialog over the table, e.g. the results, which it then lies over
   overDialog: boolean;
 }
 
@@ -82,7 +73,6 @@ export const useReveal = create<RevealState>((set, get) => ({
     }
     set({ open: { ...open, title, sections } });
   },
-  // a moment to move the pointer onto the popover, to scroll it
   hideSoon: (id) => {
     if (get().open?.id !== id) {
       return;
@@ -103,16 +93,12 @@ export const useReveal = create<RevealState>((set, get) => ({
   hide: () => set({ open: null, closing: null }),
 }));
 
-/** The player a section's cards are his: his name, and his portrait, null before he has a character. */
 export interface SectionPlayer {
   name: string;
   portrait: ArtRef | null;
 }
 
-/**
- * A group's popover: all its cards, each player's under his portrait and name, large, to tell at a glance who played
- * what, after the ones nobody is known to have played under the nobody heading; only the cards where nobody is known.
- */
+/** Each player's cards under his name, after the ones nobody is known to have played. */
 export function sectionsByPlayer(groups: { player: SectionPlayer | null; cards: RevealCard[]; hidden?: boolean }[], nobody = ''): RevealSection[] {
   const known = groups.some((group) => group.player !== null);
   return groups.map(({ player, cards, hidden }) => (player === null ? { title: known ? nobody : '', cards, hidden } : { title: player.name, cards, hidden, portrait: player.portrait }));
@@ -132,10 +118,7 @@ export function visibleSections(sections: RevealSection[], sandbox: boolean): Re
   return sections.filter((section) => section.cards.length > 0 && (!section.hidden || sandbox));
 }
 
-/**
- * The hover handlers that open the popover for an element, HTML or SVG, or none when there is nothing to show. The id
- * names the element, so only the element that opened the popover closes it.
- */
+/** The id names the element, so only the element that opened the popover closes it. */
 export function useRevealHandlers(id: string, title: string, sections: RevealSection[]) {
   const table = useTable();
   const shown = visibleSections(sections, table.sandbox);
@@ -171,7 +154,6 @@ export function useRevealHandlers(id: string, title: string, sections: RevealSec
       element: event.currentTarget,
       overDialog: event.currentTarget.closest('[role="dialog"]') !== null,
     });
-  // shown while a mouse hovers it, or once a tap on it, which a click closes
   return {
     onPointerEnter: (event: React.PointerEvent<Element>) => {
       if (!isTap(event)) {
@@ -201,7 +183,6 @@ export function Revealing({ id, title, sections, className, flight, label, motio
   className: string;
   flight?: string;
   label?: string;
-  // its data-motion key (motion.ts)
   motion?: string;
   children: ReactNode;
 }) {
@@ -213,10 +194,6 @@ export function Revealing({ id, title, sections, className, flight, label, motio
   );
 }
 
-/**
- * Cards face up that show together on hover, as a face-up hand does: the popover shows them all at once, so a card has
- * no preview of its own.
- */
 export function RevealingTiles({ id, title, cards, className = 'pile-cards', size = 'xs' }: {
   id: string;
   title: string;
@@ -233,7 +210,6 @@ export function RevealingTiles({ id, title, cards, className = 'pile-cards', siz
   );
 }
 
-// a Crisis Card with the popover's padding, border and scrollbar
 const ONE_CARD = 330;
 
 function pileClass(section: RevealSection): string {
@@ -246,10 +222,6 @@ function pileClass(section: RevealSection): string {
   return 'pile list';
 }
 
-/**
- * The one popover of the table, next to the pointer that opened it. The cards are as large as their images, to read
- * them without a preview of their own, and the popover scrolls when they don't fit in the window.
- */
 export function RevealLayer() {
   const open = useReveal((state) => state.open);
   const ref = useRef<HTMLDivElement>(null);
@@ -258,8 +230,6 @@ export function RevealLayer() {
   if (!open) {
     return null;
   }
-  // beside the pointer, with fewer cards in a row, so it doesn't cover the pile; a window too narrow for even one card
-  // there leaves it the window's width
   const room = roomBeside(open.pointer);
   return (
     <div
@@ -301,7 +271,6 @@ function SectionPortrait({ art, name }: { art: ArtRef | null; name: string }) {
   return art ? <ArtImg art={art} className="reveal-portrait" preview={false} /> : <span className="reveal-portrait initial">{name.slice(0, 1)}</span>;
 }
 
-// an image needs no name under it; a label that says more stays, e.g. who played the card
 function namedByImage(card: RevealCard): boolean {
   return !card.icon && card.art !== null && card.label === card.art.label;
 }

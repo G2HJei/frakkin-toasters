@@ -3,7 +3,6 @@ import { thisDevice } from '../../device';
 import { zoomHint } from '../../labels/zoom';
 import { Setting } from './Setting';
 
-/** The settings' "Zoom", under the layouts: how to make the text larger with the browser's own zoom, for the browser in use. */
 export function ZoomHint() {
   const parts = zoomHint(thisDevice());
   return (

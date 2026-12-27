@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-// zoom gives fractional scroll offsets, so the end is a few pixels wide
 const SLACK = 8;
 
 /**
@@ -12,11 +11,9 @@ const SLACK = 8;
 export function useFollowBottom(content: unknown) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  // the observers read the ref, the button the state
   const followingRef = useRef(true);
   const [following, setFollowing] = useState(true);
   const [unseen, setUnseen] = useState(false);
-  // where the last scroll left the element, the user's or ours, and how high the content and the element were then
   const lastTop = useRef(0);
   const lastSize = useRef('');
 
@@ -80,7 +77,6 @@ export function useFollowBottom(content: unknown) {
     if (followingRef.current) toEnd();
   });
 
-  // the height changes without a new entry too: images load, a turn opens or closes, the panels above grow
   useEffect(() => {
     const element = scrollRef.current;
     if (!element || typeof ResizeObserver === 'undefined') return;

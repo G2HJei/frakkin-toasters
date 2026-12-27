@@ -1,5 +1,3 @@
-/* A dark console around the images of the assets (src/art): cards, tokens, dials and tracks, and a text tile
-   where a component has no image. */
 :root {
     --bg: #0d1117;
     --panel: #161b22;
@@ -19,13 +17,11 @@
     --engineering: #3f7fc0;
     --treachery: #6d4a3a;
     --radius: 6px;
-    /* the palette of the table and the website, sampled from the board's artwork */
     --space-950: #07080d;
     --space-800: #11203a;
     --gunmetal: #252c32;
     --dradis: #4fa3e0;
     --dradis-glow: #8fd0ff;
-    /* what only the viewer knows, apart from the answers' amber and the dradis blue */
     --known: #4fd6c0;
     --steel-100: #e2e6eb;
     --steel-300: #aeb6c0;
@@ -39,9 +35,6 @@
     font-size: 14px;
     line-height: 1.4;
     color: var(--text);
-    /* the home page's space behind every page, the table's too. The glow from the top is sized on the screen, not the
-       page, so every page's first screen lies in it as the home page's does (a gradient's size takes no max() of a
-       percentage) */
     background: url('./table/starfield.svg') 0 0 / 480px,
     url('./table/starfield.svg') 211px 137px / 317px,
     radial-gradient(ellipse 90% 240vh at 50% 0%, var(--space-800), transparent 70%),
@@ -381,7 +374,6 @@ input[type='number'] {
     padding: 0.5rem;
 }
 
-/* every expand/collapse marker is a chevron, pointing down while open: the summaries' and the answer sections' */
 details > summary {
     cursor: pointer;
     color: var(--muted);
@@ -607,7 +599,6 @@ details[open] > summary::before {
     box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* a card or key to pick: as wide as the others, its name wrapping under its image, clear of the cut corners */
 .tile.card-pick {
     display: inline-flex;
     flex-direction: column;
@@ -656,8 +647,6 @@ details[open] > summary::before {
     font-weight: 700;
 }
 
-/* the hover layer, next to the pointer (nearPointer.ts), over everything: the pile popover, the answers popover and the
-   reference. A target's hint and under it the image's preview, each a popover of its own */
 .hover-pop {
     position: fixed;
     left: 0;
@@ -688,8 +677,6 @@ details[open] > summary::before {
     gap: 0.3rem;
 }
 
-/* the images as large as they are, so their text reads (the parts of the Basestar Bridge side by side): it follows the
-   pointer and can't scroll, so only a window too small for them scales them down */
 .art-preview-images {
     display: flex;
     align-items: flex-start;
@@ -704,7 +691,6 @@ details[open] > summary::before {
     border-radius: 8px;
 }
 
-/* the hint above takes a line of the window's height */
 .hover-pop.with-hint .art-preview-images img {
     max-height: calc(100vh - 7rem);
 }
@@ -717,7 +703,6 @@ details[open] > summary::before {
     width: 340px;
 }
 
-/* a completed mission's card beside the Bridge's, under its outcome in the plate's amber */
 .art-preview-extra .preview-mission {
     margin: 0;
     width: 280px;
@@ -737,14 +722,12 @@ details[open] > summary::before {
     border-radius: 8px;
 }
 
-/* beside a location's card: a completed mission's card, then the allies on it, one under the other */
 .art-preview-extra .preview-beside {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
 }
 
-/* an ally on the location, its trauma token under its card */
 .art-preview-extra .preview-ally {
     display: flex;
     flex-direction: column;
@@ -752,7 +735,6 @@ details[open] > summary::before {
     margin: 0;
 }
 
-/* the Ally Card as large as its image, like the location's card beside it, smaller only where the window is narrower */
 .art-preview-extra .preview-ally .art-card {
     max-width: calc(100vw - 4rem);
     border-radius: 8px;
@@ -762,8 +744,6 @@ details[open] > summary::before {
     max-width: calc(100vw - 3rem - 432px);
 }
 
-/* a trauma token face up or down as the board shows it, what it is and who placed it: "Ally token: benevolent, placed by
-   William Adama", in the lettering of the table's badges, large enough to sit beside the full-size cards */
 .art-preview-extra .preview-token {
     display: flex;
     align-items: center;
@@ -773,7 +753,6 @@ details[open] > summary::before {
     font: 600 18px/1.3 var(--display);
 }
 
-/* where a card stands in the column, the lines wrap at its width rather than widen it past the card */
 .art-preview-extra .preview-beside:has(.preview-ally, .preview-mission) .preview-token {
     contain: inline-size;
 }
@@ -784,7 +763,6 @@ details[open] > summary::before {
     filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
 }
 
-/* the kind in its token's color: the benevolent symbol's blue, the antagonistic one's red made light enough to read */
 .art-preview-extra .preview-token .trauma-benevolent {
     color: #5ca5da;
 }
@@ -793,7 +771,6 @@ details[open] > summary::before {
     color: #e0584f;
 }
 
-/* the player who placed it: his portrait, never apart from his name, in amber */
 .art-preview-extra .preview-token .placer {
     color: var(--amber);
     white-space: nowrap;
@@ -805,8 +782,6 @@ details[open] > summary::before {
     color: var(--steel-100);
 }
 
-/* cut corners like the cards, on the table and the website: resolved on each element, so each uses its own --c. --notch cuts only the top left and
-   the bottom right, like the board's section labels */
 :is(.table-page, .site) *,
 :is(.table-page, .site) *::before {
     --chamfer: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
@@ -832,10 +807,6 @@ details[open] > summary::before {
     clip-path: var(--chamfer);
 }
 
-/* the panels and the mats beside the board, the Crossroads seats and the website's panels: lifted off the space by a
-   shadow, the same under the pointer. Cut as a .cf, but with the edge a layer of its own (::after) instead of the
-   box's background, so that the box isn't clipped: its clip would cut the shadow off with it. --pop-glow lights it
-   from around (a mat or a seat to pick) */
 .table-main:not(.mobile) > .table-side :is(.turn-input, .anytime-panel, .log).panel.cf,
 .table-main:not(.mobile) > .table-side .mat.cf,
 .table-page .crossroads-board .cr-seat.cf,
@@ -859,8 +830,6 @@ details[open] > summary::before {
     transition: background-color 0.15s ease;
 }
 
-/* the mats' badges, the turn's lines and the seats' "you" and presence chips: notched, with the edge along the cuts as
-   in .cf (a border would be cut off there). The fill has to be opaque, or the edge shows through it */
 .table-page :is(.badge, .turn-line, .you, .presence-chip, .check-chip) {
     position: relative;
     isolation: isolate;
@@ -877,7 +846,6 @@ details[open] > summary::before {
     clip-path: var(--notch);
 }
 
-/* the game's name on the turn panel, after the logo, and the connection beside it while it isn't open */
 .table-page .tab {
     flex: none;
     display: flex;
@@ -886,7 +854,6 @@ details[open] > summary::before {
     margin: 0 0 6px;
 }
 
-/* the logo leads back to the play page: the arrow before it says so */
 .table-page .tab .back-home {
     flex: none;
     display: flex;
@@ -923,8 +890,6 @@ details[open] > summary::before {
     text-transform: uppercase;
 }
 
-/* a connection that is down, over the lobby or the table (pages/ConnectionLost.tsx): a modal dialog whose backdrop
-   grays out the page that stands still behind it */
 .connection-lost {
     width: min(440px, calc(100vw - 32px));
     padding: 0;
@@ -962,8 +927,6 @@ details[open] > summary::before {
     margin-top: 14px;
 }
 
-/* the play page's modals (pages/NameTip.tsx, the tip to a user still named "Pilot …", and pages/GameNameDialog.tsx):
-   a modal dialog edged as the table's (the settings), the popovers' edge, its ✕ in the cut corner */
 .site-modal {
     width: min(440px, calc(100vw - 32px));
     padding: 0;
@@ -991,7 +954,6 @@ details[open] > summary::before {
     margin: -4px 0 10px -6px;
 }
 
-/* the site's h2, but without its margin below, which the head would center and so lift the name above the ✕ */
 .site-modal .site-modal-head h2 {
     margin: 0;
 }
@@ -1004,7 +966,6 @@ details[open] > summary::before {
     margin-top: 14px;
 }
 
-/* the field takes what its name leaves */
 .game-name-form .field input {
     flex: 1;
     min-width: 0;
@@ -1017,9 +978,6 @@ details[open] > summary::before {
 .table-page .connecting {
     padding: 1rem 18px;
 }
-
-/* the whole screen, with no bar over it: the panels on the left, the board, the panels on the right, each side
-   scrolling on its own */
 
 #root:has(> .table-page) {
     display: flex;
@@ -1041,13 +999,9 @@ details[open] > summary::before {
     }
 }
 
-/* the board as high as the screen, never narrower; the sides at least 340px and 300px, or useLayout (table/layout.tsx)
-   shows one panel at a time, or stacks them under the board. The sides grow up to the widths their panels fill, the
-   turn's and the mats' as in .table-main.wide, and the rest goes into margins outside them */
 .table-main {
     flex: 1;
     min-height: 0;
-    /* the notes are placed in its grid (.notes) */
     position: relative;
     container-type: size;
     display: grid;
@@ -1069,8 +1023,6 @@ details[open] > summary::before {
     scrollbar-color: var(--steel-500) transparent;
 }
 
-/* room beside the panels for their shadows, which the scrolling side would cut off at its edges; half the gap, so the
-   sides don't overlap */
 .table-main:not(.mobile, .stacked) > .table-side {
     margin-inline: -6px;
     padding-inline: 6px;
@@ -1083,14 +1035,10 @@ details[open] > summary::before {
     width: calc(100cqh * 2003 / 2317);
 }
 
-/* a wide screen (useLayout): the log in a column of its own left of the turn, the chat under the turn */
 .table-main.wide {
     grid-template-columns: minmax(340px, 560px) minmax(340px, 520px) auto minmax(300px, 440px);
 }
 
-/* zoom board (useLayout): the sides at their least widths (and their gaps), the board as wide as they leave it and
-   higher than the screen, scrolling down its own column under the glow, which stays at its visible edges.
-   At most twice as high as the screen, so half of it always shows: past that the sides grow, as they do beside it */
 .table-main.zoom-board > .board {
     align-self: stretch;
     width: min(100cqw - 340px - 300px - 24px, 200cqh * 2003 / 2317);
@@ -1108,10 +1056,6 @@ details[open] > summary::before {
     min-height: 0;
 }
 
-/* no room for the sides beside the board (useLayout): one panel at a time across the whole screen, scrolling inside it,
-   and the switch over the bottom right that picks it (MobilePanels.tsx), which each panel leaves room for at its end.
-   The board as in the zoom board's column: as wide as the screen, at most twice as high as it, scrolling down its own
-   column under the glow */
 .table-main.mobile {
     --switch-room: 64px;
     grid-template-columns: minmax(0, 1fr);
@@ -1142,17 +1086,14 @@ details[open] > summary::before {
     padding: 0 0 var(--switch-room);
 }
 
-/* the mats keep their edges, off the screen's */
 .table-main.mobile > .table-side.right {
     padding: 8px 8px var(--switch-room);
 }
 
-/* the log and the chat to the screen's bottom, their lines scrolling behind the switch */
 .table-main.mobile > .table-side.log-column {
     padding: 0;
 }
 
-/* stacked (useLayout, only when picked): the board across the width, the panels under it, the page scrolling */
 #root:has(> .table-page > .table-main.stacked) {
     display: block;
     height: auto;
@@ -1186,8 +1127,6 @@ details[open] > summary::before {
     height: auto;
 }
 
-/* what the board draws around each ship, under it, measured on the board's old picture: two faint halos, the outer one
-   the brighter around the basestar, and the sector lines, a bright core in a soft glow, the upright one dimmer */
 .board-svg .space-marks .halo {
     fill: none;
     stroke: #7d9cc4;
@@ -1251,7 +1190,6 @@ details[open] > summary::before {
     filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.8));
 }
 
-/* a standee stands off its location's panel: a pale edge and two shadows (StandeeLiftDef in board/BoardSvg) */
 .board-svg .standee {
     filter: url(#standee-lift);
 }
@@ -1260,14 +1198,11 @@ details[open] > summary::before {
     filter: drop-shadow(0 0 3px #fff) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.8));
 }
 
-/* the centurions boarding Galactica glow red on their track, which is red only at its end */
 .board-svg .boarding .centurion {
     fill: #ff4f43;
     filter: drop-shadow(0 0 4px #ff3b2f) drop-shadow(0 0 14px rgba(255, 50, 35, 0.85)) drop-shadow(0 6px 5px rgba(0, 0, 0, 0.8));
 }
 
-/* the pursuit track's last space, a name without a tile, lettered as the jump track's printed "Jump": in its arrows' red
-   as "Jump" is in its arrows' blue, without a glow, a thin dark edge around it (BoardSvg's narrowedAt narrows it) */
 .board-svg .pursuit-end {
     font-weight: 600;
     font-stretch: condensed;
@@ -1302,7 +1237,6 @@ details[open] > summary::before {
     stroke: var(--alert);
 }
 
-/* the board's section labels: like the badges on the players' mats, in grays so they stay out of the way */
 .board-svg .section-label polygon {
     fill: #0d131d;
     stroke: #56606c;
@@ -1315,7 +1249,6 @@ details[open] > summary::before {
     fill: #9aa4b0;
 }
 
-/* the reserves' frames, in the lines and fill of the frames printed on the board's old picture */
 .board-svg .reserves-frame .outer {
     fill: #0c1019;
     stroke: #252b37;
@@ -1328,8 +1261,7 @@ details[open] > summary::before {
     stroke-width: 2;
 }
 
-/* the buttons over the board's top left corner, at its scale (BoardButtons), over whichever board the column shows; the
-   rest of their corner lets the pointer through to the board */
+/* the rest of the corner lets the pointer through to the board */
 .board-view {
     position: relative;
 }
@@ -1353,14 +1285,10 @@ details[open] > summary::before {
     fill: #fff;
 }
 
-/* the board out of sight while the Crossroads board takes its place (CrossroadsPhase) */
 .board-svg.aside {
     display: none;
 }
 
-/* A board fades in as it takes its place: the Crossroads board or the main board back in the column, and Earth's other
-   ship board in the ship box with its locations (keyed by the board shown, ShipBox). Not the main board nor the ship box
-   as the table opens. */
 @keyframes board-swap {
     from {
         opacity: 0;
@@ -1373,7 +1301,6 @@ details[open] > summary::before {
     animation: board-swap 320ms ease-out;
 }
 
-/* the decks button, cut on every corner like the table's gear, with three decks' backs fanned out in it */
 .board-buttons .decks-button {
     cursor: pointer;
     outline: none;
@@ -1401,8 +1328,6 @@ details[open] > summary::before {
     pointer-events: none;
 }
 
-/* the Ionian Nebula's switch between the board and the Crossroads board, right of the decks button and cut like it:
-   pressed while the Crossroads board shows, lit while an answer waits on the board not shown */
 .board-buttons .crossroads-switch {
     cursor: pointer;
     outline: none;
@@ -1454,7 +1379,6 @@ details[open] > summary::before {
     color: var(--amber);
 }
 
-/* the board the box doesn't show, floating over its top left corner, cut on every corner like the decks button */
 .board-svg .ship-button {
     cursor: pointer;
     outline: none;
@@ -1489,7 +1413,6 @@ details[open] > summary::before {
     color: var(--dradis-glow);
 }
 
-/* a pending answer names a location on the hidden board */
 .board-svg .ship-button.lit polygon {
     stroke: var(--dradis-glow);
     filter: drop-shadow(0 0 6px var(--dradis-glow)) drop-shadow(0 0 14px rgba(143, 208, 255, 0.6));
@@ -1501,12 +1424,10 @@ details[open] > summary::before {
     stroke-width: 1.5;
 }
 
-/* behind "Hub Destroyed"'s card, which is narrower than the "Resurrection Ship" the overlay prints */
 .board-svg .hub-destroyed-backing {
     fill: #10141b;
 }
 
-/* the Bridge's plate: amber once the mission is completed, the Cylons' red once it failed */
 .board-svg .mission-plate polygon {
     fill: rgba(6, 12, 24, 0.92);
     stroke-width: 2;
@@ -1538,14 +1459,11 @@ details[open] > summary::before {
     fill: var(--cylon);
 }
 
-/* in the face and blue of the area numbers the Cylon Fleet board printed on the board's old picture */
 .board-svg .area-numbers text {
     font-weight: 600;
     fill: #6787ab;
 }
 
-/* each resource as its icon and a pip for each of its amount, in the jump track's blue and red; the red zone's pips are
-   a muted red, bright and glowing only while the amount is in it; hovering shows the name and amount */
 .board-svg .gauge-hit {
     fill: transparent;
 }
@@ -1585,8 +1503,6 @@ details[open] > summary::before {
     fill: #ff4f43;
 }
 
-/* "Preventive Policy"'s armor around a resource: steel plates lit from above, casting a shadow on the starfield, the
-   bottom ones edged in the answers' amber */
 .board-svg .armor {
     filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.75));
 }
@@ -1634,8 +1550,6 @@ details[open] > summary::before {
     filter: drop-shadow(0 0 12px rgba(255, 90, 60, 0.95));
 }
 
-/* a piece glides from where it was, at the size it had there, and a copy of one that is gone leaves from there
-   (table/motion.ts): its transform's origin is the board's corner */
 .board-svg [data-motion],
 .board-svg .leaving {
     transform-box: view-box;
@@ -1646,8 +1560,6 @@ details[open] > summary::before {
     pointer-events: none;
 }
 
-/* an attack: tracer rounds from the attacker to its target, a flash at the muzzle and sparks where each hits
-   (table/spotlight.ts) */
 .board-svg .shot {
     pointer-events: none;
 }
@@ -1668,8 +1580,6 @@ details[open] > summary::before {
     filter: drop-shadow(0 0 3px rgba(255, 150, 40, 1));
 }
 
-/* what only changes its color, as the acting player's standee and mat do, changes it as softly as a piece comes and goes
-   (table/motion.ts) */
 .board-svg .character .token-ring {
     transition: stroke 0.4s, stroke-width 0.4s, filter 0.4s;
 }
@@ -1719,7 +1629,6 @@ details[open] > summary::before {
     cursor: pointer;
 }
 
-/* the board's highlights are thin, in the board's pixels (about 2.3 a screen pixel at a usual height), and glow softly */
 .board-svg .location.target .frame {
     fill: rgba(242, 180, 65, 0.1);
     stroke: var(--amber);
@@ -1733,8 +1642,6 @@ details[open] > summary::before {
     stroke-opacity: 1;
 }
 
-/* a lit space area (SpaceSector): it glows from its outer side and fades out toward the center, in its color; the
-   fill takes the click */
 .board-svg .space-sector {
     color: var(--amber);
 }
@@ -1743,7 +1650,6 @@ details[open] > summary::before {
     fill-opacity: 0.35;
 }
 
-/* half of it shows: the area clips it */
 .board-svg .space-sector .sector-edge {
     fill: none;
     stroke-opacity: 0.8;
@@ -1760,9 +1666,6 @@ details[open] > summary::before {
     fill: rgba(0, 0, 0, 0.6);
 }
 
-/* New Caprica's phase: its board fades in as Colonial One goes (not as the table opens on it); while Galactica is
-   away the ships left in its space are dimmed and its board and Pegasus' lie veiled under plates; once Galactica is in
-   orbit the jump track is done */
 .board-svg .new-caprica-board.appears {
     animation: new-caprica-in 1.4s ease-out both;
 }
@@ -1785,7 +1688,6 @@ details[open] > summary::before {
     opacity: 0.35;
 }
 
-/* the words at the jump track's end, in its blue where the pursuit track's are red */
 .board-svg .pursuit-end.jump-end {
     fill: #8fb4e3;
 }
@@ -1812,8 +1714,6 @@ details[open] > summary::before {
     fill: #9fb6d4;
 }
 
-/* the occupation forces stand on their slots with a red edge, casting a shadow, and a stack's civilian ships lie lifted
-   off its picture with a white edge (NewCapricaPieceDefs in board/BoardSvg) */
 .board-svg .occupation-force {
     filter: url(#occupation-force-edge);
 }
@@ -1822,7 +1722,6 @@ details[open] > summary::before {
     filter: url(#stack-ship-lift);
 }
 
-/* a damaged location's label, like the Engine Room's "activated" but red */
 .board-svg .count.damaged-label polygon {
     stroke: #ff6b60;
 }
@@ -1831,8 +1730,6 @@ details[open] > summary::before {
     fill: #ff8a80;
 }
 
-/* Galactica's critical damage: a warning plate on the hull, lit like the red zone of a resource and casting the pieces'
-   shadow, so it sits on the plating; its ends take the printed hazard frames' stripes in red and black */
 .board-svg .critical-damage {
     filter: drop-shadow(0 0 6px rgba(255, 70, 50, 0.75)) drop-shadow(0 5px 5px rgba(0, 0, 0, 0.8));
 }
@@ -1860,7 +1757,6 @@ details[open] > summary::before {
     fill: #ff6b5c;
 }
 
-/* it comes on like a warning light, with the message that made the damage critical */
 @keyframes critical-on {
     0% {
         opacity: 0;
@@ -1898,14 +1794,10 @@ details[open] > summary::before {
     fill: none;
 }
 
-/* a standee as its portrait prints it, Cavil's too, as on the mats (.mat .avatar): the top corners cut by 14 of its 87
-   pixels, the bottom square */
 .board-svg .character image {
     clip-path: polygon(16.09% 0, 83.91% 0, 100% 10.94%, 100% 100%, 0 100%, 0 10.94%);
 }
 
-/* the acting player: the current player, unless another acts during his turn. As on his mat: a red edge along the
-   portrait's shape and a red glow, in the board's pixels (about 2.3 a screen pixel at a usual height) */
 .board-svg .character.acting .token-ring {
     stroke: #e0352b;
     stroke-width: 5;
@@ -1920,8 +1812,6 @@ details[open] > summary::before {
     font-size: 22px;
 }
 
-/* a location action's "Act" chip: notched like the board's other chips, in the amber and glow of its lit targets, in the
-   letters of the input's button that sends; it brightens like that button under the pointer */
 .board-svg .act {
     cursor: pointer;
     filter: drop-shadow(0 0 8px rgba(242, 180, 65, 0.5));
@@ -1973,7 +1863,6 @@ details[open] > summary::before {
     color: var(--steel-300);
 }
 
-/* the padding includes the edge's width */
 .table-page .badge {
     --c: 6px;
     --edge: var(--steel-500);
@@ -2004,7 +1893,6 @@ details[open] > summary::before {
     object-position: center;
 }
 
-/* a title's insignia, cut out of its card */
 .table-page .badge .icon {
     flex: none;
     width: 18px;
@@ -2042,8 +1930,6 @@ details[open] > summary::before {
     color: var(--dradis-glow);
 }
 
-/* the turn's number with the current character and the steps on one row: the line takes the first 70%, or 40% while
-   another character acts and his line takes the next 30%; the steps always take the last 30% */
 .turn .turn-row {
     display: grid;
     grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr);
@@ -2051,7 +1937,6 @@ details[open] > summary::before {
     margin: 0 0 8px;
 }
 
-/* red names who acts now, amber the current character while another one acts */
 .turn .turn-lines {
     grid-column: 1 / 3;
     display: grid;
@@ -2063,7 +1948,6 @@ details[open] > summary::before {
     grid-column: 1 / -1;
 }
 
-/* the fill as rgba(9, 18, 34, 0.92) over the panel's gunmetal; the padding includes the edge's width */
 .turn .turn-line {
     --c: 10px;
     --edge: var(--amber);
@@ -2104,9 +1988,6 @@ details[open] > summary::before {
     white-space: nowrap;
 }
 
-/* the steps as chevrons with an icon each, all named in the popover on hover, as high as the turn's line beside them.
-   Each chevron's notch takes the point of the one before it, 2px apart, so the icons keep the width. The step the
-   turn is at takes the room for its name where the steps have 16rem, and is only lit where they don't */
 .table-page .steps {
     --cut: 5px;
     container: steps / inline-size;
@@ -2152,7 +2033,6 @@ details[open] > summary::before {
     color: #1b1305;
 }
 
-/* an icon gets smaller where its chevron is narrower */
 .table-page .steps .step-icon {
     flex: 0 1 14px;
     min-width: 0;
@@ -2204,7 +2084,6 @@ details[open] > summary::before {
     color: var(--steel-300);
 }
 
-/* the skill check's name over its column */
 .table-page .turn .check-title {
     margin: 2px 0 8px;
     text-align: center;
@@ -2214,8 +2093,6 @@ details[open] > summary::before {
     color: var(--steel-300);
 }
 
-/* the turn's Crisis Cards and a skill check's card side by side, the turn's other cards in frames under them, and the
-   skill check beside them; the cards give way where the column is narrow */
 .turn .turn-body {
     display: flex;
     gap: 10px;
@@ -2230,14 +2107,10 @@ details[open] > summary::before {
     gap: 8px;
 }
 
-/* the frames are as wide as the cards over them, never wider */
 .turn .turn-side:has(> .turn-cards) > .check-pile {
     contain: inline-size;
 }
 
-/* the turn's cards stacked left to right in one cell, each showing a strip of its left edge, all as wide (the margins
-   add up alike), the active one whole on top and the others lower the further they are from it. A hovered one pops
-   over them */
 .turn .turn-cards {
     --peek: 2rem;
     min-width: 0;
@@ -2266,8 +2139,6 @@ details[open] > summary::before {
     min-width: 0;
 }
 
-/* an encounter on its Ally Card (TurnPanel): the token flips over on the portrait, and a frame lights the result it
-   picked, upper or lower, on the card's right side */
 .turn .turn-cards .ally-result {
     position: absolute;
     left: 39%;
@@ -2287,8 +2158,7 @@ details[open] > summary::before {
     top: 62%;
 }
 
-/* the result's icons lie at the same places on every Ally Card; a shadow lifts the token off the card. The pointer goes
-   through it, so the card under it keeps its preview */
+/* the pointer goes through it, so the card under it keeps its preview */
 .turn .turn-cards .encounter-token {
     position: absolute;
     pointer-events: none;
@@ -2308,7 +2178,6 @@ details[open] > summary::before {
     top: 87.3%;
 }
 
-/* a disaster picks neither result: between their icons */
 .turn .turn-cards .encounter-token.between {
     left: 84.3%;
     top: 61.4%;
@@ -2357,15 +2226,12 @@ details[open] > summary::before {
     color: var(--steel-300);
 }
 
-/* the log takes what the panels above it leave in the left column, at least 15vh, and scrolls inside its body */
 .table-page .log {
     display: flex;
     flex-direction: column;
     font-size: 15px;
 }
 
-/* the button to the chat and back: over the top right of the log or the chat, clear of its scrollbar, with the lines
-   scrolling behind it */
 .table-page .log-toggle {
     --c: 6px;
     --edge: var(--steel-500);
@@ -2391,7 +2257,6 @@ details[open] > summary::before {
     outline: none;
 }
 
-/* a cut-corner arrow over the bottom right of the log while the user reads further up, clear of its scrollbar */
 :is(.table-page, .room) .log-to-bottom {
     --c: 7px;
     --edge: var(--steel-500);
@@ -2427,7 +2292,6 @@ details[open] > summary::before {
     outline: none;
 }
 
-/* new entries came below: amber, and the arrow nudges down */
 :is(.table-page, .room) .log-to-bottom.unseen {
     --edge: var(--amber);
     --fill: #3b2d10;
@@ -2458,18 +2322,13 @@ details[open] > summary::before {
     }
 }
 
-/* the turn and the decision: one panel, which lights up while the viewer is asked, in the mobile layout too (below) */
 .table-page .table-side.left > .turn-input.your-move {
     --edge: var(--alert);
     --bw: 2px;
 }
 
-/* the left column doesn't scroll as a whole: the turn's panel takes what it needs while the log keeps its least
-   height, and scrolls under its tab past that; the log takes the rest */
 .table-side.left > .turn-input {
     flex: 0 1 auto;
-    /* it gives way down to 12rem (its content, when that is less), so a tall "At any time" panel can't squeeze it
-       away; where even that doesn't fit, the column scrolls. Without calc-size() it gives way entirely */
     min-height: 0;
     min-height: calc-size(max-content, min(size, 12rem));
     display: flex;
@@ -2479,7 +2338,6 @@ details[open] > summary::before {
 .table-side.left > .turn-input > .turn-scroll {
     flex: 1 1 auto;
     min-height: 0;
-    /* room for the ring and the shadow around a portrait at its left edge (.pile-player), which its scroll would cut off */
     margin-left: -6px;
     padding-left: 6px;
     overflow-y: auto;
@@ -2491,9 +2349,6 @@ details[open] > summary::before {
     margin-top: 6px;
 }
 
-/* at least three of the log's lines (38px each, as high as the way back to a line makes them, .replay-line) and the box
-   to write in under them (its 8px margin and 30px) inside the panel's padding, so the log never shrinks to a sliver;
-   the chat in its place (ChatPanel) is as high */
 .table-side.left > .log {
     flex: 1 0 0;
     min-height: calc(10px + 3 * 38px + 8px + 30px + 12px);
@@ -2507,8 +2362,6 @@ details[open] > summary::before {
     scrollbar-color: var(--steel-500) transparent;
 }
 
-/* the mobile layout: no edges around the panels, nor corners cut at the screen's, but the red edge around the turn and
-   the decision while the game waits for the viewer. The turn's panel at its height, with the column scrolling */
 .table-main.mobile .panel.cf {
     --bw: 0px;
 }
@@ -2522,8 +2375,6 @@ details[open] > summary::before {
     flex: none;
 }
 
-/* the last lines of the log and the chat scroll clear of the switch, the box to write in stays beside it and the arrow
-   to the end over it */
 .table-main.mobile .log .log-body > div {
     padding-bottom: 20px;
 }
@@ -2550,12 +2401,10 @@ details[open] > summary::before {
     max-height: 34rem;
 }
 
-/* the player a line is about: amber, in the weight of its words */
 :is(.table-page, .room) .log .actor {
     color: var(--amber);
 }
 
-/* the card or ability a log entry exists for, when its words don't name it */
 .table-page .log .source-tag {
     margin-left: 2px;
     padding: 0 5px;
@@ -2565,7 +2414,6 @@ details[open] > summary::before {
     white-space: nowrap;
 }
 
-/* an answer the server took for its player: his only one, the answers' pass icon in white in front of the line */
 .table-page .log .auto-icon {
     display: inline-block;
     margin-right: 5px;
@@ -2580,8 +2428,6 @@ details[open] > summary::before {
     height: 1em;
 }
 
-/* a small picture in front of a part's words (`art/Words.tsx`): a resource's icon, tinted like its words, a ship, a
-   title's or the Mutineer's insignia, a token, the die's face */
 .part-icon {
     display: inline-block;
     height: 1.1em;
@@ -2596,19 +2442,16 @@ details[open] > summary::before {
     mask: var(--icon) center / contain no-repeat;
 }
 
-/* the ships are wider than high */
 .part-icon.icon-ship {
     height: 0.95em;
     vertical-align: -0.12em;
 }
 
-/* a space area: the six around their middle, wider than high */
 .part-icon.icon-space {
     height: 0.85em;
     vertical-align: -0.08em;
 }
 
-/* the die's face as large as its number can be read: a black d8, lifted off the panel by a light rim */
 .part-icon.icon-die {
     height: 1.45em;
     vertical-align: -0.38em;
@@ -2623,13 +2466,11 @@ details[open] > summary::before {
     vertical-align: -0.25em;
 }
 
-/* a trauma token, up or down, as large as its face can be told */
 .part-icon.icon-trauma {
     height: 1.9em;
     vertical-align: -0.62em;
 }
 
-/* "3×" and the picture it counts, on one line */
 .counted-icon {
     white-space: nowrap;
 }
@@ -2638,7 +2479,6 @@ details[open] > summary::before {
     margin-left: 0.15em;
 }
 
-/* a character named in a line: his round token, like the one that leads the line of his own player */
 .part-icon.icon-portrait {
     width: 1.25em;
     height: 1.25em;
@@ -2647,7 +2487,6 @@ details[open] > summary::before {
     vertical-align: -0.3em;
 }
 
-/* good and bad news for the fleet: a resource gained or lost, a skill check passed or failed, a ship lost or destroyed */
 .table-page .log .tone-good {
     color: #6fd36b;
     font-weight: 600;
@@ -2658,9 +2497,6 @@ details[open] > summary::before {
     font-weight: 600;
 }
 
-/* a Skill Card or a type of them named in words: its color as an edge and a tint behind its light name, like the
-   card's color band, so a Leadership card never reads as good news nor a Piloting card as bad news, which are colored
-   bold words */
 :is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults, .interrupt-cards) :is(.skill-card, .skill-type) {
     --card-color: var(--steel-500);
     padding: 0 0.3em 0 0.25em;
@@ -2692,13 +2528,9 @@ details[open] > summary::before {
     --card-color: var(--engineering);
 }
 
-/* the brown is too dark for a tint on the panel: a warmer one */
 :is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults, .interrupt-cards) :is(.skill-card-treachery, .skill-type-treachery) {
     --card-color: color-mix(in srgb, var(--treachery) 70%, #f0c08a);
 }
-
-/* the players' mats: no panel around them, each mat has the cut corners and the edge. One column beside the board; in
-   the mobile layout's panel, as many across as fit, and so under the board when stacked */
 
 .players .mats {
     display: grid;
@@ -2715,7 +2547,6 @@ details[open] > summary::before {
     gap: 8px;
 }
 
-/* registered, so that the glow can change softly: a gradient can't */
 @property --acting-glow {
     syntax: '<color>';
     inherits: true;
@@ -2731,7 +2562,6 @@ details[open] > summary::before {
     padding: 12px;
 }
 
-/* the acting player: the current player, unless another acts during his turn */
 .table-page .mat.acting {
     --edge: var(--alert);
     --bw: 2px;
@@ -2742,7 +2572,6 @@ details[open] > summary::before {
     --edge: var(--alert-dim);
 }
 
-/* the portrait, and the titles and tokens under it, as wide as the widest badge */
 .table-page .mat-side {
     flex: none;
     width: 112px;
@@ -2752,9 +2581,6 @@ details[open] > summary::before {
     gap: 8px;
 }
 
-/* the portrait as the images print it: the top corners cut by 14 of their 87 pixels, at 45 degrees, the bottom square.
-   Cavil's image isn't cut, so the clip cuts it alike. The shadow is on the frame around it, outside the clipping, so it
-   follows the cuts */
 .table-page .mat .avatar-frame {
     position: relative;
     isolation: isolate;
@@ -2778,7 +2604,6 @@ details[open] > summary::before {
     background: #141c29;
 }
 
-/* the colors of the Skill Cards the sheet draws, on the right of the portrait and as high as it: a cell per card */
 .table-page .mat .portrait {
     display: flex;
     gap: 4px;
@@ -2798,8 +2623,6 @@ details[open] > summary::before {
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 
-/* the acting player: a red edge 2px out along the portrait's shape (moved out by 2, the cut grows by 2 times (2 - √2)),
-   and a red glow instead of the shadow */
 .table-page .mat.acting .avatar-frame {
     filter: drop-shadow(0 0 2px rgba(224, 53, 43, 0.8)) drop-shadow(0 0 7px rgba(224, 53, 43, 0.6));
 }
@@ -2839,7 +2662,6 @@ details[open] > summary::before {
     font-size: 13px;
 }
 
-/* filled in the edge's color, notched like the badges; the Crossroads seats' and the settings' too */
 .table-page :is(.mat, .cr-seat, .seat-name) .you {
     --c: 4px;
     --edge: var(--dradis);
@@ -2859,7 +2681,6 @@ details[open] > summary::before {
     margin: 2px 0 6px;
 }
 
-/* the map pin, as the answers mark a location (art/Glyph) */
 .table-page .mat .where .glyph {
     width: 13px;
     height: 13px;
@@ -2880,14 +2701,12 @@ details[open] > summary::before {
     display: none;
 }
 
-/* a little tighter, so the longest ("Infiltrating") fits the column */
 .table-page .mat .badges .badge {
     margin: 0;
     padding-right: 8px;
     letter-spacing: 0.05em;
 }
 
-/* the cards in front of a player: a little larger than xs elsewhere */
 .table-page .mat .size-xs .art {
     height: 56px;
 }
@@ -2897,7 +2716,6 @@ details[open] > summary::before {
     height: 56px;
 }
 
-/* as wide as its cards, so only they open its popover */
 .table-page .mat .hand {
     display: flex;
     width: fit-content;
@@ -2912,7 +2730,6 @@ details[open] > summary::before {
     gap: 12px;
 }
 
-/* the Quorum Cards in play, face up in front of their holder; as wide as its cards, so only they open its popover */
 .table-page .mat .in-play {
     display: flex;
     width: fit-content;
@@ -2940,7 +2757,6 @@ details[open] > summary::before {
     color: var(--steel-300);
 }
 
-/* at the bottom right of a mat: what is left of the player's time in a live game, and on the viewer's own his notes */
 .table-page .mat-body:has(> .mat-foot:not(:empty)) {
     display: flex;
     flex-direction: column;
@@ -3001,7 +2817,6 @@ details[open] > summary::before {
     outline: none;
 }
 
-/* cut like the log's button; amber once he wrote some, and while some aren't saved */
 .table-page .mat .notes-open {
     --c: 6px;
     --edge: var(--steel-500);
@@ -3035,7 +2850,6 @@ details[open] > summary::before {
     height: 14px;
 }
 
-/* the Ionian Nebula's trauma tokens on a mat */
 .table-page .mat .trauma-token {
     width: 22px;
     height: 25px;
@@ -3073,7 +2887,6 @@ details[open] > summary::before {
     color: var(--steel-300);
 }
 
-/* what a sandbox shows on hover: a hint that there is more */
 .table-page .hidden-cards[data-reveal] {
     display: inline-flex;
     gap: 4px;
@@ -3083,7 +2896,6 @@ details[open] > summary::before {
     outline-offset: 2px;
 }
 
-/* the skill check: whom it targets, the colors that count, the strength on its track, then the cards in frames */
 .table-page .skill-check {
     --partial: #f5c842;
     --ability: #8fd0ff;
@@ -3112,8 +2924,6 @@ details[open] > summary::before {
     margin: 4px 0 2px;
 }
 
-/* a chip in its Skill Card color, notched like the mats' badges (the rule they share draws the edge and the fill, an
-   opaque one): a dot and the name. The fill takes ::before, so the dot is ::after, put first */
 .table-page .check-chip {
     --chip: var(--steel-500);
     --c: 5px;
@@ -3133,7 +2943,6 @@ details[open] > summary::before {
     white-space: nowrap;
 }
 
-/* cut short where the column is narrower than the chip: its title says it in full */
 .table-page .check-chip .chip-text {
     min-width: 0;
     overflow: hidden;
@@ -3150,7 +2959,6 @@ details[open] > summary::before {
     background: color-mix(in srgb, var(--chip) 80%, white);
 }
 
-/* a color that counts 0: a hollow dot on a striped fill */
 .table-page .check-chip.zeroed {
     --fill: repeating-linear-gradient(135deg, color-mix(in srgb, var(--chip) 26%, #0e1626) 0 4px, color-mix(in srgb, var(--chip) 10%, #0e1626) 4px 8px);
 }
@@ -3160,12 +2968,10 @@ details[open] > summary::before {
     box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--chip) 80%, white);
 }
 
-/* what changes the check without being about a color: gray */
 .table-page .check-chip.gray {
     --chip: #8a939e;
 }
 
-/* what counts for every color: in the colors of the Destiny deck (all but Treachery), the edge, the fill and the dot */
 .table-page .check-chip.destiny {
     --edge: linear-gradient(90deg, var(--politics), var(--leadership), var(--tactics), var(--piloting), var(--engineering));
     --fill: linear-gradient(90deg,
@@ -3180,7 +2986,6 @@ details[open] > summary::before {
     background: conic-gradient(var(--politics) 0 20%, var(--leadership) 0 40%, var(--tactics) 0 60%, var(--piloting) 0 80%, var(--engineering) 0);
 }
 
-/* the track: the fail, partial pass and pass zones tinted, a tick a unit, the strength filled in from 0 and beside it */
 .table-page .check-strength {
     --tone: var(--steel-500);
     display: grid;
@@ -3204,7 +3009,6 @@ details[open] > summary::before {
     --tone: var(--ok);
 }
 
-/* room under the track for the rows of labels under it (--below) */
 .table-page .check-strength .track {
     position: relative;
     height: 10px;
@@ -3273,7 +3077,6 @@ details[open] > summary::before {
     background: var(--ok);
 }
 
-/* the partial pass's label ends at its tick and the difficulty's starts at its own, so the two never meet */
 .table-page .check-strength .mark-label {
     position: absolute;
     bottom: calc(100% + 1px);
@@ -3304,8 +3107,6 @@ details[open] > summary::before {
     letter-spacing: 0;
 }
 
-/* the marks under the track: Iron Will's no fail and A Second Chance's miracle in the first row, Iron Will's morale at 0
-   in a row of its own; each label starts at its tick */
 .table-page .check-strength .mark.no-fail {
     background: var(--ability);
 }
@@ -3336,7 +3137,6 @@ details[open] > summary::before {
     color: var(--ability);
 }
 
-/* the miracle lies near the track's end: its label ends at its tick, clear of the strength beside the track */
 .table-page .check-strength .mark.miracle .mark-label {
     left: auto;
     right: -1px;
@@ -3371,8 +3171,6 @@ details[open] > summary::before {
     }
 }
 
-/* each group of cards in a dotted frame named on its edge: steel, the matching pile green and the other red, as they
-   count for the strength and against it */
 .table-page .check-piles {
     display: flex;
     flex-wrap: wrap;
@@ -3405,7 +3203,6 @@ details[open] > summary::before {
     --pile: #8fd0ff;
 }
 
-/* the frame the game waits for cards in, lit in amber while they are played */
 .table-page .check-pile.awaited {
     --pile: var(--amber);
     border-style: solid;
@@ -3414,7 +3211,6 @@ details[open] > summary::before {
     box-shadow: 0 0 10px color-mix(in srgb, var(--amber) 35%, transparent);
 }
 
-/* one line, cut short where the column is narrow: the frame's title says it in full */
 .table-page .check-pile legend {
     max-width: 100%;
     padding: 0 5px;
@@ -3427,7 +3223,6 @@ details[open] > summary::before {
     color: var(--pile);
 }
 
-/* a row per player who played into it: his portrait in a circle, then his cards */
 .table-page .check-pile.rows {
     flex-direction: column;
     gap: 6px;
@@ -3444,7 +3239,6 @@ details[open] > summary::before {
     border-top: 1px dotted color-mix(in srgb, var(--pile) 25%, transparent);
 }
 
-/* the cards of an interrupt window about the roll, under the roll, named over them */
 .table-page .check-pile .window-row {
     flex-direction: column;
     align-items: flex-start;
@@ -3458,7 +3252,6 @@ details[open] > summary::before {
     color: var(--steel-500);
 }
 
-/* what several players draw or discard at once: a line per player, "deciding…" in amber while the game waits for him */
 .table-page .check-pile.picks {
     margin-top: 8px;
 }
@@ -3473,8 +3266,6 @@ details[open] > summary::before {
     list-style: none;
 }
 
-/* as high as the cards from the start, so that nothing moves as a player decides: his name is cut short, the names of
-   his cards take two lines at most, and many cards overlap */
 .table-page .check-pile.picks .pile-row {
     box-sizing: content-box;
     height: 46px;
@@ -3529,8 +3320,6 @@ details[open] > summary::before {
     color: var(--amber);
 }
 
-/* the cards of several players in one line, each player's portrait before his cards, more space between the players;
-   it wraps between the players where it is out of room, never between a portrait and its cards */
 .table-page .by-player {
     display: flex;
     flex-wrap: wrap;
@@ -3590,8 +3379,6 @@ details[open] > summary::before {
     font-size: 12px;
 }
 
-/* the popovers are cut at the top left and the bottom right, which cuts their border off along the cuts: a line just
-   inside each cut draws it on there. It is a background, which stays in place while the answers popover scrolls */
 .reveal-pop,
 .answer-pop,
 .table-dialog,
@@ -3609,9 +3396,6 @@ details[open] > summary::before {
     clip-path: polygon(var(--pop-cut) 0, 100% 0, 100% calc(100% - var(--pop-cut)), calc(100% - var(--pop-cut)) 100%, 0 100%, 0 var(--pop-cut));
 }
 
-/* the popover of a pile: what a deck or a hand holds, the cards as large as their images. As large as the window allows
-   (nearPointer.ts keeps 8px from its edges), and the cards scroll under the title */
-
 .reveal-pop {
     --pop-edge: rgba(143, 208, 255, 0.55);
     position: fixed;
@@ -3627,7 +3411,6 @@ details[open] > summary::before {
     line-height: 1.3;
 }
 
-/* over the dialog whose cards opened it, e.g. the results, but under the reference and a card's preview */
 .reveal-pop.over-dialog {
     z-index: 65;
 }
@@ -3659,8 +3442,6 @@ details[open] > summary::before {
     margin-bottom: 4px;
 }
 
-/* the cards of one player, e.g. in a skill check's pile: his portrait large before his name, so whose they are shows
-   at a glance */
 .reveal-section-title.by-player {
     gap: 10px;
     margin-bottom: 6px;
@@ -3711,7 +3492,6 @@ details[open] > summary::before {
     color: var(--steel-300);
 }
 
-/* rows of at most 860px: 3 Crisis Cards, 4 Skill Cards (a hand 5). A card's name wraps under its image */
 .reveal-pop .pile.cards {
     display: flex;
     flex-wrap: wrap;
@@ -3720,7 +3500,6 @@ details[open] > summary::before {
     max-width: 860px;
 }
 
-/* 5 Skill Cards, 200px each */
 .reveal-pop .pile.cards.hand {
     max-width: calc(5 * 200px + 4 * 10px);
 }
@@ -3736,7 +3515,6 @@ details[open] > summary::before {
     border-radius: 6px;
 }
 
-/* a list of icons with their names, e.g. the steps of a turn */
 .reveal-pop .pile.icons {
     gap: 7px;
 }
@@ -3759,7 +3537,6 @@ details[open] > summary::before {
     color: var(--dradis-glow);
 }
 
-/* a civilian ship's number in its pile, which the answers name it by */
 .reveal-pop .pile-number {
     flex: none;
     min-width: 1.6em;
@@ -3767,7 +3544,6 @@ details[open] > summary::before {
     color: var(--amber);
 }
 
-/* what a civilian ship costs when destroyed: the resources' icons with the amounts */
 .cargo {
     flex: none;
     display: inline-flex;
@@ -3817,7 +3593,6 @@ details[open] > summary::before {
     transform: rotate(90deg);
 }
 
-/* the groups stand further apart than a group's rows, so a lone answer after a group isn't taken for one of its own */
 .answer-groups {
     display: flex;
     flex-direction: column;
@@ -3846,13 +3621,11 @@ details[open] > summary::before {
     margin-left: 0;
 }
 
-/* a location's pin before its name, as high as the name's letters */
 .group-title .art-strip [data-art^='Glyph/LOCATION'] {
     width: 1.2em;
     height: 1.2em;
 }
 
-/* what is done with the one card picked */
 .card-choice .group-title {
     font-weight: 400;
 }
@@ -3865,8 +3638,6 @@ details[open] > summary::before {
     color: var(--steel-300, var(--muted));
 }
 
-/* the word that tells a skill check's two plays of cards apart in the pause line and their answers: "before" in the
-   dradis blue, "into" in amber */
 .check-stage {
     font-weight: 700;
 }
@@ -3905,8 +3676,6 @@ details[open] > summary::before {
     font-size: 0.9rem;
 }
 
-/* every answer is a row of its own, as high as a card's image beside its words: the images lie in a slot as wide on
-   every row, empty where there are none, so the words line up (input/ArtSlot.tsx) */
 .answer-row {
     display: flex;
     align-items: center;
@@ -3915,12 +3684,10 @@ details[open] > summary::before {
     min-height: 46px;
     padding: 5px 12px 5px 6px;
     font-size: 15px;
-    /* two lines still fit in the row's height */
     line-height: 1.2;
     text-align: left;
 }
 
-/* a detail stands at the right of the words where it fits beside them, under them where it doesn't */
 .answer-row > span:has(> .detail) {
     flex: 1;
     display: flex;
@@ -3930,7 +3697,6 @@ details[open] > summary::before {
     column-gap: 12px;
 }
 
-/* a group's row: its answers come next (input/ArtSlot.tsx) */
 .answer-row .next-icon {
     flex: none;
     margin-left: auto;
@@ -3947,7 +3713,6 @@ details[open] > summary::before {
     height: 34px;
 }
 
-/* several images share the slot, each smaller when they don't fit */
 .art-slot .art {
     flex: 0 1 auto;
     min-width: 0;
@@ -3963,13 +3728,11 @@ details[open] > summary::before {
     border-radius: 0;
 }
 
-/* a standee as the mats print it: the top corners cut */
 .art-slot .art-token[data-art^='Character/'] {
     clip-path: polygon(16% 0, 84% 0, 100% 11%, 100% 100%, 0 100%, 0 11%);
     border-radius: 0;
 }
 
-/* the characters to choose: side by side, as large as their portraits */
 .chips.card-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
@@ -3988,7 +3751,6 @@ details[open] > summary::before {
     height: 96px;
 }
 
-/* the button that sends the character picked, in sight wherever the pools are scrolled to */
 .pools-actions {
     position: sticky;
     bottom: 0;
@@ -3998,7 +3760,6 @@ details[open] > summary::before {
     background: var(--gunmetal, var(--panel));
 }
 
-/* first among the characters to choose, larger than an answer's row: one of them at random, by a die's face */
 .random-pick.answer-row {
     min-height: 68px;
     gap: 14px;
@@ -4021,7 +3782,6 @@ details[open] > summary::before {
     gap: 4px;
 }
 
-/* a card per key: a click takes one more, past the most it can take back to none */
 .count-keys {
     display: flex;
     flex-wrap: wrap;
@@ -4032,17 +3792,14 @@ details[open] > summary::before {
     cursor: pointer;
 }
 
-/* the other picks leave it no room: it stays in its place */
 .count-key:disabled:not(.picked) {
     opacity: 0.3;
 }
 
-/* what every answer has, or all the others leave it: picked, and a click changes nothing */
 .count-key.picked:disabled {
     cursor: default;
 }
 
-/* the keys every answer has as many of come first, apart from the ones to pick */
 .count-key.fixed + .count-key:not(.fixed) {
     margin-left: 12px;
 }
@@ -4073,7 +3830,6 @@ details[open] > summary::before {
     background: var(--amber, var(--accent));
 }
 
-/* what every answer has: there from the start */
 .count-key .pip.given {
     border-radius: 1px;
 }
@@ -4092,7 +3848,6 @@ details[open] > summary::before {
     position: relative;
 }
 
-/* a skill check's Pass under its picker's actions, apart from them as the groups stand apart */
 .pick-below {
     display: flex;
     flex-direction: column;
@@ -4100,7 +3855,6 @@ details[open] > summary::before {
     margin-top: 6px;
 }
 
-/* room for a 96px damage token beside the padding; a wider image is scaled into it */
 :is(.pick-widget, .parts-widget, .hand-cards, .place-widget) .card-pick {
     width: 7.5rem;
 }
@@ -4109,8 +3863,6 @@ details[open] > summary::before {
     height: 96px;
 }
 
-/* a choice among cards: the cards across the panel in columns as wide as it lets them be (a card up to 14rem), more
-   wrapping in the same columns */
 .card-choice .choice-cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
@@ -4131,7 +3883,6 @@ details[open] > summary::before {
     font-size: 0.85rem;
 }
 
-/* a card drawn that can't be picked, after the ones that can */
 .card-pick.card-left :is(.art, .pick-label) {
     opacity: 0.45;
 }
@@ -4140,7 +3891,6 @@ details[open] > summary::before {
     color: var(--steel-300, var(--muted));
 }
 
-/* cards put back on a deck: a click puts one on top, at the bottom, then back where it was */
 .place-widget {
     display: flex;
     flex-direction: column;
@@ -4151,8 +3901,6 @@ details[open] > summary::before {
     font-size: 0.85rem;
 }
 
-/* a card's place, above it for the top and below it for the bottom; an undecided card says so on both sides, and an
-   empty side keeps its height so the cards stay in line */
 .place-widget .place-slot {
     display: inline-flex;
     align-items: center;
@@ -4192,14 +3940,12 @@ details[open] > summary::before {
     opacity: 0.4;
 }
 
-/* the deck as the placed cards leave it, the rest of it an ellipsis */
 .place-widget .place-deck {
     margin: 0;
     color: var(--steel-300, var(--muted));
     font-size: 0.95rem;
 }
 
-/* an answer picked part by part: a row per part */
 .parts-widget {
     display: flex;
     flex-direction: column;
@@ -4228,13 +3974,11 @@ details[open] > summary::before {
     height: 96px;
 }
 
-/* what the other picks leave no choice about */
 .parts-widget .implied {
     outline: 1px dashed var(--amber, var(--accent));
     outline-offset: 1px;
 }
 
-/* a choice's options picked by parts take the grid's whole width */
 .options > .answer-group {
     grid-column: 1 / -1;
 }
@@ -4252,7 +3996,6 @@ details[open] > summary::before {
     line-height: 20px;
 }
 
-/* the button under a picker of Skill Cards that opens them full size */
 .full-hand-open {
     display: inline-flex;
     align-items: center;
@@ -4260,12 +4003,7 @@ details[open] > summary::before {
     margin-left: auto;
 }
 
-/* a picker's cards as large as they are printed and larger (input/FullHand.tsx), a modal dialog over the table: its own
-   panel, which scrolls the cards a small window can't hold. A card is as wide as lets the most cards of a section lie in
-   one row and every section fit the window's height (--cards, --sections), up to 460px, and never narrower than the
-   widest cards print (275px) but where the window itself is narrower; at that width more wrap and scroll */
 .full-hand {
-    /* the head, the actions and the padding around the cards; more for the sides of a placement */
     --chrome: 190px;
     --card-w: clamp(min(275px, 100vw - 96px), min(calc((100vw - 96px) / var(--cards, 1) - 26px), calc((100vh - 32px - var(--chrome)) / var(--sections, 1) / 1.58)), 460px);
     max-width: calc(100vw - 32px);
@@ -4346,7 +4084,6 @@ details[open] > summary::before {
     --bw: 4px;
 }
 
-/* the images are 200 to 275 wide, about 1.55 times as high */
 .full-card .art {
     width: var(--card-w);
     height: auto;
@@ -4377,9 +4114,6 @@ details[open] > summary::before {
     margin-right: auto;
 }
 
-/* the input's buttons (the Crossroads board's answers too), the reference's and the settings' tools, cut like the log's
-   arrow: steel at rest, lit like the dradis under the pointer or the keyboard. The edge is the background and the fill
-   a layer inset by --bw, as in .cf. Not the cards to pick, which are tiles, nor the fields of the sandbox's setup */
 .table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board, .playback-bar, .playback-row) :where(.option, .chip, .primary, .selection-bar .link, .actions .link),
 .table-page :is(.reference-tabs, .settings-dialog .toolbar, .settings-dialog .actions, .results .toolbar, .problem .toolbar, .notes .toolbar) :where(button, .button) {
     --c: 6px;
@@ -4413,7 +4147,6 @@ details[open] > summary::before {
     outline: none;
 }
 
-/* the button that sends (the sandbox's Inject too): amber, like the arrow over new entries, in printed letters */
 .table-page :is(.input-panel, .anytime-panel, .answer-pop, .settings-dialog, .results, .problem, .notes) .primary {
     --edge: var(--amber);
     --fill: #3b2d10;
@@ -4424,7 +4157,6 @@ details[open] > summary::before {
     text-transform: uppercase;
 }
 
-/* the way back to the answers and Clear: smaller, in the same letters */
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) :is(.selection-bar, .actions) .link {
     padding: 6px 12px;
     font: 600 11px/1 var(--display);
@@ -4432,7 +4164,6 @@ details[open] > summary::before {
     text-transform: uppercase;
 }
 
-/* a picker's actions, its send beside Clear, how many are picked and Full size, all of one size */
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) .actions {
     flex-wrap: wrap;
 }
@@ -4450,8 +4181,6 @@ details[open] > summary::before {
     font: 600 12px/1 var(--display);
 }
 
-/* the Pass, always the last answer: its icon in amber and its word in printed letters, so it doesn't pass for an
-   action */
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) .answer-row.pass {
     --edge: var(--steel-300);
     font: 600 14px/1.2 var(--display);
@@ -4469,13 +4198,11 @@ details[open] > summary::before {
     text-transform: none;
 }
 
-/* the open section of a choice: amber, as long as it is open */
 .table-page .answer-section.open > .section-head {
     --edge: var(--amber);
     color: var(--amber);
 }
 
-/* the amber ones brighten instead */
 .table-page :is(.input-panel, .anytime-panel, .answer-pop, .settings-dialog, .notes) .primary:is(:hover, :focus-visible):not(:disabled),
 .table-page .answer-section.open > .section-head:is(:hover, :focus-visible),
 .table-page .reference-tabs button.on:is(:hover, :focus-visible) {
@@ -4483,15 +4210,12 @@ details[open] > summary::before {
     outline: none;
 }
 
-/* a character picked, as a card picked is */
 .table-page .input-panel .pool .chip.picked {
     --edge: var(--amber);
     --bw: 2px;
     color: var(--amber);
 }
 
-/* a part's value picked, and one the other picks leave no choice about (the tiles are below, with the other tiles to
-   pick); a ship picked in a stack's list */
 .table-page .parts-widget .chip.picked,
 .table-page .answer-pop .chip.picked {
     --edge: var(--dradis-glow);
@@ -4504,8 +4228,6 @@ details[open] > summary::before {
     --edge: var(--amber);
 }
 
-/* the cards and keys to pick, cut like the input's buttons: steel at rest, amber once picked, and a hatched amber edge
-   for one the other picks leave no choice about */
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) button.tile {
     --c: 6px;
     --edge: var(--steel-500);
@@ -4543,7 +4265,6 @@ details[open] > summary::before {
     background: repeating-linear-gradient(45deg, var(--amber) 0 4px, transparent 4px 8px);
 }
 
-/* the moves a click on the board or a mat left, next to the click */
 .answer-pop {
     --pop-edge: var(--amber, var(--accent));
     position: fixed;
@@ -4559,7 +4280,6 @@ details[open] > summary::before {
     padding: 10px 12px;
 }
 
-/* what a click on the target under the pointer does, in the hover layer: edged like the answers popover */
 .target-hint {
     --pop-edge: var(--amber, var(--accent));
     --pop-cut: 8px;
@@ -4575,7 +4295,6 @@ details[open] > summary::before {
     padding-left: 0;
 }
 
-/* what the pending input's moves name, lit on the board and the mats (input/boardAnswers.ts) */
 .board-svg .location.picked .frame {
     stroke: var(--dradis-glow);
     stroke-width: 4;
@@ -4596,8 +4315,6 @@ details[open] > summary::before {
     cursor: pointer;
 }
 
-/* a lit stack in a space area is ringed whole: its ships lie too close to click one; so are a Boarding Party space's
-   centurions */
 .board-svg .ship .target-ring,
 .board-svg .ship-stack > .target-ring,
 .board-svg .centurions > .target-ring {
@@ -4615,8 +4332,6 @@ details[open] > summary::before {
     stroke-opacity: 1;
 }
 
-/* what only the viewer knows, in its green blue (--known): the halo under a civilian ship (or its pile) he looked
-   at, and around the Loyalty Cards of another player whose card he looked at */
 .board-svg .known-halo {
     fill: rgba(79, 214, 192, 0.14);
     stroke: rgba(79, 214, 192, 0.5);
@@ -4625,7 +4340,6 @@ details[open] > summary::before {
     pointer-events: none;
 }
 
-/* the halo says there is more to see on hover, so no dashed hint around it */
 .table-page .mat .hidden-cards.known {
     padding: 3px;
     border-radius: 5px;
@@ -4648,7 +4362,6 @@ details[open] > summary::before {
     stroke: var(--dradis-glow);
 }
 
-/* a ship picked on the board or in the panel: outlined in dradis blue over the ships that lie on it */
 .board-svg .picked-ring {
     fill: rgba(143, 208, 255, 0.12);
     stroke: var(--dradis-glow);
@@ -4690,8 +4403,6 @@ button.playable.picked .art {
     outline-color: var(--dradis-glow, var(--accent));
 }
 
-/* on the table, framed like the input's buttons: an amber edge with cut corners, the card cut alike, and the glow on the
-   button, outside the clipping, so it follows the cuts */
 .table-page button.playable {
     --c: 6px;
     position: relative;
@@ -4724,12 +4435,8 @@ button.playable.picked .art {
     background: var(--dradis-glow);
 }
 
-/* while the game waits for the viewer, a red glow comes in from the board's top and bottom edges, strongest in the
-   middle and gone at the corners, with no edge drawn. On a layer over the picture, which would hide the board's own
-   background */
 .table-main > .board.your-move::before {
     --glow: 200 50 43;
-    /* falls off as an inset shadow of 44px blur would */
     --fade: rgb(var(--glow) / 0.3) 0, rgb(var(--glow) / 0.185) 11px, rgb(var(--glow) / 0.095) 22px, rgb(var(--glow) / 0.04) 33px,
     rgb(var(--glow) / 0.014) 44px, transparent 60px;
     content: '';
@@ -4740,7 +4447,6 @@ button.playable.picked .art {
     mask-image: linear-gradient(90deg, transparent, #000 30% 70%, transparent);
 }
 
-/* the heading with the auto-pass button at the right of its line, the pause line under them */
 .input-panel .input-head {
     margin: 0 0 8px;
 }
@@ -4752,8 +4458,6 @@ button.playable.picked .art {
     gap: 8px;
 }
 
-/* the player the heading names, his portrait in front of it in the check piles' circle, his seat's user after it on its
-   line */
 .input-panel .input-who {
     display: flex;
     align-items: baseline;
@@ -4765,7 +4469,6 @@ button.playable.picked .art {
     align-self: center;
 }
 
-/* as on the mats (.mat .who .user); it gives way before the heading wraps */
 .input-panel .input-who .user {
     flex: 0 1000 auto;
     min-width: 0;
@@ -4786,7 +4489,6 @@ button.playable.picked .art {
     font-size: 14px;
 }
 
-/* the winning team beside "The game is over", amber as the play page's last game */
 .table-page .input-who .badge.outcome {
     --edge: var(--amber);
     align-self: center;
@@ -4798,7 +4500,6 @@ button.playable.picked .art {
     letter-spacing: 0.14em;
 }
 
-/* the winners under it, as the play page's last game lists its seats */
 .input-panel .game-over {
     display: flex;
     flex-direction: column;
@@ -4806,13 +4507,11 @@ button.playable.picked .art {
     gap: 12px;
 }
 
-/* room for a Cylon's red ring (.history-portrait.cylon), which the body's scroll would cut off at its edges */
 .input-panel .game-over .announcement-seats {
     margin: 0;
     padding: 2px;
 }
 
-/* "Results": a row as wide as the panel and as high as an answer's, in printed letters as the Pass, its trophy amber */
 .table-page .input-panel .game-over .results-row {
     align-self: stretch;
     font: 600 14px/1.2 var(--display);
@@ -4838,7 +4537,6 @@ button.playable.picked .art {
     font-size: 12px;
 }
 
-/* a small steel button like the log's switch, amber while a toggle skips something; the dialog's presets alike */
 .table-page :is(.auto-pass-open, .auto-pass-preset) {
     --c: 5px;
     --edge: var(--steel-500);
@@ -4872,7 +4570,6 @@ button.playable.picked .art {
     filter: brightness(1.3);
 }
 
-/* the toggles of this game (AutoPassDialog), a table dialog */
 .table-dialog.auto-pass-dialog.three-columns {
     width: min(1120px, 100%);
 }
@@ -4905,14 +4602,12 @@ button.playable.picked .art {
     color: var(--dradis-glow);
 }
 
-/* a section's name with the switch that sets all its options, over a faint line */
 :is(.auto-pass-dialog, .auto-pass-defaults) .auto-pass-section-head {
     margin-top: 10px;
     padding-bottom: 5px;
     border-bottom: 1px solid rgba(143, 208, 255, 0.2);
 }
 
-/* the name at the left, the switch at the right: every switch in one column at the panel's right edge */
 :is(.auto-pass-dialog, .auto-pass-defaults) .auto-pass-row {
     display: flex;
     align-items: center;
@@ -4921,8 +4616,6 @@ button.playable.picked .art {
     padding: 3px 0;
 }
 
-/* a long list's name opens and closes it, with the summaries' chevron (details > summary): a link button, which the
-   site doesn't frame, in the heading's letters */
 :is(.auto-pass-dialog, .auto-pass-defaults) h3 > button.auto-pass-expand {
     padding: 0;
     font: inherit;
@@ -4947,7 +4640,6 @@ button.playable.picked .art {
     outline: none;
 }
 
-/* a character's abilities under his name, in the steel of the rows' names */
 :is(.auto-pass-dialog, .auto-pass-defaults) .auto-pass-group .auto-pass-section-head {
     margin-top: 6px;
     padding-bottom: 2px;
@@ -4965,8 +4657,6 @@ button.playable.picked .art {
     min-width: 0;
 }
 
-/* a card's narrower toggles under its row, after "Pass only…", indented on a faint line; dimmed while the card's own
-   toggle passes anyway */
 :is(.auto-pass-dialog, .auto-pass-defaults) .auto-pass-contexts {
     margin: 0 0 4px 10px;
     padding-left: 10px;
@@ -4987,21 +4677,16 @@ button.playable.picked .art {
     opacity: 0.55;
 }
 
-/* a name that explains itself on hover (useInfoTip) */
 :is(.auto-pass-dialog, .auto-pass-defaults) .auto-pass-tip {
     text-decoration: underline dotted;
     text-underline-offset: 3px;
     cursor: help;
 }
 
-/* a policy that decides nothing in this game; its name still says why on hover */
 .auto-pass-dialog .auto-pass-row.disabled > .auto-pass-name {
     opacity: 0.5;
 }
 
-/* a toggle's switch (ModeSwitch), a box of the switchboard: gray while it asks, amber while it doesn't, as wide with
-   either text or none, so that a click moves nothing. :not(.link) outweighs the settings page's own buttons (.site),
-   whose blue under the pointer would hide which of the two it is: only its edge turns */
 :is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch:not(.link),
 :is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch:not(.link):is(:hover, :focus-visible):not(:disabled) {
     --edge: var(--steel-500);
@@ -5045,8 +4730,6 @@ button.playable.picked .art {
     cursor: default;
 }
 
-/* three columns, fewer where the window has no room: the interrupt cards flow through all of them, a card and its
-   narrower toggles in one, and the other sections lie side by side under them */
 .auto-pass-dialog .auto-pass-columns {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
@@ -5067,8 +4750,7 @@ button.playable.picked .art {
     break-inside: avoid;
 }
 
-/* the input's Pass with "Auto-pass in the future" inside its frame, at its right: the box lies over the button, beside
-   it rather than in it, so a click on it doesn't pass */
+/* the box lies over the button, beside it rather than in it, so a click on it doesn't pass */
 .table-page .input-panel .pass-row {
     display: grid;
 }
@@ -5110,14 +4792,11 @@ button.playable.picked .art {
     color: var(--amber);
 }
 
-/* with its Pass, while the picker above holds cards to play: dimmed as the button is, and not lit by the pointer */
 .table-page .input-panel .auto-pass-future:has(input:disabled) {
     opacity: 0.5;
     pointer-events: none;
 }
 
-/* "Don't play cards into this skill check", under the input's heading while the check asks the others for cards: a
-   button like "Auto-play cards into the skill check", its checkbox inside, amber while checked as "Auto-pass" is */
 .table-page .input-panel .skip-check-cards {
     --c: 6px;
     --edge: var(--steel-500);
@@ -5125,13 +4804,10 @@ button.playable.picked .art {
     display: flex;
     align-items: center;
     gap: 10px;
-    /* as wide and as high as an answer's row (.answer-row) */
     width: 100%;
     min-height: 46px;
     margin: 8px 0 0;
     padding: 5px 12px;
-    /* lighter than the buttons' 600, or the bold "into" doesn't show: Bahnschrift's weights end at 700, and a 500 is
-       drawn as its 600 */
     font: 400 11px/1.2 var(--display);
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -5167,13 +4843,10 @@ button.playable.picked .art {
     filter: brightness(1.3);
 }
 
-/* "Auto-play cards into the skill check" (CardsAhead) while the player waits for the others, then the picker his turn
-   would show; while the server holds his cards, an amber edge, a line that says so and the cards marked on their tiles */
 .table-page .input-panel .cards-ahead-open {
     --c: 6px;
     --edge: var(--steel-500);
     --fill: #1a2129;
-    /* as wide and as high as an answer's row (.answer-row), its words at the left as an answer's */
     width: 100%;
     min-height: 46px;
     padding: 5px 12px;
@@ -5241,9 +4914,6 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-/* the reference's book and the settings' gear on the turn panel's tab, each a cut-corner icon as high as the logo:
-   steel like the auto-pass button, lit while what it opens is open; the gear amber with a count while a seat is vacant
-   or a vote is open */
 .table-page .tab-button {
     --c: 6px;
     --edge: var(--steel-500);
@@ -5282,9 +4952,7 @@ button.playable.picked .art {
     filter: brightness(1.3);
 }
 
-/* the mobile layout's switch over the bottom right of the screen, under the drawers and dialogs: a cut-corner face like
-   the gear's with two arrows, and the chat's count over its corner. Red, glowing, while the game waits for
-   the viewer away from the turn's panel. A double tap on it goes back to the panel before, so it never zooms the page */
+/* a double tap on it goes back to the panel before, so it never zooms the page */
 .table-page .panel-switch-open {
     position: fixed;
     right: 12px;
@@ -5315,7 +4983,6 @@ button.playable.picked .art {
     height: 26px;
 }
 
-/* the board's icon: the fuel's battlestar, wider than high, a mask in the color around it */
 .panel-icon-board {
     display: block;
     background-color: currentColor;
@@ -5367,9 +5034,6 @@ button.playable.picked .art {
     text-align: center;
 }
 
-/* the play-by-play's buttons while the table plays on: under the turn's row, where they stay as the turn's cards come
-   and go, how far it is behind under them; in the mobile layout over the top of the log and the chat, clear of their
-   newest lines, and over the bottom of the other panels, clear of the switch (table/PlaybackBar.tsx) */
 .playback-row {
     display: flex;
     flex-wrap: wrap;
@@ -5378,7 +5042,6 @@ button.playable.picked .art {
     margin: 0 0 8px;
 }
 
-/* one line, at its end the rest in the title's place */
 .playback-row p {
     flex: 1 1 100%;
     min-width: 0;
@@ -5420,7 +5083,6 @@ button.playable.picked .art {
     fill: currentColor;
 }
 
-/* the speed it plays at: amber, as the reference's open tab, brighter under the pointer */
 .table-page .playback-controls .chip.on {
     --edge: var(--amber);
     --fill: #3b2d10;
@@ -5451,7 +5113,6 @@ button.playable.picked .art {
     fill: currentColor;
 }
 
-/* as small as in the row, so its words keep one line beside the speeds on a phone */
 :is(.playback-row, .playback-bar) .jump-to-live svg {
     width: 15px;
     height: 15px;
@@ -5475,13 +5136,11 @@ button.playable.picked .art {
     top: 12px;
 }
 
-/* beside the switch, as high as it at least (.panel-switch-open: 52px, 12px from the screen's edges) */
 .table-page .playback-bar.panel.cf.at-bottom {
     right: calc(12px + 52px + 8px);
     bottom: 12px;
 }
 
-/* the words above, the buttons under them */
 .playback-bar p {
     flex: 1 1 100%;
     min-width: 0;
@@ -5505,15 +5164,10 @@ button.playable.picked .art {
     font-size: 13px;
 }
 
-/* the notes lie over the whole screen, under the bar and the switch (the table's containment stacks them in it): both
-   give way while they are open, and their ✕ or "Save" closes them */
 .table-page:has(> .table-main.mobile > .notes:not([hidden])) > :is(.playback-bar, .panel-switch-open) {
     display: none;
 }
 
-/* the panels in the top layer over the switch, a row each, the open one amber; the turn's says when the game waits for
-   the viewer, the chat's counts what came. Over a line above them the way back to the games and the settings, under them
-   what a double tap on the switch does. It scrolls on a screen too low for it */
 .panel-switch-pop {
     --pop-edge: rgba(143, 208, 255, 0.55);
     position: fixed;
@@ -5543,7 +5197,6 @@ button.playable.picked .art {
     color: var(--steel-100);
 }
 
-/* each icon in a box as wide as the board's battlestar, so that the names line up */
 .panel-switch-pop :is(button, a) :is(svg, .panel-icon-board) {
     flex: none;
     width: 28px;
@@ -5595,7 +5248,6 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-/* a phone on its side */
 @media (max-height: 500px) {
     .panel-switch-pop :is(button, a) {
         padding-block: 6px;
@@ -5606,16 +5258,12 @@ button.playable.picked .art {
     }
 }
 
-/* a table dialog (TableDialog: the settings, the auto-pass toggles), over the table like the decks: under a pile's
-   popover, which lies over a dialog at 65, and a card's preview (80). In the page while closed. Edged as the popovers */
 .table-dialog-backdrop {
     position: fixed;
     inset: 0;
     z-index: 45;
     display: grid;
     place-items: center;
-    /* as close to the window's sides as the popover it was, which a phone needs for the layouts' row; room above and
-       below, so that a phone's bars and rounded corners hide neither its head nor its end */
     padding: max(20px, env(safe-area-inset-top)) 8px max(20px, env(safe-area-inset-bottom));
     background: #050a10c4;
 }
@@ -5624,8 +5272,6 @@ button.playable.picked .art {
     display: none;
 }
 
-/* as high as the window a phone leaves between its bars (dvh, not vh, which counts the space under them), less that
-   room: its head stays, its body scrolls. No wider than the window either, whatever its rows' widths: they scroll */
 .table-dialog {
     --pop-edge: rgba(143, 208, 255, 0.55);
     display: flex;
@@ -5650,7 +5296,6 @@ button.playable.picked .art {
     scrollbar-color: var(--steel-500) transparent;
 }
 
-/* the ✕ in the cut corner, as in the other modals, and the name beside it */
 .table-dialog .table-dialog-title {
     flex: none;
     display: flex;
@@ -5666,8 +5311,6 @@ button.playable.picked .art {
     text-transform: uppercase;
 }
 
-/* the settings (SettingsDialog): what changes the game in one column, how this browser shows it in the other, one over
-   the other where the window has no room for both, and for whom only the display is, only that */
 .table-dialog.settings-dialog {
     --rule: rgba(143, 208, 255, 0.2);
     width: min(480px, 100%);
@@ -5691,12 +5334,10 @@ button.playable.picked .art {
     font-size: 18px;
 }
 
-/* its glyph level with the capitals beside it, which sit above the middle of their line */
 .settings-dialog .modal-close {
     padding: 2px 8px 6px;
 }
 
-/* how long the game has run, at the head's other end; its digits keep their places as they tick */
 .settings-dialog .table-dialog-note {
     margin-left: auto;
 }
@@ -5745,7 +5386,6 @@ button.playable.picked .art {
     color: var(--dradis-glow);
 }
 
-/* words only, without the icon a mat's badge starts with */
 .settings-dialog .settings-head .badge {
     margin: 0;
     padding-left: 10px;
@@ -5766,7 +5406,6 @@ button.playable.picked .art {
     color: var(--steel-300);
 }
 
-/* the settings' buttons, large enough for a finger, all of one height; what can't be taken back is red */
 .settings-dialog .toolbar {
     gap: 10px;
 }
@@ -5798,19 +5437,16 @@ button.playable.picked .art {
     color: #fff;
 }
 
-/* the last tools of a column, set apart from the rest: the game's end, the sandbox's file, the report of a problem */
 .settings-dialog .settings-foot {
     margin-top: 20px;
     padding-top: 20px;
     border-top: 1px solid var(--rule);
 }
 
-/* the sandbox's end, away from the export beside it */
 .settings-dialog .sandbox .settings-foot .danger {
     margin-left: auto;
 }
 
-/* one of the display's settings: its name, its control as wide as the column, and what is chosen */
 .settings-dialog .setting + .setting {
     margin-top: 22px;
 }
@@ -5832,7 +5468,6 @@ button.playable.picked .art {
     margin-top: 0;
 }
 
-/* rounded as Spotify draws its player, whose corners would show otherwise */
 .settings-dialog .spotify-player {
     display: block;
     margin-top: 12px;
@@ -5840,9 +5475,6 @@ button.playable.picked .art {
     border-radius: 12px;
 }
 
-/* the playback and the chat: one segmented control, the chosen one amber; the radios themselves out of sight. Its lines
-   are the steel between the options, so that it wraps where it has no room, each row's options sharing its width. Cut as
-   the buttons beside it: the steel is its edge too, so its first and last options are cut along with it */
 .settings-dialog .pass-modes {
     --c: 8px;
     display: flex;
@@ -5901,7 +5533,6 @@ button.playable.picked .art {
     clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%);
 }
 
-/* the layouts: a tile each, a picture of the screen with the board in the tile's color (LayoutPicture) */
 .settings-dialog .layout-tiles {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5950,7 +5581,6 @@ button.playable.picked .art {
     --bw: 3px;
 }
 
-/* a layout the screen has no room for: dimmed and not lit by the pointer, its title saying why */
 .settings-dialog .layout-tile:has(input:disabled) {
     --edge: #39424d;
     --fill: #10161e;
@@ -5999,7 +5629,6 @@ button.playable.picked .art {
     fill: var(--fill);
 }
 
-/* how to zoom the table: the browser's keys as keycaps, a way through its menus as one name */
 .settings-dialog .setting-note .keys {
     display: inline-flex;
     gap: 4px;
@@ -6021,7 +5650,6 @@ button.playable.picked .art {
     color: var(--steel-100);
 }
 
-/* the sandbox's setup and inspector, each a bar that opens */
 .settings-dialog .sandbox details {
     margin-top: 10px;
     border: 1px solid var(--rule);
@@ -6065,7 +5693,6 @@ button.playable.picked .art {
     margin: 12px 0 0;
 }
 
-/* a phone, or a window as narrow: the game's column over the display's, and a seat's buttons across it */
 @media (max-width: 900px) {
     .settings-dialog.two-columns .table-dialog-body {
         display: block;
@@ -6103,7 +5730,6 @@ button.playable.picked .art {
     }
 }
 
-/* in the answers' place while the pass the toggles send is on its way */
 .input-panel .input-head h2 {
     margin: 0;
 }
@@ -6113,14 +5739,11 @@ button.playable.picked .art {
     color: var(--steel-300, var(--muted));
 }
 
-/* what the viewer is asked, the line's first words, where no title under it says it: amber as a title. A skill check's
-   "before" stays blue in them, so the rest of those isn't amber */
 .input-panel:is(.asking, :has(.cards-ahead)):not(:has(.group-title)) .pause-line:not(:has(.check-stage-before)) > span:first-child {
     font-weight: 700;
     color: var(--amber);
 }
 
-/* where the Movement step's player stands, at the mats' pin (.mat .where) */
 .input-panel .pause-location {
     white-space: nowrap;
 }
@@ -6133,7 +5756,6 @@ button.playable.picked .art {
     color: var(--dradis);
 }
 
-/* the log's story (table/log/LogPanel.tsx): the steps of a turn, the names to hover */
 .table-page .log .step-name {
     margin: 8px 0 2px;
     font: 600 11px var(--display);
@@ -6142,7 +5764,6 @@ button.playable.picked .art {
     color: var(--dradis-glow);
 }
 
-/* when the step began, quieter than its name */
 .table-page .log .step-time {
     margin-left: 4px;
     letter-spacing: 0.08em;
@@ -6150,8 +5771,6 @@ button.playable.picked .art {
     font-variant-numeric: tabular-nums;
 }
 
-/* every line of a player starts with his token and his name, its words right after them and wrapping under the name;
-   the game's lines keep the token's column, empty, so their words line up with a player's, and have no name */
 .table-page .log .lines {
     list-style: none;
     margin: 0;
@@ -6162,8 +5781,6 @@ button.playable.picked .art {
     padding: 2px;
 }
 
-/* the way back to a line, after its words: on the line the pointer is over, always where there is none. Its room stays
-   while it is out of sight, so the line doesn't wrap anew under the pointer */
 .table-page .log .replay-line {
     display: inline-grid;
     place-items: center;
@@ -6181,7 +5798,6 @@ button.playable.picked .art {
     transition: opacity 0.15s;
 }
 
-/* a check's lines are in its own: only the line under the pointer */
 .table-page .log .lines > li:hover > .replay-line,
 .table-page .log .lines > li:hover > .line-body > .replay-line,
 .table-page .log .replay-line:focus-visible {
@@ -6221,7 +5837,6 @@ button.playable.picked .art {
     align-items: start;
 }
 
-/* the shuffle's line: the way back after the overview's last row */
 .table-page .log .lines > li.piles {
     grid-template-columns: 22px minmax(0, max-content) auto;
 }
@@ -6230,8 +5845,6 @@ button.playable.picked .art {
     align-self: end;
 }
 
-/* every line as high as one with art: an empty strut as tall as the art strip's cards (`.art-strip .art`), aligned
-   like the strip, so the first line's box is the same with or without art */
 .table-page .log .line-body::before {
     content: '';
     display: inline-block;
@@ -6239,7 +5852,6 @@ button.playable.picked .art {
     vertical-align: middle;
 }
 
-/* the token in the middle of that first line */
 .table-page .log .line-token {
     display: flex;
     align-items: center;
@@ -6254,8 +5866,6 @@ button.playable.picked .art {
     border-radius: 50%;
 }
 
-/* the glyphs of the host's tools, the undo's arrow and the reveal's eye: as wide as a portrait, and red, as they step
-   into the game */
 .table-page .log .line-token .glyph {
     display: block;
     width: 22px;
@@ -6268,8 +5878,6 @@ button.playable.picked .art {
     letter-spacing: 0.06em;
 }
 
-/* a skill check's lines (LogPanel's CheckGroup): its title over them and a rail down their left, the rail amber while
-   the check is under way; once it is over the title opens and closes it, and folded it shows its overview */
 .table-page .log .lines > li.check {
     margin: 4px 0;
     padding: 0 0 2px 8px;
@@ -6322,12 +5930,10 @@ button.playable.picked .art {
     transform: rotate(90deg);
 }
 
-/* while the check runs it can't be closed */
 .table-page .log .check-head:disabled .check-chevron {
     opacity: 0.35;
 }
 
-/* a row per part of the check: its name, then its players and cards as small as the lines' */
 .table-page .log .check-overview {
     --partial: #f5c842;
     display: grid;
@@ -6350,7 +5956,6 @@ button.playable.picked .art {
     color: var(--steel-300);
 }
 
-/* as wide as its cards, which a row's popover opens over (CardsRow), not the whole log's */
 .table-page .log .check-overview dd {
     justify-self: start;
     display: flex;
@@ -6415,8 +6020,6 @@ button.playable.picked .art {
     gap: 6px;
 }
 
-/* the overview's cards lie half over each other, each to the right of the one before it, so a row stays short: the
-   left half shows a Skill Card's value and color */
 .table-page .log .check-overview .check-cards {
     flex-wrap: nowrap;
     gap: 0;
@@ -6432,7 +6035,6 @@ button.playable.picked .art {
     margin-left: -11px;
 }
 
-/* the face-down cards apart from the piles they were sorted into */
 .table-page .log .check-overview > .piles-rule {
     display: block;
     grid-column: 1 / -1;
@@ -6440,7 +6042,6 @@ button.playable.picked .art {
     border-top: 1px solid rgba(143, 208, 255, 0.18);
 }
 
-/* the strength in the color of the result, as on the turn panel's track */
 .table-page .log .check-figure {
     font: 700 18px var(--display);
     font-variant-numeric: tabular-nums;
@@ -6458,13 +6059,11 @@ button.playable.picked .art {
     color: var(--danger);
 }
 
-/* the shuffle's line: the overview's rows of the piles, in the words' column */
 .table-page .log .lines > li.piles .check-overview {
     margin: 0;
     padding: 0;
 }
 
-/* what the result did, apart from what the check came to */
 .table-page .log .check-result {
     margin-top: 2px;
     padding-top: 2px;
@@ -6477,8 +6076,6 @@ button.playable.picked .art {
     cursor: help;
 }
 
-/* what changed with the last line (table/changes.ts): it floats, tumbles or pulses once, when the line's pieces have
-   arrived (--after-move, from TablePlayback). A line shows until it is over (table/lengths.ts) */
 @keyframes float-up {
     0% {
         opacity: 0;
@@ -6527,8 +6124,6 @@ button.playable.picked .art {
     color: #ff7a70;
 }
 
-/* the cards a game message moved fly over the table, under the popovers (table/CardFlights.tsx); a card shows only
-   while it flies */
 .card-flights {
     position: fixed;
     inset: 0;
@@ -6603,7 +6198,6 @@ button.playable.picked .art {
     box-shadow: -12px 0 30px rgba(0, 0, 0, 0.6);
 }
 
-/* the ✕ first, as in the modals, then the tabs, wrapping where the drawer is narrow */
 .reference-head {
     display: flex;
     align-items: flex-start;
@@ -6620,7 +6214,6 @@ button.playable.picked .art {
     gap: 4px;
 }
 
-/* the open tab: amber, as the open section of a choice */
 .table-page .reference-tabs button.on {
     --edge: var(--amber);
     color: var(--amber);
@@ -6637,7 +6230,6 @@ button.playable.picked .art {
     margin-bottom: 10px;
 }
 
-/* a tab's sections apart, each titled in the board's amber */
 .reference-body section + section {
     margin-top: 26px;
 }
@@ -6686,7 +6278,6 @@ button.playable.picked .art {
     border-radius: 5px;
 }
 
-/* the titles' lines of succession: a column per title, a row per character with his portrait and name */
 .succession {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -6727,7 +6318,6 @@ button.playable.picked .art {
     counter-increment: succession;
 }
 
-/* the rank in front of the portrait */
 .succession li::before {
     content: counter(succession);
     flex: none;
@@ -6737,7 +6327,6 @@ button.playable.picked .art {
     font: 12px var(--display, inherit);
 }
 
-/* the portrait as the mats print it, its top corners cut */
 .succession-portrait {
     flex: none;
     width: 28px;
@@ -6751,13 +6340,11 @@ button.playable.picked .art {
     background: #141c29;
 }
 
-/* how many components left the game, on its tab */
 .reference-tabs .tab-count {
     margin-left: 6px;
     color: var(--muted);
 }
 
-/* each destroyed ship in a row: its image, its name, what it cost */
 .reference-ships {
     list-style: none;
     margin: 0;
@@ -6827,7 +6414,6 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-/* the reference's book and the settings' gear at the tab's right */
 .table-page .tab .tab-links {
     flex: none;
     margin-left: auto;
@@ -6835,8 +6421,6 @@ button.playable.picked .art {
     gap: 6px;
 }
 
-/* a tab button's tip (TipButton): its name, what needs the players in amber, and its hotkey in gray under them. In the
-   top layer, placed under the button; the popover's own box (centered, bordered) undone, edged as the popovers */
 .tip-pop {
     --pop-edge: rgba(143, 208, 255, 0.55);
     --pop-cut: 8px;
@@ -6867,7 +6451,6 @@ button.playable.picked .art {
     font-size: 12px;
 }
 
-/* its hotkey, a little key */
 .tip-pop kbd {
     display: inline-block;
     min-width: 16px;
@@ -6883,7 +6466,6 @@ button.playable.picked .art {
     vertical-align: 1px;
 }
 
-/* an answer is on its way after the option it chose */
 .input-panel.sending .answers {
     opacity: 0.5;
     pointer-events: none;
@@ -6911,7 +6493,6 @@ button.playable.picked .art {
     padding: 0;
 }
 
-/* his character's token, the character over who plays it, and what may be done with the seat at the right */
 .table-page .session-seats li {
     display: flex;
     flex-wrap: wrap;
@@ -6998,8 +6579,6 @@ button.playable.picked .art {
     margin: 12px 0 0;
 }
 
-/* presence: a dot by a user's name, green while he is there; a chip when he isn't, or nobody holds the seat */
-
 .presence {
     display: inline-block;
     width: 8px;
@@ -7015,7 +6594,6 @@ button.playable.picked .art {
     box-shadow: 0 0 6px #57ab5a99;
 }
 
-/* notched like the badges, with their fill; the padding includes the edge's width */
 .presence-chip {
     --c: 4px;
     --edge: var(--danger);
@@ -7033,14 +6611,11 @@ button.playable.picked .art {
     color: var(--amber, var(--accent));
 }
 
-/* the host's seat: who he is, not whether he's there, so it stays quiet beside the presence */
 .presence-chip.host {
     --edge: var(--steel-500);
     color: var(--muted);
 }
 
-/* a bot's seat on the mats and in the lobby: a dark visor slot whose red light sweeps right to left and back without a pause,
-   one cycle in about 3.2s; it smears into a trail while it moves fast and shrinks to a dot where it turns */
 .bot-visor {
     position: relative;
     display: inline-block;
@@ -7084,8 +6659,6 @@ button.playable.picked .art {
     }
 }
 
-/* the bot presets as one menu at the top right of the lobby's seats: it beats the site's inputs
-   (.site :is(input, select)), which come later */
 .bot-menu-frame {
     display: inline-flex;
 }
@@ -7100,8 +6673,6 @@ button.playable.picked .art {
     border-radius: var(--radius);
 }
 
-/* among a seat's buttons in the settings, just as they are: steel at rest and lit under the pointer. The frame is the
-   edge and its ::before the fill, as in .cf, and the select a clear face over them */
 .table-page .session .bot-menu-frame {
     --c: 8px;
     --edge: var(--steel-500);
@@ -7152,7 +6723,6 @@ button.playable.picked .art {
     font-size: 13px;
 }
 
-/* WaitingTip: quieter than what the game waits for, its label in the settings' headings' letters */
 .table-page .waiting-tip {
     margin: 8px 0 0;
     padding: 4px 8px;
@@ -7170,7 +6740,6 @@ button.playable.picked .art {
     color: var(--dradis-glow);
 }
 
-/* the chat's switch counts what came since it was last open, the settings' gear the vacant seats and open votes */
 .table-page :is(.log-toggle, .settings-open) .unread {
     margin-left: 6px;
     padding: 1px 6px;
@@ -7217,7 +6786,6 @@ button.playable.picked .art {
     display: none;
 }
 
-/* the site's own line (the warning that a lobby or a game is deleted soon): its mark and name in dradis blue, as on the play page */
 :is(.table-page, .room) .chat-line.admin .line-token {
     display: grid;
     place-items: center;
@@ -7272,7 +6840,6 @@ button.playable.picked .art {
     margin-top: 8px;
 }
 
-/* one line high: Enter sends, and a line Shift+Enter breaks scrolls inside */
 :is(.table-page, .room) .chat-compose textarea {
     flex: 1 1 12rem;
     resize: none;
@@ -7281,7 +6848,6 @@ button.playable.picked .art {
     font-size: 14px;
 }
 
-/* where the viewer left off: a red rule across the lines, with its word on it */
 :is(.table-page, .room) :is(.log .lines, .chat-lines) > li.last-seen {
     list-style: none;
     position: relative;
@@ -7306,9 +6872,6 @@ button.playable.picked .art {
     text-transform: uppercase;
 }
 
-/* the chat in the log (the settings' "Chat": "In the log"): a message among the lines, on a faint band with a red rule
-   that sets it apart from what the game did (brighter than the red line of what is new), its writer's token as small
-   as a player's, and nothing to light on a click */
 .table-page .log .lines > li.chat-line {
     margin: 2px 0;
     padding: 4px 2px 4px 4px;
@@ -7336,8 +6899,6 @@ button.playable.picked .art {
     font-size: 11px;
 }
 
-/* a message that continues its writer's one before (ChatPanel's `continues`): its words under theirs, with no token or
-   head, close to them in the chat and on the same band in the log */
 :is(.table-page, .room) .chat-lines > li.chat-line.continued {
     margin-top: -6px;
 }
@@ -7351,9 +6912,6 @@ button.playable.picked .art {
     padding-top: 0;
 }
 
-/* the results of a finished game, over the table */
-
-/* the decks dialog: under the reveal popover (50) and the flying cards (58), so a deck's reveal shows over it */
 .decks-backdrop {
     position: fixed;
     inset: 0;
@@ -7386,8 +6944,6 @@ button.playable.picked .art {
     text-transform: uppercase;
 }
 
-/* the ✕ of a modal (the decks, the results, a picker's cards full size), first in its head: at the top left, inside
-   the panel's cut corner */
 .modal-close {
     flex: none;
     font-size: 22px;
@@ -7403,9 +6959,6 @@ button.playable.picked .art {
     color: var(--steel-100);
 }
 
-/* the website cuts and edges its buttons: a modal's ✕ there (the play page's modals) stays the glyph alone, as over
-   the table, with the browser's ring for the keys. Its glyph lies 2px above its box's middle, level with the capitals
-   of the site's h2 beside it, which sit above the middle of theirs */
 .site button.modal-close:not(.link) {
     padding: 2px 8px 6px;
     background: none;
@@ -7437,7 +6990,6 @@ button.playable.picked .art {
     scrollbar-color: var(--steel-500) transparent;
 }
 
-/* a row too wide for the screen wraps */
 .decks-row {
     display: flex;
     flex-wrap: wrap;
@@ -7470,7 +7022,6 @@ button.playable.picked .art {
     flex: none;
 }
 
-/* the discard pile lies over the right part of its deck */
 .deck-pile.discard {
     margin-left: calc(var(--deck-card) * -0.36);
 }
@@ -7483,7 +7034,6 @@ button.playable.picked .art {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
 }
 
-/* the Ionian Nebula's trauma pool: a round token's back, smaller than a deck */
 .deck-cell.trauma-pool .deck-pile .art {
     height: calc(var(--deck-card) * 0.55);
     border-radius: 50%;
@@ -7513,7 +7063,6 @@ button.playable.picked .art {
     background: #0b111b;
 }
 
-/* a discard pile covers the draw pile's right part: what the draw pile says stays left of it */
 .deck-pile.draw:not(:last-child) .deck-empty {
     justify-items: start;
     padding-left: 12px;
@@ -7555,7 +7104,6 @@ button.playable.picked .art {
     outline: 2px solid rgba(143, 208, 255, 0.55);
 }
 
-/* a column as wide as the window, not as what lies in it */
 .results-backdrop {
     position: fixed;
     inset: 0;
@@ -7576,7 +7124,6 @@ button.playable.picked .art {
     gap: 10px;
 }
 
-/* the ending in the middle of the dialog, whatever the ✕ takes */
 .table-page .results-head {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -7610,7 +7157,6 @@ button.playable.picked .art {
     scrollbar-color: var(--steel-500) transparent;
 }
 
-/* the story in a column of its own at the left of the statistics, each scrolling for itself */
 .table-page .results-body.columns {
     display: grid;
     grid-template-columns: minmax(230px, 290px) minmax(0, 1fr);
@@ -7663,7 +7209,6 @@ button.playable.picked .art {
     box-shadow: 0 0 0 2px var(--cylon);
 }
 
-/* the players, two in a row where there is room: who, then his cards */
 .table-page .results-players {
     list-style: none;
     margin: 0;
@@ -7674,7 +7219,6 @@ button.playable.picked .art {
     font-size: 14px;
 }
 
-/* room at the left for a Cylon's ring, which the scrolling column would cut */
 .table-page .results-players li {
     display: flex;
     align-items: center;
@@ -7719,7 +7263,6 @@ button.playable.picked .art {
     height: 36px;
 }
 
-/* the game's numbers and the chart beside the players' numbers, under them where there is no room */
 .table-page .results-figures {
     display: flex;
     flex-wrap: wrap;
@@ -7827,7 +7370,6 @@ button.playable.picked .art {
     gap: 8px;
 }
 
-/* the turn, as the axis of the chart names it */
 .table-page .results-story .moment-turn {
     flex: none;
     width: 1.4rem;
@@ -7866,7 +7408,6 @@ button.playable.picked .art {
     padding-top: 10px;
 }
 
-/* no room for two columns, or a phone on its side: one that scrolls, the story last */
 @media (max-width: 900px), (max-height: 500px) {
     .table-page .results-body.columns {
         display: flex;
@@ -7884,7 +7425,6 @@ button.playable.picked .art {
     }
 }
 
-/* a phone: less margin around the results, and the players' numbers as wide as it is */
 @media (max-width: 720px) {
     .results-backdrop {
         padding: 8px;
@@ -7922,8 +7462,6 @@ button.playable.picked .art {
     }
 }
 
-/* a phone on its side: too low for a head and actions that stay, so the results lie at their full height and the
-   backdrop scrolls them (not the panel: its fill, a layer of the .cf, would scroll away) */
 @media (max-height: 500px) {
     .results-backdrop {
         padding: 8px;
@@ -7941,8 +7479,6 @@ button.playable.picked .art {
         font-size: 22px;
     }
 }
-
-/* the resources over the turns: four lines on one axis, in the validated slots for this dark surface */
 
 .resources-chart {
     --series-fuel: #338ced;
@@ -8051,7 +7587,6 @@ button.playable.picked .art {
     stroke: var(--series-population);
 }
 
-/* a jump goes through the plot, dashed as no resource is */
 .resources-chart .jump line {
     stroke: var(--steel-300);
     stroke-width: 1;
@@ -8071,7 +7606,6 @@ button.playable.picked .art {
     background: none;
 }
 
-/* who holds a title, from the token of whoever took it on */
 .resources-chart .title-lane line {
     stroke: var(--steel-500);
     stroke-width: 2;
@@ -8139,7 +7673,6 @@ button.playable.picked .art {
     color: var(--steel-300);
 }
 
-/* half of a phone's chart, so the tooltip stays in it beside a crosshair in the middle */
 @media (max-width: 720px) {
     .resources-chart .tooltip-event {
         max-width: 145px;
@@ -8154,17 +7687,12 @@ button.playable.picked .art {
     transform: translateX(calc(-100% - 8px));
 }
 
-/* the player's notes: a drawer over the mats, in their grid column and so as wide as it in every layout. Out of the
-   flow, as a placed item would push the mats to another cell. It takes the side's room for the shadows too, where the
-   mats' scrollbar lies. Half as high again as it is wide, where the screen has the room */
-
 .table-page .notes {
     --edge: var(--dradis);
     position: absolute;
     grid-column: -2 / -1;
     grid-row: 1;
     inset: 12px -6px auto;
-    /* not left to the insets: the ratio would narrow it where its height is cut */
     width: calc(100% + 12px);
     aspect-ratio: 2 / 3;
     max-height: calc(100% - 28px);
@@ -8174,7 +7702,6 @@ button.playable.picked .art {
     gap: 10px;
 }
 
-/* over the whole screen, which the table fills there */
 .table-main.mobile > .notes {
     inset: 0;
     width: 100%;
@@ -8182,7 +7709,6 @@ button.playable.picked .art {
     max-height: none;
 }
 
-/* no mats' column there: at the screen's side, as wide as it is at most beside the board */
 .table-main.stacked > .notes {
     position: fixed;
     inset: 0 0 auto auto;
@@ -8238,8 +7764,6 @@ button.playable.picked .art {
     margin-left: auto;
 }
 
-/* "Report a problem": a small drawer at the bottom right */
-
 .table-page .problem {
     position: fixed;
     right: 16px;
@@ -8274,15 +7798,9 @@ button.playable.picked .art {
     align-self: flex-end;
 }
 
-/* the website: the table's console around its pages (gunmetal panels with cut corners, labels printed like the
-   board's, steel at rest, the dradis blue under the pointer, amber for what to do), over the page's space. The
-   table has none of it, a game's room has it all ------------------------------------------------------------------ */
-
 .site {
     --c: 14px;
-    /* the content's width: the header's, the pages' and the home page's sections' */
     --site-width: 1440px;
-    /* the header's height with its border: what of the screen it leaves the home page's first two screens */
     --site-header-height: 63px;
     min-height: 100dvh;
     display: flex;
@@ -8302,13 +7820,9 @@ button.playable.picked .art {
     color: #ff8a80;
 }
 
-/* the sticky header doesn't cover an anchor's heading */
 .site [id] {
     scroll-margin-top: 84px;
 }
-
-/* the header: brushed gunmetal across the screen, and in the site's width the brand, the pages as tabs and the user's
-   menu */
 
 .site-header {
     position: sticky;
@@ -8427,7 +7941,6 @@ button.playable.picked .art {
     padding: 8px;
 }
 
-/* plain rows: :not(.link) outweighs the site's buttons */
 .site .user-menu-list :is(a, button):not(.link) {
     display: block;
     width: 100%;
@@ -8477,8 +7990,6 @@ button.playable.picked .art {
 .site-footer a:hover {
     color: var(--amber);
 }
-
-/* buttons and fields: cut like the table's, steel at rest, the dradis blue under the pointer, amber to act */
 
 .site :is(button, .button):not(.link) {
     --c: 7px;
@@ -8554,8 +8065,6 @@ button.playable.picked .art {
     color: var(--steel-100);
 }
 
-/* every dropdown (a select, not a list box), on the site and at the table alike: an amber edge, as the bot menus. Before
-   the focus, which lights it blue */
 select:not([multiple]),
 .site select:not([multiple]) {
     border-color: var(--amber);
@@ -8579,8 +8088,6 @@ select:not([multiple]),
     color: var(--steel-300);
 }
 
-/* labels notched like the table's (the turn's line, the mats' badges), cut at the top left and the bottom right, with
-   the edge along the cuts: the badges, the games' status, the titles, the play page's notices and their kickers */
 .site :is(.badge, .status-chip, .notice-kicker, .notices, h1.label, .section-title span) {
     position: relative;
     isolation: isolate;
@@ -8619,7 +8126,6 @@ select:not([multiple]),
     color: #ff8a80;
 }
 
-/* an envelope alone, about as high as the badges with a word */
 .site .badge.new-chat {
     display: inline-flex;
     padding: 2px 8px;
@@ -8629,9 +8135,6 @@ select:not([multiple]),
     width: 14px;
     height: 14px;
 }
-
-/* the pages: as wide as the header, their content starting under its brand and as wide as it reads well; a notched
-   label for the title, gunmetal panels */
 
 .site .page {
     max-width: calc(var(--site-width) + 48px);
@@ -8660,8 +8163,6 @@ select:not([multiple]),
     max-width: 72ch;
 }
 
-/* a line from the series stands at the right of the title, set apart from the copy like an epigraph; under it on a
-   narrow screen */
 .page-head:has(.flavor) {
     display: flex;
     flex-wrap: wrap;
@@ -8683,7 +8184,6 @@ select:not([multiple]),
     text-wrap: balance;
 }
 
-/* like the turn's line on the table */
 .site h1.label,
 .section-title span {
     --c: 12px;
@@ -8694,7 +8194,6 @@ select:not([multiple]),
     max-width: 100%;
     margin: 0 0 12px;
     padding: 11px 24px;
-    /* wraps on a narrow screen instead of losing its end, a room's long name too */
     overflow-wrap: anywhere;
     vertical-align: top;
     color: var(--amber);
@@ -8745,7 +8244,6 @@ select:not([multiple]),
     margin-left: auto;
 }
 
-/* in the top layer, placed by its button by useInfoTip; the popover's own box (centered, bordered) undone */
 :is(.site, .table-page) .info-tip-pop {
     --c: 10px;
     --edge: var(--steel-500);
@@ -8782,8 +8280,6 @@ select:not([multiple]),
     gap: 12px;
 }
 
-/* the settings: the name, the email and the notifications beside the auto-pass defaults, above them on a narrow
-   screen */
 .settings-columns {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -8791,13 +8287,11 @@ select:not([multiple]),
     align-items: start;
 }
 
-/* the sections as wide as the panel, so that their switches line up at its right edge */
 .auto-pass-defaults .auto-pass-section,
 .notification-settings .notification-row {
     align-self: stretch;
 }
 
-/* a channel's name and its switch at the two ends, what it does under them */
 .notification-settings .notification-row {
     display: flex;
     flex-wrap: wrap;
@@ -8811,7 +8305,6 @@ select:not([multiple]),
     border-top: 1px solid rgba(143, 208, 255, 0.2);
 }
 
-/* the whole line switches, over its checkbox, as an option's row in the lobby */
 .notification-switch {
     position: relative;
     display: flex;
@@ -8914,8 +8407,6 @@ select:not([multiple]),
     gap: 8px;
 }
 
-/* the play page: the chat and my games in one column, all games in the other */
-
 .play-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -8938,7 +8429,6 @@ select:not([multiple]),
     font-size: 12px;
 }
 
-/* who is online, over the play page's chat: three lines of names, then it scrolls */
 .online-users {
     display: flex;
     flex-wrap: wrap;
@@ -8946,7 +8436,6 @@ select:not([multiple]),
     max-height: 5rem;
     overflow-y: auto;
     list-style: none;
-    /* the scrolling area would cut the first dot's glow off */
     margin: 0 0 0 -6px;
     padding: 6px 0 10px 6px;
     border-bottom: 1px solid #ffffff14;
@@ -8965,7 +8454,6 @@ select:not([multiple]),
     letter-spacing: 0.02em;
 }
 
-/* the play page's chat (pages/LobbyChat.tsx): the last messages, scrolling on their own, and the box to write in */
 .lobby-chat-body {
     max-height: 22rem;
     overflow-y: auto;
@@ -8982,7 +8470,6 @@ select:not([multiple]),
     gap: 10px;
 }
 
-/* the writer's initial in a circle before the message, as in a game's chat (.chat-line .initial) */
 .lobby-chat-lines li {
     display: flex;
     align-items: flex-start;
@@ -9015,9 +8502,6 @@ select:not([multiple]),
     gap: 8px;
 }
 
-/* the site's own line (the welcome after a restart): its mark for the initial, in dradis blue, apart from the amber of
-   the viewer's own */
-/* out to the edges of the scrolling area (its 6px padding), its initial in line with the others' */
 .lobby-chat-lines li.admin {
     margin: 0 -6px;
     padding: 8px 6px 8px 4px;
@@ -9053,7 +8537,6 @@ select:not([multiple]),
     letter-spacing: 0.02em;
 }
 
-/* the viewer's own messages under his name in amber, and his name among who is online */
 .online-name.me,
 .lobby-chat-lines li.mine .lobby-chat-name {
     color: var(--amber);
@@ -9077,7 +8560,6 @@ select:not([multiple]),
     border-top: 1px solid #ffffff14;
 }
 
-/* one line high, as at the table; a game's lobby has the table's chat */
 .site :is(.lobby-chat-compose, .chat-compose) textarea {
     flex: 1 1 auto;
     min-width: 0;
@@ -9119,9 +8601,6 @@ select:not([multiple]),
     padding-bottom: 2px;
 }
 
-/* a game of the play page's lists: its name opens it, and so does the rest of the row (but the host's name, or whom it
-   waits for, over it, which open their pages), lit under the pointer a little wider than its text. Its facts run under
-   its badges too */
 .site .games li.game-row {
     grid-template-areas: 'name actions' 'facts facts';
     position: relative;
@@ -9165,8 +8644,6 @@ select:not([multiple]),
     outline: none;
 }
 
-/* the open lobbies, the running games and the active sandboxes of all games: a rule with their name in it, in dradis
-   blue */
 .site .games-divider {
     display: flex;
     align-items: center;
@@ -9228,7 +8705,6 @@ select:not([multiple]),
     gap: 6px;
 }
 
-/* its edge in the color of its words */
 .status-chip {
     --c: 5px;
     --edge: var(--steel-500);
@@ -9258,12 +8734,10 @@ select:not([multiple]),
     --edge: var(--steel-500);
 }
 
-/* beside a sandbox's name among my games */
 .status-chip.sandbox {
     --edge: var(--known);
 }
 
-/* beside a standard game's name, wherever it is: its type, or that it is a practice game */
 .status-chip:is(.practice, .pbem) {
     --edge: var(--steel-300);
 }
@@ -9275,14 +8749,12 @@ select:not([multiple]),
     gap: 5px;
 }
 
-/* the chip's cut edge would clip a wider glow */
 .status-chip.live .presence {
     width: 6px;
     height: 6px;
     box-shadow: 0 0 4px #57ab5a99;
 }
 
-/* "Show practice games" beside the title "All games": small gray text, so that hosting stays the one button there */
 .site button.link.practice-filter {
     padding: 0;
     color: var(--steel-300);
@@ -9295,7 +8767,6 @@ select:not([multiple]),
     outline: none;
 }
 
-/* a name that opens the user's page: in the games' facts, the chats, who is online, the users and a game's lobby */
 .game-facts a,
 .participant-name,
 .online-name,
@@ -9313,14 +8784,11 @@ a.lobby-chat-name {
     color: var(--dradis-glow);
 }
 
-/* a finished game a player played (pages/FinishedGames.tsx): his character's token before the game's name and facts,
-   how his seat ended at the right, as the results show them */
 .site .games li.finished-game {
     grid-template-columns: 36px minmax(0, 1fr) auto;
     grid-template-areas: 'portrait name actions' 'portrait facts actions';
 }
 
-/* one of my games on the play page, led by the token of the character I play */
 .site .games li.my-game {
     grid-template-columns: 36px minmax(0, 1fr) auto;
     grid-template-areas: 'portrait name actions' 'portrait facts facts';
@@ -9340,14 +8808,12 @@ a.lobby-chat-name {
     object-fit: cover;
 }
 
-/* no character known: an empty ring in its place */
 .history-portrait:empty {
     box-sizing: border-box;
     border: 1px solid var(--steel-500);
     border-radius: 50%;
 }
 
-/* whom a running game waits for, among its facts: his character's token, as small as the line, before his name */
 .game-waiting {
     white-space: nowrap;
 }
@@ -9364,7 +8830,6 @@ a.lobby-chat-name {
     height: 20px;
 }
 
-/* a Cylon's token ringed in red, as the results mark the Cylons */
 .history-portrait.cylon img {
     box-shadow: 0 0 0 2px var(--cylon);
 }
@@ -9383,7 +8848,6 @@ a.lobby-chat-name {
     color: var(--amber);
 }
 
-/* the trophy by a seat that won, amber as its name */
 .winner-mark {
     display: inline-flex;
     flex: none;
@@ -9412,8 +8876,6 @@ a.lobby-chat-name {
     color: var(--muted);
 }
 
-/* the site's last game played to its end, in its own box under the play page's announcements: its name and ending,
-   then its players by their characters, the winners' names in amber with a trophy */
 .site .notice.announcement {
     display: block;
     padding-bottom: 14px;
@@ -9481,10 +8943,6 @@ a.announcement-name:hover {
     color: var(--dradis-glow);
 }
 
-/* the notices under the play page's title, in notched labels of one fill with a steel edge: the announcements in one,
-   a rule between them, and under it the last game in its own. The color is only in their kickers: the beta's warning
-   in red, the invitation to the Discord in the dradis blue (its link at the right, under the line on a narrow screen),
-   the last game in amber like its winners */
 .site .notice-boxes {
     display: grid;
     gap: 10px;
@@ -9544,9 +9002,6 @@ a.announcement-name:hover {
     color: var(--amber);
 }
 
-/* the lobby's game settings: what the host picks, amber once picked, the radios and checkboxes out of sight over their
-   whole button or row. Everyone else has the same panel disabled: as bright, as they read it, but nothing answers the
-   pointer */
 .site :is(.game-settings, .game-options) h3,
 .site .character-bans h4 {
     margin: 0 0 10px;
@@ -9603,8 +9058,6 @@ a.announcement-name:hover {
     opacity: 1;
 }
 
-/* a practice game's recommended settings and the clearing of all options at the right of the heading, each faded while it
-   would change nothing */
 .options-head {
     display: flex;
     flex-wrap: wrap;
@@ -9659,7 +9112,6 @@ a.announcement-name:hover {
     margin: 0;
 }
 
-/* a button that turns over its values: how much time a player has, how many characters each bans */
 .site .cycle:not(.link) {
     --c: 6px;
     gap: 6px;
@@ -9690,7 +9142,6 @@ a.announcement-name:hover {
     padding-left: 0;
 }
 
-/* the Objective Card's picture alone, cut out of the card, which is printed 200 by 310 */
 .objective-picture {
     align-self: stretch;
     width: 76px;
@@ -9725,7 +9176,6 @@ a.announcement-name:hover {
     box-shadow: 0 0 8px #f2b44199;
 }
 
-/* the options, in the lobby and a new sandbox's form: a row for each, with what it does and a switch */
 .option-rows {
     border-top: 1px solid #ffffff14;
 }
@@ -9772,19 +9222,16 @@ a.announcement-name:hover {
     color: var(--amber);
 }
 
-/* over the row's own checkbox */
 .site .option-row .cycle:not(.link) {
     z-index: 2;
     min-height: 28px;
 }
 
-/* so is "interrupt cards" in the row's text, for its hover */
 .option-row p .named {
     position: relative;
     z-index: 2;
 }
 
-/* the cards it lists (InterruptCardsText) */
 .interrupt-cards {
     display: flex;
     flex-wrap: wrap;
@@ -9792,7 +9239,6 @@ a.announcement-name:hover {
     font-size: 13px;
 }
 
-/* the cards' pictures alone, cut out of the cards: each size and position is a crop for the box's proportions */
 .option-picture {
     --c: 7px;
     position: relative;
@@ -9855,7 +9301,6 @@ a.announcement-name:hover {
     background-size: auto 100%;
 }
 
-/* the switch of an option's row, and of a notification's in the settings */
 .option-switch {
     --c: 5px;
     flex: none;
@@ -10001,7 +9446,6 @@ a.announcement-name:hover {
     color: #ff7a70;
 }
 
-/* two types to a row, and the host's buttons in the place the fifth leaves; one where seven faces would get too small */
 .character-bans {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 300px), 40%), 1fr));
@@ -10018,7 +9462,6 @@ a.announcement-name:hover {
     align-self: end;
 }
 
-/* both in one line of a phone or of half the panel */
 .site .ban-tools button:not(.link) {
     padding: 9px 10px;
     letter-spacing: 0.05em;
@@ -10046,7 +9489,6 @@ label.ban-face:has(input:enabled) {
     cursor: pointer;
 }
 
-/* the seven of a type in one row */
 .character-bans .ban-faces {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 64px));
@@ -10072,15 +9514,13 @@ label.ban-face:has(input:enabled) {
     width: 60px;
 }
 
-/* the sheet's hover, over the checkbox */
 .character-bans .ban-portrait {
     z-index: 2;
     width: 100%;
     aspect-ratio: 5 / 7;
 }
 
-/* a sheet that fits beside the pointer, or else above or below it (900x602): over the portrait, it would take the click
-   that bans him */
+/* over the portrait, the sheet would take the click that bans him */
 @media (hover: hover) {
     main:has(.character-bans) .art-preview-images img {
         max-width: max(50vw - 40px, (50vh - 40px) * 1.495);
@@ -10132,7 +9572,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     border-radius: 5px;
 }
 
-/* a tapped face's sheet, as wide as the phone, and the button that bans him */
 .sheet-dialog {
     max-width: calc(100vw - 16px);
     padding: 0;
@@ -10168,7 +9607,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     filter: grayscale(1) brightness(0.5);
 }
 
-/* the ban: a red circle with a stroke through it, as on the roadmap */
 .ban-face.banned .ban-portrait::after,
 .option-picture.bansPerPlayer::after {
     content: '';
@@ -10183,14 +9621,12 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     background: linear-gradient(45deg, transparent calc(50% - 1.5px), var(--alert) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px));
 }
 
-/* over the middle one of the three, on his face */
 .option-picture.bansPerPlayer::after {
     top: 42%;
     width: 30%;
     border-width: 2px;
 }
 
-/* the options as the table's settings list them */
 .option-list {
     display: grid;
     gap: 10px;
@@ -10228,9 +9664,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     cursor: pointer;
 }
 
-/* the seats over the game's chat, the settings beside both: the settings decide the height, and the chat's lines scroll
-   in what they leave under the seats (its size contained, so they don't stretch it), up to a height that still reads as
-   a chat beside the open portraits. One column on a narrow screen */
 .room-panels {
     display: grid;
     grid-template:
@@ -10282,8 +9715,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     font-size: 15px;
 }
 
-/* "Take a seat" and the host's "Add a bot…" at the right of the seats' heading, which keeps the button's height once a
-   seat is taken */
 .seats-head {
     display: flex;
     align-items: center;
@@ -10305,7 +9736,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     contain: size;
 }
 
-/* the box to write in under a rule, as on the play page */
 .room .chat-compose {
     margin-top: 12px;
     padding-top: 12px;
@@ -10316,8 +9746,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     font-size: 12px;
 }
 
-
-/* the users: a tag each, with the initial on a printed plate */
 
 .user-list {
     display: grid;
@@ -10396,7 +9824,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     border-left-color: var(--dradis);
 }
 
-/* a seat the host closed: hatched, no seat to take */
 .site .seats li.closed {
     border-left-color: #ffffff14;
     background: repeating-linear-gradient(135deg, #0b122059 0 6px, #0b122026 6px 12px);
@@ -10449,7 +9876,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     width: 100%;
 }
 
-/* no provider in the dev profile */
 .providers:empty {
     display: none;
 }
@@ -10463,7 +9889,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     padding: 12px 16px;
 }
 
-/* the provider's own mark on white, as its brand asks on a colored button */
 .provider-icon {
     display: inline-grid;
     flex: none;
@@ -10585,8 +10010,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     color: #fff;
 }
 
-/* the home page: the line from the series over a basestar, the way in, the board's parts and the site's features */
-
 .home {
     overflow-x: clip;
     padding-bottom: 96px;
@@ -10611,7 +10034,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     height: auto;
     transform: translate(-50%, -50%);
     opacity: 0.55;
-    /* its arms fade out into the space toward their tips */
     mask-image: radial-gradient(ellipse 77% 76% at 50% 50%, #000 35%, transparent 72%);
 }
 
@@ -10650,7 +10072,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     border-bottom: 1px solid #ffffff26;
 }
 
-/* amber ticks at the ends of the rules, like a dradis scale */
 .quote::before,
 .quote::after {
     content: '';
@@ -10676,7 +10097,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     font: 300 clamp(20px, 2.6vw, 30px)/1.35 var(--display);
     letter-spacing: 0.02em;
     text-shadow: 0 2px 12px #000;
-    /* lines of even length, not a long one and a stub */
     text-wrap: balance;
 }
 
@@ -10762,7 +10182,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 }
 
-/* the first screen holds only the line from the series and the way in; the trailer has the second to itself */
 .home-intro {
     display: flex;
     flex-direction: column;
@@ -10770,14 +10189,11 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     padding-bottom: 40px;
 }
 
-/* it grows to fill what the way in leaves of the screen, rather than taking its own share of it, which would push the
-   way in under the fold on a phone */
 .home-intro .hero {
     flex: 1;
     min-height: 0;
 }
 
-/* a laptop's screen: the hero closer, so the way in still ends above the fold */
 @media (max-height: 760px) {
     .hero {
         padding-top: 32px;
@@ -10793,8 +10209,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 }
 
-/* the trailer: a button on its poster, then YouTube's player in the same frame. The poster's button wears the site's
-   button edge, which lights up on hover */
 .trailer {
     display: grid;
     place-items: center;
@@ -10802,7 +10216,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     padding: 40px 24px;
 }
 
-/* as wide as the screen's height lets it be whole */
 .site .trailer .trailer-frame {
     --c: 18px;
     --bw: 2px;
@@ -10831,7 +10244,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     filter: brightness(1.15);
 }
 
-/* under the poster's words, in its empty bottom */
 .trailer-label {
     --c: 0.6em;
     position: absolute;
@@ -10886,7 +10298,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     order: 2;
 }
 
-/* Galactica across the page, its words under it */
 .showcase-row.galactica {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
@@ -10898,7 +10309,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     text-align: center;
 }
 
-/* no frame and no fill: the board's pieces are cut out, and lie on the page's space as the hero's basestar does */
 .showcase-art {
     display: block;
     width: 100%;
@@ -11050,11 +10460,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     transform: translateY(-14px) scale(1.06);
 }
 
-/* the roadmap: the fleet's course down the page, from Kobol, where it is now, through a jump per plan. A jump's card
-   and a scene from the game lie on either side of the course, turn about; on a narrow screen the course runs down the
-   left, each scene under its card */
-
-/* the jumps slide in from the sides: no scrolling sideways while they do */
 .site .page.roadmap {
     overflow-x: clip;
 }
@@ -11089,8 +10494,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     grid-template-areas: 'scene marker card';
 }
 
-/* the course: a dashed dradis line through the markers, each jump drawing its part. It leaves Kobol in amber and
-   fades out past the last jump */
 .waypoint::before {
     content: '';
     position: absolute;
@@ -11115,7 +10518,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     mask-composite: intersect;
 }
 
-/* a diamond on the course, lit like the dradis, with its jump's number; the next jump's is larger, with the logo */
 .waypoint-marker {
     --edge: var(--dradis-glow);
     --fill: #0b1423;
@@ -11157,7 +10559,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     height: 26px;
 }
 
-/* the line from the marker to its card */
 .waypoint-marker::after {
     content: '';
     position: absolute;
@@ -11175,7 +10576,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     background: linear-gradient(90deg, var(--edge), transparent);
 }
 
-/* a jump the fleet has made, Kobol the first: amber, checked off instead of numbered */
 .waypoint.reached .waypoint-marker {
     --edge: var(--amber);
     --fill: #2a2010;
@@ -11200,7 +10600,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     stroke-linejoin: round;
 }
 
-/* the course flown is amber, from Kobol to the last jump made, and fades into the dradis line from there */
 .waypoint.reached:has(+ .reached)::before {
     background: var(--amber);
 }
@@ -11255,7 +10654,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     list-style: none;
 }
 
-/* two by two where the card has the room, an odd one out across the card */
 @container (min-width: 440px) {
     .waypoint-details {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -11266,7 +10664,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 }
 
-/* a detail: a tile with a bar of its tone down its left, the dradis blue */
 .site .waypoint-detail {
     --tone: var(--dradis);
     --c: 8px;
@@ -11316,7 +10713,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     text-align: center;
 }
 
-/* the four objective cards, fanned as they lie by the board */
 .scene-card {
     width: 170px;
     border-radius: 8px;
@@ -11343,7 +10739,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     transform: rotate(20deg) translateY(64px);
 }
 
-/* the app: a phone over the board, a notification of a move dropping in */
 .scene-phone {
     width: 190px;
     aspect-ratio: 9 / 18.5;
@@ -11361,7 +10756,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     padding: 30px 8px;
     overflow: hidden;
     border-radius: 23px;
-    /* a slice of Galactica, down its middle, on space where the picture has none */
     background: 40% 50% / auto 112% no-repeat var(--space-950);
 }
 
@@ -11442,7 +10836,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 }
 
-/* replays: the board in a frame, a timeline with a move for each tick, and the controls */
 .site .scene-replay {
     --c: 12px;
     --fill: #0e141a;
@@ -11454,7 +10847,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     --c: 7px;
     position: relative;
     aspect-ratio: 16 / 9;
-    /* Galactica with her ends cut off, on space where the picture has none */
     background: 50% 40% / 116% auto no-repeat var(--space-950);
     clip-path: var(--chamfer);
 }
@@ -11485,8 +10877,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     text-transform: uppercase;
 }
 
-/* the turn, counted up in step with the timeline (replay-play): 4 to 48 of the scene's 50 turns, as 8% to 96%, and 28
-   where the timeline stands still at 56% */
 @property --replay-turn {
     syntax: '<integer>';
     inherits: false;
@@ -11581,7 +10971,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     filter: drop-shadow(0 0 6px #f2b44188);
 }
 
-/* ranked games and tournaments: four seats played down to the Admiral's insignia */
 .scene-bracket {
     width: min(100%, 400px);
     height: auto;
@@ -11618,7 +11007,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     fill: var(--steel-500);
 }
 
-/* player statistics: wins by side, the humans' in dradis blue and the Cylons' in red, and a ring of the games won */
 .scene-stats {
     width: min(100%, 400px);
     height: auto;
@@ -11665,7 +11053,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     fill: var(--steel-500);
 }
 
-/* player achievements: three decorations on their ribbons, the one just earned in amber */
 .scene-medals {
     width: min(100%, 400px);
     height: auto;
@@ -11706,7 +11093,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     stroke: var(--amber);
 }
 
-/* the lobby: characters to choose from, one banned, and a resource more of each */
 .scene-lobby {
     display: grid;
     justify-items: center;
@@ -11742,7 +11128,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     filter: grayscale(1) brightness(0.5);
 }
 
-/* the ban: a red circle with a stroke through it */
 .lobby-pick.banned::after {
     content: '';
     position: absolute;
@@ -11783,7 +11168,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     letter-spacing: 0.06em;
 }
 
-/* the variants: the decks they change */
 .scene-fan {
     display: flex;
     justify-content: center;
@@ -11822,7 +11206,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     --turn: 15deg;
 }
 
-/* bots: a Centurion on the dradis, under its sweep */
 .scene-dradis {
     position: relative;
     width: min(100%, 280px);
@@ -11879,7 +11262,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     filter: drop-shadow(0 6px 10px #000);
 }
 
-/* the contact the dradis marks as hostile */
 .scene-dradis::after {
     content: '';
     position: absolute;
@@ -11900,7 +11282,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 }
 
-/* play by email: an airmail envelope stamped with a move that waits, over another game's letter */
 .scene-mail {
     width: min(100%, 420px);
     height: auto;
@@ -11988,7 +11369,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 }
 
-/* fan-made content: an ally card beside a character sheet and a card drawn up in pencil, their edges dashed */
 .scene-fan-made {
     width: min(100%, 400px);
     height: auto;
@@ -12065,7 +11445,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     animation: fan-pencil 5s ease-in-out infinite;
 }
 
-/* the pencil follows its line across the sheet, then waits while the line stands */
 @keyframes fan-pencil {
     0% {
         translate: -92px 3px;
@@ -12090,8 +11469,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     stroke-linejoin: round;
 }
 
-/* profile customization: a player's page with the portrait in amber, the unlocked portraits under it and a locked one,
-   a title, a bio, the time zone and the achievements on show */
 .scene-profile {
     width: min(100%, 400px);
     height: auto;
@@ -12184,7 +11561,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     stroke-width: 1.5;
 }
 
-/* each jump comes in from its side of the course as it scrolls into view */
 @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
         .waypoint > :is(.waypoint-card, .waypoint-scene) {
@@ -12215,7 +11591,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 }
 
-/* the course down the left, each scene under its card */
 @media (max-width: 900px) {
     .route {
         --rail: 40px;
@@ -12234,12 +11609,10 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
         left: calc(var(--rail) / 2);
     }
 
-    /* from the middle of Kobol's marker */
     .waypoint:first-child::before {
         top: 36px;
     }
 
-    /* amber to the middle of the marker, now at the top of the jump */
     .waypoint.reached::before {
         background: linear-gradient(var(--amber) 60px, var(--dradis) 220px);
     }
@@ -12297,8 +11670,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 }
 
-/* a narrow screen: one column, the header in two rows */
-
 @media (max-width: 900px) {
     .room-panels {
         grid-template: 'seats' 'settings' 'chat' / minmax(0, 1fr);
@@ -12328,7 +11699,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
         grid-template-columns: minmax(0, 1fr);
     }
 
-    /* the time beside its text, which wraps instead */
     .game-type-text:has(> .cycle) {
         flex-wrap: nowrap;
     }
@@ -12380,8 +11750,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 }
 
 @media (max-width: 720px) {
-    /* the brand with the user's menu or "Log in", the pages under them. It scrolls away: two rows held on top would
-       take too much of a phone's height */
     .site-header {
         position: static;
     }
@@ -12416,7 +11784,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
         height: 32px;
     }
 
-    /* the user's name gives way to the brand, cut short where both don't fit */
     .site-header-inner > :is(.user-menu, .button) {
         grid-area: account;
         justify-self: end;
@@ -12436,7 +11803,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
         padding-left: 0;
     }
 
-    /* no dashes left dangling at the end of a line */
     .site-footer {
         gap: 8px 18px;
         padding: 18px 16px 22px;
@@ -12456,12 +11822,10 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
         padding: 22px 22px;
     }
 
-    /* the header in two rows */
     .site {
         --site-header-height: 95px;
     }
 
-    /* a screen of its own would leave the trailer, as wide as the phone, lost in its middle */
     .trailer {
         min-height: 0;
         padding: 40px 16px 0;
@@ -12469,7 +11833,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 }
 
 @media (max-width: 480px) {
-    /* the user's name, not the dev profile's marker, in the little room beside the brand */
     .user-menu-tab {
         display: none;
     }
@@ -12478,8 +11841,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
         padding-inline: 10px;
     }
 
-    /* a game's actions under its name and facts, so a long name keeps the panel's width, and wraps rather than lose
-       its end */
     .site .games li,
     .site .games li.game-row {
         grid-template-columns: minmax(0, 1fr);
@@ -12501,18 +11862,12 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
         margin-top: 4px;
     }
 
-    /* the five sheets overlap more to stay inside the screen */
     .crew-fan img {
         width: 26vw;
         margin: 0 -5vw;
     }
 }
 
-/* The Crossroads phase's board (table/crossroads/), in the main board's place: its name and what is happening beside
-   the buttons over the column's corner, the step track, then the seats around an oval with the stage in its middle.
-   The seats sit at their places in percent of the table (crossroads.layout.ts). It keeps the board's box, scrolling in
-   it if it must; where the column scrolls (zoom board, mobile) it fills the column's height and grows with what it
-   holds. Its sizes follow its own width (the container "crossroads"). */
 .crossroads-phase {
     display: flex;
     flex-direction: column;
@@ -12531,7 +11886,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     overflow-y: visible;
 }
 
-/* stacked, the board as wide as the screen: as high as the screen, where the board is higher */
 .table-main.stacked .crossroads-phase {
     aspect-ratio: auto;
     height: calc(100svh - 24px);
@@ -12562,7 +11916,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 }
 
 .crossroads-board {
-    /* a seat's width, which the stage keeps clear of */
     --seat: clamp(184px, 25cqw, 232px);
     position: relative;
     flex: 1 1 auto;
@@ -12572,7 +11925,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     font-size: 14px;
 }
 
-/* as wide as its plates, the line between them running behind them */
 .crossroads-board .cr-track {
     position: relative;
     display: flex;
@@ -12596,7 +11948,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     background: var(--line);
 }
 
-/* notched like the board's section labels, the edge along the cuts as in .cf (a border would be cut off there) */
 .crossroads-board .cr-plate {
     --c: 10px;
     --edge: var(--line);
@@ -12650,8 +12001,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     min-height: 0;
 }
 
-/* deep space under the stage: near black, the page's starfield faint through it, only a few stars of its own, fading
-   at its rim into the starfield. The stars keep to the rim, clear of the stage's words */
 .crossroads-board .cr-oval {
     position: absolute;
     left: 8%;
@@ -12674,7 +12023,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 
 .crossroads-board .cr-stage {
     position: absolute;
-    /* clear of the seats on the oval's sides, the card sized on what it leaves (the container "stage") */
     left: max(26%, calc(var(--seat) + 18px));
     right: max(24%, calc(var(--seat) + 18px));
     top: 26%;
@@ -12691,14 +12039,12 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     list-style: none;
 }
 
-/* cut on every corner like a mat (.cf), whose edge and fill it takes */
 .crossroads-board .cr-seat {
     --c: 10px;
     --edge: var(--steel-500);
     --fill: #161b22;
     --bw: 1.5px;
     position: absolute;
-    /* its place on the ring, kept inside the table by half its width */
     left: clamp(calc(var(--seat) / 2 + 6px), var(--x), calc(100% - var(--seat) / 2 - 6px));
     top: var(--y);
     z-index: 1;
@@ -12711,7 +12057,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     --edge: var(--steel-300);
 }
 
-/* the card resolving, and a seat to pick: amber, glowing as a mat to pick */
 .crossroads-board .cr-seat.lit {
     --edge: var(--amber);
     --bw: 2px;
@@ -12725,7 +12070,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     --pop-glow: drop-shadow(0 0 8px rgba(242, 180, 65, 0.5));
 }
 
-/* grayed out but his name and the "Eliminated" badge, as his mat */
 .crossroads-board .cr-seat.out :is(.cr-portrait, .cr-badges > :not(.eliminated), .cr-slots, .cr-state) {
     filter: grayscale(1) brightness(0.55);
 }
@@ -12740,7 +12084,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     align-items: center;
 }
 
-/* the character's art clipped to a circle */
 .crossroads-board .cr-portrait {
     flex: none;
     width: 44px;
@@ -12775,7 +12118,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     text-overflow: ellipsis;
 }
 
-/* the mats' badges (Badge), a little smaller as a seat is narrower than a mat */
 .crossroads-board .cr-badges {
     display: flex;
     flex-wrap: wrap;
@@ -12838,7 +12180,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     opacity: 0.3;
 }
 
-/* the result a card resolved, on its band */
 .crossroads-board .cr-mark {
     position: absolute;
     left: 0;
@@ -12881,7 +12222,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     line-height: 1.2;
 }
 
-/* after the token, a line between them */
 .crossroads-board .cr-stack {
     flex: 0 1 auto;
     display: flex;
@@ -12894,8 +12234,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     border-left: 1px solid var(--steel-500);
 }
 
-/* each chip's slot shows half of it and narrows where the seat is tight, the chip running on under the next one; the
-   last shows whole */
 .crossroads-board .cr-chips {
     display: flex;
     min-width: 0;
@@ -12926,7 +12264,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     font: 700 19px/1 var(--display);
 }
 
-/* the Trial's highest count */
 .crossroads-board .cr-stack.high .n {
     color: var(--amber);
     text-shadow: 0 0 10px rgba(242, 180, 65, 0.6);
@@ -12958,7 +12295,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     color: var(--amber);
 }
 
-/* a player to pick, the seat's width: cut and lit as the turn panel's answers (.option) */
 .crossroads-board .cr-pick {
     justify-content: center;
     width: 100%;
@@ -13021,7 +12357,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     background: rgba(0, 0, 0, 0.6);
 }
 
-/* the token played, on the half it picks */
 .crossroads-board .cr-on-token {
     position: absolute;
     right: 4%;
@@ -13061,7 +12396,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     width: min(100%, 560px);
 }
 
-/* the turn panel's answer rows (.answer-row), one under the other and all as wide */
 .crossroads-board .cr-buttons {
     display: flex;
     flex-direction: column;
@@ -13082,7 +12416,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     border-radius: 50%;
 }
 
-/* after the phase, under its summary */
 .crossroads-board .cr-main-board {
     justify-content: center;
     margin: 14px auto 0;
@@ -13096,7 +12429,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     color: var(--amber) !important;
 }
 
-/* the hints in one cell, as high as the longest, so hovering doesn't move the buttons */
 .crossroads-board .cr-hints {
     display: grid;
 }
@@ -13192,12 +12524,9 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     margin-top: 14px !important;
     color: var(--text) !important;
     font-size: 15px;
-    /* under the steps' middle, clear of the seats beside the stage's lower corners */
     text-align: center;
 }
 
-/* the motion: the cards dealt one seat after the other, a face turning up, a token laid down, a beat coming, a seat's
-   "Eliminated" coming down on it. With reduced motion, each only fades in. */
 @keyframes cr-deal {
     from {
         opacity: 0;
@@ -13255,8 +12584,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 }
 
-/* A narrow board: the stage on top, then the seats as rows (portrait, slots, stack), as high as they take, scrolling in
-   the board's box. */
 @container crossroads (max-width: 700px) {
     .crossroads-board {
         flex: none;
@@ -13324,7 +12651,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 }
 
-/* A narrow stage: its card over its words. */
 @container stage (max-width: 340px) {
     .crossroads-board .cr-focus {
         flex-direction: column;
@@ -13332,7 +12658,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 }
 
-/* A stage beside the seats of a narrow board: its words closer, so they keep clear of the seats under the oval's sides. */
 @container stage (max-width: 420px) {
     .crossroads-board .cr-side,
     .crossroads-board .cr-text {

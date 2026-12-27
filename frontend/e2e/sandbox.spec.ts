@@ -29,7 +29,6 @@ test('a seeded sandbox is played through a turn, undone, exported, imported and 
   // turn 1: Adama draws, moves to the Research Lab, stacks a Crisis Card, draws there, and resolves the stacked card
   // his skill set leaves one draw, which the game takes for him and logs as taken
   await expectTurn(page, 'T1 · William Adama', 'Movement');
-  // the line after its player's name
   const automatic = page.getByRole('region', { name: 'log' }).locator('.scope', { has: page.locator('.auto-icon') }).last();
   await expect(automatic).toContainText('draws');
   await expect(automatic.locator('.actor')).toHaveText('William Adama');

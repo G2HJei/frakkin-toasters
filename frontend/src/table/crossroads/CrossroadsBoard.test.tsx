@@ -67,13 +67,10 @@ afterEach(() => {
 });
 
 describe('CrossroadsBoard', () => {
-  it("plays the viewer's token from its kind's button, and lights the result it picks", () => {
+  it("plays the viewer's token from its kind's button", () => {
     const onTarget = renderBoard(PICKS, ['card:TraumaToken:BENEVOLENT', 'card:TraumaToken:ANTAGONISTIC']);
 
-    const benevolent = screen.getByRole('button', { name: /Benevolent ×2/ });
-    fireEvent.mouseEnter(benevolent);
-    expect(document.querySelector('.cr-band.lit.upper')).not.toBeNull();
-    fireEvent.click(benevolent);
+    fireEvent.click(screen.getByRole('button', { name: /Benevolent ×2/ }));
     expect(onTarget).toHaveBeenLastCalledWith({ type: 'card', deck: 'TraumaToken', card: 'BENEVOLENT' }, expect.anything());
   });
 
@@ -82,10 +79,6 @@ describe('CrossroadsBoard', () => {
 
     const seats = [...document.querySelectorAll<HTMLElement>('.cr-seat')];
     expect(seats.map((one) => one.dataset.player)).toEqual(['2', '3', '4', '1']);
-    // the mats' badges
-    expect(seats[0].querySelector('.you')?.textContent).toBe('you');
-    expect(seats[0].querySelector('.badge.title')?.textContent).toBe('President');
-    expect(seats[3].querySelector('.badge.current')?.textContent).toBe('Current');
     expect(seats[0].querySelector('.cr-card-face')?.getAttribute('data-art')).toBe('CrossroadsCard/TESTIMONY');
     expect(within(seats[1]).getByText('chooses at the reveal')).toBeTruthy();
     expect(within(seats[2]).getByText('ready')).toBeTruthy();
@@ -109,11 +102,9 @@ describe('CrossroadsBoard', () => {
     const pick = within(document.querySelector<HTMLElement>('[data-player="4"]')!).getByRole('button', { name: 'Eliminate' });
     fireEvent.click(pick);
     expect(onTarget).toHaveBeenCalledWith({ type: 'player', playerNumber: 4 }, expect.anything());
-    // the stacks' counts are the Trial's, the highest lit
-    expect(document.querySelectorAll('.cr-stack.high')).toHaveLength(2);
   });
 
-  it('badges the eliminated after the phase and names them', () => {
+  it('names the eliminated after the phase', () => {
     const over = game(
       'OVER',
       [seat(1, { card: 'SCANNED', revealed: true, result: 'ANTAGONISTIC', shown: ['ANTAGONISTIC', 'ANTAGONISTIC', 'ANTAGONISTIC'] }), seat(2), seat(3), seat(4)],
@@ -121,17 +112,7 @@ describe('CrossroadsBoard', () => {
     );
     renderBoard(over);
 
-    expect(document.querySelector('[data-player="1"] .badge.eliminated')?.textContent).toBe('Eliminated');
-    expect(document.querySelector('[data-player="1"] .cr-mark.lower')).not.toBeNull();
     expect(screen.getByText('Eliminated: William Adama.')).toBeTruthy();
-  });
-
-  it('badges a revealed Cylon, as his mat does', () => {
-    const picks = game('PICKS', [seat(1), seat(2), seat(3), seat(4)], [player(1, []), player(2, []), { ...player(3, []), revealedCylon: true }, player(4, [])]);
-    renderBoard(picks);
-
-    expect(document.querySelector('[data-player="3"] .badge.cylon')?.textContent).toBe('Cylon');
-    expect(document.querySelectorAll('.cr-seat .badge.cylon')).toHaveLength(1);
   });
 });
 

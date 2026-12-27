@@ -1,5 +1,4 @@
-// Renders public/og-image.jpg, the picture a shared link shows (index.html's og:image), at the 1200 x 630 the link
-// previews crop to: node scripts/og-image.mjs. The colors and the font are styles.css's.
+// Renders public/og-image.jpg, the picture a shared link shows (index.html's og:image): node scripts/og-image.mjs.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';

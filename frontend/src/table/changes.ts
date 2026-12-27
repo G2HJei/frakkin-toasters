@@ -1,6 +1,3 @@
-// What changed from one game the table shows to the next (playback.ts), for the animations that say more than that
-// something came or went (motion.ts): how much of a resource, the distance or the nukes, a newly damaged location,
-// Galactica's damage turning critical and a die roll.
 import { useMemo } from 'react';
 import { useShown } from './playback';
 import type { FactProjection, GameProjection, Resource } from '../wire/types';
@@ -17,7 +14,6 @@ export interface Changes {
   distance: number;
   nukes: number;
   damaged: string[];
-  // Galactica's damage became critical: its warning plate flickers on
   critical: boolean;
   rolled: boolean;
 }
@@ -74,7 +70,6 @@ export function trackPosition(game: GameProjection, track: Track): string | null
   return (track === 'JumpPreparation' ? game.galactica?.jumpPreparation : game.cylonFleet?.pursuit) ?? null;
 }
 
-/** The changes to the game the table shows, and its version, which keys the animations so each plays once. */
 export function useChanges(): { changes: Changes; version: number } {
   const { previous, game, facts, version } = useShown();
   const changes = useMemo(() => changesBetween(previous, game, facts), [previous, game, facts]);

@@ -45,10 +45,8 @@ export const CARDS_INTO_CHECK: string = CATALOG.cardsIntoCheck;
 
 // which of the tied interrupt cards stays in the player's turn: he is asked, or the engine keeps one for him
 export const TIEBREAK_POLICY: string = CATALOG.tiebreakPolicy;
-// what its row says on hover
 export const TIEBREAK_TIP =
     'Always keep the closest player\'s card in play in case of a tie. Use this setting to speed up play.';
-// what it says in a game without the option "Wait for interrupt cards"
 export const NO_TIES_TIP = 'In this game the first interrupt card played counts, so there are no ties to break.';
 
 // what the settings' and the table's "Recommended" set, every other toggle asking
@@ -68,7 +66,6 @@ export const MISSED = 'MISSED';
 // a roll that is none of the attacks, the Cylon Fleet placement, nor those with toggles of their own (Launch Scout,
 // Main Batteries, ...): a Crisis Card's, FTL Control's, a nuke's, ...
 export const OTHER_ROLL = 'RollKind:OTHER';
-// what OTHER_ROLL's row says on hover
 export const OTHER_ROLL_TIP = 'The rolls of Crisis, Quorum, Mutiny, Destination and Skill Cards (not Launch Scout), allies, nukes, the Armory and FTL Control.';
 
 // the narrower toggles of a toggle, each as its own key, the most specific first
@@ -98,7 +95,6 @@ export function toggleLabel(toggle: string): string {
     return context ? `${label} ${contextLabel(context)}` : label;
 }
 
-// the title of the buttons that set the recommended toggles: the tiebreak policy, and what they pass, a line each
 export const RECOMMENDED_TITLE = [
     `${toggleLabel(TIEBREAK_POLICY)}: ${MODE_LABELS[RECOMMENDED[TIEBREAK_POLICY] ?? 'ASK']}`,
     'Pass, and ask about everything else:',
@@ -126,7 +122,6 @@ export function togglesToPass(input: InputProjection | null | undefined, modes: 
     return toggles.every(offered) ? toggles : [];
 }
 
-// the tip of "Auto-pass in the future": what it passes, and where to change it
 export function futurePassTitle(toggles: string[]): string {
     const names = toggles.map(toggleLabel);
     const named = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '');

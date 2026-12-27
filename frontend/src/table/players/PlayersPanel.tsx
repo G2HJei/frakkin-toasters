@@ -23,7 +23,6 @@ import { SeatTimer } from './SeatTimer';
 export function PlayersPanel() {
   const table = useTable();
   const players = table.game?.players ?? [];
-  // the viewer's own mat first, then the others in turn order from his
   const you = players.findIndex((player) => viewerIs(table.game, player.number));
   const ordered = you > 0 ? [...players.slice(you), ...players.slice(0, you)] : players;
   return (
@@ -61,7 +60,6 @@ export function PlayerMatOf({ playerNumber }: { playerNumber: number }) {
   return player ? <PlayerMat player={player} preview /> : null;
 }
 
-// preview: where a standee shows it, without the foot's buttons
 function PlayerMat({ player, preview = false }: { player: PlayerProjection; preview?: boolean }) {
   const table = useTable();
   const mine = viewerIs(table.game, player.number);
@@ -103,7 +101,6 @@ function PlayerMat({ player, preview = false }: { player: PlayerProjection; prev
         <p className="badges">
           {president && <TitleBadge title="PRESIDENT" />}
           {holds(titles?.admiral) && <TitleBadge title="ADMIRAL" />}
-          {/* the nukes lie in front of the Admiral */}
           {holds(titles?.admiral) && (game?.nukes ?? 0) > 0 && <Badge className="token nukes" art={tokenArt('NUKE')} label={`${game?.nukes} nuke${game?.nukes === 1 ? '' : 's'}`} />}
           {holds(titles?.admiral) && <NukesDelta />}
           {holds(titles?.cag) && <TitleBadge title="CAG" />}
@@ -153,7 +150,6 @@ function PlayerMat({ player, preview = false }: { player: PlayerProjection; prev
   );
 }
 
-/** The colors of the Skill Cards his sheet draws, a cell per card, and a cell split in two colors draws either. */
 function SkillStrip({ character }: { character: string | null | undefined }) {
   const skillSet = characterSkillSet(character);
   if (skillSet.length === 0) {
@@ -171,14 +167,13 @@ function SkillStrip({ character }: { character: string | null | undefined }) {
   );
 }
 
-// Two colors split the cell along its diagonal: a corner keyword runs the 50% line through the other two corners.
 function cellBackground(colors: string[]): string {
   const [first, second] = colors.map((color) => `var(--${color.toLowerCase()})`);
   return second ? `linear-gradient(to bottom right, ${first} 50%, ${second} 50%)` : first;
 }
 
-// The Quorum Cards in play in front of the player, face up: the ones given to him, and the ones without a holder
-// ("Accept Prophecy") beside the President's hand.
+// The Quorum Cards in play: the ones given to him, and the ones without a holder ("Accept Prophecy") with the
+// President.
 function quorumCardsInPlay(cards: QuorumCardInPlay[], playerNumber: number, president: boolean): string[] {
   return cards
     .filter((card) => card.holderPlayerNumber === playerNumber || (card.holderPlayerNumber === null && president))
@@ -267,7 +262,6 @@ export function Hand({ hand, owner }: { hand: SkillHand | null; owner: number })
     { title: 'Skill Cards', cards: (cards ?? []).map((card) => ({ art: skillCardArt(card), label: skillCardLabel(card) })), hidden: !open, hand: true },
   ];
   if (open) {
-    // the popover shows the whole hand at once, so a card has no preview of its own
     return (
       <Revealing id={id} title={title} sections={sections} className="hand" flight={`pile-${owner}-SKILL`}>
         {cards.map((card, index) => (
@@ -291,11 +285,10 @@ function Pile<T extends string>({ label, cards, enumName, deck, pile, owner, see
   cards: HiddenCards<T> | null;
   enumName: CardEnum;
   deck: string;
-  // the pile's name for the card flights (table/flights.ts)
   pile: string;
   owner: number;
-  // the cards of his the viewer looked at, whether he still holds them or not: the face down cards lie in a halo, and
-  // their popover lists them without telling which of the face down cards they are
+  // the cards of his the viewer looked at, whether he still holds them or not: the popover lists them without telling
+  // which of the face down cards they are
   seen?: T[];
 }) {
   const table = useTable();
@@ -322,7 +315,6 @@ function Pile<T extends string>({ label, cards, enumName, deck, pile, owner, see
     { title: label, cards: asTiles(down ?? []), hidden: true },
     { title: `${label} Cards seen`, cards: asTiles(looked) },
   ];
-  // what the viewer sees face up shows together, as a face-up hand does; the backs keep their own popover
   const shown: RevealSection[] = [
     { title: 'Revealed', cards: asTiles(revealed) },
     { title: label, cards: open ? asTiles(down) : [] },
@@ -347,7 +339,7 @@ function Pile<T extends string>({ label, cards, enumName, deck, pile, owner, see
   );
 }
 
-// The Ionian Nebula's trauma tokens: their backs with the count, face up to their player as his cards are (rule 4.5.3).
+// The Ionian Nebula's trauma tokens: face up only to their player, as his cards are (rule 4.5.3).
 export function TraumaPile({ player }: { player: PlayerProjection }) {
   const table = useTable();
   const trauma = player.trauma;
@@ -383,9 +375,9 @@ export function TraumaPile({ player }: { player: PlayerProjection }) {
   );
 }
 
-// What the player alone knows in a sandbox, where everyone's looks are known: they stay out of sight until hovered,
-// like the cards. A live table shows the viewer's in a halo: the Loyalty Cards of a player he looked at, and the
-// civilian ships on the board.
+// What the player alone knows in a sandbox, where everyone's looks are known: it stays out of sight until hovered, like
+// the cards. A live table shows the viewer's: the Loyalty Cards of a player he looked at, and the civilian ships on the
+// board.
 function Learned({ player }: { player: PlayerProjection }) {
   const table = useTable();
   const seen = player.seenLoyaltyCards ?? [];

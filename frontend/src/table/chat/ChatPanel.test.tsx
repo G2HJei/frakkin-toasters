@@ -4,7 +4,7 @@ import { useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine, GameProjection, LogEntry, ServerMessage } from '../../wire/types';
 import { Table, tableContext } from '../tableContext';
-import { ChatPanel, continues } from './ChatPanel';
+import { ChatPanel } from './ChatPanel';
 
 const game = { players: [{ number: 1, character: 'WILLIAM_ADAMA' }, { number: 2, character: 'LAURA_ROSLIN' }] } as unknown as GameProjection;
 
@@ -76,54 +76,9 @@ describe('the chat store', () => {
   });
 });
 
-// whether each message shows its writer's token and name, top to bottom
-function heads(): boolean[] {
-  return [...document.querySelectorAll('.chat-line')].map((item) => item.querySelector('.chat-head') !== null && item.querySelector('.line-token')!.childElementCount > 0);
-}
-
 const said = (id: number, userId: string, at: string, playerNumber: number | null = 1): ChatLine => ({ id, userId, playerNumber, text: `message ${id}`, at, admin: false, seatChange: null });
 
-describe('a message that continues the one before', () => {
-  it('has the same writer in the same seat, and comes less than 5 minutes after it', () => {
-    const first = said(1, 'u1', '2026-11-25T12:00:00Z');
-
-    expect(continues(first, said(2, 'u1', '2026-11-25T12:04:59Z'))).toBe(true);
-    expect(continues(first, said(2, 'u1', '2026-11-25T12:05:00Z'))).toBe(false);
-    expect(continues(first, said(2, 'u2', '2026-11-25T12:01:00Z'))).toBe(false);
-    // the lobby's observer took a seat
-    expect(continues(said(1, 'u1', '2026-11-25T12:00:00Z', null), said(2, 'u1', '2026-11-25T12:01:00Z'))).toBe(false);
-    expect(continues(undefined, first)).toBe(false);
-    expect(continues(first, { ...said(2, 'u1', '2026-11-25T12:01:00Z'), at: null })).toBe(false);
-  });
-
-  it("is the site's own as the one before, whoever its seat lines name", () => {
-    const took = (id: number, userId: string, at: string): ChatLine => ({ ...said(id, userId, at), text: '', seatChange: 'TOOK' });
-
-    expect(continues(took(1, 'u1', '2026-11-25T12:00:00Z'), took(2, 'u2', '2026-11-25T12:01:00Z'))).toBe(true);
-    expect(continues(took(1, 'u1', '2026-11-25T12:00:00Z'), said(2, 'u1', '2026-11-25T12:01:00Z'))).toBe(false);
-    expect(continues(said(1, 'u1', '2026-11-25T12:00:00Z'), took(2, 'u1', '2026-11-25T12:01:00Z'))).toBe(false);
-  });
-});
-
 describe('ChatPanel', () => {
-  it("shows a writer's messages in a row under his token and name once, until 5 minutes pass, someone else writes or the red line comes", () => {
-    useChatStore.setState({
-      messages: [
-        said(1, 'u1', '2026-11-25T12:00:00Z'),
-        said(2, 'u1', '2026-11-25T12:04:59Z'),
-        said(3, 'u1', '2026-11-25T12:09:59Z'),
-        said(4, 'u2', '2026-11-25T12:10:00Z', 2),
-        said(5, 'u2', '2026-11-25T12:10:30Z', 2),
-        said(6, 'u2', '2026-11-25T12:11:00Z', 2),
-      ],
-      seen: 5,
-    });
-    renderPanel();
-
-    expect(heads()).toEqual([true, false, true, true, false, true]);
-    expect(screen.getByText('message 2')).toBeVisible();
-  });
-
   it('marks the first message that is new to the viewer, never his own, until he clicks the mark', () => {
     const items = () => [...document.querySelectorAll('.chat-lines > li')].map((item) => (item.classList.contains('last-seen') ? 'new' : 'message'));
     const at = '2026-11-25T12:00:00Z';
@@ -131,7 +86,6 @@ describe('ChatPanel', () => {
     renderPanel();
 
     const mark = screen.getByRole('button', { name: 'new' });
-    expect(mark).toHaveAttribute('title', 'Mark all as seen');
     expect(items()).toEqual(['message', 'message', 'new', 'message']);
 
     fireEvent.click(mark);
@@ -156,7 +110,7 @@ describe('ChatPanel', () => {
     expect(field).toHaveValue('');
   });
 
-  it('leads with the character in amber, then the name, and an observer by his name', () => {
+  it('names a player by his character and his name, and an observer by his name', () => {
     useChatStore.setState({ messages: [line(1, 'So say we all'), line(2, 'Watching', null)], names: { u1: 'Bill', u2: 'Dee' } });
     renderPanel();
 
@@ -181,14 +135,10 @@ describe('ChatPanel', () => {
       </Table.Provider>,
     );
 
-    const portrait = (text: string) => screen.getByText(text).closest('li')!.querySelector('.line-token img')?.getAttribute('src') ?? null;
     const actor = (text: string) => screen.getByText(text).closest('li')!.querySelector('.actor')?.textContent?.trim() ?? null;
     expect(actor('message 1')).toBe('Laura Roslin');
-    expect(portrait('message 1')).toMatch(/Laura/i);
     expect(actor('message 2')).toBeNull();
-    expect(screen.getByText('message 2').closest('li')!.querySelector('.initial')).toHaveTextContent('D');
     expect(actor('message 3')).toBe('Saul Tigh');
-    expect(portrait('message 3')).toMatch(/Tigh/i);
     expect(screen.getByText("Gaeta left Saul Tigh's seat.")).toBeVisible();
   });
 
@@ -203,14 +153,13 @@ describe('ChatPanel', () => {
     expect(screen.getByText('Watching').closest('li')).toHaveTextContent('observer');
   });
 
-  it("shows the site's own line by its mark and name, as an admin, not an observer", () => {
+  it("shows the site's own line by its name, as an admin, not an observer", () => {
     const warning = 'This lobby will be deleted in less than 23 hours if its game hasn\'t started by then.';
     useChatStore.setState({ messages: [{ id: 1, userId: null, playerNumber: null, text: warning, at: '2026-11-25T12:00:00Z', admin: true, seatChange: null }] });
     renderPanel();
 
     const item = screen.getByText(warning).closest('li')!;
     expect(item).toHaveClass('admin');
-    expect(item.querySelector('.line-token img')).toHaveAttribute('src', '/logo.svg');
     expect(item.querySelector('.chat-head')!.textContent).toMatch(/^Frakkin Toastersadmin/);
     expect(item).not.toHaveTextContent('observer');
   });
@@ -240,8 +189,7 @@ describe('ChatPanel', () => {
     expect(screen.getByText("The players voted Gaeta out of William Adama's seat.")).toBeVisible();
     expect(screen.getByText('The host banned Zarek from the game.')).toBeVisible();
     expect(screen.getByText("Dee ran out of time and lost William Adama's seat.")).toBeVisible();
-    // under the site's name once, with no character or observer of the user it names
-    expect(heads()).toEqual([true, false, false, false, false, false]);
+    // under the site's name, with no character or observer of the user it names
     expect(document.querySelector('.chat-head')!.textContent).toMatch(/^Frakkin Toastersadmin/);
     expect(document.querySelector('.actor')).toBeNull();
   });

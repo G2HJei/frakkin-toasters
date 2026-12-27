@@ -6,7 +6,6 @@ import { SegmentedSetting } from './settings/Setting';
 export type PlaybackSpeed = '0.5' | '1' | '2' | 'INSTANT';
 
 const SPEEDS: PlaybackSpeed[] = ['0.5', '1', '2', 'INSTANT'];
-/** The speeds that play line by line, a button each beside the pause (PlaybackBar.tsx); "Instant" is only the settings'. */
 export const LINE_SPEEDS: PlaybackSpeed[] = ['0.5', '1', '2'];
 export const SPEED_LABELS: Record<PlaybackSpeed, string> = { '0.5': '0.5×', '1': '1×', '2': '2×', INSTANT: 'Instant' };
 export const SPEED_TITLES: Record<PlaybackSpeed, string> = {

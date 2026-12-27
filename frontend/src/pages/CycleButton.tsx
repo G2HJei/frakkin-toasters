@@ -10,7 +10,6 @@ export interface CycleButtonProps {
   children: ReactNode;
 }
 
-/** One button for a few values in turn, the first again after the last. */
 export function CycleButton({ label, value, next, onClick, children }: CycleButtonProps) {
   return (
     <button type="button" className="primary cycle" aria-label={`${label}: ${value}. Click for ${next}`} onClick={onClick}>

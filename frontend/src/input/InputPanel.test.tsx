@@ -1,9 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { usePreview } from '../art/Art';
 import { useResults } from '../table/results/ResultsDialog';
 import { InputPanel } from './InputPanel';
-import { CARDS_INTO_CHECK, cardToggle, contextToggle, NO_TIES_TIP, OTHER_ROLL_TIP, RECOMMENDED, TIEBREAK_POLICY, TIEBREAK_TIP, useAutoPass } from './autoPass';
+import { CARDS_INTO_CHECK, cardToggle, contextToggle, NO_TIES_TIP, RECOMMENDED, TIEBREAK_POLICY, TIEBREAK_TIP, useAutoPass } from './autoPass';
 import { DEFAULT_OPTIONS } from '../labels/gameOptions';
 import { useGameStore } from '../live/gameStore';
 import { AutoPassDialog } from './AutoPassDialog';
@@ -294,7 +293,7 @@ describe('the auto-pass toggles', () => {
     }) as unknown as GameProjection;
 
   describe('for some rolls only', () => {
-    it("show under their card, each its own toggle, dimmed while the card's passes anyway", () => {
+    it('show under their card, each its own toggle', () => {
       renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
       openToggles();
       const under = within(screen.getByRole('group', { name: 'Strategic Planning: pass only…' }));
@@ -303,20 +302,6 @@ describe('the auto-pass toggles', () => {
       fireEvent.click(under.getByRole('switch', { name: onRaiders }));
 
       expect(useAutoPass.getState().modes).toEqual({ [raiders]: 'PASS' });
-      expect(toggle(onRaiders).closest('.auto-pass-context')?.classList.contains('covered')).toBe(false);
-
-      fireEvent.click(toggle('Strategic Planning'));
-      expect(toggle(onRaiders).closest('.auto-pass-context')?.classList.contains('covered')).toBe(true);
-    });
-
-    it('name the rolls with toggles of their own, and any other roll on hover', () => {
-      renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
-      openToggles();
-      const under = within(screen.getByRole('group', { name: 'Strategic Planning: pass only…' }));
-
-      expect(under.getByText('on any other roll')).toHaveAccessibleDescription(OTHER_ROLL_TIP);
-      expect(under.getByText('on Launch Scout')).not.toHaveAccessibleDescription();
-      expect(under.getByText('on Basestar Bridge')).toBeTruthy();
     });
 
     it("blank the section's box unless their card's toggle passes, and go with its \"Ask\"", () => {
@@ -452,16 +437,6 @@ describe('the auto-pass toggles', () => {
     });
   });
 
-  it('lay the interrupt cards across the three columns, over the rest', () => {
-    renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
-    openToggles();
-
-    const dialog = screen.getByRole('dialog', { name: 'Auto-pass' });
-    expect(dialog.classList.contains('three-columns')).toBe(true);
-    const wide = within(dialog).getAllByRole('region').filter((region) => region.classList.contains('wide'));
-    expect(wide.map((region) => region.getAttribute('aria-label'))).toEqual(['Interrupt cards']);
-  });
-
   it('list the Quorum Cards in play that ask the player', () => {
     renderInput({
       ...asked({ kind: 'PlayerViewer', playerNumber: 1 }),
@@ -567,13 +542,10 @@ describe("Don't play cards into this skill check", () => {
     expect(box()).toBeNull();
   });
 
-  it('is a button whose whole label checks the box, "into" in bold', () => {
+  it('is checked by a click on its label too', () => {
     renderCheck(inCheck());
 
-    const label = box()!.closest('label')!;
-    expect(label).toHaveClass('cf');
-    expect(label.querySelector('strong')).toHaveTextContent(/^into$/);
-    fireEvent.click(label.querySelector('strong')!);
+    fireEvent.click(box()!.closest('label')!.querySelector('strong')!);
     expect(box()).toBeChecked();
   });
 });
@@ -680,75 +652,21 @@ describe('The pause line', () => {
     );
   const line = () => document.querySelector('.pause-line');
 
-  it("names where the player stands in his Movement step, at a pin, and nowhere else", () => {
+  it('names where the player stands in his Movement step, and nowhere else', () => {
     const movement = renderPause(moving('MovementStepEvent'));
 
     expect(line()).toHaveTextContent(/^Move or pass · President's Office/);
-    expect(line()!.querySelector('.pause-location .glyph')).toBeInTheDocument();
     movement.unmount();
 
     renderPause(moving('ActionStepEvent'));
     expect(line()!.querySelector('.pause-location')).toBeNull();
   });
 
-  // styles.css lights the first span of the line: what is asked, apart from what about
-  it('says what is asked in its first span, whole where a word in it is marked', () => {
-    const asked = (action: string) => {
-      const { unmount } = renderPause({ ...moving('ResolveCardsBeforeSkillCheckEvent'), input: { kind: 'WaitingFor', players: [2], action, topic: { event: 'ResolveCardsBeforeSkillCheckEvent', details: null } } } as unknown as GameProjection);
-      const first = line()!.querySelector(':scope > span:first-child')?.textContent;
-      unmount();
-      return first;
-    };
-
-    expect(asked('PlayCardsIntoSkillCheckEvent')).toBe('Play cards into the skill check');
-    expect(asked('DiscardSkillCardsEvent')).toBe('Discard Skill Cards');
-  });
-
-  it('names the ability the player it waits for may use, its sheet on hover', () => {
+  it('names the ability the player it waits for may use', () => {
     const crisis = moving('CrisisStepEvent');
     renderPause({ ...crisis, input: { ...crisis.input, offers: [{ event: 'SecretDestinyEvent', optional: true }] } } as unknown as GameProjection);
 
     expect(line()).toHaveTextContent(/^May use Secret Destiny · Crisis step/);
-    fireEvent.pointerEnter(within(line() as HTMLElement).getByText('Secret Destiny', { selector: '.named' }));
-    expect(usePreview.getState().art?.key).toBe('Character/card/KARA_STARBUCK_THRACE');
-  });
-});
-
-describe("The choice's subject", () => {
-  const target = (player: number) => ({ kind: 'Single', event: { kind: 'AllyTargetEvent', playerNumber: 1, card: 'SAUL_TIGH', targetPlayerNumber: player } });
-  const choosing = (turn: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
-    ({
-      viewer: { kind: 'PlayerViewer', playerNumber: 1 },
-      players: [
-        { number: 1, character: 'WILLIAM_ADAMA', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false },
-        { number: 2, character: 'LAURA_ROSLIN', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false },
-      ],
-      turn: { number: 3, currentPlayer: 1, actingPlayer: 1, crisisCards: [], ...turn },
-      skillCheck: null,
-      input: { kind: 'Choose', player: 1, options: [target(1), target(2)], answers: [] },
-      ...extra,
-    }) as unknown as GameProjection;
-  const subject = (projection: GameProjection) => {
-    const { container, unmount } = render(
-      <Table.Provider value={tableContext(projection, false, 1)}>
-        <InputPanel onMove={vi.fn()} />
-      </Table.Provider>,
-    );
-    const shown = [...container.querySelectorAll('.choice-subject .art')].map((art) => art.getAttribute('data-art'));
-    unmount();
-    return shown;
-  };
-  const encounter = { step: 'MOVEMENT', allyEncounter: { card: 'SAUL_TIGH', token: 'ANTAGONISTIC' } };
-
-  it('leaves out the ally the turn panel shows as the card being resolved', () => {
-    expect(subject(choosing(encounter))).toEqual([]);
-  });
-
-  it('shows the ally where the turn panel does not, or shows it under another card being resolved', () => {
-    expect(subject(choosing({ step: 'ACTION', allyEncounter: null }))).toEqual(['AllyCard/SAUL_TIGH']);
-    // a skill check about a location lies on top of the ally
-    const check = { type: 'ADMIRALS_QUARTERS' };
-    expect(subject(choosing(encounter, { skillCheck: check }))).toEqual(['AllyCard/SAUL_TIGH']);
   });
 });
 
@@ -829,7 +747,7 @@ describe('the input panel of a game over', () => {
     useResults.getState().hide();
   });
 
-  it('lists the winners, then "Results" as a row of its own that opens them', () => {
+  it('lists the winners, and opens the results', () => {
     useGameStore.setState({ report: {} as never });
     render(
       <Table.Provider value={tableContext(over, false, null, { 1: 'boyan', 2: 'Bold Bot 1' })}>
@@ -839,9 +757,7 @@ describe('the input panel of a game over', () => {
 
     expect(screen.getByRole('heading')).toHaveTextContent('The game is over');
     expect([...document.querySelectorAll('.game-over .won')].map((seat) => seat.textContent)).toEqual(['Bold Bot 1Sharon "Boomer" Valerii']);
-    const results = screen.getByRole('button', { name: 'Results' });
-    expect(results).toHaveClass('answer-row');
-    fireEvent.click(results);
+    fireEvent.click(screen.getByRole('button', { name: 'Results' }));
     expect(useResults.getState().open).toBe(true);
   });
 });

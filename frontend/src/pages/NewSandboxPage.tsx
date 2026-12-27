@@ -95,7 +95,6 @@ export function NewSandboxPage() {
         </label>
         {importJournal.error && <p className="error">{importJournal.error.message}</p>}
       </div>
-      {/* the sheets of the characters to ban */}
       <ArtPreview />
     </main>
   );

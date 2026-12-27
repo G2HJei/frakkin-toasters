@@ -19,22 +19,6 @@ const named = (of: Partial<Moment>) =>
     .map((part) => [part.text, part.art?.key]);
 
 describe('momentParts', () => {
-  it('names the characters, cards, abilities and locations of a moment to hover', () => {
-    expect(named({ kind: 'JUMPED', early: true, character: 'HELENA_CAIN', ability: 'BLIND_JUMP', destination: 'DEEP_SPACE', distance: 3 })).toEqual([
-      ['Helena Cain', 'Character/player-token/HELENA_CAIN'],
-      ['Deep Space', 'DestinationCard/DEEP_SPACE'],
-      ['Blind Jump', 'Character/card/HELENA_CAIN'],
-    ]);
-    expect(named({ kind: 'BRIGGED', character: 'GAIUS_BALTAR' })).toEqual([
-      ['Gaius Baltar', 'Character/player-token/GAIUS_BALTAR'],
-      ['“Brig”', 'Location/BRIG'],
-      ["Admiral's Quarters", 'Location/ADMIRALS_QUARTERS'],
-    ]);
-    expect(named({ kind: 'PERSONAL_GOAL_REVEALED', character: 'SAUL_TIGH', personalGoal: 'NOT_CYLON_SELFISH' })[1]).toEqual(['Selfish', 'LoyaltyCard/NOT_CYLON_SELFISH']);
-    expect(named({ kind: 'LEGENDARY_DISCOVERY', distance: 4 })).toEqual([['Legendary Discovery', 'CrisisCard/LEGENDARY_DISCOVERY']]);
-    expect(named({ kind: 'GAME_ENDED', winner: 'HUMANS', ending: 'OBJECTIVE_REACHED', objective: 'KOBOL' })).toEqual([['Kobol', 'ObjectiveCard/KOBOL']]);
-  });
-
   it('names a card with printings of its own once, by the first', () => {
     const causes = [cause({ crisis: 'RIOTS_JUMP' }), cause({ crisis: 'RIOTS_NO_JUMP' }), cause({ trauma: 'DISASTER' })];
     expect(named({ kind: 'WORST_TURN', losses: { FUEL: 3 }, causes })).toEqual([

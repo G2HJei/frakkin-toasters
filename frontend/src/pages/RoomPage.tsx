@@ -51,7 +51,7 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
     const away = room.pace === 'LIVE'
         ? room.players.filter((player) => !player.bot && !room.online.includes(player.userId))
         : [];
-    // whoever has the game open is there; a bot always is, its visor sweeping as on the mats
+    // whoever has the game open is there; a bot always is
     const presence = (participant: Participant) => {
         if (participant.bot) {
             return <BotVisor/>;
@@ -144,7 +144,6 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                                 Take a seat
                             </button>
                         )}
-                        {/* a bot takes the first free seat */}
                         {isHost && freeSeat !== undefined && (
                             <BotMenu label="Add a bot" prompt="Add a bot…"
                                      onPick={(preset) => act({type: 'addBot', preset, playerNumber: freeSeat})}/>
@@ -212,7 +211,6 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                     Reconnecting…
                 </p>
             )}
-            {/* the sheets of the characters to ban */}
             <ArtPreview/>
             {isDown(connection) && <ConnectionLost connection={connection} onReconnect={onReconnect}/>}
         </main>

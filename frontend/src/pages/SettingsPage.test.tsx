@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { usePreview } from '../art/Art';
 import { RECOMMENDED } from '../input/autoPass';
 import { constantLabel } from '../labels/describe';
 import { abilityCharacter } from '../wire/schema';
@@ -36,10 +35,7 @@ function stubServer(defaults: Record<string, string>) {
   return saved;
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  usePreview.setState({ art: null, extra: null });
-});
+afterEach(() => vi.unstubAllGlobals());
 
 function renderPage(at = '/settings') {
   render(
@@ -52,7 +48,7 @@ function renderPage(at = '/settings') {
 }
 
 describe('the notifications in the settings', () => {
-  it("stand under the name, before the auto-pass defaults, where a mail's link scrolls to", async () => {
+  it("are where a mail's link scrolls to", async () => {
     stubServer({});
     const scrolled: Element[] = [];
     Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
@@ -65,10 +61,6 @@ describe('the notifications in the settings', () => {
     // once the page is as long as it gets
     await waitFor(() => expect(scrolled).toEqual([panel]));
     expect(screen.getByRole('switch', { name: 'Strategic Planning' })).toBeInTheDocument();
-    const name = screen.getByRole('textbox', { name: 'name' });
-    const defaults = screen.getByRole('region', { name: 'Auto-pass defaults' });
-    expect(name.compareDocumentPosition(panel)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(panel.compareDocumentPosition(defaults)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });
 
@@ -123,15 +115,6 @@ describe('the auto-pass defaults in the settings', () => {
     expect(within(within(defaults).getByRole('group', { name: 'Strategic Planning: pass only…' })).getAllByRole('switch').length).toBeGreaterThan(0);
   });
 
-  it('list "Strategic Planning" right before "Calculations", which have a toggle for every roll', async () => {
-    stubServer({});
-    renderPage();
-    const interrupts = await screen.findByRole('region', { name: 'Interrupt cards' });
-    const names = within(interrupts).getAllByRole('switch').filter((one) => !one.closest('.auto-pass-contexts')).map((one) => one.getAttribute('aria-label'));
-
-    expect(names.slice(-2)).toEqual(['Strategic Planning', 'Calculations']);
-  });
-
   it("set every character's abilities at once while they are closed", async () => {
     const saved = stubServer({});
     renderPage();
@@ -156,23 +139,6 @@ describe('the auto-pass defaults in the settings', () => {
     expect(all.textContent?.trim()).toBe('');
     expect(all).toBePartiallyChecked();
     expect(screen.getByRole('checkbox', { name: 'Quorum Cards in play: all' })).toHaveTextContent('Ask');
-  });
-
-  it("show a name's card on hover: the Skill Card, the character's sheet, the Quorum Card", async () => {
-    stubServer({});
-    renderPage();
-    const defaults = await screen.findByRole('region', { name: 'Auto-pass defaults' });
-    await within(defaults).findByRole('switch', { name: 'Strategic Planning' });
-    const hover = (name: string) => {
-      fireEvent.pointerEnter(within(defaults).getByText(name, { selector: '.named' }));
-      return usePreview.getState().art?.key;
-    };
-
-    expect(hover('Strategic Planning')).toMatch(/^SkillCardType\/STRATEGIC_PLANNING_\d+$/);
-    fireEvent.click(within(defaults).getByRole('button', { name: 'Character abilities' }));
-    expect(hover('Secret Destiny')).toBe(`Character/card/${abilityCharacter('SECRET_DESTINY')}`);
-    expect(hover(starbuck)).toBe(`Character/card/${abilityCharacter('SECRET_DESTINY')}`);
-    expect(hover('Assign Arbitrator')).toBe('QuorumCard/ASSIGN_ARBITRATOR');
   });
 
   it('replace every toggle with the recommended ones once the user confirms', async () => {

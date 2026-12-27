@@ -8,29 +8,19 @@ import { useTable } from '../tableContext';
 
 type Resource = keyof typeof RESOURCE_NAMES;
 
-// in the order of the categorical slots, validated on the table's surface (dataviz validator, dark mode)
 const SERIES: Resource[] = ['fuel', 'food', 'morale', 'population'];
 
-// the most: a wider frame scales the chart up, a narrower one draws it at its own width, so its text keeps its size
 const WIDTH = 1000;
 const TITLES: Title[] = ['PRESIDENT', 'ADMIRAL', 'CAG'];
-// a title's lane under the plot, and the token of who takes it in it
 const LANE = 24;
 const TOKEN = 18;
 const PLOT_BOTTOM = 204;
 const HEIGHT = PLOT_BOTTOM + 28 + TITLES.length * LANE;
 const PAD = { top: 22, right: 92, left: 40 };
-// left of the plot, before turn 1: who had the title from the setup
 const SETUP_X = 14;
 const LABEL_GAP = 13;
-// the least room a turn's label on the axis takes
 const AXIS_LABEL = 30;
 
-/**
- * The fleet's resources at the start of every turn and at the end, as lines on one axis (they share a scale), with the
- * jumps across them, and under them a lane per title with who took it when. A legend names the lines and their ends
- * carry their names too; the crosshair shows every value of the turn under the pointer, and what happened in it.
- */
 export function ResourcesChart({ resources, titles, jumps, cylons }: {
   resources: TurnResources[];
   titles: TitleChange[];
@@ -92,7 +82,6 @@ export function ResourcesChart({ resources, titles, jumps, cylons }: {
           aria-label="The resources over the turns, the jumps and who held the titles"
           onPointerDown={pointAt}
           onPointerMove={pointAt}
-          // a finger leaves as it lifts: its turn stays shown until the next touch
           onPointerLeave={(event) => event.pointerType === 'mouse' && setHover(null)}
         >
           {ticks.map((tick) => (
@@ -139,7 +128,6 @@ export function ResourcesChart({ resources, titles, jumps, cylons }: {
           )}
         </svg>
         {hover !== null && (
-          // beside the crosshair, on the side with more room, so it stays in the frame at either end
           <div className={`chart-tooltip ${x(hover) < width / 2 ? 'right' : 'left'}`} style={{ left: `${(x(hover) / width) * 100}%` }} role="status">
             <strong>{resources[hover].end ? 'At the end' : `Turn ${resources[hover].turn}`}</strong>
             {SERIES.map((series) => (
@@ -214,7 +202,6 @@ function TitleLane({ title, terms, cylons, turnX, y, end }: {
   );
 }
 
-// The element's width, up to the most; the most until it is measured.
 function useWidthUpTo(element: React.RefObject<HTMLElement | null>, most: number): number {
   const [width, setWidth] = useState(most);
   useEffect(() => {
@@ -230,7 +217,6 @@ function useWidthUpTo(element: React.RefObject<HTMLElement | null>, most: number
   return width;
 }
 
-// The names at the lines' ends, moved apart where the lines end close together, but not under the plot, into the axis.
 function endLabels(ends: { series: Resource; y: number }[]): { series: Resource; labelY: number }[] {
   const sorted = [...ends].sort((a, b) => a.y - b.y);
   const placed: { series: Resource; labelY: number }[] = [];

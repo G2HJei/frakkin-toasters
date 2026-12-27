@@ -1,5 +1,5 @@
-// Names that the humanized constant gets wrong. Each key names a constant of an enum, or a type, in schema.json, which a
-// test checks. Only names, never a card's printed text.
+// Names that the humanized constant gets wrong. Each key names a constant of an enum, or a type, in schema.json. Only
+// names, never a card's printed text.
 
 export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
   // an alternate sheet is named like its character: the art tells them apart
@@ -211,7 +211,6 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     PARTIAL_PASS: 'Partial pass',
     FAIL: 'Fail',
   },
-  // the skill check's chips, in sentence case like "Politics counts positive", short to fit beside the card
   SkillCheckEffect: {
     ENGINEERING_COUNTS_POSITIVE: 'Engineering counts positive',
     TREACHERY_COUNTS_POSITIVE: 'Treachery counts positive',
@@ -249,7 +248,6 @@ export const SETTLED_COMPONENTS = new Set([
   'ChooseBattlestarDamageTokensEvent.pegasusReturned',
 ]);
 
-// What the button of a picker says, where "Confirm" ("Activate" for a location) says less than it does
 export const SEND_LABELS: Record<string, string> = {
   BanCharacterEvent: 'Ban',
   CommunicationsEvent: 'Look',
@@ -268,13 +266,10 @@ export const CARD_LEFT_NOTES: Record<string, string> = {
   AbusePowerChoiceEvent: "can't be played now",
 };
 
-// The word between a decision's name and the player all its answers are about, whose portrait follows it: "Give a Skill
-// Card to Laura Roslin"
 export const TARGET_WORDS: Record<string, string> = {
   PoliticallyAdroitEvent: 'to',
 };
 
-// the word of its label that tells a skill check's two plays of cards apart, which the answers show in its own color
 export const CHECK_STAGE_WORDS: Record<string, 'before' | 'into'> = {
   PlayCardsBeforeSkillCheckEvent: 'before',
   PlayCardsIntoSkillCheckEvent: 'into',

@@ -32,7 +32,6 @@ function NameTipDialog({name, onClose}: { name: string; onClose(): void }) {
         } else {
             dialog.setAttribute('open', '');
         }
-        // the keys go into it, as into the table's dialogs, not onto its ✕, which would light up
         dialog.focus();
     }, []);
     const close = () => {

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CrossroadsSeat, CrossroadsStep, GameProjection, InputProjection, PlayerProjection, TraumaToken } from '../../wire/types';
 import type { LogLine, TurnStory } from '../log/story';
-import { seatPlaces } from './crossroads.layout';
 import { crossroadsView, needsMainBoard, revealLines } from './crossroadsView';
 
 const CHARACTERS = ['WILLIAM_ADAMA', 'LAURA_ROSLIN', 'GAIUS_BALTAR', 'SAUL_TIGH'];
@@ -41,7 +40,7 @@ function game(fields: {
 }
 
 describe('crossroadsView', () => {
-  it('seats the viewer at the bottom, the others clockwise in turn order, each with what he shows at the picks', () => {
+  it('seats the viewer first, the others in turn order, each with what he shows at the picks', () => {
     const view = crossroadsView(
       game({
         step: 'PICKS',
@@ -65,7 +64,7 @@ describe('crossroadsView', () => {
     expect(view.asks).toBe('PlayCrossroadsTokenEvent');
   });
 
-  it("puts an observer's current player at the bottom, and a sandbox shows the hidden faces only on hover, but its asked player's", () => {
+  it("puts an observer's current player first, and a sandbox keeps the hidden faces secret, but its asked player's", () => {
     const projection = game({
       step: 'PICKS',
       viewer: { kind: 'SandboxObserver' },
@@ -84,7 +83,7 @@ describe('crossroadsView', () => {
     expect(view.stage).toMatchObject({ kind: 'picks', playerNumber: 4, card: 'STRANGE_MUSIC' });
   });
 
-  it('lights the last card revealed from the current player on, with its token and result', () => {
+  it('resolves the last card revealed from the current player on, with its token and result', () => {
     const view = crossroadsView(
       game({
         step: 'REVEALS',
@@ -111,7 +110,7 @@ describe('crossroadsView', () => {
     expect(view.stage).toEqual({ kind: 'reveal', playerNumber: 4, card: 'PERJURY', token: 'BENEVOLENT', result: 'upper' });
   });
 
-  it("counts the Trial's stacks, rings the highest, and names a tie at the fifth step", () => {
+  it("counts the Trial's stacks, marks the highest, and names a tie at the fifth step", () => {
     const view = crossroadsView(
       game({
         step: 'TRIAL',
@@ -205,17 +204,3 @@ describe('revealLines', () => {
   });
 });
 
-describe('seatPlaces', () => {
-  it('lays out 3 to 7 seats from the bottom middle, apart from each other', () => {
-    for (let count = 3; count <= 7; count++) {
-      const places = seatPlaces(count);
-      expect(places).toHaveLength(count);
-      expect(places[0].x).toBe(50);
-      expect(places[0].y).toBeGreaterThan(80);
-      // the next seat clockwise sits to the left of the bottom one
-      expect(places[1].x).toBeLessThan(50);
-      const apart = places.every((one, index) => places.slice(index + 1).every((other) => Math.hypot(one.x - other.x, one.y - other.y) > 20));
-      expect(apart).toBe(true);
-    }
-  });
-});

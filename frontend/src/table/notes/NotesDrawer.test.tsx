@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Table, tableContext } from '../tableContext';
-import { PlayerMatOf, PlayersPanel } from '../players/PlayersPanel';
+import { PlayersPanel } from '../players/PlayersPanel';
 import type { GameProjection } from '../../wire/types';
 import { NotesDrawer, useNotes } from './NotesDrawer';
 
@@ -21,13 +21,10 @@ const saveButton = () => screen.getByRole('button', { name: 'Save' });
 beforeEach(() => act(() => useNotes.getState().reset()));
 
 describe('the notes', () => {
-  it("open from the end of the viewer's own mat only, once the server sent them", () => {
-    const { container } = render(
+  it("open from the viewer's own mat only, once the server sent them", () => {
+    render(
       <Table.Provider value={tableContext(game, false, null)}>
         <PlayersPanel />
-        <div className="preview">
-          <PlayerMatOf playerNumber={2} />
-        </div>
       </Table.Provider>,
     );
     expect(screen.queryByRole('button', { name: 'Notes' })).toBeNull();
@@ -35,27 +32,9 @@ describe('the notes', () => {
     receive('');
 
     const button = screen.getByRole('button', { name: 'Notes' });
-    expect(container.querySelector('.players [data-player="2"] .mat-body')?.lastElementChild?.lastElementChild).toBe(button);
+    expect(button.closest('[data-player]')).toHaveAttribute('data-player', '2');
     fireEvent.click(button);
     expect(useNotes.getState().open).toBe(true);
-  });
-
-  it('mark the button once there are some, or some not saved', () => {
-    render(
-      <Table.Provider value={tableContext(game, false, null)}>
-        <PlayersPanel />
-      </Table.Provider>,
-    );
-    receive('');
-    const button = screen.getByRole('button', { name: 'Notes' });
-    expect(button).not.toHaveClass('written');
-    expect(button).not.toHaveClass('unsaved');
-
-    act(() => useNotes.getState().edit('Baltar lies'));
-    expect(screen.getByRole('button', { name: 'Notes · unsaved' })).toHaveClass('unsaved');
-
-    receive('Baltar lies');
-    expect(screen.getByRole('button', { name: 'Notes' })).toHaveClass('written');
   });
 
   it("show the saved ones, save what the box holds over the game's socket, and close once it is saved", () => {

@@ -110,7 +110,7 @@ function EnumSelect({ type, value, name, onChange }: WidgetProps) {
   );
 }
 
-// Every character's standee, to pick one by its face. The engine judges whether he can be placed.
+// The engine judges whether he can be placed.
 function CharacterGallery({ value, onChange }: { value: string | null; onChange(value: Value): void }) {
   return (
     <span className="gallery" role="group" aria-label="characters">

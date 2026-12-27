@@ -2,13 +2,10 @@ import { useId, type ReactNode } from 'react';
 
 export interface SettingProps {
   name: string;
-  // what the chosen option does: its title shows only under a mouse
   note?: ReactNode;
-  // the control, which the note describes by its id
   children?(noteId: string): ReactNode;
 }
 
-/** One of the settings' "Display": its name, its control, and a line about what is chosen. */
 export function Setting({ name, note, children }: SettingProps) {
   const noteId = useId();
   return (
@@ -35,7 +32,6 @@ export interface SegmentedProps<T extends string> {
   onChange(value: T): void;
 }
 
-/** Options side by side as one control, the chosen one lit. */
 export function Segmented<T extends string>({ name, options, labels, titles, noteId, value, onChange }: SegmentedProps<T>) {
   const group = useId();
   return (
@@ -54,7 +50,6 @@ export interface SegmentedSettingProps<T extends string> extends Omit<SegmentedP
   titles: Record<T, string>;
 }
 
-/** A setting with a segmented control. */
 export function SegmentedSetting<T extends string>(props: SegmentedSettingProps<T>) {
   return (
     <Setting name={props.name} note={props.titles[props.value]}>

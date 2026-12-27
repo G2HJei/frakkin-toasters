@@ -1,12 +1,7 @@
-// The cards fly between their places (flights.ts says which, playback.ts when): each leaves where it was, grows to full
-// size on its way and stops there a moment beside the others of its move, to be read, then shrinks into where it went.
-// The places are the elements marked data-flight: where a card was is measured right before the table shows its line,
-// and where it went once it does. A card that lies face up in its place takes off from its own tile, and one that comes
-// to lie so lands on its own tile, which hides until it lands.
+// The cards fly between their places, the elements marked data-flight (flights.ts says which, playback.ts when).
 import type { ArtRef } from '../art/images';
 import { spotKey, type FlyingCard, type Spot } from './flights';
 
-// a card's center and height on the screen
 interface Point {
   x: number;
   y: number;
@@ -15,7 +10,6 @@ interface Point {
 
 export interface Places {
   spots: Map<string, Point>;
-  // the cards that lie face up, by their place and the card's image
   tiles: Map<string, Tile[]>;
 }
 
@@ -24,12 +18,10 @@ interface Tile {
   point: Point;
 }
 
-// a card ready to fly
 export interface Flight {
   art: ArtRef;
   from: Point;
   to: Point;
-  // the tile it left, and the one it lands on, where it lies or lay face up
   left: Element | null;
   tile: Element | null;
 }
@@ -37,19 +29,13 @@ export interface Flight {
 const LEAVE = 450;
 const HOLD = 900;
 const ENTER = 450;
-// between the cards of a move, as dealt
 const DEAL = 90;
-// a card's height to its width
 const ASPECT = 1.45;
-// the height of a card where a place shows none, as a mat's
 const SMALL = 56;
 const MARGIN = 12;
-// how far the stop moves from halfway toward the middle of the window
 const TO_MIDDLE = 0.4;
-// the hover popovers show a mat again
 const POPOVERS = '.hover-pop, .reveal-pop';
 
-/** Where the cards are now: measured right before the table shows their line. */
 export function measure(): Places {
   const spots = new Map<string, Point>();
   const tiles = new Map<string, Tile[]>();
@@ -73,11 +59,6 @@ export function measure(): Places {
   return { spots, tiles };
 }
 
-/**
- * The cards of a line, ready to fly as the table shows it: from where each was to where it is. One without a place to
- * leave from or to go to doesn't fly.
- * @param fresh the marks new on the table (motion.ts): a card lands on a new tile, not on one alike that lay there
- */
 export function prepare(cards: FlyingCard[], was: Places, fresh: Set<Element>): Map<FlyingCard, Flight> {
   const flights = new Map<FlyingCard, Flight>();
   const taken = new Set<Element>();
@@ -96,10 +77,6 @@ export function prepare(cards: FlyingCard[], was: Places, fresh: Set<Element>): 
   return flights;
 }
 
-/**
- * Flies the groups of a line one after another, each once the one before has landed; returns how long until the last
- * lands.
- */
 export function fly(root: HTMLElement, groups: Flight[][]): number {
   let start = 0;
   for (const legs of groups) {
@@ -124,8 +101,6 @@ interface Row {
   span: number;
 }
 
-// The stop: the cards side by side at full size, halfway between where they come from and where they go, drawn
-// toward the middle of the window, where they are easier to read and cover less of the places at the edges.
 function rowOf(legs: Flight[]): Row {
   const count = legs.length;
   let height = Math.min(300, window.innerHeight * 0.42);
@@ -151,7 +126,6 @@ function rowOf(legs: Flight[]): Row {
   };
 }
 
-// Flies a card; returns when it lands.
 function launch(root: HTMLElement, leg: Flight, row: Row, index: number, delay: number): number {
   const ghost = document.createElement('div');
   ghost.className = 'flight-card';
@@ -182,7 +156,6 @@ function launch(root: HTMLElement, leg: Flight, row: Row, index: number, delay: 
   return delay + total;
 }
 
-// Where a card was if it didn't lie face up: its place, else what stands for it.
 function placeBefore(spot: Spot, was: Places): Point | null {
   return [spotKey(spot), ...fallbacks(spot)].map((key) => was.spots.get(key)).find((point) => point) ?? null;
 }
@@ -197,7 +170,6 @@ function placeAfter(spot: Spot): Point | null {
   return null;
 }
 
-// a face-down discard pile lies in its deck; a pile a player has no card in shows on his mat
 function fallbacks(spot: Spot): string[] {
   switch (spot.at) {
     case 'discard':
@@ -213,7 +185,6 @@ function find(key: string): Element | null {
   return [...document.querySelectorAll(`[data-flight="${key}"]`)].find((element) => !element.closest(POPOVERS)) ?? null;
 }
 
-// the new tiles of a card's image in a place
 function tilesOf(spot: string, art: string, fresh: Set<Element>): Element[] {
   return [...(find(spot)?.querySelectorAll(`[data-art="${art}"]`) ?? [])].filter((image) => {
     const mark = image.closest('[data-motion]');
@@ -221,9 +192,6 @@ function tilesOf(spot: string, art: string, fresh: Set<Element>): Element[] {
   });
 }
 
-// A place's middle, with the height of its card: a board pile's slot or image (not its count), the first card of a
-// panel's place, or an image itself. One that isn't shown (a closed panel) has none. An image still loading has its
-// height but no width yet: a card's.
 function pointOf(element: Element): Point | null {
   const box = element.getBoundingClientRect();
   if (box.width === 0 && box.height === 0) {

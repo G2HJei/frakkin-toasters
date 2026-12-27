@@ -7,9 +7,7 @@ const MIN_GAME_NAME = 8;
 const MAX_GAME_NAME = 60;
 
 interface GameNameDialogProps {
-  // its heading: the button that opened it
   title: string;
-  // its button
   action: string;
   pending: boolean;
   error: Error | null;
@@ -17,10 +15,7 @@ interface GameNameDialogProps {
   onClose(): void;
 }
 
-/**
- * Hosting a game and a practice game ask for its name first, in a modal dialog edged as the name tip, its ✕ first: the
- * user names it, nothing is suggested. Escape, the ✕ and a click outside close it.
- */
+/** Hosting a game and a practice game ask for its name first: the user names it, nothing is suggested. */
 export function GameNameDialog({ title, action, pending, error, onSubmit, onClose }: GameNameDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);

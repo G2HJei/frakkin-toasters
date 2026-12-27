@@ -1,9 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Room } from '../../api/queries';
-import { usePreview } from '../../art/Art';
 import { useGameStore } from '../../live/gameStore';
 import type { GameProjection, GameReport } from '../../wire/types';
 import { Table, tableContext } from '../tableContext';
@@ -161,21 +160,6 @@ describe('ResultsDialog', () => {
     expect(screen.getByRole('columnheader', { name: 'William Adama' })).toBeVisible();
   });
 
-  it('rings the portrait of a Cylon wherever it is, and nobody else', () => {
-    useGameStore.setState({ report });
-    renderResults('adama');
-
-    const dialog = screen.getByRole('dialog', { name: 'results' });
-    const portraits = [...dialog.querySelectorAll('.results-portrait')];
-    const ringed = portraits.filter((portrait) => portrait.classList.contains('cylon'));
-    const names = (found: Element[]) => new Set(found.map((portrait) => portrait.querySelector('img')?.getAttribute('alt')));
-    // his row, his column, and the story's "Brig", reveal and Super Crisis Card
-    expect(ringed).toHaveLength(5);
-    expect(names(ringed)).toEqual(new Set(['Gaius Baltar']));
-    expect(names(portraits.filter((portrait) => !ringed.includes(portrait)))).toEqual(new Set(['William Adama', 'Saul Tigh']));
-    expect(dialog.querySelectorAll('.title-lane .cylon-ring')).toHaveLength(1);
-  });
-
   it('tells the story without the changes of the titles', () => {
     useGameStore.setState({ report });
     renderResults('adama');
@@ -193,84 +177,6 @@ describe('ResultsDialog', () => {
       '8Saul Tigh is executed',
       '9The Cylons win: morale ran out',
     ]);
-  });
-
-  it('shows a card, a location or a character the results name on hover, as the log does', () => {
-    useGameStore.setState({ report });
-    renderResults('adama');
-
-    const shownFor = (scope: HTMLElement, name: string) => {
-      fireEvent.pointerEnter(within(scope).getByText(name, { selector: '.named' }));
-      return usePreview.getState().art?.key;
-    };
-    const story = screen.getByRole('region', { name: 'story' });
-    expect(shownFor(story, 'Bomb on Colonial 1')).toBe('SuperCrisisCard/BOMB_ON_COLONIAL_1');
-    expect(shownFor(story, 'Ragnar Anchorage')).toBe('DestinationCard/RAGNAR_ANCHORAGE');
-    expect(shownFor(story, '“Brig”')).toBe('Location/BRIG');
-    // a character's token, whose preview is the sheet
-    expect(shownFor(playerRows()[1], 'Gaius Baltar')).toBe('Character/player-token/GAIUS_BALTAR');
-  });
-
-  it('groups the statistics, a column per player and a row per number', () => {
-    useGameStore.setState({ report });
-    renderResults('adama');
-
-    const statistics = screen.getByRole('region', { name: 'player statistics' });
-    expect(within(statistics).getAllByRole('rowheader').map((header) => header.textContent)).toEqual([
-      'Skill Cards', 'Gained', 'Into checks', 'Helped checks by', 'Hurt checks by', 'Played for their text', 'Discarded',
-      'Actions and crises', 'Crisis Cards', 'Abilities used', 'Die roll saves', 'Targeted by XO',
-      'Ships shot down', 'Raiders', 'Heavy raiders', 'Basestars',
-      'Brig and Sickbay', 'Turns begun in the “Brig”', 'Sent to “Sickbay”', 'Turns begun in “Sickbay”',
-    ]);
-    const cells = (name: string) => within(within(statistics).getByRole('row', { name: new RegExp(`^${name}`) })).getAllByRole('cell').map((cell) => cell.textContent);
-    expect(cells('Into checks')).toEqual(['4', '4']);
-    expect(cells('Helped checks by')).toEqual(['11', '11']);
-    expect(cells('Hurt checks by')).toEqual(['3', '3']);
-    expect(cells('Die roll saves')).toEqual(['7', '12']);
-    expect(cells('Turns begun in the “Brig”')).toEqual(['0', '0']);
-    const game = screen.getByRole('region', { name: 'game statistics' });
-    expect(game).toHaveTextContent('8 drawn38% without a jump icon');
-    expect(game).toHaveTextContent('“Engine Room”2 activated1 jump icon given');
-    expect(game).toHaveTextContent('Ships lost4 civilian ships2 raptors2 vipers');
-    expect(game).toHaveTextContent('1 made2 jump preparation lost');
-    // no viper attacked
-    expect(game).toHaveTextContent('Dice4.4 average roll25% of raider attacks hit');
-    expect(game).not.toHaveTextContent('of viper attacks hit');
-  });
-
-  it('tells how long the game lasted, in days or, within one, in hours, once the room says when it ended', () => {
-    useGameStore.setState({ report });
-    const startedAt = '2026-11-26T12:00:00Z';
-    const game = () => screen.getByRole('region', { name: 'game statistics' });
-    const played = renderResults('adama', { ...room, startedAt, endedAt: '2026-12-08T16:04:05Z' });
-    expect(game()).toHaveTextContent('Length12 days4 hours');
-    played.unmount();
-
-    const live = renderResults('adama', { ...room, startedAt, endedAt: '2026-11-26T14:30:00Z' });
-    expect(game()).toHaveTextContent('Length2 hours30 minutes');
-    live.unmount();
-
-    renderResults('adama', { ...room, startedAt, endedAt: null });
-    expect(game()).not.toHaveTextContent('Length');
-  });
-
-  it('shows the jumps and who took the titles in the chart, and both in the tooltip of their turn', () => {
-    useGameStore.setState({ report });
-    renderResults('adama');
-
-    const chart = screen.getByRole('img', { name: 'The resources over the turns, the jumps and who held the titles' });
-    expect([...chart.querySelectorAll('.jump text')].map((distance) => distance.textContent)).toEqual(['3']);
-    const holders = [...chart.querySelectorAll('.title-lane')].map((lane) => [...lane.querySelectorAll('.holder title')].map((holder) => holder.textContent));
-    expect(holders).toEqual([['William Adama', 'Gaius Baltar'], ['William Adama'], []]);
-    expect(screen.queryByText('As a table')).toBeNull();
-
-    vi.spyOn(chart, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 1000 } as DOMRect);
-    // jsdom's pointer events have no place
-    fireEvent(chart, new MouseEvent('pointermove', { bubbles: true, clientX: 474 }));
-    const tooltip = screen.getByRole('status');
-    expect(tooltip).toHaveTextContent('Turn 4');
-    expect(tooltip).toHaveTextContent('The fleet jumps to Ragnar Anchorage: distance 3');
-    expect(tooltip).toHaveTextContent('Gaius Baltar becomes the President');
   });
 
   it('names only the seats of an abandoned game, and the rematch once the host opened it', () => {

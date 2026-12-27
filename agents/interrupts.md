@@ -60,7 +60,7 @@ windows, in `event/interrupt/`.
 - Die rolls: `FollowupUtils.rollDie(roller, rollFor, result)` returns `all(window before, RollDieEvent, window after,
   result)`, and the result event reads `TurnView.dieRoll()`. The window before a roll starts a new `DieRoll`
   (`DieRollStarted(rollFor, roller)`). The `roller` is the player who rolls (`DieRollView.roller()`, the list is in
-  `choices.md`), which isn't always the acting player: "Hotshot" and the portrait of the log's line go by it. The
+  `choices.md`), which isn't always the acting player: "Hotshot" and the log go by it. The
   current player's rolls pass `GameView.decidingPlayerNumber()`, an attack on a Cylon ship the `roller` of its
   `AttackCylonShipEvent`, and "Best of the Best" makes its player the roller as its window closes (`DieRollerChanged`).
   A roll from a journal before the rollers (format 77) is the acting player's. The `RollFor` the window carries says what the roll is for and what it decides, a
@@ -68,7 +68,7 @@ windows, in `event/interrupt/`.
   placement, or `OTHER`), its `steps`, the lowest result of each outcome after the first, and for an `OTHER` its
   `RollSource`: what rolls the die, a location, the Admiral's nuke, a Quorum, Mutiny or Skill Card, a destination's
   risk, "Major Victory" or a Crisis Card (one constant per card, "Starvation in Dogsville"'s two sections share it).
-  Its `source()` is the card, location or title the table pictures for it (the wire schema's `sources`, as an event's
+  Its `source()` is the card, location or title the table names for it (the wire schema's `sources`, as an event's
   `@Source`, which `state/` can't use). A result processor builds it with `RollFor.of(kind, outcomeAt)` or
   `RollFor.of(source, outcomeAt)` from the function it decides by (`AttackViperResultEventProcessor.rollFor`,
   `ArmoryResultEventProcessor.ROLL_FOR`, `CrisisCardFollowups.rollFor`, ...), so the steps can't say other, and every

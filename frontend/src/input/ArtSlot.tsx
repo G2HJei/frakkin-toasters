@@ -1,10 +1,6 @@
 import { ArtImg } from '../art/Art';
 import type { ArtRef } from '../art/images';
 
-/**
- * A button's images in a slot as wide and as high as on every button of the answers, so their words line up and the
- * buttons stand as high with images or without. A pass shows its icon instead.
- */
 export function ArtSlot({ refs, pass = false, preview = true }: { refs: ArtRef[]; pass?: boolean; preview?: boolean }) {
   return (
     <span className={`art-slot${pass ? ' pass-icon' : ''}`} data-count={pass ? undefined : refs.length}>

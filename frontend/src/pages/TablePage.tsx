@@ -300,7 +300,6 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const chatApart = !chatInLog && !noTalk;
   const { panel, previous, panels, pick: pickPanel } = useMobilePanel(chatApart, mobile);
   const chatIn: MobilePanel | null = noTalk ? null : chatInLog ? 'log' : 'chat';
-  // a narrow screen's switch shows the chat in the log's place; a wide one has it under the turn
   const switches = chatApart && !wide && !mobile;
   const { chat, logSeen, unread, decided, markLogSeen } = useTalk({
     gameId,
@@ -423,8 +422,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               <Connecting connection={connection} onReconnect={reconnect} />
             )
           ) : (
-            // the board and the sides keep their places in every layout, so that a new one keeps what they show; the mobile
-            // layout hides all but its panel
+            // the board and the sides keep their places in every layout, so that a new one keeps what they show
             <div className={`table-main ${layout}`}>
               {(wide || mobile) && (
                 <div className="table-side log-column" hidden={mobile && panel !== 'log'}>
@@ -437,8 +435,6 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                 </div>
               )}
               <div className="table-side left" hidden={mobile && panel !== 'turn'}>
-                {/* the turn and the decision in one panel, red while the game waits for the viewer, which scrolls as a
-                    whole under its tab */}
                 <div className={`panel cf turn-input ${asks ? 'your-move' : ''}`.trim()}>
                   <TurnTab name={name} connection={connection} room={room} />
                   <div className="turn-scroll">
@@ -458,7 +454,6 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                     send(submitMessage(token, event));
                   }}
                 />
-                {/* the log, or the chat in its place, takes what the panels above leave */}
                 {!mobile &&
                   (chat.shown && !chatInLog ? (
                     <ChatPanel head={toggle} writes={writes(room, myId)} myId={myId} send={say} autoFocus={!wide} />
@@ -467,8 +462,6 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                   ))}
               </div>
               <div className={`board ${asks ? 'your-move' : ''}`.trim()} hidden={mobile && panel !== 'board'}>
-                {/* what scrolls in the zoomed board's column, under the glow: the board, or the Crossroads board in its
-                    place, with the buttons over the corner of either */}
                 <div className="board-view">
                   <BoardButtons />
                   <BoardSvg />
@@ -478,7 +471,6 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               <div className="table-side right" hidden={mobile && panel !== 'players'}>
                 <PlayersPanel />
               </div>
-              {/* among the columns, as it lies over the mats' and is as wide; gone once the viewer left his seat */}
               {viewer === 'PlayerViewer' && (
                 <NotesDrawer hidden={mobile && panel !== 'players'} save={(text) => send({ type: 'saveNotes', text })} />
               )}
@@ -546,8 +538,6 @@ interface ChatSwitch {
   show(shown: boolean): void;
 }
 
-// The chat in the log's place and back: one button over the panel's top right, named for where it goes ("Logs" while
-// the chat shows), with what came since the chat was last open.
 function ChatToggle({ chat, unread }: { chat: ChatSwitch; unread: number }) {
   return (
     <button type="button" className="log-toggle cf" title={chat.shown ? 'Back to the log' : 'Show the chat'} onClick={() => chat.show(!chat.shown)}>

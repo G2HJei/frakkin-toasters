@@ -687,7 +687,7 @@ export const OPTION_TEMPLATES: Record<string, string> = {
   MeticulousEvent: '{location=RESURRECTION_SHIP:Return to|HUB_DESTROYED:Return to|MEDICAL_CENTER:Return to|*:Go to} {location}{location=RESURRECTION_SHIP:|HUB_DESTROYED:|MEDICAL_CENTER:|*: and take another action}',
 };
 
-/** The name of a choice among cards, which lie as tiles to pick one of (`input/AnswerPanel.tsx`, `CardChoice`). */
+/** The name of a choice among cards (`input/AnswerPanel.tsx`, `CardChoice`). */
 export const CARD_CHOICE_TITLES: Record<string, string> = {
   ReligiousVisionsEvent: 'Choose the Crisis Card to resolve',
   ResolveCapricaCrisisCardEvent: 'Choose the Crisis Card to resolve',

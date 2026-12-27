@@ -26,7 +26,6 @@ type Switch =
     | 'waitForInterrupts';
 export type GameOption = Switch | 'bansPerPlayer';
 
-// the words of the option's text that list the cards on hover (GameOptionsPicker)
 export const INTERRUPT_CARDS_NAMED = 'interrupt cards';
 
 export const GAME_OPTIONS: { option: GameOption; name: string; text: string | ((options: GameOptions) => string) }[] = [
@@ -67,7 +66,7 @@ export const GAME_OPTIONS: { option: GameOption; name: string; text: string | ((
     {
         option: 'waitForInterrupts',
         name: 'Wait for interrupt cards',
-        text: `Everyone gets a chance to play ${INTERRUPT_CARDS_NAMED} before any takes effect. If off, the first card or ability played counts at once, which is faster. Either way, what is still possible is offered again.`,
+        text: `Everyone gets a chance to play ${INTERRUPT_CARDS_NAMED} before any takes effect. If off, the first card or ability played counts at once, which is faster.`,
     },
 ];
 
@@ -165,7 +164,6 @@ export function versionLabel(character: Character): string | null {
     return twice ? constantLabel('CharacterType', characterType(character)) : null;
 }
 
-// named only while their names fit on the button that opens the bans
 const NAMED_BANS = 3;
 
 export function bansSummary(banned: Character[]): string {

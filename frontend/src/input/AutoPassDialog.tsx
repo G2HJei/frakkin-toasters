@@ -79,12 +79,7 @@ export function useOwnSections(): Section[] {
     ].filter((section) => section.policy || section.toggles.length > 0);
 }
 
-/**
- * The auto-pass toggles (autoPass.ts) of this game, which the button at the right of the input's heading
- * (AutoPassButton) opens: every section open, as only those the viewer may be offered show, in three columns, the
- * interrupt cards across all of them and the rest side by side under them, or in a narrow one without the cards. A
- * modal over the table (`TableDialog`), so a name shows its card on hover over it.
- */
+/** The auto-pass toggles (autoPass.ts) of this game: only those the viewer may be offered. */
 export function AutoPassDialog() {
     const open = useAutoPass((state) => state.open);
     const modes = useAutoPass((state) => state.modes);

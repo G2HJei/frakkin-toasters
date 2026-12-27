@@ -100,10 +100,8 @@ export async function answer(page: Page, random: (n: number) => number) {
   }
 }
 
-// a click on the middle of an answer, a card or a key, which is scrolled into view by itself: the turn's panel gives
-// way down to 12rem (styles.css, `.turn-input`), and what shows of it under its tab can be lower than a card. Playwright,
-// which scrolls a whole element into view, then leaves its middle under the tab or the panel below, wherever it
-// scrolls it to, while a player clicks the part that shows
+// a click on the middle of an answer, a card or a key, which is scrolled into view by itself: Playwright scrolls a whole
+// element into view, which can leave the middle of one higher than what shows of its panel covered
 async function press(target: Locator) {
   const box = await target.boundingBox();
   await target.click(box ? { position: { x: box.width / 2, y: box.height / 2 } } : undefined);

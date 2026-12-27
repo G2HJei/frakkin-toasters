@@ -1,10 +1,7 @@
 import {modeOf, useAutoPass} from './autoPass';
 import {useOwnSections} from './AutoPassDialog';
 
-/**
- * The button at the right of the input's heading that opens the auto-pass toggles of this game (AutoPassDialog): amber
- * while some pass, not there while the viewer's players have none.
- */
+/** Opens the auto-pass toggles of this game (AutoPassDialog): not there while the viewer's players have none. */
 export function AutoPassButton() {
     const sections = useOwnSections();
     const modes = useAutoPass((state) => state.modes);

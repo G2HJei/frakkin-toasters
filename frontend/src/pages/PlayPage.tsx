@@ -227,9 +227,7 @@ function GamePanel({ title, filter, tools, children }: GamePanelProps) {
 }
 
 // A game's name opens it, which makes a visitor its observer over its socket (TablePage's useJoinOnOpen). Someone
-// else's sandbox he watches without joining it. Among his own games the token of the character he plays leads the row, a
-// chip marks the sandboxes, which lie among them, and an envelope those whose chat has something new; a chip tells the
-// type of every standard game wherever it is, a practice game's that it is one, as it is always played by email.
+// else's sandbox he watches without joining it.
 function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; now: number; empty: string; mine?: boolean }) {
   if (games.length === 0) {
     return <p className="muted empty">{empty}</p>;

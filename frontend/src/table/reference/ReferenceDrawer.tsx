@@ -70,8 +70,6 @@ interface Deck {
     cards: ArtRef[];
 }
 
-// Every card of the game by deck, from the images: the Skill Cards by color and value, as a hand lies, the others by
-// name.
 function decks(): Deck[] {
     const of = (refs: (ArtRef | null)[]) => refs.filter((ref): ref is ArtRef => ref !== null);
     // '"Demand Peace" Manifesto' lies under D
@@ -153,7 +151,6 @@ export function ReferenceDrawer() {
                         <button key={id} type="button" role="tab" aria-selected={tab === id}
                                 className={tab === id ? 'on' : ''} onClick={() => useReference.getState().setTab(id)}>
                             {label}
-                            {/* how many left the game, without opening the tab */}
                             {id === 'out' && out > 0 && <small className="tab-count">{out}</small>}
                         </button>
                     ))}
@@ -382,7 +379,6 @@ function Sheet({title, article, children}: { title: string; article: string; chi
     );
 }
 
-// the steps of a turn, each in a line of our own and its article
 const TURN: [TurnStep, string, string][] = [
     ['RECEIVE_SKILLS', 'Draw the Skill Cards your character sheet lists.', '8.2'],
     ['MOVEMENT', 'Move to another location, or use a "Movement:" card or ability. Moving to another ship costs a Skill Card.', '8.3'],
@@ -393,7 +389,6 @@ const TURN: [TurnStep, string, string][] = [
     ['DISCARD', 'Everyone over the hand limit discards down to it.', '8.8'],
 ];
 
-// what a Crisis Card's icon activates, in our words
 const ICONS: [string, string][] = [
     ['ACTIVATE_RAIDERS', 'The raiders activate: each attacks or moves.'],
     ['LAUNCH_RAIDERS', 'The basestars launch raiders.'],

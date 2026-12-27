@@ -68,7 +68,7 @@ describe('the play page chat', () => {
     expect(box).toHaveValue('');
   });
 
-  it("shows each writer's initial, and the site's welcome as an admin line that opens no user's page", async () => {
+  it("links each writer's page, and shows the site's welcome as an admin line that opens none", async () => {
     stubServer([welcome, line(2, 'u2', 'apollo', 'Anyone for a game?')], () => new Response('{}', { status: 200 }));
     renderChat();
 
@@ -77,11 +77,8 @@ describe('the play page chat', () => {
     expect(site).toHaveClass('admin');
     expect(site.querySelector('.lobby-chat-name')).toHaveTextContent('Frakkin Toasters');
     expect(site.querySelector('a')).toBeNull();
-    expect(site.querySelector('.badge.admin')).toHaveTextContent('admin');
-    expect(site.querySelector('.lobby-chat-token img')).toHaveAttribute('src', '/logo.svg');
     expect(site.querySelector('.lobby-chat-text')).toHaveTextContent('Welcome to the fleet. Good hunting.');
     expect(apollo).not.toHaveClass('admin');
-    expect(apollo.querySelector('.lobby-chat-token')).toHaveTextContent('A');
     expect(apollo.querySelector('a.lobby-chat-name')).toHaveAttribute('href', '/users/u2');
   });
 

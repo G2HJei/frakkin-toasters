@@ -53,7 +53,6 @@ export function AnswerPopover({ onMove }: { onMove(move: Move, event: Answer | n
           Clear
         </button>
       </div>
-      {/* a group opens here, next to the click */}
       <Table.Provider value={shipsApart(table, shipsOf(left))}>
         <BoardPicks.Provider value={true}>
           <PassHold>
@@ -65,9 +64,8 @@ export function AnswerPopover({ onMove }: { onMove(move: Move, event: Answer | n
   );
 }
 
-// Only the lit ships of the stack clicked, whose ships differ (a stack of interchangeable ones picks its first on a click),
-// civilian ships by their numbers in it, each picked as a click on it would, and its picked ones pressed, a click taking
-// it back.
+// Only the lit ships of the stack clicked, whose ships differ (a stack of interchangeable ones picks its first on a
+// click), civilian ships by their numbers in it. A click on a picked one takes it back.
 function StackShips({ ids, anchor, table }: { ids: number[]; anchor: Anchor; table: TableContext }) {
   const { offer, onTarget, onUnpick } = useAnswering();
   const named = shipsApart(table, ids);

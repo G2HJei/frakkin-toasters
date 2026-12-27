@@ -11,14 +11,10 @@ export const FACEDOWN_DISCARDS = new Set(['CIVILIAN_SHIPS', 'GALACTICA_DAMAGE', 
 
 export const SKILL_DECKS = new Set(['POLITICS', 'LEADERSHIP', 'TACTICS', 'PILOTING', 'ENGINEERING', 'TREACHERY']);
 
-// the decks of Skill Cards, which show the Skill Cards' back: the colors and the Destiny deck
 export function hasSkillBack(deck: string): boolean {
   return SKILL_DECKS.has(deck) || deck === 'DESTINY';
 }
 
-// The decks dialog's rows, as the deck rack laid them out before it left the board: the decks of its top row, then
-// the Mission deck and the player cards, then the five skill colors, then the Ionian Nebula's decks. New Caprica's
-// Crisis deck lies set aside beside the Crisis deck until its phase makes it the Crisis deck.
 const DECK_ROWS = [
   ['DESTINATION', 'CRISIS', 'NEW_CAPRICA_CRISIS', 'SUPER_CRISIS', 'QUORUM', 'MUTINY'],
   ['MISSION', 'LOYALTY', 'MOTIVE', 'DESTINY', 'TREACHERY'],
@@ -27,10 +23,9 @@ const DECK_ROWS = [
 ];
 
 /**
- * The game's decks in the dialog's rows. A deck the game hasn't leaves its row (the Mission deck but under Earth, the
- * Ionian Nebula's under it alone), as does the Motive deck in a game without a Cylon Leader. The Crossroads deck shows
- * until the Crossroads phase deals it; a row left empty goes. The Destination deck has no discard pile here: its only
- * card lies under the objective (distance.ts).
+ * A deck the game hasn't leaves its row (the Mission deck but under Earth, the Ionian Nebula's under it alone), as does
+ * the Motive deck in a game without a Cylon Leader. The Crossroads deck shows until the Crossroads phase deals it. The
+ * Destination deck has no discard pile here: its only card lies under the objective (distance.ts).
  */
 export function deckRows(game: GameProjection): DeckProjection[][] {
   const decks = game.decks ?? [];
@@ -105,7 +100,6 @@ interface DecksState {
   hide(): void;
 }
 
-/** Whether the decks dialog lies over the table: the decks button opens it. */
 export const useDecks = create<DecksState>((set) => ({
   open: false,
   toggle: () => set((state) => ({ open: !state.open })),

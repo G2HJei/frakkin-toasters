@@ -15,7 +15,6 @@ import { seatPlaces } from './crossroads.layout';
 import { useCrossroads } from './crossroadsStore';
 import { revealLines, sideOf, type CrossroadsView, type SeatView, type Side, type Stage, type TokenSlot } from './crossroadsView';
 
-// what is happening, under the board's name
 export const WHAT: Record<CrossroadsStep, string> = {
   BATTLE: 'A Cylon ambush: the battle is set around Galactica',
   PICKS: 'Each player plays a trauma token beside his card, face down',
@@ -50,10 +49,9 @@ const RESULT_TOKENS: { token: TraumaToken; label: string }[] = [
 ];
 
 /**
- * The Crossroads board: the seats around an oval in turn order, clockwise from the viewer at the bottom (an observer has
- * the current player there), and the stage in its middle, step by step. Its buttons answer through the same moves as
- * the turn panel, which keeps them too: the token pick, a result without a token, a player the result names, the
- * President's pick at the Trial.
+ * The seats go in turn order from the viewer's, an observer's from the current player's. Its buttons answer through the
+ * same moves as the turn panel, which keeps them too: the token pick, a result without a token, a player the result
+ * names, the President's pick at the Trial.
  */
 export function CrossroadsBoard({ view }: { view: CrossroadsView }) {
   const places = seatPlaces(view.seats.length);
@@ -101,7 +99,6 @@ function Seat({ seat, view, index, style }: { seat: SeatView; view: CrossroadsVi
   const lit = offer.targets.has(targetKey(target));
   const name = table.playerName(seat.playerNumber);
   const portrait = characterArt(seat.character);
-  // cut like the mats; "you" would take the table's chip style (.table-page .you), so the viewer's seat is "mine"
   const classes = ['cr-seat', 'cf', seat.you ? 'mine' : '', seat.state === 'resolving' ? 'lit' : '', lit ? 'target' : '', seat.eliminated ? 'out' : ''].filter(Boolean).join(' ');
   return (
     <li className={classes} style={style} data-player={seat.playerNumber} data-seat={index} data-motion-in={`seat-${seat.playerNumber}`} aria-label={name}>
@@ -147,7 +144,6 @@ function CardSlot({ seat, faded }: { seat: SeatView; faded: boolean }) {
   const motion = `crossroads-card:${card.face ?? 'down'}`;
   const body = (
     <>
-      {/* by its face, so that it flips over as it turns up */}
       {face ? <ArtImg key={card.face} art={face} className="cr-card-face" /> : back && <ArtImg art={back} className="cr-card-back" preview={false} />}
       {card.result && <span className={`cr-mark ${card.result}`} data-motion={`result:${card.result}`} />}
     </>
@@ -227,7 +223,6 @@ function Stack({ seat }: { seat: SeatView }) {
   const shown: (TraumaToken | null)[] = stack.faces ?? Array.from({ length: Math.min(stack.count, 5) }, () => null);
   const body = (
     <>
-      {/* each chip in a slot that narrows where the seat is tight, the chip overlapping the next one */}
       <span className="cr-chips">
         {shown.slice(0, 6).map((token, index) => {
           const art = traumaArt(token);
@@ -245,7 +240,6 @@ function Stack({ seat }: { seat: SeatView }) {
       </span>
     </>
   );
-  // the Trial's count is the stack's, the highest lit
   const className = seat.trial?.highest ? 'cr-stack high' : 'cr-stack';
   if (stack.secret) {
     return (
@@ -326,8 +320,6 @@ function PicksStage({ stage, view }: { stage: Extract<Stage, { kind: 'picks' }>;
             onHover={setHover}
           />
         )}
-        {/* every kind's hint laid out at once, the hovered one seen: a hint that came and went would move the centered
-            buttons from under the pointer, which would take it away again */}
         {hints.length > 0 && (
           <p className="cr-hint cr-hints">
             {hints.map(({ token }) => (
@@ -381,8 +373,7 @@ function RevealStage({ stage, view }: { stage: Extract<Stage, { kind: 'reveal' }
   );
 }
 
-// a trauma token's kind as an answer: the token to play, or the result of a player without one. Rows like the turn
-// panel's answers, each as wide as the others.
+// a trauma token's kind as an answer: the token to play, or the result of a player without one
 function TokenButtons({ options, onHover }: { options: { token: TraumaToken; label: string }[]; onHover(token: TraumaToken | null): void }) {
   const { offer, onTarget } = useAnswering();
   return (
@@ -403,7 +394,6 @@ function TokenButtons({ options, onHover }: { options: { token: TraumaToken; lab
             onBlur={() => onHover(null)}
             onClick={(event) => onTarget(target, anchorOf(event))}
           >
-            {/* hovering lights the band it picks on the card beside, so no preview over it */}
             <ArtSlot refs={art ? [art] : []} preview={false} />
             <span>{label}</span>
           </button>
@@ -467,7 +457,6 @@ function Banner({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-// the card shown large, its result lit and the other dimmed, its token on it
 function BigCard({ card, lit, token }: { card: CrossroadsCard | null; lit: Side | null; token: TraumaToken | null }) {
   const art = card ? cardArt('CrossroadsCard', card) : deckBackArt('CROSSROADS');
   const tokenArt = token ? traumaArt(token) : null;
@@ -485,7 +474,6 @@ function BigCard({ card, lit, token }: { card: CrossroadsCard | null; lit: Side 
   );
 }
 
-// "a benevolent token", "an antagonistic token"
 function aToken(token: TraumaToken): string {
   const kind = constantLabel('TraumaToken', token).toLowerCase();
   return `${/^[aeiou]/.test(kind) ? 'An' : 'A'} ${kind} token`;

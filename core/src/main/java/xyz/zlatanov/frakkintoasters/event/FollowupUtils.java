@@ -77,9 +77,9 @@ public class FollowupUtils {
     }
 
     /**
-     * @param roller  who rolls the die (choices.md), which "Hotshot" and the log's portrait go by: whoever plays the
-     *                card or activates the location or the viper, the Admiral for a destination, and the current player
-     *                for a Crisis Card, an ally and the Cylon ships ({@link GameView#decidingPlayerNumber()})
+     * @param roller  who rolls the die (choices.md), which "Hotshot" and the log go by: whoever plays the card or
+     *                activates the location or the viper, the Admiral for a destination, and the current player for a
+     *                Crisis Card, an ally and the Cylon ships ({@link GameView#decidingPlayerNumber()})
      * @param rollFor what the roll decides and why it is rolled, which the table says and the bots weigh
      */
     public static Followup rollDie(int roller, RollFor rollFor, Event result) {

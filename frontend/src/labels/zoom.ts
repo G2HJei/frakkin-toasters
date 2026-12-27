@@ -1,8 +1,6 @@
-// The settings' hint under the layouts: the browser's own zoom makes the table's text larger. On a computer it is the
-// keys, since the table sizes its text in pixels, which a browser's font size setting leaves alone; on a phone or a
-// tablet, where the browser keeps its zoom or text size.
+// The settings' hint: how to make the table's text larger with the browser's own zoom, by the browser and the device
+// (`zoomDevice` in `src/device.ts`).
 
-/** The browser the hint is worded for (`zoomDevice` in `src/device.ts`). */
 export type ZoomDevice =
   | 'PC'
   | 'MAC'
@@ -16,7 +14,6 @@ export type ZoomDevice =
   | 'SAMSUNG_INTERNET'
   | 'OTHER_MOBILE';
 
-/** Words, the keys pressed together, or the steps through the browser's menus and settings. */
 export type ZoomPart = string | { keys: string[] } | { path: string[] };
 
 function keys(modifier: string): ZoomPart[] {

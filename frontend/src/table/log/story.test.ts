@@ -34,7 +34,7 @@ describe('logStory', () => {
     ]);
   });
 
-  it("tells the end of a skill check in one line, which flies all its cards and pictures none", () => {
+  it('tells the end of a skill check in one line', () => {
     const facts = [
       shown({ kind: 'DeckFact.CardsDiscarded', deck: 'POLITICS', cards: [POLITICS_2] }),
       shown({ kind: 'DeckFact.CardsDiscarded', deck: 'LEADERSHIP', cards: [LEADERSHIP_3] }),
@@ -44,7 +44,6 @@ describe('logStory', () => {
     expect(lines.map(lineText)).toEqual(['The skill check cards are discarded']);
     expect(lines[0].actor).toBeNull();
     expect(lines[0].told).toEqual(facts);
-    expect(lines[0].art).toEqual([]);
   });
 
   it('says who the starting player is by his user, as nobody has a character yet', () => {
@@ -60,14 +59,6 @@ describe('logStory', () => {
     expect(lines[0].told).not.toContain(passes);
   });
 
-  it('shows no portrait of the characters the host banned as the game is set up', () => {
-    const started = shown({ kind: 'GameFact.GameStarted', playerCount: 4, objective: 'EARTH', options: { bannedCharacters: ['CAVIL', 'SAUL_TIGH'] } });
-    const setup = { ...scope(1, 'StartGameEvent', null, started), details: { kind: 'StartGameEvent' } } as unknown as LogEntry;
-    const [line] = logStory([setup], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
-
-    expect(line.art).toEqual([]);
-  });
-
   it('tells a ban by the user who makes it, with the character banned', () => {
     const banned = shown({ kind: 'GameFact.CharacterBanned', playerNumber: 2, character: 'CAVIL' });
     const ban = { ...scope(1, 'BanCharacterEvent', null, banned), details: { kind: 'BanCharacterEvent', playerNumber: 2, character: 'CAVIL' } } as unknown as LogEntry;
@@ -75,22 +66,6 @@ describe('logStory', () => {
 
     expect(lines.map(lineText)).toEqual(['bans Cavil']);
     expect(lines[0]).toMatchObject({ actor: 2, namesUser: true });
-  });
-
-  it("names a title by its insignia, never its holder's portrait", () => {
-    const lines = logStory(
-      [
-        scope(1, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber: 1, character: 'WILLIAM_ADAMA' })),
-        scope(2, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber: 2, character: 'LAURA_ROSLIN' })),
-        scope(3, 'AssignTitlesEvent', null, shown({ kind: 'TitleFact.AdmiralAssigned', character: 'WILLIAM_ADAMA' }), shown({ kind: 'TitleFact.PresidentAssigned', character: 'LAURA_ROSLIN' })),
-        { ...scope(4, 'DeclareMartialLawEvent', null), details: { kind: 'DeclareMartialLawEvent', playerNumber: 1 } } as LogEntry,
-      ],
-      { ...CONTEXT, iconOf: partIcon },
-    ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
-    const martialLaw = lines[lines.length - 1];
-
-    expect(lineText(martialLaw)).toBe('makes the Admiral President');
-    expect(martialLaw.words.flatMap((part) => (part.icon ? [part.icon.key] : []))).toEqual(['TitleIcon/ADMIRAL', 'TitleIcon/PRESIDENT']);
   });
 
   it("tells the host's reveal of a secret pause under his name, with the players it names by their characters then", () => {
@@ -110,8 +85,6 @@ describe('logStory', () => {
       [1, 'Host', 'revealed that the game waits for Laura Roslin'],
       [null, undefined, 'Host revealed that the game waits for Player 3'],
     ]);
-    // his own portrait too, as the eye leads the line instead of it
-    expect(lines[0].words.filter((part) => part.icon).map((part) => part.keepsPortrait)).toEqual([true, true]);
   });
 
   it('tells of time added to the clock, by the host in a seat or without one, and by a vote', () => {
@@ -269,33 +242,16 @@ describe('logStory', () => {
       ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
     const engineRoom = (card: string) => crisisStep(card).filter((line) => lineText(line).includes('Engine Room'));
 
-    it('gives the next Crisis Card the prepare for jump icon, which the line pictures', () => {
+    it('gives the next Crisis Card the prepare for jump icon', () => {
       const [given] = engineRoom('RIOTS_NO_JUMP');
 
       expect(lineText(given)).toBe('The Engine Room gives Riots No Jump the prepare for jump icon');
-      expect(given.words.flatMap((part) => (part.icon ? [part.icon.key] : []))).toEqual(['JumpIcon/PREPARE_FOR_JUMP']);
     });
 
     it('says nothing of a card that prints the icon already', () => {
       expect(crisisStep('RIOTS_JUMP').length).toBeGreaterThan(0);
       expect(engineRoom('RIOTS_JUMP')).toEqual([]);
     });
-  });
-
-  it("shows the Mutineer's insignia in front of the Mutineer card, in its words or by its name", () => {
-    const lines = logStory(
-      [
-        { ...scope(1, 'PassMutineerCardEvent', null), details: { kind: 'PassMutineerCardEvent', playerNumber: 1, recipientPlayerNumber: 2 } } as LogEntry,
-        { ...scope(2, 'RevealMutineerEvent', null, shown({ kind: 'PlayerFact.LoyaltyCardRevealed', playerNumber: 2, card: 'MUTINEER' })), actor: 2, details: { kind: 'RevealMutineerEvent', playerNumber: 2 } } as LogEntry,
-      ],
-      { ...CONTEXT, iconOf: partIcon },
-    ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
-
-    expect(lines.map((line) => [lineText(line), line.words.flatMap((part) => (part.icon ? [part.icon.key] : []))])).toEqual([
-      ['passes the Mutineer card to Player 2', ['MutineerIcon/MUTINEER']],
-      ['reveals the Mutineer card', ['MutineerIcon/MUTINEER']],
-      ['reveals You Are the Mutineer', ['MutineerIcon/MUTINEER']],
-    ]);
   });
 
   it('tells discards picked at once only as they are made', () => {
@@ -1067,7 +1023,7 @@ describe('logStory', () => {
       expect(lines.map(lineText)).toEqual(['A ship returns to the Reserves', 'Kara "Starbuck" Thrace is sent to the Brig']);
     });
 
-    it('tells a pilot who launches himself, followed by his piloting token', () => {
+    it('tells a pilot who launches himself', () => {
       const launch = (shipType: string, pilot: string | null) =>
         linesOf(
           event(
@@ -1077,11 +1033,8 @@ describe('logStory', () => {
             ...(pilot ? [shown({ kind: 'ShipFact.PilotChanged', shipId: 7, pilot })] : []),
           ),
         )[0];
-      const boomer = launch('ASSAULT_RAPTOR', 'SHARON_BOOMER_VALERII');
 
-      expect(lineText(boomer)).toBe('launches herself in an Assault Raptor from the Reserves to Space 2');
-      expect(boomer.art.map((ref) => ref.key)).toContain('Character/piloting-token/SHARON_BOOMER_VALERII');
-      expect(boomer.art.map((ref) => ref.key)).not.toContain('Character/player-token/SHARON_BOOMER_VALERII');
+      expect(lineText(launch('ASSAULT_RAPTOR', 'SHARON_BOOMER_VALERII'))).toBe('launches herself in an Assault Raptor from the Reserves to Space 2');
       expect(lineText(launch('VIPER_MARK_VII', 'LEE_APOLLO_ADAMA'))).toBe('launches himself in a Viper Mk VII from the Reserves to Space 2');
       expect(lineText(launch('VIPER', null))).toBe('launches a Viper from the Reserves to Space 2');
     });
@@ -1314,17 +1267,16 @@ describe('logStory', () => {
     const event = (details: Record<string, unknown>, ...facts: FactProjection[]) => ({ ...scope(1, String(details.kind), null, ...facts), details }) as unknown as LogEntry;
     const used = (ability: string) => shown({ kind: 'PlayerFact.AbilityUsed', playerNumber: 1, ability });
     const spent = shown({ kind: 'PlayerFact.MiracleTokenLost', playerNumber: 1 });
-    const pictured = (lines: ReturnType<typeof linesOf>) => lines.map((line) => [lineText(line), line.art.map((art) => art.key)]);
 
-    it('end the line of the miracle ability that spends them, one per token', () => {
+    it('go with the line of the miracle ability that spends them', () => {
       const detector = linesOf(event({ kind: 'CylonDetectorEvent', playerNumber: 1, targetPlayerNumber: 2 }, used('CYLON_DETECTOR'), spent));
       const broadcast = linesOf(event({ kind: 'BroadcastEvent', playerNumber: 1, resource: 'MORALE' }, used('BROADCAST'), spent, spent, spent));
 
-      expect(pictured(detector)).toEqual([['looks at every Loyalty Card of Player 2', ['Character/card/GAIUS_BALTAR', 'Token/MIRACLE']]]);
-      expect(pictured(broadcast)[0]).toEqual(['raises morale', ['Character/card/GAIUS_BALTAR_ALT', 'Token/MIRACLE', 'Token/MIRACLE', 'Token/MIRACLE']]);
+      expect(detector.map(lineText)).toEqual(['looks at every Loyalty Card of Player 2']);
+      expect(broadcast.map(lineText)).toEqual(['raises morale']);
     });
 
-    it('end the line of a roll ability as its window closes, instead of a line of their own', () => {
+    it('go with the line of a roll ability as its window closes', () => {
       const closed = scope(
         1,
         'CloseInterruptWindowEvent',
@@ -1336,18 +1288,11 @@ describe('logStory', () => {
         shown({ kind: 'InterruptFact.InterruptWindowClosed' }),
       );
 
-      expect(pictured(linesOf(closed))).toEqual([['uses Longshot', ['Character/card/SAMUEL_T_ANDERS', 'Token/MIRACLE']]]);
+      expect(linesOf(closed).map(lineText)).toEqual(['uses Longshot']);
     });
 
-    it('end the line of the tokens a player discards', () => {
-      expect(pictured(linesOf(event({ kind: 'ExecuteEvent', playerNumber: 1 }, spent)))).toEqual([['is executed', ['Token/MIRACLE']]]);
-    });
-
-    it("aren't pictured again where the words show the token", () => {
-      const tank = event({ kind: 'HybridTankEvent', playerNumber: 1, superCrisisCard: null }, spent);
-      const lines = logStory([tank], { ...CONTEXT, iconOf: partIcon }).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
-
-      expect(pictured(lines)).toEqual([['activates Hybrid Tank for the miracle token', []]]);
+    it('go with the execution that discards them', () => {
+      expect(linesOf(event({ kind: 'ExecuteEvent', playerNumber: 1 }, spent)).map(lineText)).toEqual(['is executed']);
     });
   });
 
@@ -1364,7 +1309,7 @@ describe('logStory', () => {
     expect(factSentences(facts, CONTEXT).map((one) => partsText(one.parts))).toEqual(['Player 1 draws 3 Politics cards', 'The Politics deck is shuffled']);
   });
 
-  it('says what each die roll comes to, under the portrait of the player who rolls it', () => {
+  it('says what each die roll comes to, and who rolls it', () => {
     const STRATEGIC_PLANNING_4 = { type: 'STRATEGIC_PLANNING', value: 4 } as unknown as SkillCard;
     const CALCULATIONS_3 = { type: 'CALCULATIONS', value: 3 } as unknown as SkillCard;
     const EVASIVE_MANOEUVRES_1 = { type: 'EVASIVE_MANOEUVRES', value: 1 } as unknown as SkillCard;
@@ -1561,18 +1506,7 @@ describe('logStory', () => {
     const disaster = shown({ kind: 'TraumaFact.TokenRevealed', playerNumber: 2, token: 'DISASTER' });
     const disasterBack = shown({ kind: 'TraumaFact.TokensDiscarded', playerNumber: 2, tokens: ['DISASTER'] });
 
-    it("pictures an ally by its round token wherever it is named, and an encounter's token and the portrait of whoever placed it", () => {
-      const characters = { ...CONTEXT, iconOf: partIcon, characterOf: (playerNumber: number) => (playerNumber === 3 ? 'LAURA_ROSLIN' : null) };
-      const line = (fact: FactProjection) =>
-        factSentences([fact], characters).map((one) => one.parts.map((part) => `${part.icon ? `[${part.icon.key.replace(/^.*\//, '')}]` : ''}${part.text}`).join(''));
-      expect(line(shown({ kind: 'AllyFact.AllyEncountered', playerNumber: 2, card: 'SAUL_TIGH', token: 'BENEVOLENT', placedBy: 3 }))).toEqual([
-        'Player 2 encounters [SAUL_TIGH]Saul Tigh and reveals [BENEVOLENT]a benevolent token, placed by [LAURA_ROSLIN]Player 3',
-      ]);
-      expect(line(shown({ kind: 'AllyFact.AllyPlaced', card: 'TOM_ZAREK', location: 'ADMINISTRATION', drawnBy: 2 }))).toEqual(['[TOM_ZAREK]Tom Zarek joins the board at the Administration']);
-      expect(line(shown({ kind: 'AllyFact.AllySkipped', card: 'TOM_ZAREK', reason: 'CHARACTER_IN_PLAY' }))).toEqual(['[TOM_ZAREK]Tom Zarek is set aside, a character in play']);
-    });
-
-    it('tells an encounter by its fact: the ally, the token it reveals and who placed it, in pictures', () => {
+    it('tells an encounter by its fact: the ally, the token it reveals and who placed it', () => {
       const encounter = (token: string | null, placedBy: number | null) =>
         pictured([
           scoped(
@@ -1588,32 +1522,7 @@ describe('logStory', () => {
       expect(encounter(null, null)).toEqual(['2: encounters [ANASTASIA_DEE_DUALLA]Anastasia "Dee" Dualla']);
     });
 
-    // "placed by" keeps the portrait of the player whose token it was, even on his own line, which leaves it out elsewhere
-    it("pictures whoever placed an encountered ally's token, the encountering player too", () => {
-      const selected = (scopeId: number, playerNumber: number, character: string) =>
-        scope(scopeId, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber, character }));
-      const encounter = (placedBy: number) =>
-        pictured([
-          selected(1, 2, 'TOM_ZAREK'),
-          selected(2, 3, 'LAURA_ROSLIN'),
-          scoped(3, 0, { kind: 'EncounterAllyEvent', playerNumber: 2, card: 'SAUL_TIGH' }, shown({ kind: 'AllyFact.AllyEncountered', playerNumber: 2, card: 'SAUL_TIGH', token: 'BENEVOLENT', placedBy })),
-        ]).filter((line) => line.includes('encounters'));
-      expect(encounter(2)).toEqual(['2: encounters [SAUL_TIGH]Saul Tigh and reveals [BENEVOLENT]a benevolent token, placed by [TOM_ZAREK]Tom Zarek']);
-      expect(encounter(3)).toEqual(['2: encounters [SAUL_TIGH]Saul Tigh and reveals [BENEVOLENT]a benevolent token, placed by [LAURA_ROSLIN]Laura Roslin']);
-    });
-
-    it('pictures the ally a draw names after its words by its round token', () => {
-      const draw = scoped(
-        1,
-        0,
-        { kind: 'DrawAllyEvent', playerNumber: 1, ownToken: true },
-        hidden('DeckFact.CardsDrawn', { deck: 'ALLY' }),
-        shown({ kind: 'AllyFact.AllyPlaced', card: 'SAUL_TIGH', location: 'COMMAND', drawnBy: 1 }),
-      );
-      expect(pictured([draw])).toEqual(['1: draws a new ally: [SAUL_TIGH]Saul Tigh']);
-    });
-
-    it("pictures each of a player's own starting tokens, and the back of the others' with their count", () => {
+    it("tells each of a player's own starting tokens, and only the count of the others'", () => {
       const draws = { kind: 'DrawStartingTraumaEvent', playerNumber: 2 };
       expect(pictured([scoped(1, 0, draws, own('BENEVOLENT'), own('ANTAGONISTIC'), own('BENEVOLENT'))])).toEqual(['2: draws 3 starting trauma tokens: [BENEVOLENT][BENEVOLENT][ANTAGONISTIC]']);
       expect(pictured([scoped(1, 0, draws, faceDown(), faceDown(), faceDown())])).toEqual(['2: draws 3 starting trauma tokens: 3×[TRAUMA]']);
@@ -1757,41 +1666,20 @@ describe('logStory', () => {
   });
 });
 
-describe('the cards and the space areas a line names', () => {
-  const PICTURED = { ...CONTEXT, artOf: partArt, iconOf: partIcon };
-  const linesOf = (...entries: LogEntry[]) => logStory(entries, PICTURED).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+describe('the cards a line names', () => {
+  const linesOf = (...entries: LogEntry[]) => logStory(entries, { ...CONTEXT, artOf: partArt }).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
   const hidden = (fact: string, rest: Record<string, unknown>) =>
     ({ kind: 'Hidden', fact, playerNumber: null, otherPlayerNumber: null, deck: null, pile: null, skillCheckPile: null, count: 1, ...rest }) as unknown as FactProjection;
   const event = (scopeId: number, details: Record<string, unknown>, ...facts: FactProjection[]) => ({ ...scope(scopeId, String(details.kind), null, ...facts), details }) as unknown as LogEntry;
 
-  it('names a face-up card instead of picturing it, after the words where they only count it, and keeps a back pictured', () => {
+  it('are those the viewer sees, after the words that count them', () => {
     const draws = { kind: 'DrawSkillCardsEvent', playerNumber: 1, selection: { POLITICS: 1 } };
     const [own, theirs] = linesOf(
       event(1, draws, shown({ kind: 'DeckFact.CardsDrawn', deck: 'POLITICS', cards: [POLITICS_2] }), shown({ kind: 'PlayerFact.CardsGained', playerNumber: 1, pile: 'SKILL', cards: [POLITICS_2] })),
       event(2, { kind: 'DrawMutinyCardEvent', playerNumber: 1 }, hidden('DeckFact.CardsDrawn', { deck: 'MUTINY' }), hidden('PlayerFact.CardsGained', { playerNumber: 1, pile: 'MUTINY' })),
     );
 
-    expect([lineText(own), own.art]).toEqual(['draws 1 Politics card: Consolidate Power 2', []]);
-    expect(own.words.at(-1)).toMatchObject({ text: 'Consolidate Power 2', art: expect.objectContaining({ key: 'SkillCardType/CONSOLIDATE_POWER_2' }), skillCard: 'POLITICS' });
-    expect([lineText(theirs), theirs.art.map((ref) => ref.key)]).toEqual(['draws a Mutiny Card', ['DeckId/MUTINY']]);
+    expect([own, theirs].map(lineText)).toEqual(['draws 1 Politics card: Consolidate Power 2', 'draws a Mutiny Card']);
   });
 
-  it('names the cards a discard shows, which the words name already, without picturing them', () => {
-    const discard = { kind: 'DiscardSkillCardsEvent', playerNumber: 1, cards: [LEADERSHIP_3] };
-    const [line] = linesOf(event(1, discard, shown({ kind: 'PlayerFact.CardsLost', playerNumber: 1, pile: 'SKILL', cards: [LEADERSHIP_3] }), shown({ kind: 'DeckFact.CardsDiscarded', deck: 'LEADERSHIP', cards: [LEADERSHIP_3] })));
-
-    expect([lineText(line), line.art]).toEqual(['discards Executive Order 3', []]);
-    expect(line.words.find((part) => part.text === 'Executive Order 3')?.skillCard).toBe('LEADERSHIP');
-  });
-
-  it('puts the icon of the space area in front of its name', () => {
-    const moved = shown({ kind: 'ShipFact.ShipMoved', shipId: 7, from: 'GALACTICA_SPACE', to: 'GALACTICA_SPACE', location: 'GALACTICA_SPACE_5_6' });
-    const [line] = logStory([scope(1, 'ActivateRaiderEvent', null, moved)], { ...PICTURED, shipType: () => 'RAIDER', shipName: () => 'Raider' }).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
-    const area = line.words.find((part) => part.text === 'Space 5–6');
-
-    expect(lineText(line)).toBe('Raider moves to Space 5–6');
-    expect(area?.icon).toMatchObject({ key: 'SpaceArea/GALACTICA_SPACE_5_6', shape: 'space' });
-    expect(partIcon('Location', 'CYLON_FLEET_SPACE_7_8')?.key).toBe('SpaceArea/CYLON_FLEET_SPACE_7_8');
-    expect(partIcon('Location', 'ARMORY')).toBeNull();
-  });
 });

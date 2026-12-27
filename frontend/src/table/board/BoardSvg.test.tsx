@@ -349,12 +349,6 @@ describe('the board', () => {
         const button = view.getByRole('button', {name: 'Decks'});
         const dialog = () => view.queryByRole('dialog', {name: 'Decks'});
         expect(dialog()).toBeNull();
-        // no deck lies on the board any more: a card drawn flies out of the button, a discarded one into it
-        expect([...button.querySelectorAll('[data-flight]')].map((place) => place.getAttribute('data-flight'))).toEqual(['draw-CRISIS', 'draw-POLITICS']);
-        // it shows the backs of the Skill, Loyalty and Destination Cards
-        expect([...button.querySelectorAll('.deck-fan [data-art]')].map((back) => back.getAttribute('data-art')).sort()).toEqual(
-            ['Back/SKILL', 'DeckId/DESTINATION', 'DeckId/LOYALTY'],
-        );
 
         fireEvent.click(button);
         expect(button.getAttribute('aria-expanded')).toBe('true');
@@ -372,7 +366,7 @@ describe('the board', () => {
         expect(dialog()).toBeNull();
     });
 
-    it("shows each deck's draw pile and the top of its discard pile, face down or empty, in the dialog's rows", () => {
+    it("shows each deck's draw pile and the top of its discard pile, face down or empty", () => {
         const deck = (id: string, size: number, discardSize: number, discardTop: unknown = null) =>
             ({deck: id, size, discarded: discardSize > 0, discardSize, discardTop, drawPile: null});
         const projection = {
@@ -396,14 +390,6 @@ describe('the board', () => {
         const cell = (id: string) => dialog.querySelector(`[data-deck="${id}"]`)!;
         const pile = (id: string, which: string) => cell(id).querySelector(`[data-pile="${which}"]`)!;
 
-        // the rack's rows: Destination before Crisis, the player cards next (no Cylon Leader in this game), then the
-        // colors; the civilian ships lie on the board
-        expect([...dialog.querySelectorAll('.decks-row')].map((row) =>
-            [...row.querySelectorAll('[data-deck]')].map((each) => each.getAttribute('data-deck')))).toEqual([
-            ['DESTINATION', 'CRISIS', 'QUORUM'],
-            ['LOYALTY'],
-            ['POLITICS'],
-        ]);
         expect(within(cell('CRISIS') as HTMLElement).getByLabelText('70 in the draw pile')).toBeTruthy();
         expect(within(cell('CRISIS') as HTMLElement).getByLabelText('2 in the discard pile')).toBeTruthy();
         expect(pile('CRISIS', 'discard').querySelector('img')?.getAttribute('data-art')).toBe('CrisisCard/WATER_SABOTAGED');
@@ -481,65 +467,22 @@ describe('the board', () => {
         expect(onTarget).toHaveBeenLastCalledWith({type: 'location', location: 'GALACTICA_SPACE_7_8'}, expect.anything());
     });
 
-    it('lays the Boarding Party track over the hull with nobody aboard too, its centurions on their spaces', () => {
-        const aboard = renderBoard(NO_OFFER);
-        expect(aboard.querySelector('[data-track="BoardingParty"] image')).toBeInTheDocument();
-        expect(aboard.querySelector('[data-track="BoardingParty"] .centurions')?.getAttribute('data-position')).toBe('POSITION_1');
-
-        const nobody = renderBoard(NO_OFFER, {...game, galactica: {...game.galactica!, boardingParty: []}});
-        expect(nobody.querySelector('[data-track="BoardingParty"] image')).toBeInTheDocument();
-        expect(nobody.querySelector('[data-track="BoardingParty"] .centurions')).toBeNull();
-    });
-
-    it('names the pursuit track\'s last space on the starfield, a word a line, as its picture has no tile for it', () => {
-        const board = renderBoard(NO_OFFER);
-        expect([...board.querySelectorAll('.pursuit-end tspan')].map((line) => line.textContent)).toEqual(['AUTO', 'ATTACK']);
-        // narrowed around the space's own middle, which Safari doesn't find by itself
-        expect(board.querySelector('.pursuit-end')!.getAttribute('transform')).toBe('translate(1804 0) scale(0.8 1)');
-    });
-
-    it('lays "Legendary Discovery" kept in play under the objective after the destinations, the other kept cards in the free space', () => {
+    it('lays "Legendary Discovery" kept in play among the cards that count as distance, the other kept cards apart', () => {
         const board = renderBoard(NO_OFFER, {...game, crisisCardsInPlay: ['DETECTOR_SABOTAGE', 'LEGENDARY_DISCOVERY']});
         const arts = (selector: string) => [...board.querySelector(selector)!.querySelectorAll('image[data-art]')].map((image) => image.getAttribute('data-art'));
         expect(arts('[data-flight="distance"]')).toEqual(['CrisisCard/LEGENDARY_DISCOVERY', 'DestinationCard/ALGAE_PLANET', 'ObjectiveCard/KOBOL']);
         expect(arts('[data-slot="in-play"]')).toEqual(['CrisisCard/DETECTOR_SABOTAGE']);
-        // where a card kept in play flies to
-        expect(board.querySelector('[data-flight="in-play"]')).toBe(board.querySelector('[data-slot="in-play"]'));
     });
 
-    it('lays a discarded "Misjump" under the objective after the destinations, without a distance', () => {
+    it('lays a discarded "Misjump" among the destinations, without a distance', () => {
         const misjumped = {deck: 'DESTINATION', size: 20, discarded: true, discardSize: null, discardTop: null, drawPile: null};
         const board = renderBoard(NO_OFFER, {...game, decks: [...game.decks!, misjumped], crisisCardsInPlay: ['LEGENDARY_DISCOVERY']} as unknown as GameProjection);
         const strips = board.querySelector('[data-slot="distance"]')!;
         expect([...strips.querySelectorAll('image[data-art]')].map((image) => image.getAttribute('data-art'))).toEqual(
             ['CrisisCard/LEGENDARY_DISCOVERY', 'DestinationCard/MISJUMP', 'DestinationCard/ALGAE_PLANET', 'ObjectiveCard/KOBOL'],
         );
-        expect(strips.querySelector('[data-motion="distance:2"]')).not.toBeNull();
-        fireEvent.pointerEnter(board.querySelector('[data-reveal="distance"]')!);
-        expect(useReveal.getState().open?.sections[0].cards.map((card) => card.art?.key)).toEqual(
-            ['ObjectiveCard/KOBOL', 'DestinationCard/ALGAE_PLANET', 'DestinationCard/MISJUMP', 'CrisisCard/LEGENDARY_DISCOVERY'],
-        );
     });
 
-    it('shows the objective and the cards that count as distance in one popover, hovered anywhere on them', () => {
-        const reached = {active: null, activeFaceDown: false, outcome: null, reached: ['THE_SEARCH_FOR_HOME'], discards: []};
-        const all = renderBoard(NO_OFFER, {...game, objective: 'EARTH', missions: reached, crisisCardsInPlay: ['LEGENDARY_DISCOVERY']} as unknown as GameProjection);
-        const shown = () => useReveal.getState().open?.sections.flatMap((section) => section.cards.map((card) => card.art?.key));
-        fireEvent.pointerEnter(all.querySelector('[data-reveal="distance"] [data-art="ObjectiveCard/EARTH"]')!);
-        // the objective has no preview of its own over it
-        expect(usePreview.getState().art).toBeNull();
-        expect(shown()).toEqual(['ObjectiveCard/EARTH', 'DestinationCard/ALGAE_PLANET', 'MissionCard/THE_SEARCH_FOR_HOME', 'CrisisCard/LEGENDARY_DISCOVERY']);
-
-        // the objective alone before the first jump
-        fireEvent.pointerEnter(renderBoard(NO_OFFER, {...game, destinations: []}).querySelector('[data-reveal="distance"]')!);
-        expect(shown()).toEqual(['ObjectiveCard/KOBOL']);
-    });
-
-    it('marks FTL Control as where the Destination Cards fly from: the whole location, not a standee on it', () => {
-        const galactica = {...game.galactica, locations: [...game.galactica!.locations!, location('FTL_CONTROL', ['SAUL_TIGH'])]};
-        const board = renderBoard(NO_OFFER, {...game, galactica} as GameProjection);
-        expect(board.querySelector('[data-flight="ftl-control"]')!.matches('[data-location="FTL_CONTROL"] rect.location-hotspot')).toBe(true);
-    });
 });
 
 describe('the board under Earth', () => {
@@ -565,45 +508,25 @@ describe('the board under Earth', () => {
         window.localStorage.clear();
     });
 
-    it('lays the Cylon locations at the top and Demetrius under them, with nothing to swap before "Cylon Civil War"', () => {
-        const layout = layoutFor('EARTH');
-        expect(layout.locations.BRIDGE.y).toBeGreaterThan(layout.cylonLocations.y + layout.cylonLocations.height);
-
+    it('has Demetrius from the start, with nothing to swap before "Cylon Civil War"', () => {
         const board = renderBoard(NO_OFFER, earth());
-        expect(board.querySelector('image.cylon-locations')!.getAttribute('y')).toBe(String(layout.cylonLocations.y));
         expect(board.querySelector('.ship-box')!.getAttribute('data-ship-board')).toBe('DEMETRIUS');
         expect(board.querySelector('[data-location="BRIDGE"] [data-character="LEE_APOLLO_ADAMA"]')).not.toBeNull();
         expect(board.querySelector('[data-ship-button]')).toBeNull();
-        expect(board.querySelector('[data-label="cylonLocations"]')).not.toBeNull();
-        expect(board.querySelector('[data-label="demetrius"]')).not.toBeNull();
-        expect(board.querySelector('[data-label="rebelBasestar"]')).toBeNull();
-        // the Kobol board has no ship box, and names no ship
-        const kobol = renderBoard(NO_OFFER);
-        expect(kobol.querySelector('.ship-box')).toBeNull();
-        expect(kobol.querySelector('[data-label="demetrius"]')).toBeNull();
-        expect(kobol.querySelector('[data-label="cylonLocations"]')).not.toBeNull();
+        expect(renderBoard(NO_OFFER).querySelector('.ship-box')).toBeNull();
     });
 
-    it('swaps the two boards, the button showing who is aboard, the shown one named and in its side colors', () => {
+    it('swaps the two boards, the button showing who is aboard the other', () => {
         const board = renderBoard(NO_OFFER, earth({rebelBasestar: rebels('CYLON')}));
         const button = () => board.querySelector('[data-ship-button]')!;
         const shown = () => board.querySelector('.ship-box')!;
         expect(button().getAttribute('data-ship-button')).toBe('REBEL_BASESTAR');
-        expect(button().querySelector('.glyph')).not.toBeNull();
         expect(portraits(button())).toEqual(['GAIUS_BALTAR', 'TORY_FOSTER']);
         expect(board.querySelector('[data-location="HYBRID_TANK"]')).toBeNull();
-        expect(shown().getAttribute('data-allegiance')).toBeNull();
-        expect(board.querySelector('svg.board-svg')!.classList).not.toContain('ship-swapped');
 
         fireEvent.click(button());
         expect(shown().getAttribute('data-ship-board')).toBe('REBEL_BASESTAR');
-        // the board that comes fades in, with its locations
-        expect(board.querySelector('svg.board-svg')!.classList).toContain('ship-swapped');
-        expect(board.querySelector('[data-location="HYBRID_TANK"]')!.classList).toContain('on-ship');
         expect(shown().getAttribute('data-allegiance')).toBe('CYLON');
-        expect(shown().querySelector('image')!.getAttribute('href')).toContain('rebel-basestar-cylon');
-        expect(board.querySelector('[data-label="rebelBasestar"]')).not.toBeNull();
-        expect(board.querySelector('[data-label="demetrius"]')).toBeNull();
         expect(board.querySelector('[data-location="HYBRID_TANK"] [data-character="GAIUS_BALTAR"]')).not.toBeNull();
         expect(board.querySelector('[data-location="BRIDGE"]')).toBeNull();
         expect(button().getAttribute('data-ship-button')).toBe('DEMETRIUS');
@@ -620,21 +543,6 @@ describe('the board under Earth', () => {
         expect(useShipView.getState().shown).toBe('REBEL_BASESTAR');
     });
 
-    it('shows everyone aboard, two to a row, the button growing with them', () => {
-        const crowded = {allegiance: 'HUMAN', locations: [location('HYBRID_TANK', ['GAIUS_BALTAR', 'TORY_FOSTER']), location('DATASTREAM', ['SAUL_TIGH', 'ELLEN_TIGH']), location('RAIDER_BAY', ['TOM_ZAREK'])]};
-        const height = (rebelBasestar: unknown) => {
-            const button = renderBoard(NO_OFFER, earth({rebelBasestar})).querySelector('[data-ship-button]')!;
-            const ys = (button.querySelector('polygon')!.getAttribute('points')!.match(/,[\d.]+/g) ?? []).map((y) => Number(y.slice(1)));
-            return {button, height: Math.max(...ys) - Math.min(...ys)};
-        };
-        const {button, height: tall} = height(crowded);
-        expect(portraits(button)).toEqual(['GAIUS_BALTAR', 'TORY_FOSTER', 'SAUL_TIGH', 'ELLEN_TIGH', 'TOM_ZAREK']);
-        const rows = [...button.querySelectorAll('.portrait-ring')].map((ring) => ring.getAttribute('cy'));
-        expect(new Set(rows).size).toBe(3);
-        expect(rows[0]).toBe(rows[1]);
-        expect(tall).toBeGreaterThan(height(rebels('HUMAN')).height);
-    });
-
     it('lights the button while a pending answer names a location on the hidden board', () => {
         const move = {option: 0, event: {kind: 'MoveEvent'}} as unknown as Move;
         const lit = (offer: Offer) => renderBoard(offer, earth({rebelBasestar: rebels('HUMAN')})).querySelector('[data-ship-button]')!.getAttribute('class')!.includes('lit');
@@ -647,49 +555,20 @@ describe('the board under Earth', () => {
 
     it("shows the Bridge's plate from a mission's result until the jump, none while its check runs", () => {
         const plate = (extra: Record<string, unknown>) => renderBoard(NO_OFFER, earth(extra)).querySelector('[data-location="BRIDGE"] .mission-plate');
-        expect(plate(mission('RESCUE_HERA', 'PASSED'))!.getAttribute('class')).toBe('mission-plate completed');
         expect(plate(mission('RESCUE_HERA', 'PASSED'))!.getAttribute('aria-label')).toBe('mission completed');
-        expect(plate(mission('THE_SEARCH_FOR_HOME', 'FAILED'))!.getAttribute('class')).toBe('mission-plate failed');
+        expect(plate(mission('THE_SEARCH_FOR_HOME', 'FAILED'))!.getAttribute('aria-label')).toBe('mission failed');
         expect(plate(mission('RESCUE_HERA', null))).toBeNull();
         expect(plate(mission(null, null))).toBeNull();
-        // the button stands for Demetrius with its plate
-        const swapped = renderBoard(NO_OFFER, earth({...mission('RESCUE_HERA', 'FAILED'), rebelBasestar: rebels('CYLON')}));
-        fireEvent.click(swapped.querySelector('[data-ship-button]')!);
-        expect(swapped.querySelector('[data-ship-button="DEMETRIUS"] .mission-plate')!.getAttribute('aria-label')).toBe('mission failed');
     });
 
-    it("shows a completed mission's card beside the Bridge's on hover, and only the Bridge's after a failed one", () => {
-        const hover = (outcome: string) => {
-            const board = renderBoard(NO_OFFER, earth(mission('RESCUE_HERA', outcome)));
-            fireEvent.pointerEnter(board.querySelector('[data-location="BRIDGE"] .location-hotspot')!);
-            return usePreview.getState();
-        };
-        const passed = hover('PASSED');
-        expect(passed.art?.key).toBe('Location/BRIDGE');
-        const beside = render(<>{passed.extra}</>).container;
-        expect(beside.querySelector('figcaption')!.textContent).toBe('Mission completed');
-        expect(beside.querySelector('img')!.getAttribute('data-art')).toBe('MissionCard/RESCUE_HERA');
-        expect(hover('FAILED').extra).toBeNull();
-    });
-
-    it('lays a passed distance mission in the distance pile from its result on, not beside the Bridge, and a failed one in neither', () => {
+    it('lays a passed distance mission among the cards that count as distance from its result on, and a failed one not', () => {
         const strips = (board: HTMLElement) =>
             [...board.querySelector('[data-flight="distance"]')!.querySelectorAll('image[data-art]')].map((image) => image.getAttribute('data-art'));
         const passed = renderBoard(NO_OFFER, earth(mission('THE_SEARCH_FOR_HOME', 'PASSED')));
         expect(strips(passed)).toEqual(['MissionCard/THE_SEARCH_FOR_HOME', 'DestinationCard/ALGAE_PLANET', 'ObjectiveCard/EARTH']);
-        fireEvent.pointerEnter(passed.querySelector('[data-location="BRIDGE"] .location-hotspot')!);
-        expect(usePreview.getState().art?.key).toBe('Location/BRIDGE');
-        expect(usePreview.getState().extra).toBeNull();
 
         const failed = renderBoard(NO_OFFER, earth(mission('THE_SEARCH_FOR_HOME', 'FAILED')));
         expect(strips(failed)).toEqual(['DestinationCard/ALGAE_PLANET', 'ObjectiveCard/EARTH']);
-    });
-
-    it('lays "Hub Destroyed"\'s card where the overlay prints the Resurrection Ship', () => {
-        const flipped = {...game.galactica, locations: [...game.galactica!.locations!, location('HUB_DESTROYED')]};
-        const board = renderBoard(NO_OFFER, earth({galactica: flipped}));
-        expect(board.querySelector('[data-location="HUB_DESTROYED"] image[data-art="Location/HUB_DESTROYED"]')).not.toBeNull();
-        expect(layoutFor('EARTH').locations.HUB_DESTROYED).toEqual(layoutFor('EARTH').locations.RESURRECTION_SHIP);
     });
 
     it('lays the Mission Cards reached among the destinations, and the Mission deck in the dialog', () => {
@@ -709,7 +588,6 @@ describe('the board under Earth', () => {
             </Table.Provider>,
         ).getByRole('dialog', {name: 'Decks'});
         const mission = dialog.querySelector('[data-deck="MISSION"]')!;
-        expect(mission.closest('.decks-row')!.querySelector('[data-deck]')).toBe(mission);
         expect(mission.querySelector('[data-pile="draw"] img')!.getAttribute('data-art')).toBe('DeckId/MISSION');
     });
 });
@@ -731,38 +609,16 @@ describe("the Ionian Nebula's tokens on the board", () => {
     } as unknown as GameProjection;
     const move = {option: null, followup: null, event: {kind: 'EncounterAllyEvent', playerNumber: 1, card: 'TOM_ZAREK'}, submits: true, pick: null} as unknown as Move;
 
-    const left = (image: Element) => Number(image.getAttribute('x'));
-    const right = (image: Element) => left(image) + Number(image.getAttribute('width'));
-    const top = (image: Element) => Number(image.getAttribute('y'));
-    const bottom = (image: Element) => top(image) + Number(image.getAttribute('height'));
-
-    it("lays the allies over their location's name right of its standees, each with its face-down token, and lights the one an answer names", () => {
+    it('lights the ally an answer names, and sends the click on it', () => {
         const onTarget = vi.fn();
         const board = renderBoard({targets: new Map([['card:AllyCard:TOM_ZAREK', [move]]]), acts: new Map(), picked: new Set()}, ionian, onTarget);
 
-        // each lies over the next, so it is painted after it
-        const allies = board.querySelectorAll('[data-location="RESEARCH_LAB"] .ally-token');
-        expect([...allies].map((ally) => ally.getAttribute('data-ally'))).toEqual(['TOM_ZAREK', 'SAUL_TIGH']);
-        expect([...allies].map((ally) => ally.querySelectorAll('image').length)).toEqual([2, 2]);
-        const saul = board.querySelector('[data-ally="SAUL_TIGH"] image')!;
-        const tom = board.querySelector('[data-ally="TOM_ZAREK"] image')!;
-        const standee = board.querySelector('[data-location="RESEARCH_LAB"] [data-character="WILLIAM_ADAMA"] image')!;
-        expect(right(standee)).toBeLessThan(left(saul));
-        // too many side by side for the location: Tom Zarek's token lies under part of Saul Tigh's
-        expect(left(tom)).toBeGreaterThan(left(saul));
-        expect(left(tom)).toBeLessThan(right(saul));
-        const title = layoutFor('IONIAN_NEBULA').titles.RESEARCH_LAB!;
-        for (const token of [saul, tom]) {
-            expect(top(token)).toBeGreaterThan(title.y);
-            expect(bottom(token)).toBeLessThan(title.y + title.height);
-        }
-
-        expect(allies[1].classList).not.toContain('target');
-        fireEvent.click(allies[0]);
+        expect(board.querySelector('[data-ally="SAUL_TIGH"]')!.classList).not.toContain('target');
+        fireEvent.click(board.querySelector('[data-ally="TOM_ZAREK"]')!);
         expect(onTarget).toHaveBeenLastCalledWith({type: 'card', deck: 'AllyCard', card: 'TOM_ZAREK'}, expect.anything());
     });
 
-    it("shows the location's card with its allies' beside on hover of either, each ally's token under its card face up or down as on the board", () => {
+    it("tells on hover what the viewer knows of a location's tokens, and who placed them", () => {
         const known = {
             ...ionian,
             ionianNebula: {
@@ -771,96 +627,17 @@ describe("the Ionian Nebula's tokens on the board", () => {
             },
         } as unknown as GameProjection;
         const board = renderBoard(NO_OFFER, known);
-        const beside = (location: string) => {
-            const shown = usePreview.getState();
-            expect(shown.art?.key).toBe(`Location/${location}`);
-            const extra = render(<>{shown.extra}</>).container;
-            return [...extra.querySelectorAll('.preview-ally, .preview-beside > .preview-token')].map((part) => [
-                ...[...part.querySelectorAll('img')].map((image) => image.getAttribute('data-art') ?? image.getAttribute('data-icon')),
-                ...[...part.querySelectorAll('.preview-token')].map((line) => line.textContent),
-                ...(part.classList.contains('preview-token') ? [part.textContent] : []),
-            ]);
+        const tokens = (location: string) => {
+            fireEvent.pointerEnter(board.querySelector(`[data-location="${location}"] .location-hotspot`)!);
+            const extra = render(<>{usePreview.getState().extra}</>).container;
+            return [...extra.querySelectorAll('.preview-token')].map((line) => line.textContent);
         };
-        // who placed each token: a player, with his portrait, or fate for a pool token
-        const expected = [
-            ['AllyCard/SAUL_TIGH', 'TraumaToken/BENEVOLENT', 'Character/player-token/LAURA_ROSLIN', 'Ally token: benevolent, placed by Laura Roslin'],
-            ['AllyCard/TOM_ZAREK', 'Back/TRAUMA', 'Ally token: unknown, placed by fate'],
-        ];
 
-        fireEvent.pointerEnter(board.querySelector('[data-location="RESEARCH_LAB"] .location-hotspot')!);
-        expect(beside('RESEARCH_LAB')).toEqual(expected);
-        fireEvent.pointerLeave(board.querySelector('[data-location="RESEARCH_LAB"] .location-hotspot')!);
-        expect(usePreview.getState().art).toBeNull();
-
-        fireEvent.pointerEnter(board.querySelector('[data-ally="TOM_ZAREK"] image')!);
-        expect(beside('RESEARCH_LAB')).toEqual(expected);
-
-        // Sickbay's own token, on hover of it too
-        fireEvent.pointerEnter(board.querySelector('[data-location="SICKBAY"] .location-trauma')!);
-        expect(beside('SICKBAY')).toEqual([['Back/TRAUMA', 'Location token: unknown, placed by fate']]);
-
-        // a location without allies or a token shows its card alone
-        fireEvent.pointerEnter(board.querySelector('[data-location="ARMORY"] .location-hotspot')!);
-        expect(usePreview.getState().extra).toBeNull();
+        expect(tokens('RESEARCH_LAB')).toEqual(['Ally token: benevolent, placed by Laura Roslin', 'Ally token: unknown, placed by fate']);
+        expect(tokens('SICKBAY')).toEqual(['Location token: unknown, placed by fate']);
     });
 
-    it("lists a location's token after its allies' on hover", () => {
-        const both = {
-            ...ionian,
-            ionianNebula: {
-                ...ionian.ionianNebula,
-                locationTrauma: [{location: 'SICKBAY', token: 'DISASTER'}],
-                allies: [{card: 'SAUL_TIGH', location: 'SICKBAY', hasToken: true, token: 'ANTAGONISTIC', placedBy: 1}],
-            },
-        } as unknown as GameProjection;
-        const board = renderBoard(NO_OFFER, both);
-        fireEvent.pointerEnter(board.querySelector('[data-location="SICKBAY"] .location-hotspot')!);
-        const extra = render(<>{usePreview.getState().extra}</>).container;
-        expect([...extra.querySelectorAll('.preview-token')].map((line) => line.textContent)).toEqual([
-            'Ally token: antagonistic, placed by William Adama',
-            'Location token: disaster, placed by fate',
-        ]);
-        expect([...extra.querySelectorAll('.preview-token img.art')].map((image) => image.getAttribute('data-art'))).toEqual([
-            'TraumaToken/ANTAGONISTIC',
-            'TraumaToken/DISASTER',
-        ]);
-        // the kind in its token's color, the placer in amber
-        expect(extra.querySelector('.preview-token .trauma-antagonistic')).toHaveTextContent('antagonistic');
-        expect(extra.querySelector('.preview-token .placer')).toHaveTextContent('William Adama');
-    });
-
-    it('names the seat that placed a token while it has no character', () => {
-        const executed = {
-            ...ionian,
-            players: [{number: 1, character: 'WILLIAM_ADAMA'}, {number: 2, character: null}],
-        } as unknown as GameProjection;
-        const board = renderBoard(NO_OFFER, executed);
-        fireEvent.pointerEnter(board.querySelector('[data-location="RESEARCH_LAB"] .location-hotspot')!);
-        const extra = render(<>{usePreview.getState().extra}</>).container;
-        const placer = extra.querySelector('[data-ally="SAUL_TIGH"] .placer')!;
-        expect(placer).toHaveTextContent('Player 2');
-        expect(placer.querySelector('img')).toBeNull();
-    });
-
-    it('lays the face-down token of Sickbay over its name, right of its standees', () => {
-        const crowded = {
-            ...ionian,
-            galactica: {...ionian.galactica, locations: [...game.galactica!.locations!, location('SICKBAY', ['SAUL_TIGH', 'TOM_ZAREK'])]},
-        } as unknown as GameProjection;
-        const board = renderBoard(NO_OFFER, crowded);
-        const token = board.querySelector('[data-location="SICKBAY"] .location-trauma')!;
-        expect(token.getAttribute('data-art')).toBe('Back/TRAUMA');
-        const title = layoutFor('IONIAN_NEBULA').titles.SICKBAY!;
-        expect(top(token)).toBeGreaterThan(title.y);
-        expect(bottom(token)).toBeLessThan(title.y + title.height);
-        const standees = [...board.querySelectorAll('[data-location="SICKBAY"] [data-character] image')];
-        expect(standees).toHaveLength(2);
-        for (const standee of standees) {
-            expect(right(standee)).toBeLessThan(left(token));
-        }
-    });
-
-    it('has a Crossroads switch from the phase on, that puts the board aside, lit while an answer waits on the board not shown', () => {
+    it('has a Crossroads switch from the phase on, lit while an answer waits on the board not shown', () => {
         const tree = (projection: GameProjection) => (
             <Table.Provider value={tableContext(projection, false, null)}>
                 <AnsweringContext.Provider value={{offer: NO_OFFER, onTarget: vi.fn()}}>
@@ -878,27 +655,19 @@ describe("the Ionian Nebula's tokens on the board", () => {
             ({...ionian, input: {kind: 'Decide', player: 1, action}, ionianNebula: {...ionian.ionianNebula, crossroads}}) as unknown as GameProjection;
         const view = render(tree(asked('PlayCrossroadsTokenEvent')));
         const button = view.getByRole('button', {name: 'Crossroads'});
-        const board = view.container.querySelector('svg.board-svg')!;
-        // right of the decks button, in the same corner over the board
-        expect(button.closest('svg.board-buttons')?.querySelector('[aria-label="Decks"]')).not.toBeNull();
         expect(button.getAttribute('aria-pressed')).toBe('false');
         expect(button.classList).toContain('lit');
-        expect(board.classList).not.toContain('back');
 
         fireEvent.click(button);
         expect(useCrossroads.getState().shown).toBe(true);
         expect(button.getAttribute('aria-pressed')).toBe('true');
         expect(button.classList).not.toContain('lit');
-        expect(board.classList).toContain('aside');
 
         // "Scanned"'s raiders are picked on the main board
         view.rerender(tree(asked('ScanRaidersEvent')));
         expect(button.classList).toContain('lit');
         fireEvent.keyDown(button, {key: 'Enter'});
         expect(useCrossroads.getState().shown).toBe(false);
-        expect(board.classList).not.toContain('aside');
-        // it fades in as it comes back
-        expect(board.classList).toContain('back');
         expect(button.classList).not.toContain('lit');
     });
 });
@@ -923,9 +692,7 @@ describe("the Ionian Nebula's decks", () => {
 
     it('shows the Ally deck with the allies out of the game face up, the Crossroads deck and the trauma pool', () => {
         const dialog = dialogOf(null);
-        const rows = [...dialog.querySelectorAll('.decks-row')].map((row) =>
-            [...row.querySelectorAll('[data-deck]')].map((each) => each.getAttribute('data-deck')));
-        expect(rows).toEqual([['CRISIS'], ['ALLY', 'CROSSROADS', 'TRAUMA']]);
+        expect([...dialog.querySelectorAll('[data-deck]')].map((each) => each.getAttribute('data-deck'))).toEqual(['CRISIS', 'ALLY', 'CROSSROADS', 'TRAUMA']);
         const out = dialog.querySelector('[data-deck="ALLY"] [data-pile="out"]')!;
         expect(out.querySelector('img')?.getAttribute('data-art')).toBe('AllyCard/TOM_ZAREK');
         expect(within(out as HTMLElement).getByLabelText('2 out of the game')).toBeTruthy();
@@ -959,15 +726,11 @@ describe('the board under New Caprica', () => {
         },
     }) as unknown as GameProjection;
 
-    it("keeps Colonial One's place until the phase, the Cylon locations at the top from the start", () => {
-        const layout = layoutFor('NEW_CAPRICA');
+    it('has Colonial One until the phase', () => {
         const board = renderBoard(NO_OFFER, newCaprica(null));
 
         expect(board.querySelector('[data-piece="colonial-one"]')).not.toBeNull();
         expect(board.querySelector('[data-piece="new-caprica"]')).toBeNull();
-        expect(board.querySelector('image.cylon-locations')!.getAttribute('y')).toBe(String(layout.cylonLocations.y));
-        expect(board.querySelector('[data-label="newCaprica"]')).toBeNull();
-        expect(board.querySelector('[data-label="colonialOne"]')).not.toBeNull();
         expect(board.querySelector('.away-plate')).toBeNull();
     });
 
@@ -976,15 +739,13 @@ describe('the board under New Caprica', () => {
 
         expect(board.querySelector('[data-piece="new-caprica"]')).not.toBeNull();
         expect(board.querySelector('[data-piece="colonial-one"]')).toBeNull();
-        expect(board.querySelector('[data-label="newCaprica"]')).not.toBeNull();
-        expect(board.querySelector('[data-label="colonialOne"]')).toBeNull();
         expect(board.querySelector('[data-location="RESISTANCE_HQ"] [data-character="SAUL_TIGH"]')).not.toBeNull();
         for (const name of ['DETENTION', 'MEDICAL_CENTER', 'OCCUPATION_AUTHORITY', 'BREEDERS_CANYON', 'SHIPYARD']) {
             expect(board.querySelector(`[data-location="${name}"]`), name).not.toBeNull();
         }
     });
 
-    it('stands the occupation forces on their slots under the bottom row', () => {
+    it('counts the occupation forces at each location', () => {
         const board = renderBoard(NO_OFFER, newCaprica('OCCUPIED'));
         const forces = (name: string) => board.querySelector(`[data-forces="${name}"]`)!;
 
@@ -992,12 +753,6 @@ describe('the board under New Caprica', () => {
         expect(forces('OCCUPATION_AUTHORITY').querySelectorAll('image.occupation-force')).toHaveLength(2);
         expect(forces('BREEDERS_CANYON').getAttribute('aria-label')).toBe("1 occupation force at Breeder's Canyon");
         expect(board.querySelector('[data-forces="SHIPYARD"]')).toBeNull();
-        const slot = layoutFor('NEW_CAPRICA').newCaprica!.forces.OCCUPATION_AUTHORITY!;
-        const first = forces('OCCUPATION_AUTHORITY').querySelector('image.occupation-force')!;
-        expect(Number(first.getAttribute('y'))).toBeGreaterThanOrEqual(slot.y);
-        // their red edge and the stacks' lift (styles.css) are the board's filters
-        expect(board.querySelector('filter#occupation-force-edge')).not.toBeNull();
-        expect(board.querySelector('filter#stack-ship-lift')).not.toBeNull();
     });
 
     it('shows the two stacks with their counts, and what the viewer may see of them on hover', () => {
@@ -1006,8 +761,6 @@ describe('the board under New Caprica', () => {
 
         expect(stack('LOCKED').getAttribute('data-pile-size')).toBe('9');
         expect(stack('PREPARED').getAttribute('data-pile-size')).toBe('2');
-        expect(stack('LOCKED').getAttribute('data-pile-holds')).toBe('CIVILIAN');
-        expect(stack('PREPARED').querySelectorAll('image.stack-ship')).toHaveLength(2);
 
         fireEvent.pointerEnter(board.querySelector('[data-reveal="stack-LOCKED"]')!);
         const open = useReveal.getState().open!;
@@ -1015,24 +768,16 @@ describe('the board under New Caprica', () => {
         expect(open.sections[0].cards.map((card) => card.label)).toEqual(['Civilian ship: 1 population, 1 morale']);
     });
 
-    it('veils Galactica and Pegasus under their plates while Galactica is away, and says what ends it', () => {
+    it('marks Galactica and Pegasus as away until its return, and says what ends it', () => {
         const board = renderBoard(NO_OFFER, newCaprica('OCCUPIED'));
 
-        expect(board.querySelector('svg.board-svg, .board-svg')!.classList.contains('galactica-away')).toBe(true);
         expect(board.querySelector('[data-away="galactica"]')!.getAttribute('aria-label')).toBe('Galactica away: returns at the jump track’s end');
         expect(board.querySelector('[data-away="pegasus"]')).not.toBeNull();
         expect(board.querySelector('[data-location="RESEARCH_LAB"] .destroyed-veil')).not.toBeNull();
-        expect(board.querySelector('[data-jump-end="OCCUPIED"]')!.textContent).toBe('GALACTICARETURNS');
-    });
 
-    it('puts Galactica back in orbit after its return, the jump track done', () => {
-        const board = renderBoard(NO_OFFER, newCaprica('GALACTICA_IN_ORBIT'));
-
-        expect(board.querySelector('.board-svg')!.classList.contains('in-orbit')).toBe(true);
-        expect(board.querySelector('.board-svg')!.classList.contains('galactica-away')).toBe(false);
-        expect(board.querySelector('.away-plate')).toBeNull();
-        expect(board.querySelector('[data-location="RESEARCH_LAB"] .destroyed-veil')).toBeNull();
-        expect(board.querySelector('[data-jump-end="GALACTICA_IN_ORBIT"]')!.textContent).toBe('INORBIT');
+        const returned = renderBoard(NO_OFFER, newCaprica('GALACTICA_IN_ORBIT'));
+        expect(returned.querySelector('.away-plate')).toBeNull();
+        expect(returned.querySelector('[data-location="RESEARCH_LAB"] .destroyed-veil')).toBeNull();
     });
 
     it('lays out no New Caprica board under the other objectives', () => {

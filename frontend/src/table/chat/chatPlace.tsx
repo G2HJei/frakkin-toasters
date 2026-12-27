@@ -1,10 +1,7 @@
 import { create } from 'zustand';
 import { SegmentedSetting } from '../settings/Setting';
 
-/**
- * The settings' "Chat": "Apart" in a panel of its own (in the log's place behind the "Chat" switch, or beside it on a
- * wide screen), or "In the log", each message among its lines, after the ones recorded before it.
- */
+/** "Apart" in a panel of its own, or "In the log", each message among its lines, after the ones recorded before it. */
 export type ChatPlace = 'APART' | 'IN_LOG';
 
 const PLACES: ChatPlace[] = ['APART', 'IN_LOG'];

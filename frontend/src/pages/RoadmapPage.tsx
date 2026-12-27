@@ -17,7 +17,6 @@ interface Waypoint {
     text: string;
     details: Detail[];
     scene: () => ReactNode;
-    // a jump the fleet has made: playable now, with a check mark for a number
     reached?: boolean;
 }
 
@@ -275,7 +274,6 @@ export function RoadmapPage() {
     );
 }
 
-// the stamp's perforation: holes along its edges, in the paper's color
 const STAMP = {x: 222, y: 20, width: 58, height: 70};
 const PERFORATION = [
     ...Array.from({length: 7}, (_, index) => STAMP.x + 1 + index * 9.3).flatMap((cx) => [
@@ -288,7 +286,6 @@ const PERFORATION = [
     ]),
 ];
 
-// an airmail envelope stamped with a move that waits, and another game's letter under it
 function MailScene() {
     return (
         <svg className="scene-mail" viewBox="0 0 420 280">
@@ -340,7 +337,6 @@ function MailScene() {
     );
 }
 
-// the airmail border, with the paper inside it
 function Envelope() {
     return (
         <>
@@ -350,7 +346,6 @@ function Envelope() {
     );
 }
 
-// a phone over Galactica, with the notification of a move
 function PhoneScene() {
     return (
         <div className="scene-phone">
@@ -368,11 +363,8 @@ function PhoneScene() {
     );
 }
 
-// the replayed game's turns: the timeline plays from 8% to 96% of them, turn 4 to 48 (.replay-turn's keyframes)
 const REPLAY_TURNS = 50;
 
-// Galactica in a frame with a timeline under it, the turn counting up as it plays (the turn is the styles' counter,
-// in step with the timeline's animation)
 function ReplayScene() {
     return (
         <div className="scene-replay cf">
@@ -408,7 +400,6 @@ function ControlIcon({path, lit}: { path: string; lit?: boolean }) {
 
 const ENTRANTS = ['KARA_STARBUCK_THRACE', 'GAIUS_BALTAR', 'LAURA_ROSLIN', 'SAUL_TIGH'];
 
-// four seats played down to one, under the Admiral's insignia
 function BracketScene() {
     const tokens = ENTRANTS.map(characterArt);
     const admiral = titleIcon('ADMIRAL');
@@ -448,7 +439,6 @@ function BracketScene() {
     );
 }
 
-// the wins by side over a player's games, a ring of how many he won, and his most played character's share
 function StatsScene() {
     const bars = [
         {x: 40, human: 70, cylon: 26},
@@ -485,7 +475,6 @@ function StatsScene() {
     );
 }
 
-// three decorations, the one just earned lit
 function MedalsScene() {
     const hexagon = 'M0 -46 L40 -23 L40 23 L0 46 L-40 23 L-40 -23 Z';
     return (
@@ -508,7 +497,6 @@ function MedalsScene() {
 const BANNABLE = ['WILLIAM_ADAMA', 'GAIUS_BALTAR', 'CAPRICA_SIX'];
 const RESOURCES = ['FUEL', 'FOOD', 'MORALE', 'POPULATION'];
 
-// characters to pick from, one of them banned, and the resources with more of each
 function LobbyScene() {
     const characters = BANNABLE.map(characterArt).filter((art): art is ArtRef => art !== null);
     const resources = RESOURCES.map(resourceIconArt).filter((art): art is ArtRef => art !== null);
@@ -546,7 +534,6 @@ function VariantsScene() {
     );
 }
 
-// a Centurion on the dradis, swept like any other contact
 function DradisScene() {
     const centurion = tokenArt('CENTURION');
     return (
@@ -560,7 +547,6 @@ function DradisScene() {
     );
 }
 
-// an ally card from the game, and beside it a character sheet and a card still being drawn up in pencil
 function FanMadeScene() {
     const ally = deckBackArt('ALLY');
     return (
@@ -595,8 +581,6 @@ function FanMadeScene() {
 
 const PORTRAITS = ['LEE_APOLLO_ADAMA', 'KARL_HELO_AGATHON', 'HELENA_CAIN'];
 
-// a player's page: the portrait chosen from the unlocked ones, a title, a bio, the time zone and three achievements on
-// show, one of them lit
 function ProfileScene() {
     const [portrait, ...unlocked] = PORTRAITS.map(characterArt);
     const hexagon = 'M0 -18 L16 -9 L16 9 L0 18 L-16 9 L-16 -9 Z';

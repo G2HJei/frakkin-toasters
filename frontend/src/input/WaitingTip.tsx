@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import { TIPS } from '../labels/tips';
 
-// long enough to read a tip twice
 export const TIP_SHOWN_FOR = 20_000;
 
-// the tips in an order of their own for this page, so a wait doesn't show the one the last wait did
 let order: number[] = [];
 let shown = 0;
 
@@ -19,10 +17,7 @@ export function nextTip(): string {
   return TIPS[order[shown++ % order.length]];
 }
 
-/**
- * A tip at the foot of the input panel while the game waits for someone else: the next one each wait, and every 20
- * seconds of it.
- */
+/** A tip while the game waits for someone else: the next one each wait. */
 export function WaitingTip() {
   const [tip, setTip] = useState(nextTip);
   useEffect(() => {

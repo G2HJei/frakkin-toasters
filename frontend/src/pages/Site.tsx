@@ -8,7 +8,6 @@ import {useReloadOnNewBuild} from '../live/newBuild';
 export const REPOSITORY_URL = 'https://github.com/G2HJei/frakkin-toasters';
 // the footer's contact, and where the play page sends players to find a game or help test
 export const DISCORD_URL = 'https://discord.gg/Uen76Q3rN';
-// the year the site started, the footer's copyright runs from it
 const FIRST_YEAR = 2026;
 
 /** The website's pages: the header, the page and the footer. The table has none of them, a game's room has both. */

@@ -4,19 +4,11 @@ import { LayoutPicture } from './settings/LayoutPicture';
 import { Setting } from './settings/Setting';
 
 /**
- * Where the panels go around the board, which never gives way to them. Beside them the board is as high as the screen
- * and as wide as its picture then: "wide" gives the log a column of its own (styles.css: .table-main.wide), "sides" a
- * column on each side (.table-main), and "zoom board" keeps those two at their least widths and the board as wide as
- * they leave it, scrolling down its own column, though never more than twice as high as the screen, the sides taking the
- * rest (.table-main.zoom-board). Their columns grow only up to the widths their panels fill, the rest going into margins
- * outside them. "mobile" shows one panel at a time across the whole screen, the board as in the zoom
- * board's column, and a button picks which (.table-main.mobile, MobilePanels.tsx, as on a phone). "stacked" lays the
- * board across the screen and the panels under it, the page scrolling (.table-main.stacked): only when picked, Auto
- * never does.
+ * Where the panels go around the board. "mobile" shows one panel at a time (MobilePanels.tsx); "stacked" shows only
+ * when picked, Auto never does.
  */
 export type Layout = 'wide' | 'sides' | 'zoom-board' | 'mobile' | 'stacked';
 
-/** The settings' "Layout": one of the layouts, or "Auto", which picks by the room the screen has. */
 export type LayoutChoice = 'AUTO' | 'WIDE' | 'SIDES' | 'MOBILE' | 'STACKED' | 'ZOOM_BOARD';
 
 const CHOICES: LayoutChoice[] = ['AUTO', 'WIDE', 'SIDES', 'MOBILE', 'STACKED', 'ZOOM_BOARD'];
@@ -33,10 +25,7 @@ const LAYOUTS: Record<Exclude<LayoutChoice, 'AUTO'>, Layout> = { WIDE: 'wide', S
 const NO_ROOM = 'No room for it on this screen: the table lays out as Auto would until there is';
 const KEY = 'frakkin:layout';
 
-/**
- * How much of the screen's width a board as high as the screen leaves, which no media query can say: 3 where Auto gives
- * the log a column of its own, 2 for that layout at its columns' least widths, 1 for a column on each side, 0 for none.
- */
+/** How much of the screen's width a board as high as the screen leaves, which no media query can say. */
 export type Space = 0 | 1 | 2 | 3;
 
 const BOARD_RATIO = 2003 / 2317;
@@ -44,10 +33,8 @@ const BOARD_RATIO = 2003 / 2317;
 // little to spare
 const WIDE = 1052;
 const SIDES = 700;
-// past its least widths, so its columns have room to grow
 const AUTO_WIDE = 1180;
 
-// the least space each layout takes, so none makes the board narrower than as high as the screen
 const NEEDS: Record<Layout, Space> = { wide: 2, sides: 1, 'zoom-board': 1, mobile: 0, stacked: 0 };
 
 export function spaceOf(width: number, height: number): Space {
@@ -59,10 +46,7 @@ export function fits(choice: LayoutChoice, space: Space): boolean {
   return choice === 'AUTO' || space >= NEEDS[LAYOUTS[choice]];
 }
 
-/**
- * The layout chosen where the screen has room for it, else Auto's: the log's column where it has room to grow, then the
- * sides, then mobile, never stacked.
- */
+/** The layout chosen where the screen has room for it, else Auto's. */
 export function layoutOf(choice: LayoutChoice, space: Space): Layout {
   if (choice !== 'AUTO' && fits(choice, space)) {
     return LAYOUTS[choice];
@@ -112,8 +96,7 @@ export function useLayout(): Layout {
 }
 
 /**
- * The layouts as tiles, each a picture of where it puts the board and the panels. A layout the screen has no room for
- * can't be picked; one picked before keeps its place and comes back with the room.
+ * A layout the screen has no room for can't be picked; one picked before keeps its place and comes back with the room.
  */
 export function LayoutSwitch() {
   const choice = useLayoutChoice((state) => state.choice);

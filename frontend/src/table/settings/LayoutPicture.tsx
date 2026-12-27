@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Layout } from '../layout';
 
-// the screen is 64 by 36, or a phone's; what runs past its bottom is cut off there, as it scrolls
 const PICTURES: Record<Layout, ReactNode> = {
   wide: (
     <>
@@ -44,10 +43,6 @@ const PICTURES: Record<Layout, ReactNode> = {
   ),
 };
 
-/**
- * Where a layout puts the board, in the tile's color, and the panels around it. Auto's is the layout it picks now, on a
- * dashed screen.
- */
 export function LayoutPicture({ layout, auto }: { layout: Layout; auto: boolean }) {
   const phone = layout === 'mobile';
   return (

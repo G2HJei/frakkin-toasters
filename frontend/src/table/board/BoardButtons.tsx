@@ -9,12 +9,6 @@ import { deckRows, useDecks } from './decks';
 import { BOARD_BUTTONS, BOARD_WIDTH, SLOTS, type Box } from './layout';
 import { cutBox } from './shapes';
 
-/**
- * The buttons over the board's top left corner, at the board's scale, whichever board its column shows: the decks
- * button, and under the Ionian Nebula the Crossroads switch right of it (frontend-table.md, "The Crossroads"). They
- * stay where they are as the column switches, so a card still flies out of the decks button and the keys stay on the
- * switch.
- */
 export function BoardButtons() {
   const { game } = useTable();
   const crossroads = useCrossroadsShown();
@@ -33,19 +27,12 @@ export function BoardButtons() {
   );
 }
 
-// cut on every corner, like the table's gear
 const BUTTON_CUT = 13;
-// the backs of three decks fanned out about a point under the button, each turned this far from the next: the outer
-// ones' corners stay inside the button's cut outline
 const DECK_BACK: [number, number] = [50, 72];
 const DECK_FAN = 15;
 const DECK_FAN_BACKS = [skillBackArt(), deckBackArt('LOYALTY'), deckBackArt('DESTINATION')];
 
-/**
- * The decks button at the top of the objective's column, which opens the decks dialog: the decks lie only there. It
- * stands in for each deck of the dialog as a card's place, so a card drawn flies out of it and a discarded one into it.
- * It shows the backs of the Skill, Loyalty and Destination Cards.
- */
+/** Opens the decks dialog: the decks lie only there. */
 function DecksButton({ game }: { game: GameProjection }) {
   const slot = SLOTS.decks;
   const open = useDecks((state) => state.open);
@@ -82,7 +69,6 @@ function DeckFan({ slot }: { slot: Box }) {
   const [width, height] = DECK_BACK;
   const top = slot.y + 12;
   const pivot = { x: slot.x + slot.width / 2, y: top + height + 40 };
-  // the middle one last, on top
   const order = [0, 2, 1];
   return (
     <g className="deck-fan" aria-hidden="true">
@@ -110,9 +96,8 @@ const CROSSROADS_BACK: [number, number] = [40, 62];
 const FLIP_GLYPH = 34;
 
 /**
- * Switches the board's column between the board and the Crossroads board, from the phase's start to the game's end:
- * pressed while the Crossroads board shows, and lit while an answer of the viewer's waits on the one that doesn't (an
- * answer in the phase, or one the main board takes: "Scanned"'s raiders, ...).
+ * Switches between the board and the Crossroads board, from the phase's start to the game's end. Lit while an answer of
+ * the viewer's waits on the one that doesn't show.
  */
 function CrossroadsSwitch({ game, shown }: { game: GameProjection; shown: boolean }) {
   const crossroads = game.ionianNebula?.crossroads;

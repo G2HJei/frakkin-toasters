@@ -54,7 +54,7 @@ the state at that moment what follows.
   Leader"), and for a card of strength 0 once `zeroStrengthAddsOne()` (All Hands on Deck). An ability resolved after the
   shuffle can change a card's pile: All Hands on Deck moves the cards of strength 0 to the matching pile, Establish
   Network a doubled Engineering 1 of "Inspirational Leader" back to the non-matching one. The ops record each move as
-  `CardRemoved` and `CardsPlaced`, under the cards there (the log says it "moves to the matching pile").
+  `CardRemoved` and `CardsPlaced`, under the cards there.
 - The current player resolves the abilities one at a time, in his order (rule 10.4.2).
   `DetermineSkillCheckAbilitiesOrderEvent` offers the ones left as a `OneOf` of `ResolveSkillCheckAbilityEvent`s and
   queues itself after the pick. It reads the cards in the check each time, so an ability whose card was removed first
@@ -69,8 +69,8 @@ the state at that moment what follows.
 - "Investigative Committee" is played before the check. `SkillCheckView.investigated()` is true once the revealed
   cards played before it hold one (they stay with the check until it ends). `PlayCardsIntoSkillCheckEventProcessor`
   then records `SkillCheckFact.CardsShown(playerNumber, cards)` after the cards go into the pile like any other, so
-  everyone learns who played what (`SkillCheckProjection.shownCards`, the turn panel's "Face up" rows until the
-  shuffle, then the portraits in the piles; its `cards` are only the face-down ones). The Destiny cards are dealt face down before anyone plays.
+  everyone learns who played what (`SkillCheckProjection.shownCards`; its `cards` are only the face-down ones). The
+  Destiny cards are dealt face down before anyone plays.
 - `EndSkillCheckEvent` runs after everything the result queued: it discards the cards of the check, the ones played
   before it too, and records `SkillCheckEnded`, which clears `GameView.activeSkillCheck()`.
 - `DetermineSkillCheckResultEventProcessor.difficulty(game)` is the difficulty so far: Declare Emergency, Jury Rigged,
@@ -84,10 +84,10 @@ the state at that moment what follows.
   shows it to everyone from the shuffle on (`SkillCheckProjection.strength`, the total once it is recorded), so the
   table never sums the piles itself. Before the shuffle the `strength` is `shownStrength(game)`, what the cards put in
   face up add up to on the piles they will go on, `null` while there are none.
-- The projection also carries what the table draws the strength against: the card's `colors`, the `difficulty` and
+- The projection also carries what the strength is measured against: the card's `colors`, the `difficulty` and
   `DetermineSkillCheckResultEventProcessor.partialPass(game, beforeKnown)` (the printed partial pass, `null` once the
   difficulty came down to it), and the `standing`: `result(game, strength, beforeKnown)`, the result the strength gets
-  as things stand, then the result. The table colors the strength by it and never compares the numbers itself. A
+  as things stand, then the result. The table shows that and never compares the numbers itself. A
   "Jury Rigged" played before the check lowers the difficulty a viewer sees only once the cards before it are revealed
   (`beforeKnown`): until then it would tell what a face down card is.
 - The engine's other marks and effects come from the same statics the check runs on: Iron Will's

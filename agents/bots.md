@@ -936,10 +936,9 @@ waits for without a task, as after a restart.
 
 ## Frontend
 
-A bot's seat shows a "bot" chip where a person's shows whether he is there (`SeatState` `bot`), and the waiting line
-names the bot. The lobby's host seats bots in the free seats and removes them; at the table he gives a vacant seat to a
-bot and removes one, and a player leaves his seat to a bot (`table/session/BotMenu`: the presets as one menu, "Steady"
-first). The last person's leave, and the host's hand-over or ban of him, warn that the game is abandoned. "Practice vs
+A bot's seat is marked as one (`SeatState` `bot`), and the waiting line names the bot. The lobby's host seats bots in
+the free seats and removes them; at the table he gives a vacant seat to a bot and removes one, and a player leaves his
+seat to a bot (`table/session/BotMenu`). The last person's leave, and the host's hand-over or ban of him, warn that the game is abandoned. "Practice vs
 bots" on the play page opens a lobby of the user and two bots (`POST /api/practice`), and the sandbox's "Let the bot
 answer" answers its asked seat once through the standard bot at the default preset and shows its policy and reason: the
 tool to look at a policy in a set-up position.
@@ -980,5 +979,5 @@ What the bots plan decided (the plan is done and deleted; roadmap J keeps what i
 13. Bots don't chat.
 14. A bot's name carries its preset ("Steady Bot 1"), so the table sees how each one plays.
 15. Practice games are games like any other: they count toward the user's 8 games, show in the players' pages and
-    results, and can be the site's last game. Only the play page tells them apart (`game_bundle.practice`): a chip, and
-    its all games hide them unless asked.
+    results, and can be the site's last game. Only the play page tells them apart (`game_bundle.practice`), and its all
+    games hide them unless asked.

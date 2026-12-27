@@ -1,6 +1,5 @@
-// The order a hand of Skill Cards lies in: by color, in the order of SkillCardColor (Politics, Leadership, Tactics,
-// Piloting, Engineering, Treachery), then by value, highest first. The engine compares cards as a multiset, so the order
-// is only how they look.
+// By color, in the order of SkillCardColor, then by value, highest first. The engine compares cards as a multiset, so
+// the order is only how they look.
 import { enumValues, skillCardColor } from '../wire/schema';
 import type { SkillCard } from '../wire/types';
 

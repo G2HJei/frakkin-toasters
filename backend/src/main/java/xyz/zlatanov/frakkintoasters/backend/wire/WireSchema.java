@@ -217,8 +217,7 @@ public final class WireSchema {
                 Arrays.stream(CharacterAbility.values()).forEach(ability -> kinds.put(ability.name(), ability.kind().name()));
             }
             if (type == Character.class) {
-                // the type and the skill set a character sheet prints, in its order, for the strip beside a mat's
-                // portrait
+                // the type and the skill set a character sheet prints, in its order
                 val characterTypes = node.putObject("types");
                 Arrays.stream(Character.values()).forEach(character -> characterTypes.put(character.name(), character.type().name()));
                 val skillSets = node.putObject("skillSets");

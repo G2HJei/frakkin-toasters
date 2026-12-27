@@ -15,7 +15,6 @@ import { useTable } from '../tableContext';
 export const MAX_LENGTH = 500;
 
 export interface ChatPanelProps {
-  // over the lines: the table's switch to the log, the lobby's heading
   head: ReactNode;
   // whether the viewer writes: a player or an observer of the game; whoever only watches a finished game reads
   writes: boolean;
@@ -70,7 +69,6 @@ export interface ChatComposeProps {
   autoFocus?: boolean;
 }
 
-/** The box under the chat, or under the log with the chat in it, and why the server refused the last message. */
 export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProps) {
   const rejected = useChatStore((state) => state.rejected);
   const [draft, setDraft] = useState('');
@@ -136,7 +134,6 @@ export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProp
   );
 }
 
-// a writer's messages in a row, each said within this long of the one before, go under his name once
 const GROUPED_WITHIN = 5 * 60_000;
 
 // the site's own line: an admin line, or a seat line, which names the user who took or left the seat
@@ -144,10 +141,7 @@ function sitesOwn(line: ChatLine): boolean {
   return line.admin || line.seatChange !== null;
 }
 
-/**
- * Whether a message goes under the name of the one before it: the same writer in the same seat (or both the site's
- * own), said less than 5 minutes after it. The caller knows what lies between them: a line of the log, the red line.
- */
+/** The caller knows what lies between them: a line of the log, the red line. */
 export function continues(before: ChatLine | undefined, line: ChatLine): boolean {
   if (!before || !before.at || !line.at || sitesOwn(before) !== sitesOwn(line)) {
     return false;
@@ -169,12 +163,7 @@ export function useCharactersSaid(): (line: ChatLine) => string | null {
   return useMemo(() => (atTable ? charactersSaid(log) : () => null), [atTable, log]);
 }
 
-/**
- * A message: the character of the seat its writer held then (`useCharactersSaid`) in amber, then his name (only the
- * name in the lobby) or his name and "observer", the time and the words. The site's own line is as on the play page:
- * its mark, its name and "admin"; a seat line's words tell who took or left which seat (in the lobby, the table). One
- * that continues the message before it (`continues`) is its words alone, its time on hover.
- */
+/** The site's own line carries its name and "admin"; a seat line's words tell who took or left which seat. */
 export function ChatLineItem({ line, character: said, continued = false }: { line: ChatLine; character: string | null; continued?: boolean }) {
   const writer = useChatStore((state) => (line.userId ? state.names[line.userId] : undefined));
   const site = sitesOwn(line);
@@ -203,7 +192,6 @@ export function ChatLineItem({ line, character: said, continued = false }: { lin
           {character && <span className="actor">{constantLabel('Character', character)} </span>}
           <span className="chat-name">{name}</span>
           {site ? <span className="chat-admin">admin</span> : line.playerNumber === null && <span className="muted"> observer</span>}
-          {/* as the log's steps tell their times, which it shows among them in the log */}
           {line.at && (
             <time className="muted" dateTime={line.at} title={dateAndTime(line.at)}>
               {' '}

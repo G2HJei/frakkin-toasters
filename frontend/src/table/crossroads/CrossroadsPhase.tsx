@@ -7,7 +7,6 @@ import { CrossroadsBoard, WHAT } from './CrossroadsBoard';
 import { useCrossroads, useCrossroadsShown } from './crossroadsStore';
 import { crossroadsView, needsMainBoard } from './crossroadsView';
 
-// the room the buttons over the column's corner take (BoardButtons), at the board's scale
 const CORNER: CSSProperties = {
   width: `${(100 * BOARD_BUTTONS.width) / BOARD_WIDTH}%`,
   aspectRatio: `${BOARD_BUTTONS.width} / ${BOARD_BUTTONS.height}`,
@@ -15,10 +14,9 @@ const CORNER: CSSProperties = {
 
 /**
  * The Crossroads phase of the Ionian Nebula, on a board of its own in the main board's place (frontend-table.md, "The
- * Crossroads"): the switch beside the decks button swaps the two from the phase's start to the game's end. It comes by
- * itself as the cards are dealt and as the Trial begins, for every viewer; between those, it stays as he left it. It
- * gives way to the main board for an answer there ("Scanned"'s raiders, "Miraculous Return"'s basestar and viper), and
- * comes back once what it did has played.
+ * Crossroads"). It comes by itself as the cards are dealt and as the Trial begins, for every viewer; between those, it
+ * stays as he left it. It gives way to the main board for an answer there ("Scanned"'s raiders, "Miraculous Return"'s
+ * basestar and viper), and comes back once what it did has played.
  */
 export function CrossroadsPhase() {
   const { game, sandbox, askedPlayer } = useTable();

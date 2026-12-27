@@ -7,11 +7,7 @@ import { useRevealHandlers } from '../reveal';
 import { useTable } from '../tableContext';
 import { deckRows, deckSections, FACEDOWN_DISCARDS, hasSkillBack, SKILL_DECKS, useDecks } from './decks';
 
-/**
- * The decks, which the board doesn't show: each deck's back with its draw pile's count, and the top of its discard pile,
- * if any, over it with the pile's count. It lies over the table until Escape, a click outside it or its ✕, and the hover reveal
- * works as on the board (a sandbox sees the draw piles).
- */
+/** The decks, which the board doesn't show. A sandbox sees the draw piles on hover. */
 export function DecksDialog() {
   const open = useDecks((state) => state.open);
   const { game } = useTable();

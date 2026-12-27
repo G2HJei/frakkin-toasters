@@ -93,21 +93,15 @@ function renderPage() {
 }
 
 describe('the play page', () => {
-  it('asks a user still named "Pilot …", in any case, to change his name in the settings, its ✕ first', async () => {
+  it('asks a user still named "Pilot …", in any case, to change his name in the settings', async () => {
     stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null }, 'pILOT 4821');
     renderPage();
 
     const tip = await screen.findByRole('dialog', { name: 'Choose your name' });
     expect(tip).toHaveTextContent('You fly as pILOT 4821');
-    // the keys go into it, not onto its ✕
-    expect(tip).toHaveFocus();
-    const close = within(tip).getAllByRole('button')[0];
-    expect(close).toHaveAccessibleName('Close');
-    expect(close).toHaveClass('modal-close');
-    expect(close.compareDocumentPosition(within(tip).getByRole('heading')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(tip).getByRole('link', { name: 'Go to settings' })).toHaveAttribute('href', '/settings');
 
-    fireEvent.click(close);
+    fireEvent.click(within(tip).getByRole('button', { name: 'Close' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
   });
@@ -121,21 +115,14 @@ describe('the play page', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('asks for the name of a game to host in a modal, its ✕ first, and hosts it only by a name of 8 characters, the spaces around it not counted', async () => {
+  it('asks for the name of a game to host, and hosts it only by a name of 8 characters, the spaces around it not counted', async () => {
     stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
     renderPage();
-    const lobbies = within(screen.getByRole('region', { name: 'All games' }));
-    // no field beside the button
-    expect(lobbies.queryByRole('textbox')).toBeNull();
 
-    fireEvent.click(lobbies.getByRole('button', { name: 'Host a game' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Host a game' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Host a game' });
-    const close = within(dialog).getAllByRole('button')[0];
-    expect(close).toHaveAccessibleName('Close');
-    expect(close).toHaveClass('modal-close');
     const field = within(dialog).getByLabelText<HTMLInputElement>('Game name');
-    expect(field).toHaveFocus();
     expect(field).toHaveValue('');
     fireEvent.change(field, { target: { value: '  Short   ' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Host' }));
@@ -180,7 +167,7 @@ describe('the play page', () => {
     fireEvent.change(within(dialog).getByLabelText('Game name'), { target: { value: 'Galactica' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Host' }));
 
-    expect(await within(dialog).findByText('A name has at most 60 characters')).toHaveClass('error');
+    expect(await within(dialog).findByText('A name has at most 60 characters')).toBeVisible();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     fireEvent.click(host);
     expect(within(screen.getByRole('dialog', { name: 'Host a game' })).queryByText('A name has at most 60 characters')).toBeNull();
@@ -199,7 +186,6 @@ describe('the play page', () => {
     const dialog = screen.getByRole('dialog', { name: 'Practice vs bots' });
     const field = within(dialog).getByLabelText<HTMLInputElement>('Game name');
     expect(field).toHaveValue('');
-    expect(field).toHaveFocus();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Practice' }));
     expect(field.validationMessage).toBe('A game name has at least 8 characters');
     expect(posted('/api/practice')).toEqual([]);
@@ -210,7 +196,7 @@ describe('the play page', () => {
     await vi.waitFor(() => expect(posted('/api/practice')).toEqual(['Toaster drill']));
   });
 
-  it('lists who is online over the chat, each name a link to his page, the user himself among them', async () => {
+  it('lists who is online, each name a link to his page, the user himself among them', async () => {
     const online = [{ id: 'adama', name: 'Adama' }, { id: 'u1', name: 'Starbuck' }];
     stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null, online });
     renderPage();
@@ -222,22 +208,6 @@ describe('the play page', () => {
       ['Starbuck', '/users/u1'],
     ]);
     expect(chat.getByText('2 online')).toBeVisible();
-    await vi.waitFor(() => expect(names.map((name) => name.classList.contains('me'))).toEqual([false, true]));
-  });
-
-  it('offers practice vs bots and a new sandbox side by side, each explained by its tip', () => {
-    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
-    renderPage();
-    const myGames = within(screen.getByRole('region', { name: 'My games' }));
-
-    const practice = myGames.getByRole('button', { name: 'Practice vs bots' });
-    const sandbox = myGames.getByRole('link', { name: 'New sandbox' });
-    expect(sandbox).toHaveAttribute('href', '/sandbox/new');
-    expect(practice.closest('.panel-tools')).toBe(sandbox.closest('.panel-tools'));
-    expect(practice).toHaveAccessibleDescription(/^A lobby of yours with two bots/);
-    expect(sandbox).toHaveAccessibleDescription(/^A game of your own to try things out/);
-    expect(screen.queryByRole('button', { name: /^What is/ })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'My sandboxes' })).toBeNull();
   });
 
   it('marks my games whose chat has something new, among my games alone', async () => {
@@ -248,41 +218,39 @@ describe('the play page', () => {
 
     const myGames = within(await screen.findByRole('region', { name: 'My games' }));
     const row = (await myGames.findByRole('link', { name: 'Galactica' })).closest('li')!;
-    const mark = within(row).getByRole('img', { name: 'new chat message' });
-    expect(mark).toHaveClass('badge', 'alert');
-    expect(mark).toHaveAttribute('title', 'new chat message');
+    expect(within(row).getByRole('img', { name: 'new chat message' })).toBeVisible();
     expect(screen.getAllByRole('img', { name: 'new chat message' })).toHaveLength(1);
   });
 
-  it('lists my sandboxes among my games, each with a chip that says so', async () => {
+  it('lists my sandboxes among my games, each marked as one', async () => {
     const scenario = game('s1', 'Scenario', 'SANDBOX', true);
     stubServer({ mine: [scenario, game('g1', 'Galactica', 'STANDARD', true)], open: [], running: [], sandboxes: [scenario], lastGame: null });
     renderPage();
     const myGames = within(screen.getByRole('region', { name: 'My games' }));
 
     const row = async (name: string) => (await myGames.findByRole('link', { name })).closest('li') as HTMLElement;
-    expect(within(await row('Scenario')).getByText('sandbox')).toHaveClass('status-chip', 'sandbox');
+    expect(within(await row('Scenario')).getByText('sandbox')).toBeVisible();
     expect(within(await row('Galactica')).queryByText('sandbox')).toBeNull();
     // the active sandboxes are all sandboxes
     const active = within(screen.getByRole('region', { name: 'Active sandboxes' }));
     expect(within((await active.findByRole('link', { name: 'Scenario' })).closest('li')!).queryByText('sandbox')).toBeNull();
   });
 
-  it('shows the practice games among all games while no other game is open or running, each with a chip that says so', async () => {
+  it('shows the practice games among all games while no other game is open or running, each marked as one', async () => {
     const drill = game('p1', 'Toaster drill', 'STANDARD', true, { practice: true });
     stubServer({ mine: [drill], open: [{ ...lobby('p2', 'Bot lobby', '2026-11-26T14:00:00Z'), practice: true }], running: [drill], sandboxes: [], lastGame: null });
     renderPage();
     const all = within(screen.getByRole('region', { name: 'All games' }));
 
     const running = within(all.getByRole('region', { name: 'Running games' }));
-    expect(within((await running.findByRole('link', { name: 'Toaster drill' })).closest('li')!).getByText('practice')).toHaveClass('status-chip', 'practice');
+    expect(within((await running.findByRole('link', { name: 'Toaster drill' })).closest('li')!).getByText('practice')).toBeVisible();
     expect(within(all.getByRole('region', { name: 'Open lobbies' })).getByRole('link', { name: 'Bot lobby' })).toBeVisible();
     expect(all.getByRole('button', { name: 'Hide practice games' })).toBeVisible();
     const mine = within(screen.getByRole('region', { name: 'My games' }));
     expect(within(mine.getByRole('link', { name: 'Toaster drill' }).closest('li')!).getByText('practice')).toBeVisible();
   });
 
-  it('tells the type of every standard game by a chip, a live one with the dot of a user who is there', async () => {
+  it('tells the type of every game', async () => {
     const live = game('g2', 'Pegasus', 'STANDARD', true, { pace: 'LIVE' });
     const byEmail = game('g3', 'Galactica', 'STANDARD', false);
     const drill = game('p1', 'Toaster drill', 'STANDARD', true, { practice: true });
@@ -308,8 +276,6 @@ describe('the play page', () => {
     expect(chips(all, 'Pegasus')).toEqual(['live']);
     expect(chips(all, 'Galactica')).toEqual(['pbem']);
     expect(chips(all, 'Scenario')).toEqual([]);
-    expect(all.getAllByText('live')[0].querySelector('.presence.online')).not.toBeNull();
-    expect(all.getByText('pbem').querySelector('.presence')).toBeNull();
   });
 
   it('hides the practice games among all games while another game is open or running, never among mine, until asked', async () => {
@@ -378,45 +344,6 @@ describe('the play page', () => {
     expect(within(link.closest('li')!).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
   });
 
-  it('hosts from the open lobbies, which go first, the running games under them, then the active sandboxes', async () => {
-    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
-    renderPage();
-
-    const lobbies = screen.getByRole('region', { name: 'All games' });
-    expect(within(lobbies).getByRole('button', { name: 'Host a game' })).toBeVisible();
-    expect(within(screen.getByRole('region', { name: 'My games' })).queryByRole('button', { name: 'Host a game' })).toBeNull();
-    const open = within(lobbies).getByRole('region', { name: 'Open lobbies' });
-    const running = within(lobbies).getByRole('region', { name: 'Running games' });
-    const sandboxes = within(lobbies).getByRole('region', { name: 'Active sandboxes' });
-    expect(within(open).getByText('No lobby is open right now.')).toBeVisible();
-    expect(open.compareDocumentPosition(running) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(running.compareDocumentPosition(sandboxes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(await within(running).findByText('No game is running right now.')).toBeVisible();
-    expect(within(sandboxes).getByText('No sandbox is active right now.')).toBeVisible();
-  });
-
-  it('shows how long ago a lobby was created and a game had its last move, and its badges at its right, the status last', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime('2026-11-26T15:00:00Z');
-    stubServer({
-      mine: [game('s1', 'Scenario', 'SANDBOX', true, { updatedAt: '2026-11-26T14:59:30Z' })],
-      open: [lobby('l1', 'Caprica', '2026-11-26T14:55:00Z')],
-      running: [game('g2', 'Pegasus', 'STANDARD', false, { vacantSeats: 1 }), game('g3', 'Kobol', 'STANDARD', false, { vacantSeats: 2 })],
-      sandboxes: [],
-      lastGame: null,
-    });
-    renderPage();
-
-    const row = async (name: string) => (await screen.findByRole('link', { name })).closest('li') as HTMLElement;
-    expect(within(await row('Caprica')).getByText('created 5 minutes ago')).toHaveAttribute('dateTime', '2026-11-26T14:55:00Z');
-    expect(within(await row('Scenario')).getByText('last active just now')).toBeVisible();
-    const pegasus = await row('Pegasus');
-    expect(within(pegasus).getByText('last active 3 hours ago')).toBeVisible();
-    const badges = [...(pegasus.querySelector('.game-actions')?.children ?? [])].map((badge) => badge.textContent);
-    expect(badges).toEqual(['vacant seat', 'running']);
-    expect(within(await row('Kobol')).getByText('2 vacant seats')).toBeVisible();
-  });
-
   it("shows a lobby's players of its seats, the closed ones left out, and its vacant seats, a running game's players alone", async () => {
     stubServer({
       mine: [],
@@ -461,30 +388,7 @@ describe('the play page', () => {
     }
   });
 
-  it('shows the character I play among my games alone, an empty ring where I play none yet', async () => {
-    const galactica = game('g1', 'Galactica', 'STANDARD', true, { character: 'LAURA_ROSLIN' });
-    stubServer({
-      mine: [galactica, lobby('l1', 'Caprica', '2026-11-26T14:55:00Z')],
-      open: [],
-      running: [galactica],
-      sandboxes: [],
-      lastGame: null,
-    });
-    renderPage();
-
-    const row = async (list: string, name: string) =>
-      (await within(screen.getByRole('region', { name: list })).findByRole('link', { name })).closest('li')!;
-    const mine = await row('My games', 'Galactica');
-    expect(mine.querySelector('.history-portrait img')).toHaveAttribute('alt', 'Laura Roslin');
-    expect(mine.querySelector('.game-facts')).toHaveTextContent(/^Kobol · /);
-    expect(mine.querySelector('.game-facts')).not.toHaveTextContent('Laura Roslin');
-    expect((await row('My games', 'Caprica')).querySelector('.history-portrait')).toBeEmptyDOMElement();
-    const listed = await row('Running games', 'Galactica');
-    expect(listed.querySelector('.history-portrait')).toBeNull();
-    expect(listed).not.toHaveTextContent('Laura Roslin');
-  });
-
-  it('names whom a running game waits for by his character, his seat while it is vacant, and nobody while it asks in secret', async () => {
+  it('names whom a running game waits for, his seat while it is vacant, and nobody while it asks in secret', async () => {
     stubServer({
       mine: [],
       open: [lobby('l1', 'Caprica', '2026-11-26T14:55:00Z')],
@@ -503,52 +407,25 @@ describe('the play page', () => {
     const facts = async (name: string) => (await screen.findByRole('link', { name })).closest('li')!.querySelector<HTMLElement>('.game-facts')!;
     const galactica = await facts('Galactica');
     expect(galactica).toHaveTextContent(/ · waiting for Tigh$/);
-    const tigh = within(galactica).getByRole('link', { name: 'Tigh' });
-    expect(tigh).toHaveAttribute('href', '/users/tigh');
-    expect(tigh.querySelector('.history-portrait img')).toHaveAttribute('alt', 'Saul Tigh');
-    const pegasus = await facts('Pegasus');
-    expect(pegasus).toHaveTextContent(/ · waiting for Seat 3$/);
-    expect(pegasus.querySelector('.history-portrait img')).toHaveAttribute('alt', 'Laura Roslin');
-    const setup = await facts('Setup');
-    expect(setup).toHaveTextContent(/ · waiting for Helo$/);
-    expect(setup.querySelector('.history-portrait')).toBeNull();
+    expect(within(galactica).getByRole('link', { name: 'Tigh' })).toHaveAttribute('href', '/users/tigh');
+    expect(await facts('Pegasus')).toHaveTextContent(/ · waiting for Seat 3$/);
+    expect(await facts('Setup')).toHaveTextContent(/ · waiting for Helo$/);
     expect(await facts('Secret')).toHaveTextContent(/ · waiting for someone$/);
     expect(await facts('Picks')).toHaveTextContent(/ · waiting for 3 players$/);
     expect(await facts('Caprica')).not.toHaveTextContent('waiting');
     expect(await facts('Scenario')).not.toHaveTextContent('waiting');
   });
 
-  it('shows the beta and the Discord together in one box under the title, and the last game in its own box under it', async () => {
+  it("announces the site's last game with its winners", async () => {
     stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame });
     renderPage();
 
     const last = await screen.findByRole('region', { name: 'Last game' });
-    const announcements = screen.getByRole('region', { name: 'Announcements' });
-    expect(announcements.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(announcements.contains(last)).toBe(false);
-    expect([...announcements.querySelectorAll('.notice-kicker')].map((kicker) => kicker.textContent)).toEqual(['Beta', 'Discord']);
-    expect(announcements).toHaveTextContent('a game may need to be deleted, even if it is unfinished');
-    expect(within(announcements).getByRole('link', { name: 'Join the Discord' })).toHaveAttribute('href', 'https://discord.gg/Uen76Q3rN');
-    // nothing rotates or is hidden any more
-    expect(within(announcements).queryByRole('button')).toBeNull();
-    expect(document.querySelector('[inert]')).toBeNull();
-  });
-
-  it("announces the site's last game above the panels, its winners and its Cylons marked", async () => {
-    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame });
-    renderPage();
-
-    const last = await screen.findByRole('region', { name: 'Last game' });
-    expect(last.compareDocumentPosition(screen.getByRole('region', { name: 'My games' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(last).getByRole('link', { name: 'Kobol' })).toHaveAttribute('href', '/games/g0');
     expect(within(last).getByText('The Cylons won')).toBeVisible();
     const seats = within(last).getAllByRole('listitem');
-    expect(seats.map((seat) => seat.className)).toEqual(['', 'won', '']);
     expect(within(seats[1]).getByRole('link', { name: 'Tigh' })).toHaveAttribute('href', '/users/tigh');
-    // the winners' trophy
     expect(seats.map((seat) => within(seat).queryByRole('img', { name: 'Winner' }) !== null)).toEqual([false, true, false]);
-    expect(seats[1].querySelector('.history-portrait')).toHaveClass('cylon');
-    expect(seats[0].querySelector('.history-portrait')).not.toHaveClass('cylon');
     // left vacant at the end
     expect(within(seats[2]).getByText('Seat 3')).toBeVisible();
   });

@@ -1,9 +1,7 @@
-// The cards a game message moved from one place to another, for the table's card flights (cardFlights.ts), read from
-// the message's facts in their order. A fact that takes cards from a place (a draw, a loss from a hand, the skill
-// check's or the turn's cards cleared) waits for the next fact that puts cards of its kind somewhere, which takes as
-// many of them as it puts. The cards that move one after another from or to the same place fly together. The facts
-// say what the viewer saw: a card the viewer saw shows its face, and a card he didn't see shows the back of its deck,
-// in its color for a Skill Card drawn or discarded.
+// The cards a game message moved from one place to another, read from its facts in their order. A fact that takes cards
+// from a place (a draw, a loss from a hand, the skill check's cards cleared) waits for the next fact that puts cards of
+// its kind somewhere, which takes as many of them as it puts. A card the viewer didn't see flies as the back of its
+// deck.
 import { deckBackArt, deckCardArt, deckCards, skillBackArt, skillColorBackArt, type ArtRef } from '../art/images';
 import { factKind } from '../labels/facts';
 import { missionDistance } from '../wire/schema';
@@ -27,7 +25,6 @@ export interface FlyingCard {
   // the face the viewer saw, or null: the back then
   face: ArtRef | null;
   back: ArtRef | null;
-  // the fact that took it and the one that put it, and the entry of the latter: the log line that tells them flies it
   took: FactProjection;
   put: FactProjection;
   entry: LogEntry;
@@ -44,8 +41,6 @@ export interface FlightOptions {
   mission: string | null;
 }
 
-// the kinds of cards that fly from and to their decks: a deck's other pieces (ships, damage tokens) move on the board,
-// and of the Destination Cards drawn only the one chosen flies, once the fleet reaches it
 const CARD_KINDS = new Set(['SkillCard', 'CrisisCard', 'SuperCrisisCard', 'QuorumCard', 'LoyaltyCard', 'MutinyCard', 'MotiveCard', 'MissionCard']);
 
 const PILE_KINDS: Record<string, string> = {
@@ -99,7 +94,6 @@ export function spotKey(spot: Spot): string {
   }
 }
 
-/** The cards that fly, in the order the facts moved them. */
 export function flyingCards(entries: LogEntry[], options: FlightOptions): FlyingCard[] {
   const waiting: Waiting[] = [];
   const flying: FlyingCard[] = [];
@@ -129,7 +123,6 @@ export function flyingCards(entries: LogEntry[], options: FlightOptions): Flying
   return flying;
 }
 
-/** The cards that fly together: those that move one after another from or to the same place. */
 export function flightGroups(cards: FlyingCard[]): FlyingCard[][] {
   const groups: FlyingCard[][] = [];
   cards.forEach((card, at) => {
@@ -249,11 +242,8 @@ function moveOf(fact: FactProjection, options: FlightOptions): Move | Move[] | n
       return { way: 'to', spot: { at: 'crisis' }, kind: 'CrisisCard', cards: cards('card'), deck: 'CRISIS' };
     case 'GameFact.CrisisCardsCleared':
       return { way: 'from', spot: { at: 'crisis' }, kind: 'CrisisCard', cards: cards('cards'), deck: 'CRISIS' };
-    // the fleet jumps from FTL Control to the destination
     case 'GameFact.DestinationReached':
       return bothMoves({ at: 'ftl-control' }, { at: 'distance' }, 'DestinationCard', cards('card'), 'DESTINATION');
-    // a card kept in play flies from the turn to the board's free space, one that counts as distance to the distance
-    // pile (distance.ts)
     case 'GameFact.CrisisCardKeptInPlay':
       return bothMoves(
         { at: 'crisis' },

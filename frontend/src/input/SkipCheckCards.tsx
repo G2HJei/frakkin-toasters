@@ -32,8 +32,7 @@ export function answeredIntoCheck(log: LogEntry[]): Set<number> {
 /**
  * "Don't play cards into this skill check": from the start of a check until the viewer's players put their cards in,
  * while the others are asked (InputPanel leaves it out while he is), as long as the live game is still at the check the
- * table shows. A button with its checkbox inside, which the whole
- * label checks. Checked, the toggle of the cards into a check passes once (autoPass.ts), and the engine drops it unused
+ * table shows. Checked, the toggle of the cards into a check passes once (autoPass.ts), and the engine drops it unused
  * at the end of the check.
  */
 export function SkipCheckCards() {

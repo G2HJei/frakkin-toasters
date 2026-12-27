@@ -13,10 +13,7 @@ export function settingsAttention(room: Room | null): { count: number; words: st
   return { count: vacant + votes, words };
 }
 
-/**
- * A gear at the right of the turn panel's tab, beside the reference's book, which opens the settings
- * (`SettingsDialog`), and counts what needs the players there (`settingsAttention`).
- */
+/** Opens the settings (`SettingsDialog`), and counts what needs the players there (`settingsAttention`). */
 export function SettingsButton({ room }: { room: Room | null }) {
   const open = useSettings((state) => state.open);
   const { count, words: attention } = settingsAttention(room);
@@ -42,7 +39,6 @@ export function SettingsButton({ room }: { room: Room | null }) {
   );
 }
 
-// a ring and eight teeth, in the button's color
 export function GearIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">

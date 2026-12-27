@@ -286,7 +286,6 @@ class GameProjectionTest extends TestHarness {
         assertEquals(2 + 1 - 3, projection(OBSERVER).skillCheck().strength());
     }
 
-    // The table draws the strength against the difficulty and the partial pass, in the color of the result it gets.
     @Test
     void aSkillCheckShowsItsColorsItsPartialPassAndTheResultItsStrengthGetsSoFar() {
         ops.skillCheck().start(SkillCheckType.ELECTIONS_LOOM); // 8, partial pass 5, politics and leadership

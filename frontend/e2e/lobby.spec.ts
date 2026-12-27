@@ -76,8 +76,7 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   await host.page.getByRole('button', { name: 'Start with 3 players' }).click();
   for (const seat of [host, second, third, observer]) {
     await expect(seat.page.getByRole('region', { name: 'turn' })).toBeVisible();
-    // a New Caprica game: its Objective Card heads the distance's column, and Colonial One lies in its place until the
-    // phase, with no Demetrius
+    // a New Caprica game: its Objective Card, Colonial One in play until the phase, and no Demetrius
     const board = seat.page.locator('svg.board-svg');
     await expect(board.locator('[data-slot="distance"] [data-art="ObjectiveCard/NEW_CAPRICA"]')).toHaveCount(1);
     await expect(board.locator('[data-piece="colonial-one"]')).toBeVisible();
@@ -101,7 +100,7 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
     }
     await asked.page.getByRole('region', { name: 'input' }).getByRole('button', { name: answerName(character), exact: true }).click();
     await asked.page.getByRole('region', { name: 'input' }).getByRole('button', { name: 'Confirm' }).click();
-    // a mat names its character first: the user names, e.g. "Starbuck …", show under it
+    // the character's name: a user's, e.g. "Starbuck …", shows too
     await expect(asked.page.getByRole('region', { name: 'players' }).locator('.who strong', { hasText: characterName(character) })).toHaveCount(1);
   }
 
@@ -143,7 +142,6 @@ test('the host seats bots in the free seats, removes one, and starts an Ionian N
 
   await host.page.getByRole('button', { name: 'Start with 3 players (2 bots)' }).click();
   await expect(host.page.getByRole('region', { name: 'turn' })).toBeVisible();
-  // its Objective Card heads the distance's column
   await expect(host.page.locator('svg.board-svg [data-slot="distance"] [data-art="ObjectiveCard/IONIAN_NEBULA"]')).toHaveCount(1);
   await expect(host.page.getByRole('region', { name: 'players' }).getByRole('img', { name: 'bot' })).toHaveCount(2);
   await host.context.close();

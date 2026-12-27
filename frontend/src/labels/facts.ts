@@ -50,7 +50,7 @@ const QUIET = new Set([
   // the line under him says what he does
   'GameFact.ActingPlayerChanged',
   'GameFact.DieRollStarted',
-  // the portrait of the roll's line says who rolls
+  // the roll's line says who rolls
   'GameFact.DieRollerChanged',
   'GameFact.CrisisCardsCleared',
   'GameFact.TurnLimitUsed',

@@ -125,13 +125,11 @@ function OptionText({ as: Text, id, option, options }: OptionTextProps) {
   );
 }
 
-// the interrupt cards as a hand lies (table/skillCards.ts): by color, then by name
 const INTERRUPT_CARD_NAMES = sortSkillCards(INTERRUPT_CARDS.map((type) => ({ type, value: 0 }))).map(({ type }) => ({
   text: constantLabel('SkillCardType', type),
   skillColor: skillCardColor(type),
 }));
 
-// It names the interrupt cards, which a hover over the words lists.
 function InterruptCardsText({ as: Text, id, option, options }: OptionTextProps) {
   const { anchor, tip } = useInfoTip<HTMLSpanElement>(
     <div className="interrupt-cards">
@@ -185,7 +183,6 @@ function ResourceTile({ resource, options, onChange }: GameOptionsPickerProps & 
   );
 }
 
-// a mark per modifier the clicks go through, from the least to the most, the current one lit
 function ModifierScale({ resource, modifier }: { resource: Resource; modifier: number }) {
   const { lowest, highest } = startingResources(resource);
   const marks = Array.from({ length: highest - lowest + 1 }, (_, index) => lowest + index);
@@ -205,7 +202,6 @@ function ResourceLevel({ resource, options }: { resource: Resource; options: Gam
   return <b className={`resource-level${change}`}>{startingResources(resource).level + modifier}</b>;
 }
 
-// their faces alone: the sheet that a hover or a tap opens names them
 function CharacterBans({ options, onChange, onClear, disabled }: GameOptionsPickerProps & { onClear: () => void; disabled: boolean }) {
   const [tapped, setTapped] = useState<Character | null>(null);
   const banned = options.bannedCharacters;

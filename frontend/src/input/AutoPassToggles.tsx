@@ -26,12 +26,10 @@ import {
 
 export interface Toggle {
     toggle: string;
-    // the name shows its card on hover: a Skill Card, the sheet that prints an ability, a Quorum Card
     parts: Part[];
     label: string;
     // its narrower toggles, for some of its offers only (contextsOf)
     contexts: string[];
-    // what the name says on hover, where it names no card
     tip?: string;
     // shown but not to change: it decides nothing in this game
     disabled?: boolean;
@@ -39,14 +37,10 @@ export interface Toggle {
 
 export interface Section {
     title: string;
-    // apart from the box for all, above its other options: the tiebreak policy, which passes none of the cards
     policy?: Toggle;
     toggles: Toggle[];
-    // its toggles under heads of their own: the settings' abilities, by character
     groups?: Group[];
-    // closed until its name is clicked, its box for all at hand meanwhile: the settings' long lists
     collapsed?: boolean;
-    // as wide as the table's dialog, its toggles in the dialog's columns
     wide?: boolean;
 }
 
@@ -54,16 +48,10 @@ export interface Group {
     // apart from its title: two of the characters may have one name
     key: string;
     title: string;
-    // what the title names, on hover: a character's sheet
     art: ArtRef | null;
     toggles: Toggle[];
 }
 
-/**
- * The cards of a section as a hand lies (table/skillCards.ts): by color, then by name. The two with a toggle for every
- * roll come last, so that "Strategic Planning" is right before "Calculations", and their lists are side by side in the
- * dialog's columns.
- */
 export function cardToggles(types: string[]): Toggle[] {
     const toggles = sortSkillCards(types.map((type) => ({type, value: 0}))).map(({type}): Toggle => {
         const label = constantLabel('SkillCardType', type);
@@ -80,7 +68,6 @@ export function cardToggles(types: string[]): Toggle[] {
 export function abilityToggleOf(ability: string, named: boolean): Toggle {
     const label = constantLabel('CharacterAbility', ability);
     const character = named ? constantLabel('Character', abilityCharacter(ability)) : null;
-    // a miracle ability spends a token, as the answers that use it show
     const miracle = isMiracle(ability) ? [{text: '', icon: partIcon('Token', 'MIRACLE')}] : [];
     return {
         toggle: abilityToggle(ability),
@@ -118,9 +105,8 @@ interface ToggleProps {
 }
 
 /**
- * The auto-pass toggles by section, each with a box for all of its options: the table's dialog (AutoPassDialog) and
- * the settings' defaults (SettingsPage). The boxes lie in one column at the right.
- *
+ * The auto-pass toggles by section, each with a box for all of its options: the table's dialog (AutoPassDialog) and the
+ * settings' defaults (SettingsPage).
  * @param onChange the toggles to set to the mode, at once
  */
 export function AutoPassToggles({sections, modes, onChange}: ToggleProps & { sections: Section[] }) {
@@ -164,7 +150,6 @@ function ToggleSection({section, modes, onChange}: ToggleProps & { section: Sect
     );
 }
 
-// a section's or a group's name with the box for all its options, which says what they do where they agree
 function SectionHead({heading, label, toggles, modes, onChange}: ToggleProps & {
     heading: ReactNode;
     label: string;
@@ -187,7 +172,6 @@ function SectionHead({heading, label, toggles, modes, onChange}: ToggleProps & {
     );
 }
 
-// a card or an ability with its narrower toggles under it
 function ModeRow({toggle, parts, label, contexts, tip, disabled, modes, onChange}: Toggle & ToggleProps) {
     const mode = modeOf(modes, toggle);
     return (
@@ -219,8 +203,6 @@ function ModeRow({toggle, parts, label, contexts, tip, disabled, modes, onChange
     );
 }
 
-// a name that explains itself on hover: the rolls "on any other roll" covers, too many to name in its row, and what the
-// tiebreak policy does
 function TipName({label, tip: text}: { label: string; tip: string }) {
     const {anchor, tip} = useInfoTip<HTMLSpanElement>(text);
     return (
@@ -232,10 +214,9 @@ function TipName({label, tip: text}: { label: string; tip: string }) {
 }
 
 /**
- * One box, as on a switchboard: gray with "Ask", or amber with what the toggle does instead, "Pass" or the tiebreak
- * policy's "Keep first". A click changes it to the other.
- *
- * @param mode   null where the toggles a box for all sets differ: it is blank, and a click passes them all
+ * A click changes the toggle from "Ask" to what it does instead ("Pass", or the tiebreak policy's "Keep first"), and
+ * back.
+ * @param mode null where the toggles a box for all sets differ: a click passes them all
  * @param forAll a checkbox to a screen reader, as a switch has no mixed state
  */
 function ModeSwitch({label, mode, pass, forAll, disabled, onChange}: {
@@ -251,7 +232,6 @@ function ModeSwitch({label, mode, pass, forAll, disabled, onChange}: {
         <button type="button" role={forAll ? 'checkbox' : 'switch'} className={`mode-switch cf${pass === 'PASS' ? '' : ' wide'}`}
                 aria-label={label} aria-checked={mode === null ? 'mixed' : on} disabled={disabled}
                 onClick={() => onChange(on ? 'ASK' : pass)}>
-            {/* the space keeps a blank box as high as the others */}
             {mode === null ? '\u00a0' : MODE_LABELS[on ? pass : 'ASK']}
         </button>
     );

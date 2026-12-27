@@ -13,9 +13,8 @@ const NONE: Placed = { top: [], bottom: [] };
 
 /**
  * Cards to put back on a deck: a click on a card puts it in the next place it may go (on top, then at the bottom), and
- * past the last back where it was. A card's place shows above it for the top and below it for the bottom, undecided on
- * both sides; each place numbers its cards from the top of the deck down, a new one under the ones before, and the line
- * under them shows the result. Sent once as many are placed as the answers take.
+ * past the last back where it was. Each place numbers its cards from the top of the deck down, a new one under the ones
+ * before. Sent once as many are placed as the answers take.
  */
 export function PlaceWidget({ title, placing, sendLabel, onSend }: { title: string; placing: Placing; sendLabel: string; onSend(placed: Placed): void }) {
   const [placed, setPlaced] = useState<Placed>(NONE);
@@ -42,7 +41,6 @@ export function PlaceWidget({ title, placing, sendLabel, onSend }: { title: stri
     setPlaced(next ? { ...without, [next]: [...without[next], at] } : without);
   };
   const label = (at: number) => cardLabel(placing.cards[at], placing.type);
-  // the side of the card that tells its place: the top's above it, the bottom's below it, an undecided card both
   const slot = (at: number, side: Place) => {
     const place = placeOf(at);
     const shown = place === null || place === side;
@@ -53,7 +51,6 @@ export function PlaceWidget({ title, placing, sendLabel, onSend }: { title: stri
       </span>
     );
   };
-  // a send from the full size view closes it first
   const buttons = (before?: () => void) => (
     <>
       <button type="button" className="primary" disabled={!ok} onClick={() => {

@@ -708,14 +708,6 @@ describe('a card of the hand to pick', () => {
     expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ option: 0, submits: true, event: consolidate }), consolidate);
   });
 
-  it('names the one player it goes to, by his portrait, before it is opened', () => {
-    const { container } = renderPanel(holding(adroit(distinctCards.map((given) => give(2, given)))));
-
-    const head = screen.getByRole('button', { name: 'Give a Skill Card to Laura Roslin' });
-    expect(head).toBe(container.querySelector('button.section-head'));
-    expect(head.querySelector('.section-target img')).toHaveAttribute('alt', 'Laura Roslin');
-  });
-
   it('disables the Pass beside it while a card is picked', () => {
     const { onMove, container } = renderPanel(holding(adroit(distinctCards.map((given) => give(2, given)))));
     const pass = () => screen.getByRole('button', { name: /Pass/ });
@@ -873,17 +865,6 @@ describe('cards to put back on a deck', () => {
     expect(send).toBeDisabled();
   });
 
-  it("say a card's place above it for the top and below it for the bottom, undecided on both sides", () => {
-    const { container } = renderPanel(gasCloud([food, reunite]));
-    const sides = () => [...container.querySelectorAll('.place-card')].map((card) => [...card.querySelectorAll('.place-slot')].map((slot) => slot.textContent));
-
-    expect(sides()).toEqual([['Undecided', 'Undecided'], ['Undecided', 'Undecided']]);
-    fireEvent.click(tile('Food Shortage'));
-    fireEvent.click(tile('Reunite the Fleet'));
-    fireEvent.click(tile('Reunite the Fleet'));
-    expect(sides()).toEqual([['Top 1', ''], ['', 'Bottom 1']]);
-  });
-
   it('go as the one option that places them so', () => {
     const { onMove } = renderPanel(gasCloud([food, reunite, terrorists]));
 
@@ -934,14 +915,6 @@ describe('cards to put back on a deck', () => {
       constraints: [],
       answers: { events: [], shapes: [{ example: { kind, playerNumber: 1, [component]: cards }, pick: { kind: pick, component, cards, min: count, max: count, ordered: inOrder } }] },
     });
-
-  it('of an unordered pick show full size too', () => {
-    const { container } = renderPanel(ordered('ReorderTopCrisisCardsEvent', 'order', 'CrisisCardPick', [food, reunite], 2, false));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reunite the Fleet' }));
-    expect(container.querySelector('.pick-widget .card-pick[aria-label="Reunite the Fleet"]')).toHaveAttribute('aria-pressed', 'true');
-  });
 
   it('of an ordered pick go only where its list goes, and send the list from the top down', () => {
     const { onMove, container } = renderPanel(ordered('ReorderTopCrisisCardsEvent', 'order', 'CrisisCardPick', [food, reunite, terrorists]));
@@ -995,17 +968,6 @@ describe('answers that each name a card', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('show the options of a choice full size', () => {
-    const destination = (chosen: string, others: string[]) => ({ kind: 'Single', event: { kind: 'ChooseDestinationEvent', playerNumber: 1, chosen, others } });
-    const { onMove } = renderPanel(game({ kind: 'Choose', player: 1, options: [destination('ICY_MOON', ['DEEP_SPACE']), destination('DEEP_SPACE', ['ICY_MOON'])], answers: [] }));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deep Space' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm' }));
-
-    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ option: 1 }), expect.objectContaining({ chosen: 'DEEP_SPACE' }));
-  });
-
   const visions = (play: string, bottom: string) => ({ kind: 'Single', event: { kind: 'ReligiousVisionsEvent', playerNumber: 1, crisisCardToPlay: play, crisisCardToPutAtBottom: bottom } });
 
   it('lie as those cards, under what is done with the one picked, which its button sends', () => {
@@ -1022,24 +984,6 @@ describe('answers that each name a card', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
 
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ option: 1 }), expect.objectContaining({ crisisCardToPlay: 'DETENTE' }));
-  });
-
-  it('say the same full size', () => {
-    renderPanel(game({ kind: 'Choose', player: 1, options: [visions('FOOD_SHORTAGE', 'DETENTE'), visions('DETENTE', 'FOOD_SHORTAGE')], answers: [] }));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
-    const full = within(screen.getByRole('dialog', { name: 'Choose the Crisis Card to resolve' }));
-    expect(full.getAllByRole('button', { name: /Food Shortage|Détente/ })).toHaveLength(2);
-  });
-
-  it('show the cards the options lie as only once', () => {
-    const destination = (chosen: string, others: string[]) => ({ kind: 'Single', event: { kind: 'ChooseDestinationEvent', playerNumber: 1, chosen, others } });
-    const options = [destination('ICY_MOON', ['DEEP_SPACE', 'BARREN_PLANET']), destination('DEEP_SPACE', ['ICY_MOON', 'BARREN_PLANET']), destination('BARREN_PLANET', ['ICY_MOON', 'DEEP_SPACE'])];
-    const projection = game({ kind: 'Choose', player: 1, options, answers: [] });
-    const { container } = renderPanel(projection);
-
-    expect(container.querySelectorAll('.choice-card')).toHaveLength(3);
-    expect(choiceCardKeys(projection.input, tableContext(projection, false, 1)).size).toBe(3);
   });
 
   it('show the cards drawn that can not be picked after them, with the reason', () => {
@@ -1102,35 +1046,12 @@ describe("a skill check's plays of cards", () => {
     });
   };
 
-  it.each([
-    ['PlayCardsBeforeSkillCheckEvent', 'before'],
-    ['PlayCardsIntoSkillCheckEvent', 'into'],
-  ])('%s shows "%s" bold in its color full size, where no pause line says it', (action, word) => {
-    const { container } = renderPanel(asked(action));
-
-    expect(titles(container)).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
-    const name = screen.getByRole('heading', { name: `Play cards ${word} the skill check` });
-    expect(name.querySelector(`strong.check-stage.check-stage-${word}`)).toHaveTextContent(word);
-  });
-
-  it('count the cards picked, enough with the first', () => {
-    const { container } = renderPanel(asked('PlayCardsIntoSkillCheckEvent'));
-
-    expect(count(container)).toHaveTextContent(/^0 of 2 selected$/);
-    expect(count(container)).toHaveClass('count-off');
-    fireEvent.click(screen.getByRole('button', { name: 'Executive Order 2' }));
-    expect(count(container)).toHaveTextContent(/^1 of 2 selected$/);
-    expect(count(container)).toHaveClass('count-ok');
-  });
-
-  it.each(['PlayCardsBeforeSkillCheckEvent', 'PlayCardsIntoSkillCheckEvent'])('%s opens its picker at once, its Pass under the picker\'s actions', (action) => {
+  it.each(['PlayCardsBeforeSkillCheckEvent', 'PlayCardsIntoSkillCheckEvent'])('%s opens its picker at once, with its Pass', (action) => {
     const { container, onMove } = renderPanel(asked(action));
 
     const picker = container.querySelector<HTMLElement>('.pick-widget')!;
     expect(screen.queryByRole('button', { name: 'Back to the answers' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Play cards/ })).toBeNull();
-    expect(picker.querySelector('.actions + .pick-below button.pass')).toBeInTheDocument();
     fireEvent.click(within(picker).getByRole('button', { name: 'Pass' }));
     expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ pick: null }), { kind: action, playerNumber: 1, skillCards: [] });
 
@@ -1156,21 +1077,14 @@ describe("a skill check's plays of cards", () => {
     fireEvent.click(picker.getByRole('button', { name: 'Launch Scout 3' }));
     expect(pass()).toBeEnabled();
   });
-
-  it('leaves every other answer plain', () => {
-    const { container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'DrawSkillCardsEvent', constraints: [], answers: { events: [{ kind: 'DrawSkillCardsEvent', playerNumber: 1, selection: { POLITICS: 1 }, drawLimit: 'DRAW_EXACTLY_1' }], shapes: [] } }));
-
-    expect(container.querySelector('.check-stage')).toBeNull();
-  });
 });
 
 describe("a Cylon Leader's answers", () => {
-  const images = (button: HTMLElement) => [...button.querySelectorAll('img')].map((img) => img.getAttribute('alt'));
   const action = (events: unknown[]) => game({ kind: 'Decide', player: 1, action: 'ActionEvent', constraints: [], answers: { events, shapes: [] } });
   const choice = (events: unknown[]) => game({ kind: 'Choose', player: 1, options: events.map((event) => ({ kind: 'Single', event })), answers: [] });
 
   // the Human Fleet offers three actions, Caprica two: each its own row, not the location's name three times
-  it('name each action of a location with several by what it does, with the deck it draws from or looks at', () => {
+  it('name each action of a location with several by what it does', () => {
     renderPanel(action([
       ...['FTL_CONTROL', 'COMMAND'].map((galacticaLocation) => ({ kind: 'HumanFleetInfiltrateEvent', playerNumber: 1, galacticaLocation })),
       { kind: 'HumanFleetLookAtTopCrisisCardEvent', playerNumber: 1 },
@@ -1178,10 +1092,10 @@ describe("a Cylon Leader's answers", () => {
       { kind: 'CapricaDrawAndResolveCrisisCardsEvent', playerNumber: 1 },
     ]));
 
-    expect(images(screen.getByRole('button', { name: 'Infiltrate Galactica' }))).toEqual(['Infiltrating', 'Human Fleet']);
-    expect(images(screen.getByRole('button', { name: 'Look at the top Crisis Card, then draw 2 Skill Cards' }))).toEqual(['Crisis', 'Human Fleet']);
-    expect(images(screen.getByRole('button', { name: 'Look at the top Destination Card, then draw 2 Skill Cards' }))).toEqual(['Destination', 'Human Fleet']);
-    expect(images(screen.getByRole('button', { name: 'Draw 2 Crisis Cards and resolve 1' }))).toEqual(['Crisis', 'Caprica']);
+    expect(screen.getByRole('button', { name: 'Infiltrate Galactica' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Look at the top Crisis Card, then draw 2 Skill Cards' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Look at the top Destination Card, then draw 2 Skill Cards' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Draw 2 Crisis Cards and resolve 1' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Human Fleet' })).toBeNull();
   });
 
@@ -1189,13 +1103,11 @@ describe("a Cylon Leader's answers", () => {
   it("word each of Primacy's answers whole, never its parts as yes or no", () => {
     const primacy = (removedBasestarId: number | null, placeRaidersAndCivilianShip: boolean) => ({ kind: 'PrimacyEvent', playerNumber: 1, removedBasestarId, placeRaidersAndCivilianShip });
     const ships = [{ id: 7, type: 'BASESTAR', location: 'GALACTICA_SPACE_1' }, { id: 8, type: 'BASESTAR', location: 'GALACTICA_SPACE_5_6' }];
-    const { onMove, container } = renderPanel({ ...action([primacy(null, false), primacy(null, true), primacy(7, false), primacy(8, true)]), galactica: { ships } } as unknown as GameProjection);
+    const { onMove } = renderPanel({ ...action([primacy(null, false), primacy(null, true), primacy(7, false), primacy(8, true)]), galactica: { ships } } as unknown as GameProjection);
 
-    expect(images(screen.getByRole('button', { name: 'Place a basestar in front of Galactica' }))).toEqual(['Basestar']);
-    expect(images(screen.getByRole('button', { name: 'Place a basestar in front of Galactica, then place 3 raiders in front and a civilian ship behind' }))).toEqual(['Basestar', 'Raider', 'Civilian ship']);
+    expect(screen.getByRole('button', { name: 'Place a basestar in front of Galactica' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Place a basestar in front of Galactica, then place 3 raiders in front and a civilian ship behind' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove Basestar · Space 1' })).toBeInTheDocument();
-    // the ability's portrait goes with its name, as every answer shows a ship of its own
-    expect(images(container.querySelector('.group-title') as HTMLElement)).toEqual(['Cavil']);
     fireEvent.click(screen.getByRole('button', { name: 'Remove Basestar · Space 5–6, then place 3 raiders in front and a civilian ship behind' }));
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: primacy(8, true) }), primacy(8, true));
     expect(screen.queryByRole('button', { name: /^(yes|no|none)$/ })).toBeNull();
@@ -1204,32 +1116,24 @@ describe("a Cylon Leader's answers", () => {
   it('name an ability by the name its sheet prints', () => {
     renderPanel(action([{ kind: 'DontTrustAnyoneEvent', playerNumber: 1 }, { kind: 'AggressiveTacticsEvent', playerNumber: 1 }]));
 
-    expect(images(screen.getByRole('button', { name: "Don't Trust Anyone" }))).toEqual(['Super Crisis', "D'Anna Biers", 'Miracle token']);
+    expect(screen.getByRole('button', { name: "Don't Trust Anyone" })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Aggressive Tactics' })).toBeInTheDocument();
   });
 
   it("word the Cylon Fleet's launch, which names no ship type, with the ships it launches", () => {
     renderPanel(action([null, 'RAIDER'].map((typeToActivate) => ({ kind: 'CylonFleetEvent', playerNumber: 1, typeToActivate }))));
 
-    expect(images(screen.getByRole('button', { name: 'Launch 2 raiders and a heavy raider from each basestar' }))).toEqual(['Basestar', 'Raider', 'Heavy Raider', 'Cylon Fleet']);
+    expect(screen.getByRole('button', { name: 'Launch 2 raiders and a heavy raider from each basestar' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Activate the raiders' })).toBeInTheDocument();
   });
 
-  // Aaron Doral's "Meticulous" spends its token only on another Cylon location, which then grants an action
-  it('show the miracle token only on the answers that spend it', () => {
-    renderPanel(choice(['RESURRECTION_SHIP', 'CAPRICA'].map((location) => ({ kind: 'MeticulousEvent', playerNumber: 1, location }))));
-
-    expect(images(screen.getByRole('button', { name: 'Return to the Resurrection Ship' }))).not.toContain('Miracle token');
-    expect(images(screen.getByRole('button', { name: 'Go to Caprica and take another action' }))).toContain('Miracle token');
-  });
-
-  it('word declining "For Love" as an order, with the Treachery card the ability draws', () => {
+  it('word declining "For Love" as an order', () => {
     renderPanel(choice([
       { kind: 'ForLoveEvent', playerNumber: 1, discarderPlayerNumber: 2, discard: 'CHOSEN', count: 2 },
       { kind: 'ForcedDiscardEvent', discarderPlayerNumber: 2, discard: 'CHOSEN', count: 2, forLoveAsked: true },
     ]));
 
-    expect(images(screen.getByRole('button', { name: 'Draw a Treachery card so that Laura Roslin discards 1 fewer' }))).toContain('Treachery');
+    expect(screen.getByRole('button', { name: 'Draw a Treachery card so that Laura Roslin discards 1 fewer' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Let Laura Roslin discard as asked' })).toBeInTheDocument();
   });
 

@@ -20,7 +20,7 @@ export interface LabelContext {
   // the image a value names, for a name to hover (`Words`); the labels don't load images themselves
   artOf?(value: unknown, type: TypeRef): PartArt | null;
   iconOf?(enumName: string, constant: unknown): PartIcon | null;
-  // the character a player plays, where his name shows its portrait and sheet (the log)
+  // the character a player plays (the log)
   characterOf?(playerNumber: number): string | null;
   playerOf?(character: string): number | null;
   // the location a player stands on now, where the table knows it: the Movement step's pause shows it
@@ -56,15 +56,12 @@ export interface PartArt {
   shape: string;
 }
 
-/** A small picture in front of a part's words; a tinted one takes the color of its words. */
 export interface PartIcon {
   key: string;
   url: string;
   shape: string;
   tint?: boolean;
-  // what it shows, where the words don't name it: a trauma token's kind
   label?: string;
-  // how many of them it stands for, in front of it: "3×"
   count?: number;
 }
 
@@ -75,17 +72,13 @@ export interface Part {
   art?: PartArt | null;
   icon?: PartIcon | null;
   tone?: Tone;
-  // the player a name stands for, so a line of the log can leave its own player without his portrait
+  // the player a name stands for, so a line of the log can leave out its own player
   player?: number | null;
-  // a player's portrait the log keeps even on his own line ({field|portrait}): "placed by" names whose token it was
   keepsPortrait?: boolean;
-  // the Skill Card color it names, a type of cards or its deck, which the log shows in that color
   skillColor?: string | null;
-  // the color of the Skill Card it names, a card or a type of cards, which the log shows like the card's color band
   skillCard?: string | null;
   // the type of the ship it names, which counts ships of one name: "2 raiders"
   shipType?: string | null;
-  // the word in it that tells a skill check's two plays of cards apart, bold and in its color (CHECK_STAGE_WORDS)
   stage?: 'before' | 'into';
 }
 
@@ -150,8 +143,7 @@ export const NO_CONTEXT: LabelContext = { playerName: (playerNumber) => `Player 
 export const HOST_NAME = 'Host';
 export const UNDO_WORDS = 'used undo to rollback the game';
 
-// The trace of a reveal, under the host's name: whom a secret pause waits for. A portrait stays on every name, the host's
-// own too, as the eye leads the line.
+// The trace of a reveal, under the host's name: whom a secret pause waits for.
 export function waitRevealedParts(waitedFor: number[], context: LabelContext): Part[] {
   return [{ text: 'revealed that the game waits for ' }, ...joinParts(waitedFor.map((player) => [{ ...playerPart(player, context), keepsPortrait: true }]))];
 }
@@ -164,7 +156,6 @@ export function timeAddedWords(voted: boolean, minutes: number): string {
 // The setup's line of the random player who gets the current player token (rule A3.7.1), under his name.
 export const STARTING_PLAYER_WORDS = 'is the starting player';
 
-// The line of a skill check's end, whatever cards it sends to their discard piles.
 export const SKILL_CHECK_DISCARDED = 'The skill check cards are discarded';
 
 // Why the fleet lost a resource, where no card or ability says it.
@@ -176,7 +167,6 @@ export const LOSS_CAUSES = {
   damage: 'Galactica damage',
 } as const;
 
-// A skill check's group in the log: the names of the rows of the overview it folds into once it is over.
 export const SKILL_CHECK_ROWS = {
   target: 'Target',
   before: 'Played before',
@@ -185,11 +175,9 @@ export const SKILL_CHECK_ROWS = {
   notMatching: 'Not matching',
   interrupts: 'Interrupts',
   strength: 'Strength',
-  // a check decided without its cards: "Political Prowess"
   result: 'Result',
 };
 
-// The titles of the popovers of a skill check's groups of cards, the turn panel's frames and the log overview's rows.
 export const SKILL_CHECK_POPOVERS = {
   before: 'Played before the check',
   faceUp: 'Put in face up',
@@ -203,7 +191,6 @@ export const SKILL_CHECK_POPOVERS = {
   putInFaceDown: 'Put in face down',
 };
 
-/** The title of a skill check's group in the log: "Skill check: Crash Landing", its card on hover. */
 export function skillCheckTitleParts(type: string | null, context: LabelContext): Part[] {
   return fillTemplate('Skill check: {type}', { type }, 'SkillCheckFact.SkillCheckStarted', context);
 }
@@ -214,8 +201,6 @@ export function treacheryShuffledParts(count: number, context: LabelContext): Pa
   return fillTemplate(EVENT_TEMPLATES.ShuffleTreacheryIntoDestinyDeckEvent, { count }, 'ShuffleTreacheryIntoDestinyDeckEvent', context);
 }
 
-// Ragnar Anchorage by the ships its repairs put back into the "Reserves": "2 vipers and Raptor are repaired at Ragnar
-// Anchorage"
 export function ragnarAnchorageParts(shipIds: number[], context: LabelContext): Part[] {
   return merged([...countedShips(shipIds, context), ...markedParts(` ${shipIds.length === 1 ? 'is' : 'are'} <+repaired> at Ragnar Anchorage`)]);
 }
@@ -225,10 +210,7 @@ export type SeenToken = string | null;
 
 const TRAUMA_KINDS = ['BENEVOLENT', 'ANTAGONISTIC', 'DISASTER'];
 
-/**
- * Trauma tokens in pictures: each one the viewer sees face up, also where a kind comes more than once, and the face-down
- * ones as their back with how many there are, "3×" in front of it. In words where there is no picture.
- */
+/** Trauma tokens: each one the viewer sees face up, and how many lie face down to him. */
 export function traumaTokenParts(tokens: SeenToken[], context: LabelContext): Part[] {
   const picture = (icon: PartIcon | null | undefined, label: string, count = 1): Part[] => (icon ? [{ text: '', icon: { ...icon, label, ...(count > 1 ? { count } : {}) } }] : []);
   const faces = tokens.filter((token) => token !== null).sort((a, b) => TRAUMA_KINDS.indexOf(a) - TRAUMA_KINDS.indexOf(b));
@@ -307,7 +289,6 @@ export function constantLabel(enumName: string, value: string | null | undefined
   return CONSTANT_LABELS[enumName]?.[value] ?? humanizeConstant(value);
 }
 
-// A nickname in quotes, otherwise the last name: what fits on a token.
 export function shortName(label: string): string {
   const nickname = /"([^"]+)"/.exec(label);
   if (nickname) {
@@ -454,7 +435,6 @@ export function rollModifiedParts(roll: RollLabel, context?: LabelContext): Part
   return [{ text: `The roll is modified to ${roll.result}` }, ...(outcome ? [{ text: ': ' }, ...outcome] : [])];
 }
 
-/** "a", "a and b", "a, b and c". */
 export function joinWords(words: string[]): string {
   return partsText(joinParts(words.map((text) => [{ text }])));
 }
@@ -474,7 +454,6 @@ export function valueLabel(value: unknown, type: TypeRef | undefined, context: L
   return partsText(valueParts(value, type, context, {}));
 }
 
-// A change of a number keeps its sign: "+1", "−1" (a minus sign, as the turn panel shows a die roll's).
 export function signed(value: number): string {
   return value > 0 ? `+${value}` : value < 0 ? `−${-value}` : '0';
 }
@@ -540,7 +519,6 @@ export function valueParts(value: unknown, type: TypeRef | undefined, context: L
       if (type.name === 'Character') {
         return [{ ...part, player: context.playerOf?.(value as string) ?? null }];
       }
-      // a color of Skill Cards, or the deck of one
       if ((type.name === 'SkillCardColor' || type.name === 'DeckId') && SKILL_COLORS.has(value as string)) {
         return [{ ...part, skillColor: value as string }];
       }
@@ -574,10 +552,7 @@ export function playerLabel(playerNumber: number, character: string | null | und
   return character ? constantLabel('Character', character) : `Player ${playerNumber}`;
 }
 
-/**
- * A player by his character's name: where the context knows his character (the log), with its portrait in front and
- * its sheet on hover.
- */
+/** A player by his character's name, where the context knows his character (the log). */
 export function playerPart(playerNumber: number, context: LabelContext): Part {
   const part: Part = { text: context.playerName(playerNumber), player: playerNumber };
   const character = context.characterOf?.(playerNumber);
@@ -590,14 +565,12 @@ export function playerPart(playerNumber: number, context: LabelContext): Part {
 
 const TITLE: TypeRef = { t: 'enum', nullable: false, name: 'Title' };
 
-/** A title (PRESIDENT, ADMIRAL, CAG) as `{Title:PRESIDENT}` names it: its insignia, never its holder's portrait. */
 export function titlePart(title: string, context: LabelContext): Part {
   return withIcon({ text: constantLabel('Title', title), art: context.artOf?.(title, TITLE) ?? null }, context.iconOf?.('Title', title));
 }
 
 const NAMED_TITLES: Record<string, string> = { President: 'PRESIDENT', Admiral: 'ADMIRAL', CAG: 'CAG' };
 
-// A label that names a title, "A civilian ship for the CAG", shows its insignia where the context pictures them.
 function titlesNamed(part: Part, context: LabelContext): Part[] {
   if (!context.iconOf || part.art || part.icon) {
     return [part];
@@ -617,8 +590,8 @@ function shipLabel(id: number, context: LabelContext): string {
 }
 
 /**
- * A ship by its type, never its id (it means nothing on the table), with the type's icon: "Raider". A civilian ship
- * the table doesn't show is "Civilian ship", any other ship of no known type "a ship".
+ * A ship by its type, never its id (it means nothing on the table): "Raider". A civilian ship the table doesn't show is
+ * "Civilian ship", any other ship of no known type "a ship".
  */
 export function shipPart(id: number, context: LabelContext, civilian = false): Part {
   const known = context.shipType?.(id) ?? null;
@@ -627,7 +600,6 @@ export function shipPart(id: number, context: LabelContext, civilian = false): P
   return withIcon({ text, shipType: type }, type ? context.iconOf?.('ShipType', type) : null);
 }
 
-// The Skill Card colors a draw takes: "1 Leadership and 2 Piloting cards".
 function mapParts(value: Record<string, unknown>, type: TypeRef, context: LabelContext): Part[] {
   const entries = Object.entries(value).filter(([, count]) => count !== 0);
   if (type.key?.t === 'enum' && type.key.name === 'SkillCardColor') {
@@ -659,7 +631,6 @@ export function cardLabel(card: unknown, kind?: string | null): string {
 
 export function cardParts(card: unknown, type: TypeRef, context: LabelContext): Part[] {
   if (typeof card === 'string' && type.t === 'enum') {
-    // the Mutineer card has its insignia in front of its name
     return [withIcon({ text: constantLabel(type.name ?? '', card), art: context.artOf?.(card, type) ?? null }, context.iconOf?.(type.name ?? '', card))];
   }
   if (card && typeof card === 'object' && 'type' in card && 'value' in card) {
@@ -682,7 +653,6 @@ function refParts(value: Record<string, unknown>, name: string, context: LabelCo
       const cargo = CARGO.filter(([cost]) => Number(value[cost]) > 0).map(([cost, resource]) => [{ text: `${value[cost]} ${resource}` }]);
       return [{ text: 'a civilian ship carrying ' }, ...(cargo.length > 0 ? joinParts(cargo) : [{ text: 'nothing' }])];
     }
-    // a card or an ability someone played: "Laura Roslin's Declare Emergency 5"
     case 'PlayedCard':
     case 'PlayedInterruptCard':
     case 'UsedRollAbility': {
@@ -720,7 +690,6 @@ export function activationParts(activation: Record<string, unknown>, context: La
   const verb = (order: string, third: string) => (form === 'order' ? order : third);
   // a ship whose area the words say goes without its place
   const ship = (id: unknown, civilian = false, area: string | null = null) => shipPart(id as number, area ? withoutPlaces(context) : context, civilian);
-  // a space area with its icon where the context pictures them: " to [icon]Space 3"
   const place = (words: string, area: unknown): Part[] => (area ? [{ text: words }, ...valueParts(area, LOCATION, context, {})] : []);
   if (activation.launchShipType) {
     const type = activation.launchShipType as string;
@@ -752,7 +721,6 @@ export function activationParts(activation: Record<string, unknown>, context: La
   return merged([{ text: `${verb('Activate', 'activates')} ` }, fighter]);
 }
 
-// The locations a sentence names with "the": "moves to the Armory", "to Sickbay".
 const WITH_ARTICLE = new Set([
   'ADMIRALS_QUARTERS',
   'ARMORY',
@@ -776,7 +744,6 @@ const WITH_ARTICLE = new Set([
 
 const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\$?\w+)(?:\|(lower|die|damage|count|number|pictured|self|portrait|a|area|signed)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;
 
-// The characters a sentence calls "she"; the others are "he".
 const FEMALE_CHARACTERS = new Set([
   'ANASTASIA_DEE_DUALLA',
   'CALLANDRA_CALLY_TYROL',
@@ -792,12 +759,10 @@ const FEMALE_CHARACTERS = new Set([
   'TORY_FOSTER',
 ]);
 
-/** A character as the object of his own deed: "launches herself". */
 export function reflexivePronoun(character: string): string {
   return FEMALE_CHARACTERS.has(character) ? 'herself' : 'himself';
 }
 
-// "a Viper", "an Assault Raptor"
 function indefiniteArticle(label: string): string {
   return /^[aeiou]/i.test(label) ? 'an' : 'a';
 }
@@ -851,7 +816,6 @@ function countOf(value: unknown): number {
   return Array.isArray(value) ? value.length : Number(value);
 }
 
-// The words of one placeholder, after the parts so far, which decide "the" or "The" in front of a location.
 function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): Part[] {
   const [, name, modifier, forms, yes, no, cases] = match;
   if (name === '$outcome') {
@@ -862,7 +826,6 @@ function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): 
     return area ? valueParts(area, LOCATION, fill.context, fill.value) : [];
   }
   if (name.startsWith('!')) {
-    // only the icons of the value, in front of words of the template's own: "{!ShipType:RAIDER}raiders"
     const { value, type } = componentOf(fill, name.substring(1));
     return valueParts(value, type, fill.context, fill.value).flatMap((part) => (part.icon ? [{ text: '', icon: part.icon }] : []));
   }
@@ -879,7 +842,6 @@ function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): 
     return markedParts(words[String(value)] ?? words['*'] ?? constantLabel(type?.name ?? '', value as string));
   }
   if (modifier === 'die') {
-    // the die's face in front of the number it shows
     return [withIcon({ text: String(value) }, fill.context.iconOf?.('Die', value))];
   }
   if (modifier === 'signed' && typeof value === 'number') {
@@ -916,26 +878,20 @@ function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): 
       return [{ text: text.trim() === '' ? 'The ' : 'the ' }, ...parts];
     }
   }
-  // "A ship is destroyed"
   if (parts[0]?.text.startsWith(UNKNOWN_SHIP) && partsText(before).trim() === '') {
     return capitalizedParts(parts);
   }
   return parts;
 }
 
-// A label is a sentence's start: inside one its first letter is small, unless it starts with an acronym ("CAG").
 export function inSentence(label: string): string {
   return /^[A-Z]{2,}\b/.test(label) ? label : label.charAt(0).toLowerCase() + label.substring(1);
 }
 
-// A constant's label as a common noun: "Assault Raptor" → "assault raptor"; a short or all-capitals word stays as it
-// is: "viper Mk VII".
 export function commonNoun(enumName: string, constant: string): string {
   return constantLabel(enumName, constant).replace(/\b[A-Z][a-z]{2,}\b/g, (word) => word.toLowerCase());
 }
 
-// Constants counted by kind, each kind as a common noun in the plural its count asks for, with its icon in front:
-// "2 vipers", "a viper and an assault raptor". Ships are counted by their name (`countedShipParts`).
 function countedParts(values: unknown[], type: TypeRef | undefined, context: LabelContext): Part[] {
   const of = typeof type?.of === 'object' && type.of ? type.of : type;
   if (of?.role === 'ship') {
@@ -1029,11 +985,9 @@ export function fillTemplate(template: string, value: Record<string, unknown>, r
   const fill: Fill = { value, recordName, context };
   // the optional segments first, so their placeholders fill like the others
   const chosen = sentTo(template, recordName, value, context.locationOf).replace(/\[([^\]]*)]/g, (_, segment: string) => chooseAlternative(segment, fill));
-  // a ship whose words say its area isn't named by its place too: "Civilian ship #1 moves from Space 2 to Space 1"
   const placed = new Set([...chosen.matchAll(PLACEHOLDER)].filter((match) => match[2] === 'area' && shipAreaOf(fill, match[1]) !== null).map((match) => match[1]));
   const placeless: Fill = { ...fill, context: withoutPlaces(context) };
   const parts: Part[] = [];
-  // the tone of a marker that the words between the fields open, e.g. "<-{amount} {resource}>"
   let tone: Tone | undefined;
   const words = (text: string) => {
     const next = marked(text, tone);
@@ -1060,7 +1014,6 @@ function withoutPlaces(context: LabelContext): LabelContext {
   return context.shipNameWithoutPlace ? { ...context, shipName: context.shipNameWithoutPlace } : context;
 }
 
-// Neighboring plain words of a tone as one part; a player's name stays a part of its own, which knows its player.
 function merged(parts: Part[]): Part[] {
   const out: Part[] = [];
   const plain = (part: Part) => !part.art && !part.icon && (part.player ?? null) === null && !part.skillColor && !part.skillCard && !part.stage;
@@ -1176,21 +1129,15 @@ export function optionEventParts(event: Record<string, unknown> | null | undefin
   if (!rest || rest.length === 0 || rest[0].art) {
     return parts;
   }
-  // "may activate Viper #1 again" is the order "Activate Viper #1 again"
   const [verb, ...words] = rest[0].text.replace(/^may /, '').split(' ');
   return [{ ...rest[0], text: [capitalized(baseForm(verb)), ...words].join(' ') }, ...rest.slice(1)];
 }
 
-/**
- * A label as one part, where a skill check's play of cards marks the word that tells the two apart ("before", "into"),
- * which shows bold and in its color.
- */
 export function stagedPart(label: string, kind: string | null | undefined): Part {
   const stage = CHECK_STAGE_WORDS[kind ?? ''];
   return stage && label.includes(` ${stage} `) ? { text: label, stage } : { text: label };
 }
 
-// "chooses" → "choose", "tries" → "try", "passes" → "pass", "has" → "have"
 function baseForm(verb: string): string {
   const irregular: Record<string, string> = { has: 'have', is: 'be', does: 'do', goes: 'go', "doesn't": "don't" };
   if (irregular[verb]) {
@@ -1306,7 +1253,6 @@ export function optionLabel(option: Followup | null | undefined, context: LabelC
   }
 }
 
-// "Take an action" after "then"; a name, e.g. a character's, stays as it is
 const LOWER_AFTER_THEN = new Set(['Take', 'Move', 'Pass', 'Choose', 'Play', 'Draw', 'Discard', 'Let', 'Put', 'Keep', 'Resolve', 'Activate', 'Launch', 'Attack', 'Roll', 'Have', 'Place', 'Escort', 'The', 'A', 'An', 'Nothing']);
 
 function lowerFirst(text: string): string {
@@ -1439,7 +1385,6 @@ function destroyedAt(from: string | null, area: string | null, where: (location:
   }
 }
 
-// "2 raiders move to Space 4"
 export function shipMovesParts(ships: Part[], move: ShipMove): Part[] {
   return capitalizedParts(merged([...countedShipParts(ships), ...markedParts(` ${ships.length === 1 ? move.one : move.many}`), ...move.tail]));
 }
@@ -1457,7 +1402,6 @@ export function hiddenCardsParts(count: number, deck: string | null | undefined,
   }
   const noun = cardNoun(deck, pile);
   const amount = count === 1 && noun !== 'card' ? `${/^[AEIOU]/i.test(noun) ? 'an' : 'a'} ` : `${count} `;
-  // a Skill Card deck's cards by its color: "an Engineering card"
   const kind: Part[] = deck && SKILL_COLORS.has(deck) ? [skillColorPart(deck), { text: cards }] : [{ text: count === 1 ? noun : `${noun}s` }];
   const split = shown.length > 1 ? [{ text: ' (' }, ...joinWith(shown.map(([color, n]) => [{ text: `${n} ` }, skillColorPart(color)]), ', '), { text: ')' }] : [];
   return merged([{ text: amount }, ...kind, ...split]);
@@ -1514,7 +1458,6 @@ function hiddenFactParts(fact: Extract<FactProjection, { kind: 'Hidden' }>, cont
   const many = fact.count !== 1;
   const at = fact.location ? valueParts(fact.location, LOCATION, context, {}) : [];
   const trauma = (start: string, words: string): Part[] => fillTemplate(`${start}{!Token:TRAUMA}${words}`, {}, fact.fact ?? '', context);
-  // the cards first, as the sentence starts with them: "A Mutiny Card is drawn"
   const first = (...words: Part[]) => merged([...capitalizedParts(cards), ...words]);
   switch (fact.fact) {
     case 'PlayerFact.CardsGained':

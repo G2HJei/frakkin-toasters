@@ -1,14 +1,6 @@
-// The one rule that animates the table. Everything the game draws on it carries a data-motion key that says what it is
-// and what it shows ("ship:12", "damaged:ARMORY", "strength:9"), inside a data-motion-in scope: the board, a player's
-// mat, a deck. The marks are noted right before the table shows a line and compared once it does:
-//  - a piece still there glides on the board from where it was, at the size it had there (FLIP);
-//  - what is new fades in, a ship glides out of its pile (data-home names the pile's data-pile-of), or out of a pile
-//    that holds its kind besides (data-pile-holds) and has fewer than before: a New Caprica stack;
-//  - a copy of what is gone fades out where it was, a destroyed ship bursts, another one glides to its pile, or to a
-//    pile that holds its kind besides and has more than before.
-// So a number that changes is one mark gone and a new one come. A mark inside another one moves with it and only fades.
-// An empty data-motion is for what has an animation of its own. What moves goes first, one piece after another, and all
-// else waits until it has arrived.
+// What the game draws on the table carries a data-motion key that says what it is and what it shows ("ship:12",
+// "damaged:ARMORY", "strength:9"), inside a data-motion-in scope. The marks are noted right before the table shows a
+// line and compared once it does. An empty data-motion is for what has an animation of its own.
 
 interface Box {
   x: number;
@@ -19,11 +11,8 @@ interface Box {
 
 interface Mark {
   element: Element;
-  // as it looked when it was noted
   copy: Element | null;
-  // what it lies in up to its scope, the closest first: some of it may go with the mark
   inside: Element[];
-  // on the board in its coordinates, elsewhere on the screen; null while it isn't shown
   box: Box | null;
   onBoard: boolean;
   outer: string | null;
@@ -33,23 +22,18 @@ interface Mark {
 export interface Marks {
   byKey: Map<string, Mark>;
   piles: Map<string, Box>;
-  // the piles that hold a kind of piece besides its own pile, and how many they hold
   holders?: Map<string, { holds: string; size: number }>;
 }
 
 export interface Difference {
   before: Marks;
   after: Marks;
-  // the elements of the new marks
   fresh: Set<Element>;
 }
 
 export interface Told {
-  // the ids of the ships the line says are destroyed
   destroyed: Set<number>;
-  // the marks of the pieces it moves, in its order
   order: string[];
-  // the images that fly off as cards (cardFlights.ts), those the cards land on, and how long until the last does
   flown: Element[];
   landing: Element[];
   landed: number;
@@ -57,14 +41,11 @@ export interface Told {
 
 const SCOPE = '[data-motion-in]';
 const MARKED = '[data-motion]:not([data-motion=""])';
-// the hover popovers show a mat again
 const POPOVERS = '.hover-pop, .reveal-pop';
 
-// slow enough that a move across the board can be followed
 export const GLIDE_DURATION = 1600;
 const FADE = 400;
 const BURST = 700;
-// between the pieces a line moves, and between the first and the last of many
 const STAGGER = 100;
 const LONGEST_STAGGER = 1200;
 
@@ -72,18 +53,16 @@ export function reducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
-/** What plays once on the table: not what goes on and on, nor the transitions of what the pointer is over. */
 export function playingNow(): Animation[] {
   const running = typeof document.getAnimations === 'function' ? document.getAnimations() : [];
   return running.filter((animation) => !(animation instanceof CSSTransition) && animation.effect?.getTiming().iterations !== Infinity);
 }
 
-/** Brings what plays to its end: the table shows as it is. */
 export function settle() {
   playingNow().forEach((animation) => animation.finish());
 }
 
-/** The marks as the table shows them now. Those about to change need `copies`, for what will be gone. */
+/** Those about to change need `copies`, for what will be gone. */
 export function marksNow(copies: boolean): Marks {
   const byKey = new Map<string, Mark>();
   const keys = new Map<Element, string>();
@@ -94,7 +73,6 @@ export function marksNow(copies: boolean): Marks {
     }
     const name = `${scope.getAttribute('data-motion-in')}/${element.getAttribute('data-motion')}`;
     let key = name;
-    // alike cards of a hand, in their order
     for (let again = 2; byKey.has(key); again++) {
       key = `${name}#${again}`;
     }
@@ -132,7 +110,6 @@ export function marksNow(copies: boolean): Marks {
   return { byKey, piles, holders };
 }
 
-// a pile that holds this kind besides its own pile and took one (grew) or gave one since, where it lay with its pieces
 function holderOf(kind: string, before: Marks, after: Marks, grew: boolean): Box | undefined {
   for (const [name, now] of after.holders ?? []) {
     const was = before.holders?.get(name);
@@ -153,13 +130,11 @@ export function animateChanges({ before, after }: Difference, { destroyed, order
   let arrives = landed;
   const places = new Map(order.map((name, index) => [`board/${name}`, index]));
   const step = Math.min(STAGGER, LONGEST_STAGGER / Math.max(places.size - 1, 1));
-  // the timing of a move, which starts in its turn
   const inTurn = (key: string, duration: number, easing: string): KeyframeAnimationOptions => {
     const delay = (places.get(key) ?? 0) * step;
     arrives = Math.max(arrives, delay + duration);
     return { duration, delay, easing, fill: 'both' };
   };
-  // the fades, once the moves have said how long they wait
   const fades: (() => void)[] = [];
   for (const [key, mark] of after.byKey) {
     const was = before.byKey.get(key);
@@ -176,7 +151,6 @@ export function animateChanges({ before, after }: Difference, { destroyed, order
     if (home) {
       mark.element.animate([{ transform: between(mark.box, home) }, { transform: STILL }], { ...inTurn(key, GLIDE_DURATION, GLIDE), fill: 'backwards' });
     } else {
-      // a card lands on it, so it is there by then
       const landsOn = landing.some((tile) => mark.element.contains(tile));
       fades.push(() => mark.element.animate([{ opacity: 0, offset: 0 }], { duration: FADE, delay: landsOn ? 0 : arrives, easing: 'ease-out', fill: 'backwards' }));
     }
@@ -208,7 +182,6 @@ export function animateChanges({ before, after }: Difference, { destroyed, order
   return arrives;
 }
 
-// Whether the rest of a panel closed up over the place of something gone: it doesn't wait there.
 function isCovered(gone: string, box: Box, before: Marks, after: Marks): boolean {
   const scope = gone.slice(0, gone.indexOf('/') + 1);
   return [...after.byKey].some(([key, mark]) => {
@@ -224,7 +197,6 @@ interface Leaving {
   box: Box;
 }
 
-// Puts the copies of the gone marks back where they were. One whose whole scope is gone has nowhere to show.
 function leave(before: Marks, after: Marks, flown: Element[]): Leaving[] {
   const leaving: Leaving[] = [];
   for (const [key, mark] of before.byKey) {
@@ -232,7 +204,6 @@ function leave(before: Marks, after: Marks, flown: Element[]): Leaving[] {
     if (after.byKey.has(key) || !copy || !box || (mark.outer && !after.byKey.has(mark.outer))) {
       continue;
     }
-    // on the board outside any mark, whose glide would take it along
     const parent = inside.find((one) => one.isConnected && !(onBoard && one.closest(MARKED)));
     if (!parent) {
       continue;
@@ -247,8 +218,6 @@ function leave(before: Marks, after: Marks, flown: Element[]): Leaving[] {
   return leaving;
 }
 
-// Out of the layout at the size it had: where its own corner comes to lie depends on what it lies in, so it is measured
-// there and moved by the difference.
 function placeOnScreen(leaving: Leaving[]) {
   const styled = leaving.flatMap(({ copy, box }) => (copy instanceof HTMLElement ? [{ copy, box }] : []));
   styled.forEach(({ copy, box }) => {
@@ -292,7 +261,6 @@ function hideIn(copy: Element, image: Element) {
 const GLIDE = 'ease-in-out';
 const STILL = 'translate(0px, 0px) scale(1, 1)';
 
-// The transform that shows a piece lying in `box` as if it lay in `shown` (its transform's origin is the board's corner).
 function between(box: Box, shown: Box): string {
   const sx = shown.width / box.width;
   const sy = shown.height / box.height;
@@ -311,7 +279,6 @@ function overlap(one: Box, other: Box): boolean {
   return one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height;
 }
 
-// A piece's own image, without the rings, hints and tokens that come and go on it. jsdom lays nothing out.
 function boardBox(element: Element): Box | null {
   try {
     const { x, y, width, height } = ((element.querySelector('image') ?? element) as SVGGraphicsElement).getBBox();

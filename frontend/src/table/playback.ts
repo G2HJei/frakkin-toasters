@@ -42,7 +42,6 @@ interface PlaybackState {
   story: TurnStory[];
   // the lines still to come
   hidden: ReadonlySet<string>;
-  // the line that just came, which slides in
   entering: string | null;
   // null until TablePlayback runs: the live game shows then
   shown: Shown | null;
@@ -50,9 +49,7 @@ interface PlaybackState {
   // the lines a replay can start from
   played: ReadonlySet<string>;
   toLive(): void;
-  // pauses or plays on
   togglePause(): void;
-  // goes back to a line and plays on from it
   replay(line: string): void;
 }
 
@@ -224,7 +221,6 @@ function factsOf(entry: LogEntry): FactProjection[] {
   return entry.kind === 'ScopeLog' ? (entry.facts ?? []) : [];
 }
 
-/** The lines of the story, in order. */
 export function storyLines(story: TurnStory[]): LogLine[] {
   return story.flatMap((turn) => turn.steps.flatMap((step) => step.lines));
 }

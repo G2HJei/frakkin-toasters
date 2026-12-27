@@ -90,7 +90,7 @@ cards and rules are silent are in `choices.md` ("New Caprica"). The BSG Campaign
 - On every location with a token (rules 8.4.2, 14.4.6), offered through `Actions.canTakeOtherAction`: a human's
   `AttackOccupationForcesEvent` rolls (`RollSource.OCCUPATION_FORCES_ATTACK`), 5 or more destroys one; a Cylon player's
   `DetainHumanEvent(target)` on a human there rolls (`DETAIN_HUMAN`): 1 to 3 "Detention", 4 to 7 the "Medical Center",
-  8 nothing (FAQ errata). The table pictures the Objective Card for both rolls (`RollSource.source()`).
+  8 nothing (FAQ errata). The Objective Card is the source of both rolls (`RollSource.source()`).
 - The attack's roll opens `InterruptWindow.AfterOccupationForcesAttacked` after it, where the attacker may play
   "Maximum Firepower" as an interrupt card ([Interrupts](interrupts.md)); its close rerolls with the cards on the roll
   kept, and opens the window again. No auto-pass toggle passes it.
@@ -222,9 +222,7 @@ cards and rules are silent are in `choices.md` ("New Caprica"). The BSG Campaign
   (`NEW_CAPRICA_CRISIS`) is among `GameProjection.decks` in a New Caprica game alone, its size for everyone, and
   `CrisisDeckReplaced` is hidden but its count.
 - `GalacticaProjection.colonialOneDestroyed` reads `GameView.colonialOneDestroyed()`.
-- The table draws the board in Colonial One's place once the phase begins, with the occupation forces, the two stacks
-  and Galactica away ([frontend-table.md](frontend-table.md#the-board)); a ship that goes to a stack is worded in
-  `describe.ts`. The 30 Crisis Cards, the Objective Card and the deck's back have their images in `assets/`.
+- What the table shows of it is in [frontend-table.md](frontend-table.md#the-board).
 
 ## The sandbox
 

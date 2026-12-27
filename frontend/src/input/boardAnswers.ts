@@ -14,7 +14,7 @@ export interface Offer {
   targets: Map<string, Move[]>;
   // the location actions, by location: the "Act" chip, which picks the action's kind
   acts: Map<string, { kind: string; moves: Move[] }>;
-  // what shows as picked, in blue: the picks, and what every move left is about (the ship Communications moves)
+  // what shows as picked: the picks, and what every move left is about (the ship Communications moves)
   picked: Set<string>;
   // the picks themselves, which a click takes back (a picked ship, or its stack)
   unpicks?: Set<string>;

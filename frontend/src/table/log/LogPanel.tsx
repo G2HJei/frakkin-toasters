@@ -19,13 +19,11 @@ import { useFollowBottom } from './useFollowBottom';
 import { placeChat } from './withChat';
 
 export interface LogPanelProps {
-  // the switch to the chat, over the panel's top right
   toggle?: ReactNode;
   // how many entries the viewer has seen (useTalk): the red line goes above the first one after them. With the chat in the
   // log it goes above the first new entry or message after the last of either that he has seen: what comes before that
   // counts as seen
   seenBefore?: number | null;
-  // a click on the red line: all is seen
   onSeen?(): void;
   // the chat in the log (the settings' "Chat": "In the log"), with its box under the lines
   chat?: LogChat;
@@ -103,9 +101,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
   };
   return (
     <section className="panel cf log" aria-label="log">
-      {/* over the top right of the lines, which scroll behind it */}
       {toggle}
-      {/* the body scrolls, so the log can take whatever height its column leaves it */}
       <div className="log-body" ref={scrollRef} onScroll={onScroll}>
         <div ref={contentRef}>
           {said.leading.length > 0 && (
@@ -114,7 +110,6 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
             </ol>
           )}
           {turns.map((turn, index) => (
-            // open once: a turn the user closes stays closed
             <details key={`${turn.turn}-${index}`} className="turn" open>
               <summary>
                 {turn.turn === 0 ? 'Setup' : `Turn ${turn.turn}`}
@@ -198,8 +193,6 @@ function shownStory(turns: TurnStory[], hidden: ReadonlySet<string>): TurnStory[
   });
 }
 
-// How the lines show: the red line, the line coming in, the chat said after each; and `keep`, which holds a group the
-// user opens or closes in its place on the screen.
 interface LineView {
   firstUnseen: string | null;
   onSeen?(): void;
@@ -213,7 +206,6 @@ interface LineView {
   replay(line: string): void;
 }
 
-// A line alone, or the lines of one skill check.
 interface Run {
   check: CheckStory | null;
   lines: LogLine[];
@@ -241,12 +233,11 @@ function LineItem({ line, view }: { line: LogLine; view: LineView }) {
   );
 }
 
-// how long the last line of a skill check shows before its group folds, a little longer than it takes to come in
 const FOLD_AFTER = 1500;
 
 // A skill check's lines under its title, open while the check runs, when it can't be closed. Once it is over and its
-// last line has come, it folds into its overview and, under a rule, the lines of what it did to the game; a click
-// switches between that and all its lines.
+// last line has come, it folds into its overview and the lines of what it did to the game; a click switches between
+// that and all its lines.
 function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: LogLine[]; done: boolean; view: LineView }) {
   const enters = lines.some((line) => line.key === view.entering);
   const [open, setOpen] = useState(!done || enters);
@@ -256,7 +247,6 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
   const headRef = useRef<HTMLButtonElement>(null);
   const restore = useRef<(() => void) | null>(null);
   const bodyId = useId();
-  // its title comes in with the line that says the check begins, which it stands for
   const titleEnters = useRef(lines.some((line) => line.checkPart === 'start' && line.key === view.entering));
   useLayoutEffect(() => {
     if (titleEnters.current && typeof itemRef.current?.animate === 'function') {
@@ -317,7 +307,6 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
           {open ? (
             <ol className="lines">
               {lines.map((line) =>
-                // the title says it begins: only the red line and the chat after it show
                 line.checkPart === 'start' ? (
                   <Fragment key={line.key}>
                     {line.key === view.firstUnseen && <NewMark onSeen={view.onSeen} />}
@@ -342,15 +331,14 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
           )}
         </div>
       </li>
-      {/* what was said during the check, after it while it is folded, grouped as between its lines */}
       {!open && lines.map((line) => <Said key={line.key} messages={view.said.get(line.key)} characterOf={view.characterSaid} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />)}
     </>
   );
 }
 
 // What a skill check came to, as the turn panel showed it: who it was about, the cards played before it by who played
-// them, how many each player put in face down, then under a rule the piles the cards were divided into, which name who
-// put a card in face up, the interrupt cards played, then its strength and its result.
+// them, how many each player put in face down, the piles the cards were divided into, which name who put a card in face
+// up, the interrupt cards played, then its strength and its result.
 function CheckOverview({ check }: { check: CheckStory }) {
   const tone = check.result === 'PASS' ? 'pass' : check.result === 'PARTIAL_PASS' ? 'partial' : check.result === 'FAIL' ? 'fail' : '';
   const faceDown = faceDownBy(check.faceDown, check.faceDown.reduce((sum, one) => sum + one.count, 0));
@@ -406,8 +394,6 @@ interface RowReveal {
   sections: RevealSection[];
 }
 
-// A row of cards, whose cards show all at once on hover as a turn panel's frame shows its group: each player's under his
-// portrait and name, large. So a card or a portrait in it has no preview or tooltip of its own.
 function CardsRow({ className, label, reveal, children }: { className?: string; label: string; reveal: RowReveal; children: ReactNode }) {
   const handlers = useRevealHandlers(reveal.id, reveal.title, reveal.sections);
   return (
@@ -430,14 +416,12 @@ function cardsReveal(id: string, title: string, list: { player: number | null; c
   return { id, title, sections: byPlayer(list.map((one) => ({ ...one, cards: revealSkillCards(one.cards) })), nobody) };
 }
 
-// the backs by player, as the turn panel's face-down frame shows them; none where nobody is known, as the row shows it all
 function faceDownReveal(id: string, list: CheckCount[]): RowReveal {
   const known = list.some((one) => one.player !== null);
   const sections = known ? byPlayer(list.map((one) => ({ ...one, cards: revealSkillBacks(one.count) })), SKILL_CHECK_POPOVERS.destiny) : [];
   return { id, title: SKILL_CHECK_POPOVERS.faceDown, sections };
 }
 
-// each player's portrait, then his cards; the cards nobody is known to have played have none: the Destiny cards
 function CardsByPlayer({ list }: { list: { player: number | null; character: string | null; cards: SkillCard[] }[] }) {
   return list.map((one) => (
     <span key={one.player ?? 'nobody'} className="check-by">
@@ -447,8 +431,6 @@ function CardsByPlayer({ list }: { list: { player: number | null; character: str
   ));
 }
 
-// each player's portrait, then the backs of the cards he put in face down; the Destiny cards have none. Where a player
-// is known the row's popover counts them, otherwise their tooltip does
 function CountsByPlayer({ list }: { list: CheckCount[] }) {
   const back = skillBackArt();
   const known = list.some((one) => one.player !== null);
@@ -465,7 +447,6 @@ function CountsByPlayer({ list }: { list: CheckCount[] }) {
   });
 }
 
-// a row per pile that holds cards, its cards by who put them in face up; the id is the check's or the shuffle line's
 function PileRows({ id, piles }: { id: string; piles: CheckPile[] }) {
   return piles.map((pile) => (
     <CardsRow
@@ -484,8 +465,6 @@ function PileRows({ id, piles }: { id: string; piles: CheckPile[] }) {
   ));
 }
 
-// a player's portrait, his initial before he has a character; in a row of cards, whose popover names him, without a
-// tooltip or a preview of its own
 function CheckPlayer({ player, character, inRow = false }: { player: number; character: string | null; inRow?: boolean }) {
   const portrait = character ? characterArt(character) : null;
   const name = playerLabel(player, character);
@@ -496,7 +475,6 @@ function CheckPlayer({ player, character, inRow = false }: { player: number; cha
   );
 }
 
-// the same card may be there twice, so by place; the row's popover shows them
 function CardImages({ cards }: { cards: SkillCard[] }) {
   return (
     <span className="check-cards">
@@ -528,8 +506,6 @@ function ReplayButton({ onClick }: { onClick(): void }) {
   );
 }
 
-// the messages of the chat in the log at one place among its lines, with no line between them: a writer's in a row go
-// under his name once, the red line breaking them
 function Said({ messages = [], characterOf, firstUnseen, onSeen }: { messages?: ChatLine[]; characterOf(message: ChatLine): string | null; firstUnseen: string | null; onSeen?(): void }) {
   return messages.map((message, at) => {
     const unseenFromHere = saidKey(message) === firstUnseen;
@@ -546,14 +522,12 @@ function saidKey(message: ChatLine): string {
   return `said-${message.id}`;
 }
 
-// a line that came after the ones before it slides in, lit for a moment
 const ENTER: Keyframe[] = [
   { opacity: 0, transform: 'translateY(6px)', backgroundColor: 'rgba(143, 208, 255, 0.18)' },
   { opacity: 1, transform: 'none', offset: 0.25 },
   { backgroundColor: 'rgba(143, 208, 255, 0)' },
 ];
 
-// what leads the traces of the host's tools instead of a portrait, and that of the players' vote for more time
 const HOST_GLYPHS: Partial<Record<LogEntry['kind'], GlyphName>> = { UndoLog: 'UNDO', WaitRevealedLog: 'REVEAL', TimeAddedLog: 'TIMER' };
 
 function Line({ line, entering, onReplay }: { line: LogLine; entering: boolean; onReplay?(line: string): void }) {
@@ -561,7 +535,6 @@ function Line({ line, entering, onReplay }: { line: LogLine; entering: boolean; 
   const token = line.character ? characterArt(line.character) : null;
   const hostGlyph = HOST_GLYPHS[line.entry.kind];
   const ref = useRef<HTMLLIElement>(null);
-  // once, as it comes: a turn closed and opened again shows it as it is
   const enters = useRef(entering);
   useLayoutEffect(() => {
     if (enters.current && typeof ref.current?.animate === 'function') {
@@ -569,7 +542,6 @@ function Line({ line, entering, onReplay }: { line: LogLine; entering: boolean; 
     }
   }, []);
   if (line.piles) {
-    // the rows of the check's overview, in the words' column
     return (
       <li ref={ref} className="scope game piles" data-line={line.key}>
         <span className="line-token" />
@@ -606,7 +578,6 @@ function Line({ line, entering, onReplay }: { line: LogLine; entering: boolean; 
             <Words parts={[line.source]} />
           </span>
         )}
-        {/* his token leads the line already */}
         <ArtStrip refs={token ? line.art.filter((ref) => ref.key !== token.key) : line.art} />
         {onReplay && <ReplayButton onClick={() => onReplay(line.key)} />}
       </div>

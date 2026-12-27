@@ -57,7 +57,6 @@ test('a move pauses, and replays from a line of the log', async ({ page: lobby }
   await page.waitForTimeout(3000);
   await expect(page.locator(LINES)).toHaveCount(lines);
   await expect(page.locator('.to-come')).toContainText('Paused');
-  expect(await page.evaluate(() => document.getAnimations().filter((one) => one.playState === 'running' && one.effect?.getTiming().iterations !== Infinity && !(one instanceof CSSTransition)).length)).toBe(0);
   await page.getByRole('button', { name: 'Play on' }).click();
   await expect(input(page).getByRole('group', { name: 'answers' })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.to-come')).toHaveCount(0);

@@ -5,7 +5,6 @@ import { WinnerMark } from '../art/Glyph';
 import { constantLabel } from '../labels/describe';
 import { endingLine, SEAT_OUTCOME_LABELS, seatOutcome } from '../labels/results';
 
-/** A character's round token, ringed in red for a Cylon; an empty ring where the character isn't known. */
 function gameFacts(game: { objective: string; playerCount: number | null; turn: number }, date: string | null): string {
   return [
     constantLabel('ObjectiveCard', game.objective),
@@ -39,10 +38,7 @@ export function OngoingGameItem({ game }: { game: OngoingGame }) {
   );
 }
 
-/**
- * A finished game a player played: how it ended, the character his seat played and whether it won. Its name opens the
- * table, which anyone may watch once the game is over.
- */
+/** A finished game a player played. Its name opens the table, which anyone may watch once the game is over. */
 export function FinishedGameItem({ game }: { game: FinishedGame }) {
   const abandoned = game.endReason === 'ABANDONED';
   const outcome = seatOutcome(game.heldToTheEnd, game.won);
@@ -73,10 +69,7 @@ export function FinishedGameItem({ game }: { game: FinishedGame }) {
   );
 }
 
-/**
- * The site's last game played to its end, announced to everyone in a box under the play page's announcements: its
- * players by their characters, the winners' names in amber with a trophy. The box around it is the play page's.
- */
+/** The site's last game played to its end, announced to everyone. */
 export function LastGameAnnouncement({ game }: { game: LastGame }) {
   return (
     <>

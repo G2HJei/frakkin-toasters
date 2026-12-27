@@ -9,7 +9,6 @@ import {REPOSITORY_URL} from './Site';
 
 export const TRAILER_URL = 'https://www.youtube-nocookie.com/embed/8FTXibxVr8s?autoplay=1&rel=0';
 
-// the board's pieces, with their pictures' sizes, so the page doesn't shift as they load
 const SHOWCASE: { part: string; url: string; size: [number, number]; label: string; kicker: string; title: string; text: string }[] = [
     {
         part: 'galactica',

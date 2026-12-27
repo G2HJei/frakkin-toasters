@@ -12,13 +12,6 @@ import {RoomPage} from './RoomPage';
 
 const host: Participant = {userId: 'host', name: 'Adama', playerNumber: 1};
 
-// jsdom's pointer events carry no pointer type
-function pointer(element: Element, type: string, pointerType: string) {
-    const event = new MouseEvent(type, {bubbles: true, cancelable: true});
-    Object.defineProperty(event, 'pointerType', {value: pointerType});
-    fireEvent(element, event);
-}
-
 const room = (changes: Partial<Room> = {}): Room => ({
     id: 'g1',
     name: 'Galactica',
@@ -101,10 +94,8 @@ describe("the game's options", () => {
         // what he clicked shows before the room comes back
         expect(await resource('Fuel')).toHaveTextContent(/^Fuel10$/);
         expect(await resource('Fuel')).toHaveAccessibleName('Fuel starts at 10 instead of 8');
-        expect(within(await resource('Fuel')).getByText('10')).toHaveClass('more');
         expect(await resource('Morale')).toHaveTextContent(/^Morale11$/);
         expect(await resource('Food')).toHaveAccessibleName('Food starts at 8');
-        expect(within(await resource('Food')).getByText('8')).toHaveAttribute('class', 'resource-level');
     });
 
     it('move a resource from nothing to 3 more, then from 3 less back to nothing', async () => {
@@ -138,42 +129,14 @@ describe("the game's options", () => {
         expect(screen.queryByRole('button', {name: /^Bans per player/})).toBeNull();
     });
 
-    it('wait for interrupt cards only when asked to, and list the 9 cards by color', async () => {
+    it('wait for interrupt cards only when asked to', async () => {
         const options = sent();
         renderRoom('host', room());
 
         const wait = await within(await region()).findByRole('checkbox', {name: 'Wait for interrupt cards'});
         expect(wait).not.toBeChecked();
-        expect(document.getElementById(wait.getAttribute('aria-describedby') ?? '')).toHaveTextContent(
-            'Everyone gets a chance to play interrupt cards before any takes effect. If off, the first card or ability played counts at once, which is faster. Either way, what is still possible is offered again.',
-        );
-        const named = within(await region()).getByText('interrupt cards');
-        expect(named).toHaveClass('named');
-        const cards = document.getElementById(named.getAttribute('aria-describedby') ?? '');
-        expect([...(cards?.querySelectorAll('.skill-type') ?? [])].map((card) => [card.textContent, card.className])).toEqual([
-            ['Political Prowess', 'skill-type skill-type-politics'],
-            ['Change of Plans', 'skill-type skill-type-leadership'],
-            ['Declare Emergency', 'skill-type skill-type-leadership'],
-            ['Major Victory', 'skill-type skill-type-leadership'],
-            ['Strategic Planning', 'skill-type skill-type-tactics'],
-            ['Best of the Best', 'skill-type skill-type-piloting'],
-            ['Evasive Maneuvers', 'skill-type skill-type-piloting'],
-            ['Run Interference', 'skill-type skill-type-piloting'],
-            ['Calculations', 'skill-type skill-type-engineering'],
-        ]);
-
         fireEvent.click(wait);
         expect(options()).toEqual([{...DEFAULT_OPTIONS, waitForInterrupts: true}]);
-    });
-
-    it('say what they do, those that are off too', async () => {
-        renderRoom('host', room({options: {...DEFAULT_OPTIONS, finalFive: true}}));
-
-        const described = async (name: string) => (await within(await region()).findByRole('checkbox', {name}));
-        expect(await described('The Final Five')).toHaveAccessibleDescription('Add the 5 Final Five cards to the "You Are Not a Cylon" cards.');
-        expect(screen.getByText('Add the 5 Final Five cards to the "You Are Not a Cylon" cards.')).toBeVisible();
-        expect(await described('Personal Goals')).toHaveAccessibleDescription('Add the 8 Personal Goals to the "You Are Not a Cylon" cards.');
-        expect(await described('Player bans')).toHaveAccessibleDescription(/until each has banned as many as you set, up to 5\.$/);
     });
 
     it('open the character bans, which stay open until they are cleared', async () => {
@@ -191,49 +154,6 @@ describe("the game's options", () => {
         expect(options().map(({bannedCharacters}) => bannedCharacters)).toEqual([['CAVIL'], []]);
         expect(screen.queryByRole('region', {name: 'Character bans'})).toBeNull();
         expect(opener).toHaveAccessibleName('Character bans Nobody is banned');
-    });
-
-    it('name the banned on the button, by their version where there are two, until they are too many', async () => {
-        renderRoom('host', room({
-            options: {
-                ...DEFAULT_OPTIONS,
-                bannedCharacters: ['CAVIL', 'GAIUS_BALTAR', 'HELENA_CAIN']
-            }
-        }));
-        const opener = await within(await region()).findByRole('button', {name: /^Character bans/});
-        expect(opener).toHaveAccessibleName('Character bans Cavil, Gaius Baltar (Political Leader), Helena Cain');
-
-        fireEvent.click(screen.getByRole('checkbox', {name: 'Ban Romo Lampkin'}));
-        expect(opener).toHaveAccessibleName('Character bans 4 banned');
-    });
-
-    it('show the sheet of a portrait, which a mouse still clicks to ban, and a tap opens it with the button that does', async () => {
-        const options = sent();
-        renderRoom('host', room({options: {...DEFAULT_OPTIONS, bannedCharacters: ['SAUL_TIGH']}}));
-        const cavil = await within(await region()).findByRole('checkbox', {name: 'Ban Cavil'});
-        const portrait = cavil.parentElement!.querySelector('.ban-portrait')!;
-        const sheet = () => document.querySelector('.hover-pop img')?.getAttribute('src');
-
-        fireEvent.pointerEnter(portrait);
-        expect(sheet()).toMatch(/Character\/card\/CAVIL/);
-        // beside the sheet, which has no size here
-        pointer(portrait, 'pointerdown', 'mouse');
-        fireEvent.click(portrait, {detail: 1, clientX: 40});
-        expect(cavil).toBeChecked();
-        fireEvent.pointerLeave(portrait);
-        expect(sheet()).toBeUndefined();
-
-        pointer(portrait, 'pointerdown', 'touch');
-        pointer(portrait, 'pointerup', 'touch');
-        fireEvent.click(portrait, {detail: 1});
-        expect(sheet()).toBeUndefined();
-        expect(cavil).toBeChecked();
-        const dialog = screen.getByRole('dialog', {name: 'Cavil'});
-        expect(within(dialog).getByRole('img').getAttribute('src')).toMatch(/Character\/card\/CAVIL/);
-        fireEvent.click(within(dialog).getByRole('button', {name: 'Unban Cavil'}));
-        expect(cavil).not.toBeChecked();
-        expect(screen.queryByRole('dialog')).toBeNull();
-        expect(options()).toHaveLength(2);
     });
 
     it('ban characters one by one, and all Cylon Leaders with one click', async () => {
@@ -398,19 +318,10 @@ describe("the game's options", () => {
         expect(panel.getByRole('checkbox', {name: 'Personal Goals'})).not.toBeChecked();
         expect(panel.getByRole('checkbox', {name: 'Personal Goals'})).toHaveAccessibleDescription('Add the 8 Personal Goals to the "You Are Not a Cylon" cards.');
         expect(await resource('Fuel')).toHaveTextContent(/^Fuel6$/);
-        expect(within(await resource('Fuel')).getByText('6')).toHaveClass('less');
         expect(panel.getByRole('button', {name: /^Bans per player: 2/})).toBeVisible();
         // the bans are open for him, as he can't open them
         const cavil = panel.getByRole('checkbox', {name: 'Ban Cavil'});
         expect(cavil).toBeChecked();
-        fireEvent.pointerEnter(cavil.parentElement!.querySelector('.ban-portrait')!);
-        expect(document.querySelector('.hover-pop img')).toHaveAttribute('src', expect.stringContaining('Character/card/CAVIL'));
-        pointer(cavil.parentElement!.querySelector('.ban-portrait')!, 'pointerdown', 'touch');
-        fireEvent.click(cavil.parentElement!.querySelector('.ban-portrait')!, {detail: 1, clientX: 40});
-        const sheet = within(screen.getByRole('dialog', {name: 'Cavil'}));
-        expect(sheet.queryByRole('button')).toBeNull();
-        fireEvent.click(sheet.getByRole('img'));
-        expect(screen.queryByRole('dialog')).toBeNull();
         expect(panel.queryByRole('button', {name: 'Ban all Cylon Leaders'})).toBeNull();
         expect(panel.queryByRole('button', {name: 'Clear the bans'})).toBeNull();
         const controls = [...panel.getAllByRole('checkbox'), ...panel.getAllByRole('radio'), ...panel.getAllByRole('button')];
@@ -583,15 +494,12 @@ describe('the room', () => {
         expect(useChatStore.getState().read).toBe(7);
     });
 
-    it("offers an observer a seat at the right of the seats' heading, and a player none", async () => {
+    it('offers an observer a seat', async () => {
         const sender = vi.fn(() => true);
         useRoomStore.getState().setSender(sender);
         renderRoom('dee', room({observers: [{userId: 'dee', name: 'Dualla', playerNumber: null}]}));
 
-        const take = await within(screen.getByRole('region', {name: 'seats'})).findByRole('button', {name: 'Take a seat'});
-        expect(take.parentElement).toHaveClass('seats-head');
-        expect(within(take.parentElement as HTMLElement).getByRole('heading', {name: 'Seats'})).toBeVisible();
-        fireEvent.click(take);
+        fireEvent.click(await within(screen.getByRole('region', {name: 'seats'})).findByRole('button', {name: 'Take a seat'}));
         expect(sender).toHaveBeenCalledWith({type: 'join', as: 'PLAYER'});
     });
 
@@ -622,10 +530,8 @@ describe('the room', () => {
         expect(within(third).queryByRole('button', {name: 'Ban'})).toBeNull();
         expect(await screen.findByRole('button', {name: 'Start with 2 players (1 bot)'})).toBeDisabled();
 
-        // one menu at the right of the seats' heading, for the first free seat
-        const menu = within(seats).getByLabelText('Add a bot');
-        expect(menu.closest('.seats-head')).not.toBeNull();
-        fireEvent.change(menu, {target: {value: 'STEADY'}});
+        // one menu, for the first free seat
+        fireEvent.change(within(seats).getByLabelText('Add a bot'), {target: {value: 'STEADY'}});
         fireEvent.click(within(third).getByRole('button', {name: 'Remove'}));
 
         expect(sender).toHaveBeenCalledWith({type: 'addBot', preset: 'STEADY', playerNumber: 2});

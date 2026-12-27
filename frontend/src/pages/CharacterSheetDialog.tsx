@@ -11,10 +11,7 @@ interface CharacterSheetDialogProps {
   onClose: () => void;
 }
 
-/**
- * The sheet of a character tapped among the bans, where a mouse hovers for it: a modal dialog, as the hover layer lets
- * every tap through, with the button that bans him under it. A tap anywhere closes it.
- */
+/** The sheet of a character tapped among the bans, where a mouse hovers for it, with the button that bans him. */
 export function CharacterSheetDialog({ character, banned, onBan, onClose }: CharacterSheetDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const name = constantLabel('Character', character);
@@ -29,7 +26,6 @@ export function CharacterSheetDialog({ character, banned, onBan, onClose }: Char
     } else {
       dialog.setAttribute('open', '');
     }
-    // not its button, which would light up as if it were picked
     dialog.focus();
   }, []);
   const close = () => {

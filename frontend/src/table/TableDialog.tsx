@@ -5,10 +5,8 @@ import { useResults } from './results/ResultsDialog';
 
 export interface TableDialogProps {
   open: boolean;
-  // its accessible name, and the name in its head
   label: string;
   title: string;
-  // beside the name, e.g. the game's clock
   note?: ReactNode;
   className: string;
   // a function that stays the same from render to render
@@ -19,10 +17,9 @@ export interface TableDialogProps {
 }
 
 /**
- * A modal over the table, like the decks: the settings (`SettingsDialog`) and the auto-pass toggles (`AutoPassDialog`).
- * Not in the top layer, so that a card's or a character's preview and a pile's popover lie over it. It stays in the page
- * while closed, so that what it holds opens as it was left. Escape, a click outside it, its ✕, or the results or a drawer
- * opening close it.
+ * A modal over the table. Not in the top layer, so that a card's or a character's preview and a pile's popover lie over
+ * it. It stays in the page while closed, so that what it holds opens as it was left. Escape, a click outside it, its ✕,
+ * or the results or a drawer opening close it.
  */
 export function TableDialog({ open, label, title, note, className, onClose, onKeyDown, children }: TableDialogProps) {
   const dialog = useRef<HTMLElement>(null);
@@ -70,7 +67,6 @@ export function TableDialog({ open, label, title, note, className, onClose, onKe
   return (
     <div className="table-dialog-backdrop" hidden={!open} onClick={(event) => event.target === event.currentTarget && onClose()}>
       <section ref={dialog} className={`table-dialog ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} onKeyDown={onKeyDown}>
-        {/* the head stays in place, its ✕ in reach, while what is under it scrolls */}
         <header className="table-dialog-title">
           <button type="button" className="modal-close" aria-label="Close" title="Close" onClick={onClose}>
             ✕

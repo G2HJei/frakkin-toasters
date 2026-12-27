@@ -41,7 +41,6 @@ export function boardHoldsTarget(offer: Offer, locations: string[]): boolean {
   return locations.some((location) => offer.targets.has(`location:${location}`) || offer.acts.has(location));
 }
 
-/** The shown board in full: the Rebel Basestar's name panels in the Cylons' red while it is on their side. */
 export function ShipBoxImage({ shipBox, shown, allegiance }: { shipBox: ShipBox; shown: ShipBoard; allegiance: Allegiance | null }) {
   const side = shown === 'REBEL_BASESTAR' ? allegiance : null;
   const url = assetUrl(shown === 'DEMETRIUS' ? 'Board/demetrius' : side === 'CYLON' ? 'Board/rebel-basestar-cylon' : 'Board/rebel-basestar');
@@ -52,7 +51,6 @@ export function ShipBoxImage({ shipBox, shown, allegiance }: { shipBox: ShipBox;
   );
 }
 
-// cut on every corner, like the table's gear
 const BUTTON_CUT = 13;
 const BUTTON_PAD = 12;
 const NAME_LINE = 19;
@@ -63,9 +61,8 @@ const PORTRAIT_GAP = 6;
 const PORTRAITS_PER_ROW = 2;
 
 /**
- * The board the box doesn't show, as a button over its top left corner: a click swaps the two. Its name, a glyph that
- * says it turns the box over, Demetrius' Bridge plate, and the round portraits of everyone aboard, two to a row. It
- * lights when a pending answer names a location on it, so a player finds the target and swaps.
+ * The board the box doesn't show, as a button: a click swaps the two. It lights when a pending answer names a location
+ * on it, so a player finds the target and swaps.
  */
 export function ShipButton({ shipBox, board, game, lit }: { shipBox: ShipBox; board: ShipBoard; game: GameProjection; lit: boolean }) {
   const { x, y, width } = shipBox.button;
@@ -111,17 +108,11 @@ export function ShipButton({ shipBox, board, game, lit }: { shipBox: ShipBox; bo
   );
 }
 
-/**
- * The Bridge's plate, "mission" over the outcome, where the Engine Room shows "activated": in the table's amber once the
- * mission is completed, in the Cylons' red once it failed. Two lines, since one would be wider than the card. `x` is its
- * middle, `y` its top.
- */
 export function MissionPlate({ outcome, x, y, size }: { outcome: MissionOutcome | null; x: number; y: number; size: number }) {
   if (!outcome) {
     return null;
   }
   const word = outcome === 'PASSED' ? 'completed' : 'failed';
-  // the board's font is about 0.62 of its size a letter in capitals, the outcome a third larger than "mission"
   const width = size * (1.2 + word.length * 0.62 * 1.35);
   const height = size * 3.3;
   return (
@@ -137,8 +128,6 @@ export function MissionPlate({ outcome, x, y, size }: { outcome: MissionOutcome 
   );
 }
 
-// Who is aboard, as round portraits like the mats', two to a row. Each portrait carries its character, so a standee
-// that moves to or from the hidden board glides to or from it (motion.ts).
 function Portraits({ characters, middle, top }: { characters: Character[]; middle: number; top: number }) {
   return (
     <g className="portraits">

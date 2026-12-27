@@ -1,6 +1,4 @@
-// A label in its parts: a name that has an image shows it large on hover, like a card in the log or a prompt; a part
-// may have a small icon in front of its words (a resource, a ship, a title, the die, a character's portrait) and a
-// tone, good or bad news.
+// A label in its parts: a name that has an image shows it large on hover.
 import type { CSSProperties } from 'react';
 import type { Part, PartIcon } from '../labels/describe';
 import type { TypeRef } from '../wire/schema';
@@ -39,8 +37,7 @@ function Staged({ text, stage }: { text: string; stage: NonNullable<Part['stage'
   );
 }
 
-// The words name what it shows, so a screen reader skips it, unless it has a name of its own. A tinted icon is a mask in
-// the color of its words.
+// The words name what it shows, so a screen reader skips it, unless it has a name of its own.
 function Icon({ icon }: { icon: PartIcon }) {
   if (icon.tint) {
     const style = { '--icon': `url("${icon.url}")` } as CSSProperties;
@@ -96,15 +93,12 @@ export function partIcon(enumName: string, constant: unknown): PartIcon | null {
     case 'Character':
       return icon(characterArt(constant as string), 'portrait');
     case 'AllyCard':
-      // its round token, a portrait like a character's
       return icon(allyTokenArt(constant as string), 'portrait');
     case 'TraumaToken':
       return icon(traumaArt(constant as string), 'trauma');
     case 'Choice':
-      // "Raptor Specialist" builds an assault raptor or returns a raptor
       return icon(shipArt(constant === 'BUILD_ASSAULT_RAPTOR' ? 'ASSAULT_RAPTOR' : 'RAPTOR'), 'ship');
     case 'Location':
-      // only a space area: which of the six it is
       return icon(spaceAreaArt(constant as string), 'space');
     default:
       return null;

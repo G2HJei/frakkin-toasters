@@ -7,8 +7,7 @@ export type SeatState = 'online' | 'away' | 'vacant' | 'bot';
 
 /**
  * What the widgets of the table need to know of the game: its names, the players and ships, and the Skill Cards the
- * sandbox's setup offers. The UI only narrows a picker to plausible answers; the engine judges them (frontend
- * decision 2).
+ * sandbox's setup offers. The UI only narrows a picker to plausible answers; the engine judges them.
  */
 export interface TableContext extends LabelContext {
   game: GameProjection | null;

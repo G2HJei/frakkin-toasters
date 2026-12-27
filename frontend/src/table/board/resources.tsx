@@ -1,6 +1,3 @@
-// The four resources: their icons (flat drawings in one color, like the board's printed icons: a battlestar for fuel,
-// crates for food, a phoenix for morale, people for population), their red zones, and the resources a civilian ship
-// costs when it is destroyed.
 import type { Cargo } from '../../wire/types';
 import food from './icons/FOOD.svg';
 import fuel from './icons/FUEL.svg';
@@ -15,7 +12,6 @@ const ICONS: Record<ResourceName, string> = { fuel, food, morale, population };
 
 const LABELS: Record<ResourceName, string> = { fuel: 'Fuel', food: 'Food', morale: 'Morale', population: 'Population' };
 
-// below these the dials of the printed game are red
 const RED_ZONE: Record<ResourceName, number> = { fuel: 5, food: 5, morale: 6, population: 7 };
 
 export function resourceLabel(resource: ResourceName): string {
@@ -34,7 +30,6 @@ export function ResourceIcon({ resource }: { resource: ResourceName }) {
   return <img className="resource-icon" src={ICONS[resource]} alt={LABELS[resource]} draggable={false} />;
 }
 
-// what a civilian ship costs, the deck's cards spelling it out as costs
 type Costs = Cargo | { fuelCost: number; moraleCost: number; populationCost: number };
 
 function amounts(costs: Costs): [ResourceName, number][] {

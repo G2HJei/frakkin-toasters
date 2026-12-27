@@ -7,25 +7,20 @@ import { resourceIconUrl } from './board/resources';
 import { GearIcon, settingsAttention } from './settings/SettingsButton';
 import { useSettings } from './settings/SettingsDialog';
 
-/** The mobile layout's panels, one on the screen at a time: the mats, the chat apart from the log, the log, the board, the turn. */
 export type MobilePanel = 'players' | 'chat' | 'log' | 'board' | 'turn';
 
 const LABELS: Record<MobilePanel, string> = { players: 'Players', chat: 'Chat', log: 'Log', board: 'Board', turn: 'Turn' };
 
-// a second tap on the switch this soon after the first goes back to the panel open before; a mouse's double click goes by
-// the system's own timing
 const DOUBLE_TAP_MS = 350;
 
-/** The switch's panels from the top: the chat's only while it is apart from the log. */
 export function mobilePanels(chatApart: boolean): MobilePanel[] {
   return chatApart ? ['players', 'chat', 'log', 'board', 'turn'] : ['players', 'log', 'board', 'turn'];
 }
 
 /**
- * The mobile layout's open panel, the board at first, and the one open before it, which the switch's double tap goes
- * back to. The chat's is the log's while the chat is in the log. A picker that opens, e.g. of the card
- * a move on the board discards, brings the turn's panel: only it shows the picker, and the board lights nothing meanwhile.
- * A picker of ships doesn't, as the board takes them.
+ * The mobile layout's open panel, and the one open before it. A picker that opens, e.g. of the card a move on the board
+ * discards, brings the turn's panel: only it shows the picker, and the board lights nothing meanwhile. A picker of
+ * ships doesn't, as the board takes them.
  */
 export function useMobilePanel(chatApart: boolean, mobile: boolean) {
   const [picked, setPicked] = useState<{ open: MobilePanel; before: MobilePanel | null }>({ open: 'board', before: null });
@@ -48,7 +43,6 @@ export function useMobilePanel(chatApart: boolean, mobile: boolean) {
 
 export interface PanelSwitchProps {
   panel: MobilePanel;
-  // the panel open before this one, where a double tap goes
   previous: MobilePanel | null;
   panels: MobilePanel[];
   onPick(panel: MobilePanel): void;
@@ -61,16 +55,13 @@ export interface PanelSwitchProps {
 }
 
 /**
- * The mobile layout's switch over the bottom right of the screen, two arrows on its face: a tap or a click lists the
- * panels in a native popover over it, under the way back to the games and the settings, which are otherwise only on the
- * turn's panel, and a double tap or click goes back to the panel open before, as the list's last line says. It goes red
- * while the game waits for the viewer away from the turn's panel, and counts what came in the chat away from the chat's.
+ * It goes red while the game waits for the viewer away from the turn's panel, and counts what came in the chat away
+ * from the chat's.
  */
 export function PanelSwitch({ panel, previous, panels, onPick, yourMove, unread, chatIn, room }: PanelSwitchProps) {
   const id = useId();
   const pop = useRef<HTMLDivElement>(null);
   const lastTap = useRef(-Infinity);
-  // the hint words it for what opened the panels
   const [mouse, setMouse] = useState(false);
   const asks = yourMove && panel !== 'turn';
   const news = chatIn !== null && panel !== chatIn ? unread : 0;
@@ -109,7 +100,6 @@ export function PanelSwitch({ panel, previous, panels, onPick, yourMove, unread,
       >
         <span className="panel-switch-face cf">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            {/* two arrows, one each way */}
             <path d="M4 8h15M15 4l4 4-4 4" />
             <path d="M20 16H5M9 12l-4 4 4 4" />
           </svg>
@@ -181,7 +171,6 @@ function BackIcon() {
 
 function PanelIcon({ panel }: { panel: MobilePanel }) {
   if (panel === 'board') {
-    // the battlestar of the fuel's dial, a mask in the color around it
     const style = { '--icon': `url("${resourceIconUrl('fuel')}")` } as CSSProperties;
     return <span className="panel-icon-board" style={style} aria-hidden="true" />;
   }
@@ -193,7 +182,6 @@ function PanelIcon({ panel }: { panel: MobilePanel }) {
 }
 
 const ICONS: Record<Exclude<MobilePanel, 'board'>, ReactNode> = {
-  // two players
   players: (
     <>
       <circle cx="9" cy="8" r="3.5" />
@@ -201,16 +189,13 @@ const ICONS: Record<Exclude<MobilePanel, 'board'>, ReactNode> = {
       <path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6M17.5 14.8c2.2.8 3.5 2.7 4 5.7" />
     </>
   ),
-  // a speech bubble
   chat: <path d="M4 5h16v11h-9l-5 4v-4H4z" />,
-  // lines of a list
   log: (
     <>
       <path d="M9 6h11M9 12h11M9 18h11" />
       <path d="M4 6h1.5M4 12h1.5M4 18h1.5" />
     </>
   ),
-  // a sand clock: the glass between its two plates, the sand running from the top into the bottom
   turn: (
     <>
       <path d="M5 3h14M5 21h14" />

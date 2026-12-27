@@ -1,6 +1,6 @@
-// The cards that count as distance lie only with the destinations under the objective, the distance pile: not among
-// the Crisis Cards in play, nor on the Bridge, nor among the turn's cards once they count. They fly there (flights.ts).
-// "Misjump" lies there too, though it is discarded and counts for nothing.
+// The cards that count as distance lie only with the destinations under the objective, the distance pile: not among the
+// Crisis Cards in play, nor on the Bridge, nor among the turn's cards once they count. "Misjump" lies there too, though
+// it is discarded and counts for nothing.
 import { missionDistance } from '../wire/schema';
 import type { DestinationCard, GameProjection, MissionCard } from '../wire/types';
 

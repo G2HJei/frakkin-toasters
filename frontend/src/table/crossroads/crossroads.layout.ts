@@ -1,12 +1,8 @@
-// The seats' places around the Crossroads board's oval, per player count (3 to 7), in percent of the board: the first
-// at the bottom, the next ones clockwise as the turn goes. The stage takes the oval's middle, so a seat's box keeps
-// clear of it: the oval is wider than high, and the seats on its sides sit on its rim.
 export interface SeatPlace {
   x: number;
   y: number;
 }
 
-// the seats' ring: its middle, a little low as the step track takes the top, and its radii
 const MIDDLE = { x: 50, y: 53 };
 const RADIUS = { x: 40, y: 37 };
 

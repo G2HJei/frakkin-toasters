@@ -1,6 +1,5 @@
-// The images on the table. A thumbnail is too small to read, so hovering one shows it large in the preview, which
-// follows the pointer. A target of the pending input says there at once what a click on it does (`TargetHint`), over
-// the preview of what is under the pointer.
+// The images on the table. A thumbnail is too small to read, so hovering one shows it large in the preview. A target of
+// the pending input says there at once what a click on it does (`TargetHint`).
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { characterArt, deckBackArt, skillBackArt, type ArtRef } from './images';
@@ -16,12 +15,9 @@ interface Hint {
 
 interface PreviewState {
   art: ArtRef | null;
-  // the element that shows the art: another one of the same image opens it anew
   source: Element | null;
   extra: ReactNode;
-  // the hints of the targets under the pointer: a target can lie in another, e.g. a standee in a location
   hints: Hint[];
-  // one for the hint and the preview, which show together
   pointer: Point | null;
   show(art: ArtRef, pointer: Point, extra: ReactNode, source: Element): void;
   move(pointer: Point): void;
@@ -30,9 +26,7 @@ interface PreviewState {
   hint(hint: Hint, pointer: Point): void;
   rehint(id: string, text: string): void;
   unhint(id: string): void;
-  // a tap is where the pointer goes: what the tapped element doesn't lie in goes, as what a mouse leaves does
   tap(target: Element): void;
-  // a click closes the preview and the hints until the pointer enters an image or a target again
   dismiss(): void;
 }
 
@@ -45,12 +39,10 @@ export const usePreview = create<PreviewState>((set, get) => ({
   show: (art, pointer, extra, source) => set({ art, pointer, extra, source }),
   move: (pointer) => {
     const { art, hints, pointer: before } = get();
-    // the hint's target and the image in it both follow the pointer: one place a move
     if ((art || hints.length > 0) && (before?.x !== pointer.x || before?.y !== pointer.y)) {
       set({ pointer });
     }
   },
-  // only the image that showed the preview hides it
   hide: (art) => get().hideKey(art.key),
   hideKey: (key) => {
     if (get().art?.key === key) {
@@ -80,12 +72,10 @@ export const usePreview = create<PreviewState>((set, get) => ({
   dismiss: () => set({ art: null, source: null, extra: null, hints: [], pointer: null }),
 }));
 
-// of targets that lie in one another, the click goes to the innermost, and so does the hint
 function innermost(hints: Hint[]): Hint | null {
   return hints.find((hint) => !hints.some((other) => other !== hint && hint.element.contains(other.element))) ?? null;
 }
 
-// what the layer shows for: the image's element, else the hint's target; a tap on it again closes it
 function showingFor(): Element | null {
   const { art, source, hints } = usePreview.getState();
   return art ? source : (innermost(hints)?.element ?? null);
@@ -93,11 +83,6 @@ function showingFor(): Element | null {
 
 const tapOpens = tapOpener();
 
-/**
- * The handlers that show the art's preview while a mouse hovers the element, or once a tap on it, which a click closes.
- * `shows` hears when the element shows it and when the mouse leaves it; `wanted` tells, as the pointer comes, whether the
- * element needs it.
- */
 export function previewHandlers<E extends Element = Element>(
   art: ArtRef,
   extra?: ReactNode,
@@ -144,10 +129,8 @@ export function previewHandlers<E extends Element = Element>(
 export const InTarget = createContext(false);
 
 /**
- * What a click on a target of the pending input does, shown at once on hover, over the preview of what is under the
- * pointer. Like an SVG `<title>`, it is the hint of the element it lies in: in the board's SVG a `<desc>`, which
- * describes its target to a screen reader too, and in HTML (`html`) a hidden span. Of targets in one another, the
- * innermost shows. A target that stops being one takes its hint with it: no mouse leaves it.
+ * What a click on a target of the pending input does, shown on hover. Of targets in one another, the innermost shows,
+ * which takes the click. A target that stops being one takes its hint with it: no mouse leaves it.
  */
 export function TargetHint({ text, html = false }: { text: string; html?: boolean }) {
   const id = useId();
@@ -224,7 +207,6 @@ export function ArtPreview() {
   );
 }
 
-// a player's character as a round token, a Cylon's ringed in red: the play page's games and a finished game's winners
 export function CharacterToken({ character, cylon }: { character: string | null; cylon: boolean | null }) {
   const art = characterArt(character);
   return (
@@ -234,15 +216,13 @@ export function CharacterToken({ character, cylon }: { character: string | null;
   );
 }
 
-// whether its place draws the image smaller than it is; not known before it has loaded
 function isScaledDown(image: HTMLImageElement): boolean {
   return image.width < image.naturalWidth;
 }
 
 /**
- * An image with the preview on hover, unless what it is part of shows it (`preview={false}`), or only while it is drawn
- * smaller than it is (`'scaled-down'`). An image that goes away under the pointer, e.g. on the button just clicked,
- * takes its preview with it: no mouse leaves it.
+ * An image that goes away under the pointer, e.g. on the button just clicked, takes its preview with it: no mouse
+ * leaves it.
  */
 export function ArtImg({ art, className = '', preview = true, motion }: {
   art: ArtRef;
@@ -279,14 +259,8 @@ export function ArtImg({ art, className = '', preview = true, motion }: {
   );
 }
 
-// `full` is the card as large as its image, smaller only where its place is narrower
 export type CardSize = 'xs' | 'sm' | 'md' | 'lg' | 'full';
 
-/**
- * A card face up: its image, or its name where it has none. A face-up card is a `tile`, a face-down one a `tile back`.
- * A card at full size has a preview only while its place is too narrow for it, as it would show the same image again,
- * unless the preview shows more parts; a card whose pile shows it has none (`preview={false}`).
- */
 export function CardTile({ art, label, size = 'sm', className = '', caption, preview = true }: {
   art: ArtRef | null;
   label: string;
@@ -311,10 +285,7 @@ export function CardTile({ art, label, size = 'sm', className = '', caption, pre
   );
 }
 
-/**
- * Cards face down: the back of their deck, or a back in their Skill Card color, with how many there are. The words
- * stay for a screen reader and where there is no image.
- */
+/** The words stay for a screen reader and where there is no image. */
 export function CardBack({ deck, color, count, size = 'sm', label }: {
   deck?: string | null;
   color?: string | null;
@@ -361,11 +332,6 @@ export function ArtStrip({ refs, className = '' }: { refs: ArtRef[]; className?:
   );
 }
 
-/**
- * An image inside the board's SVG, with the same preview unless what it is part of shows more on hover, and what the
- * preview shows beside it. Its name is a tooltip, but inside a target, whose hint shows instead. It lies whole in its
- * box, or fills it from the top (`cover`), as a portrait in a circle does.
- */
 export function SvgArt({ art, x, y, width, height, className, title, preview = true, previewExtra, transform, cover = false, motion }: {
   art: ArtRef;
   x: number;
@@ -378,7 +344,6 @@ export function SvgArt({ art, x, y, width, height, className, title, preview = t
   previewExtra?: ReactNode;
   transform?: string;
   cover?: boolean;
-  // its data-motion key (table/motion.ts)
   motion?: string;
 }) {
   const inTarget = useContext(InTarget);

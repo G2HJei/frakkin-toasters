@@ -7,7 +7,6 @@ export function TitleBadge({ title }: { title: TitleName }) {
   return <Badge className="title" art={art} icon={titleIcon(title)} label={art?.label ?? constantLabel('Title', title)} />;
 }
 
-// The whole badge shows the preview, not just its icon. An icon stands in for the art's image, which still previews.
 export function Badge({ className, art, icon, label, round = false }: { className: string; art: ArtRef | null; icon?: string; label: string; round?: boolean }) {
   return (
     <span className={`badge ${className}`} data-motion={`badge:${label}`} {...(art ? previewHandlers(art) : {})}>

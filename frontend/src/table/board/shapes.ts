@@ -1,5 +1,3 @@
-// The board's cut-corner outlines, as SVG polygon points.
-
 export function topCutBox(left: number, top: number, width: number, height: number, cut: number): string {
   const [right, bottom] = [left + width, top + height];
   return [
@@ -14,7 +12,6 @@ export function topCutBox(left: number, top: number, width: number, height: numb
     .join(' ');
 }
 
-/** An outline parallel to a box with corners cut by `cut`, moved out by `out`: its cut grows by out times (2 - √2). */
 export function outsideCut(cut: number, out: number): number {
   return cut + out * (2 - Math.SQRT2);
 }
@@ -35,7 +32,6 @@ export function cutBox(left: number, top: number, width: number, height: number,
     .join(' ');
 }
 
-/** Cut at the top left and the bottom right only, like the board's chips and the mats' badges. */
 export function notchBox(left: number, top: number, width: number, height: number, cut: number): string {
   const [right, bottom] = [left + width, top + height];
   return [

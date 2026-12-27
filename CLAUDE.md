@@ -147,6 +147,9 @@ applies the facts again. The projections cut the game per viewer, the backend se
   [agents/testing.md](agents/testing.md).
 - `@Source` names the card or ability an event exists for where its fields don't (see
   [agents/events.md](agents/events.md)).
+- How things look (layout, places, sizes, colors, icons, animations, the look of a line) lives in the code alone: no doc,
+  comment or test describes it. They hold rules, decisions, hidden information and behavior, and the reason for code
+  that would break without it.
 
 ## Topic files
 
@@ -168,8 +171,8 @@ applies the facts again. The projections cut the game per viewer, the backend se
 | [combat.md](agents/combat.md) | attacks, damage, Pegasus' destruction, the nuke, the CAG's actions, placing and activating Cylon ships |
 | [character-abilities.md](agents/character-abilities.md) | the 99 character abilities, by where they hook in |
 | [backend.md](agents/backend.md) | codec and format lock, `GameSessions`, logins, lobby, live socket, sandbox, regression journals, migrations, CI and deploy |
-| [frontend.md](agents/frontend.md) | frontend build, wire schema, labels, answers, pages, e2e |
-| [frontend-table.md](agents/frontend-table.md) | the table: layout, log, animations, board, board answers, hover, reference, art |
+| [frontend.md](agents/frontend.md) | frontend build, wire schema, the live connection, labels, answers, auto-pass, pages, notifications, e2e |
+| [frontend-table.md](agents/frontend-table.md) | the table: what it shows to whom, the log, the playback, the board and its answers, the Crossroads, hover, reference, art |
 | [testing.md](agents/testing.md) | harnesses, fixtures, which engine test covers what, the fuzzer |
 | [bots.md](agents/bots.md) | the bots: what they read, their answers and fallbacks, their memory, the policies, the arena |
 | [ionian-nebula.md](agents/ionian-nebula.md) | the Ionian Nebula: trauma, allies, the Crossroads phase, the Trial, elimination |

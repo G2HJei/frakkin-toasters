@@ -104,10 +104,7 @@ export function LoginPage() {
     );
 }
 
-/**
- * The provider's own mark, from its brand kit, in public/icons/: the tile shows once the image loads, so a button whose
- * mark isn't there keeps its words alone.
- */
+/** The provider's own mark, from its brand kit, in public/icons/. */
 function ProviderIcon({provider}: { provider: string }) {
     const [loaded, setLoaded] = useState(false);
     return (

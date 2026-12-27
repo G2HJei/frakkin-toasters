@@ -84,9 +84,7 @@ export function NotesButton() {
 }
 
 /**
- * The player's own notes, over the mats' column and as wide as it, or over the whole screen in the mobile layout
- * (styles.css). Not a modal: the board and the decision stay in use beside it.
- *
+ * The player's own notes. Not a modal: the board and the decision stay in use beside it.
  * @param hidden the mobile layout shows another panel than the mats'
  * @param save over the game's socket, false while it is down
  */
