@@ -311,11 +311,47 @@ export function dieColumns(shown: Shown): Column[] {
       });
 }
 
+const pips = (dieRolls: Counts) => Object.entries(dieRolls ?? {}).reduce((all, [face, n]) => all + Number(face) * (n ?? 0), 0);
+
 export function averageRoll(dieRolls: Counts): string {
-  return average(
-    Object.entries(dieRolls ?? {}).reduce((all, [face, n]) => all + Number(face) * (n ?? 0), 0),
-    total(dieRolls),
-  );
+  return average(pips(dieRolls), total(dieRolls));
+}
+
+export interface Dice {
+  columns: Column[];
+  // the average roll, and the site's
+  roll: { value: string; n: number; usual?: number; tip: string };
+  halves: Halves;
+}
+
+const HIGH = 5;
+
+/** The faces the die showed, what they come to on average, and how the low ones and the high ones share them. */
+export function dice(shown: Shown): Dice | null {
+  const columns = dieColumns(shown);
+  if (columns.length === 0) {
+    return null;
+  }
+  const { own, numbers } = shown;
+  const { dieRolls } = own.games.play;
+  const all = total(dieRolls);
+  const rolls = shown.average?.games.play.dieRolls;
+  const usual = total(rolls) > 0 ? pips(rolls) / total(rolls) : undefined;
+  const value = averageRoll(dieRolls);
+  const high = columns.filter(({ at }) => at >= HIGH).reduce((n, column) => n + column.n, 0);
+  const halves = [
+    { name: `from 1 to ${HIGH - 1}`, n: all - high },
+    { name: `from ${HIGH} to 8`, n: high },
+  ];
+  return {
+    columns,
+    roll: { value, n: pips(dieRolls) / all, usual, tip: lines('Average roll', `${value} over ${plural(all, 'roll')}`, 'An even die averages 4.5', usual !== undefined && `${SITE_AVERAGE}: ${averageRoll(rolls)}`) },
+    halves: {
+      key: 'halves',
+      halves: halves.map((half) => ({ ...half, value: numbers.share(half.n, all) })),
+      tip: halves.map(({ name, n }) => `${whole(n)} ${name}, ${percent(n, all)}`).join('\n'),
+    },
+  };
 }
 
 export function lengthColumns(shown: Shown): Column[] {
@@ -417,8 +453,13 @@ export const SECTORS: Sector[] = [
   { key: 'abilities', name: 'Abilities', station: 'CREW', one: 'character ability used', many: 'character abilities used', of: ({ play }) => total(play.abilitiesUsed) },
 ];
 
-export const SITE_AVERAGE = 'site’s average';
+export const SITE_AVERAGE = 'Frakkin Toasters average';
 export const OBJECTIVES_AVERAGE = 'average of all objectives';
+
+/** Whether a line of a tip is about the average, and not about what the tip is of. */
+export function tellsAverage(line: string): boolean {
+  return line.startsWith(SITE_AVERAGE) || line.startsWith(OBJECTIVES_AVERAGE);
+}
 
 const perGame = (sector: Sector, games: Games) => (games.playedIn > 0 ? sector.of(games) / games.playedIn : 0);
 
@@ -589,7 +630,7 @@ export function spaceFigures(shown: Shown): Figure<SpaceFigure>[] {
       key: 'DIE',
       name: 'Die rolls',
       n: total(play.dieRolls),
-      detail: [`average ${averageRoll(play.dieRolls)}`, play.rollsChanged > 0 && `${shown.numbers.count(play.rollsChanged)} outcomes changed`].filter(Boolean).join(', '),
+      detail: play.rollsChanged > 0 ? `${shown.numbers.count(play.rollsChanged)} ${play.rollsChanged === 1 ? 'outcome' : 'outcomes'} changed` : undefined,
     }),
   ];
 }
@@ -833,7 +874,7 @@ export type OfficeFigure = Title | 'QUORUM_CARDS' | 'MUTINY_CARDS' | 'MUTINEER' 
 export function officeFigures(shown: Shown): Figure<OfficeFigure>[] {
   const { numbers, own } = shown;
   const { play } = own.games;
-  const lost = (n: number) => (n > 0 ? `lost ${numbers.count(n)}` : undefined);
+  const lost = (n: number) => (n > 0 ? `lost title ${numbers.count(n)} ${n === 1 && !numbers.perGame ? 'time' : 'times'}` : undefined);
   const deck = (key: OfficeFigure, name: string, playedOf: (games: Games) => number, drawnOf: (games: Games) => number): Figure<OfficeFigure>[] => {
     const played = playedOf(own.games);
     const drawn = drawnOf(own.games);
@@ -854,8 +895,9 @@ export function officeFigures(shown: Shown): Figure<OfficeFigure>[] {
   };
   return [
     ...Title_VALUES.flatMap((title) =>
-      count(shown, { key: title, name: constantLabel('Title', title), n: play.titlesGained?.[title] ?? 0, detail: lost(play.titlesLost?.[title] ?? 0), note: 'Times the title was gained, from the start of a game too' }),
+      count(shown, { key: title, name: `Times ${inSentence(constantLabel('Title', title))}`, n: play.titlesGained?.[title] ?? 0, detail: lost(play.titlesLost?.[title] ?? 0), note: 'Times the title was gained, from the start of a game too' }),
     ),
+    ...count(shown, { key: 'MUTINEER', name: 'Times the Mutineer', n: play.mutineer }),
     ...deck(
       'QUORUM_CARDS',
       'Quorum Cards played',
@@ -868,7 +910,6 @@ export function officeFigures(shown: Shown): Figure<OfficeFigure>[] {
       (games) => games.play.mutinyCardsPlayed,
       (games) => games.play.mutinyCardsDrawn,
     ),
-    ...count(shown, { key: 'MUTINEER', name: 'Times the Mutineer', n: play.mutineer }),
     ...count(shown, { key: 'EXECUTIVE_ORDERS', name: 'Executive Orders received', n: play.executiveOrders }),
   ];
 }

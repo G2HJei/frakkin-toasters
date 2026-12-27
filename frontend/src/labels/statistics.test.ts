@@ -10,6 +10,7 @@ import {
   checkStrengths,
   comparison,
   condemnedFigures,
+  dice,
   dieColumns,
   eliminatedBars,
   fleetFigures,
@@ -196,16 +197,18 @@ describe('the play', () => {
       'Executed | 7 | 3 trauma disaster, 2 Emotionally Fragile, 2 otherwise',
     ]);
     expect(told(spaceFigures(shown(play)))).toEqual(['Raiders destroyed | 8', 'Basestars destroyed | 1']);
-    expect(told(officeFigures(shown(play)))).toEqual(['CAG | 2 | lost 1', 'Mutiny Cards played | 0 | of 4 drawn']);
+    expect(told(officeFigures(shown(play)))).toEqual(['Times CAG | 2 | lost title 1 time', 'Mutiny Cards played | 0 | of 4 drawn']);
   });
 
   it('averages what adds up to nothing: the rolls, and the turn of a reveal', () => {
     const revealed = played({ playedIn: 4, play: { dieRolls: { 1: 1, 8: 3 }, rollsChanged: 2, shotDown: 3, revealed: { IN_BRIG: 1, OUTSIDE_BRIG: 1 }, revealTurns: 15, turnsHidden: 12 } });
     const cylon = shown(revealed);
 
-    expect(told(spaceFigures(cylon))).toEqual(['Shot down while piloting | 3', 'Die rolls | 4 | average 6.3, 2 outcomes changed']);
+    expect(told(spaceFigures(cylon))).toEqual(['Shot down while piloting | 3', 'Die rolls | 4 | 2 outcomes changed']);
     expect(dieColumns(cylon).map(({ n }) => n)).toEqual([1, 0, 0, 0, 0, 0, 0, 3]);
     expect(dieColumns(shown(play))).toEqual([]);
+    expect(dice(cylon)).toMatchObject({ roll: { value: '6.3', n: 6.25, usual: undefined }, halves: { tip: '1 from 1 to 4, 25%\n3 from 5 to 8, 75%' } });
+    expect(dice(shown(play))).toBeNull();
     expect(told(troubleFigures(cylon))[1]).toBe('Turns as a hidden Cylon | 12 | revealed on turn 7.5 on average');
     // over the reveals, not the games
     expect(told(troubleFigures(shown(revealed, { perGame: true })))[1]).toBe('Turns as a hidden Cylon | 6.0 | revealed on turn 7.5 on average');
@@ -241,10 +244,10 @@ describe('the play', () => {
     const site = (activated: number) => summarize(played({ playedIn: 10, play: { locationsActivated: { COMMAND: activated } } }), ALL).games;
     const locations = sector('locations');
 
-    expect(comparison(locations, shown(play), site(20))).toEqual({ figure: '12', words: 'locations activated, 3.0 per game, 50% above the site’s average of 2.0' });
-    expect(comparison(locations, shown(play), site(60))?.words).toBe('locations activated, 3.0 per game, 50% below the site’s average of 6.0');
-    expect(comparison(locations, shown(play), site(30))?.words).toBe('locations activated, 3.0 per game, like the site’s average');
-    expect(comparison(locations, shown(play, { perGame: true }), site(20))).toEqual({ figure: '3.0', words: 'locations activated per game, 50% above the site’s average of 2.0' });
+    expect(comparison(locations, shown(play), site(20))).toEqual({ figure: '12', words: 'locations activated, 3.0 per game, 50% above the Frakkin Toasters average of 2.0' });
+    expect(comparison(locations, shown(play), site(60))?.words).toBe('locations activated, 3.0 per game, 50% below the Frakkin Toasters average of 6.0');
+    expect(comparison(locations, shown(play), site(30))?.words).toBe('locations activated, 3.0 per game, like the Frakkin Toasters average');
+    expect(comparison(locations, shown(play, { perGame: true }), site(20))).toEqual({ figure: '3.0', words: 'locations activated per game, 50% above the Frakkin Toasters average of 2.0' });
     expect(comparison(locations, shown(play, { site: true }), site(20))?.words).toBe('locations activated, 3.0 per player in a game');
     expect(comparison(locations, shown(play), null)?.words).toBe('locations activated, 3.0 per game');
     expect(comparison(sector('escorts'), shown(play), site(20))).toBeNull();
@@ -261,7 +264,7 @@ describe('the play', () => {
       ['BRIG', 4, 2],
       ['AIRLOCK', 1, 0],
     ]);
-    expect(locations[0].tip).toContain('site’s average: 2.5');
+    expect(locations[0].tip).toContain('Frakkin Toasters average: 2.5');
     // of the games with the character
     expect(playedCharacters(shown(play, { against: site }))[0].abilities[0]).toMatchObject({ n: 6, usual: 12 });
     expect(locationShots(shown(play))[0].usual).toBeUndefined();
@@ -289,11 +292,12 @@ describe('the play', () => {
       ['Human', 1],
       ['Cylon', undefined],
     ]);
-    expect(sideBars(against)[0].tip).toContain('site’s average: 25% won');
+    expect(sideBars(against)[0].tip).toContain('Frakkin Toasters average: 25% won');
     expect(playerCountBars(against).map(({ usual }) => usual)).toEqual([expect.closeTo(1.2), undefined]);
     expect(lossBars(against).map(({ name, usual }) => [name, usual])).toEqual([['Out of morale', 1]]);
     expect(checkResultBars(against).map(({ usual }) => usual)).toEqual([6]);
     expect(dieColumns(against).map(({ usual }) => usual)).toEqual([3, 0, 0, 0, 0, 0, 0, 3]);
+    expect(dice(against)?.roll).toMatchObject({ n: 1, usual: 4.5 });
     expect(checkFigures(against)[0]).toMatchObject({ part: 0.75, usual: 0.5 });
     expect(officeFigures(against)[0]).toMatchObject({ part: 0.75, usual: 0.25 });
   });

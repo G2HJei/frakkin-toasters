@@ -1,7 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { constantLabel } from '../labels/describe';
 import { againstAverage, OBJECTIVES_AVERAGE, SECTORS, sectorTip, SITE_AVERAGE, type Sector, type Shown, type Station } from '../labels/statistics';
-import { AverageKey } from './marks';
 import type { Games, Summary } from './summary';
 
 const RADIUS = 200;
@@ -119,7 +118,10 @@ export function Dradis({ shown, average, each, station, onPick }: DradisProps) {
         <Scope {...scope} own={shown.own.games} />
       )}
       {scope.average && (
-        <AverageKey name={averageName} />
+        <p className="stats-key">
+          <i />
+          {averageName}
+        </p>
       )}
     </div>
   );

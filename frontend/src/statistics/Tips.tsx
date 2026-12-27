@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
 import { closesOnClick, isTap } from '../art/closeOnClick';
+import { tellsAverage } from '../labels/statistics';
 
 const AWAY = 14;
 const MARGIN = 8;
-const WIDTH = 250;
+const WIDTH = 280;
+const NUMBER = /(<?\d+(?:[.,]\d+)*%?)/;
 
 interface Tip {
   mark: Element;
@@ -48,7 +50,14 @@ export function Tips({ children }: { children: ReactNode }) {
       {children}
       {tip && (
         <div ref={pop} className="stats-tip" role="tooltip" style={place(tip)}>
-          {tip.mark.getAttribute('data-tip')?.split('\n').map((line) => <div key={line}>{line}</div>)}
+          {tip.mark
+            .getAttribute('data-tip')
+            ?.split('\n')
+            .map((line) => (
+              <div key={line} className={tellsAverage(line) ? 'average' : undefined}>
+                {line.split(NUMBER).map((part, index) => (index % 2 === 1 ? <b key={index}>{part}</b> : part))}
+              </div>
+            ))}
         </div>
       )}
     </div>

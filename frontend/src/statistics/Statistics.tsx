@@ -6,7 +6,7 @@ import {
   checkStrengths,
   comparison,
   condemnedFigures,
-  dieColumns,
+  dice,
   eliminatedBars,
   fleetFigures,
   gameFacts,
@@ -23,7 +23,6 @@ import {
   playerCountBars,
   resultFigures,
   SECTORS,
-  SITE_AVERAGE,
   sideBars,
   skillCardShots,
   skillCardUses,
@@ -38,8 +37,9 @@ import {
 } from '../labels/statistics';
 import type { ObjectiveCard, Statistics } from '../wire/types';
 import { Crew } from './Crew';
+import { Dice } from './Dice';
 import { Dradis } from './Dradis';
-import { AverageKey, Bars, Cells, ColorBars, Columns, Facts, Figures, HalfBars, Shots, Strength, Tokens } from './marks';
+import { Bars, Cells, ColorBars, Columns, Facts, Figures, HalfBars, Shots, Strength, Tokens } from './marks';
 import { numbers } from './numbers';
 import {
   FLEET_PICTURES,
@@ -143,7 +143,6 @@ export function StatisticsPanels({ statistics, site, ofSite = false, filters }: 
               </button>
             ))}
           </div>
-          {shown.average && <AverageKey name={SITE_AVERAGE} />}
           <div role="tabpanel" aria-label={STATIONS.find((one) => one.station === station)?.name}>
             <Comparisons shown={shown} average={average} station={station} />
             <div className={`stats-station ${station}`}>{parts[station]}</div>
@@ -250,7 +249,7 @@ function stations(shown: Shown, narrow: boolean): Record<Station, ReactNode[]> {
   const cards = skillCardShots(shown);
   const space = spaceFigures(shown);
   const fleet = fleetFigures(shown);
-  const rolls = dieColumns(shown);
+  const rolls = dice(shown);
   const locations = locationShots(shown);
   const checks = checkFigures(shown);
   const condemned = condemnedFigures(shown);
@@ -295,9 +294,9 @@ function stations(shown: Shown, narrow: boolean): Record<Station, ReactNode[]> {
           <Figures figures={fleet} picture={(key) => FLEET_PICTURES[key]} look="cards" />
         </Part>
       ),
-      rolls.length > 0 && (
+      rolls && (
         <Part key="rolls" title="Numbers rolled">
-          <Columns columns={rolls} />
+          <Dice dice={rolls} />
         </Part>
       ),
     ),
@@ -319,7 +318,7 @@ function stations(shown: Shown, narrow: boolean): Record<Station, ReactNode[]> {
       ),
       trouble.length > 0 && (
         <Part key="trouble" title="Cylons and trouble">
-          <Figures figures={trouble} picture={(key) => TROUBLE_PICTURES[key]} look="cards" />
+          <Figures figures={trouble} picture={(key) => TROUBLE_PICTURES[key]} look="tiles" />
         </Part>
       ),
       objectives.length > 0 && (
@@ -339,7 +338,7 @@ function stations(shown: Shown, narrow: boolean): Record<Station, ReactNode[]> {
       ),
     ),
     CREW: parts(
-      characters.length > 0 && <Crew key="characters" characters={characters} limit={narrow ? 8 : TEN} />,
+      characters.length > 0 && <Crew key="characters" characters={characters} limit={narrow ? TEN : 14} />,
       types.length > 0 && (
         <Part key="types" title="Chosen at the start">
           <Cells figures={types} />

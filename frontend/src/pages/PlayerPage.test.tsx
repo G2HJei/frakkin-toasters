@@ -132,11 +132,10 @@ describe("a user's page", () => {
     expect(results.getByText('won and 1 lost, of 3 finished games')).toBeVisible();
     expect(results.getByText('Left before the end')).toBeVisible();
     expect(results.queryByText('Vacant seats filled')).toBeNull();
-    expect(await results.findByText('site’s average')).toBeVisible();
+    expect(await results.findByText('Frakkin Toasters average')).toBeVisible();
     const play = within(screen.getByRole('region', { name: 'Play' }));
-    expect(play.getByText('site’s average')).toBeInTheDocument();
-    expect(play.getByText('locations activated, 3.0 per game, 50% above the site’s average of 2.0')).toBeVisible();
-    expect(play.getByText('Command').closest('li')).toHaveAttribute('data-tip', expect.stringContaining('site’s average: 2.0'));
+    expect(play.getByText('locations activated, 3.0 per game, 50% above the Frakkin Toasters average of 2.0')).toBeVisible();
+    expect(play.getByText('Command').closest('li')).toHaveAttribute('data-tip', expect.stringContaining('Frakkin Toasters average: 2.0'));
     fireEvent.click(screen.getByRole('tab', { name: 'Characters and titles' }));
     fireEvent.click(screen.getByRole('button', { name: 'Sharon "Athena" Agathon' }));
     expect(screen.getByText('Played in 1 game, 33%. Won none of them.')).toBeVisible();

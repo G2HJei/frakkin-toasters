@@ -6,21 +6,11 @@ import { Cutting, TOKEN_PICTURES, type Picture } from './pictures';
 
 const partOf = (n: number, whole: number): CSSProperties => ({ width: `${(100 * n) / whole}%` });
 const grow = (n: number): CSSProperties => ({ flexGrow: n });
-const most = (list: { n: number; usual?: number }[]) => Math.max(1, ...list.map(({ n, usual = 0 }) => Math.max(n, usual)));
+export const most = (list: { n: number; usual?: number }[]) => Math.max(1, ...list.map(({ n, usual = 0 }) => Math.max(n, usual)));
 
 /** Where the average is along a bar as long as `whole`. */
 export function Usual({ n, whole }: { n: number | undefined; whole: number }) {
   return n !== undefined && <span className="stats-usual" style={{ left: `${(100 * n) / whole}%` }} aria-hidden />;
-}
-
-/** What the dotted marks are. */
-export function AverageKey({ name }: { name: string }) {
-  return (
-    <p className="stats-key">
-      <i />
-      {name}
-    </p>
-  );
 }
 
 export function useFirst<T>(all: T[], limit: number): { first: T[]; more: ReactNode } {
@@ -68,7 +58,7 @@ function PartBar({ part, usual }: { part: number; usual?: number }) {
 interface FiguresProps<K extends string> {
   figures: Figure<K>[];
   picture: (key: K) => Picture;
-  look: 'cards' | 'lines' | 'row';
+  look: 'cards' | 'tiles' | 'lines' | 'row';
 }
 
 export function Figures<K extends string>({ figures, picture, look }: FiguresProps<K>) {
@@ -151,7 +141,7 @@ export function Shots<K extends string>({ shots, picture, limit = shots.length, 
 
 const NAMED_COLUMNS = 8;
 
-export function Columns({ columns, unit }: { columns: Column[]; unit?: string }) {
+export function Columns({ columns, unit }: { columns: Column[]; unit: string }) {
   const highest = most(columns);
   const longest = Math.max(...columns.map(({ n }) => n));
   const top = columns.findIndex(({ n }) => n === longest);
@@ -172,7 +162,7 @@ export function Columns({ columns, unit }: { columns: Column[]; unit?: string })
           <span key={key}>{index % every === 0 && at}</span>
         ))}
       </div>
-      {unit && <p>{unit}</p>}
+      <p>{unit}</p>
     </div>
   );
 }

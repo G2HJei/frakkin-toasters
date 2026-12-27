@@ -3385,6 +3385,7 @@ details[open] > summary::before {
 .site-modal-body,
 .panel-switch-pop,
 .target-hint,
+.stats-tip,
 .tip-pop {
     --pop-cut: 12px;
     --pop-fill: rgba(9, 18, 34, 0.97);
@@ -12681,6 +12682,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 }
 
 .stats {
+    --stats-average: #a3adb9;
     --stats-human: var(--dradis);
     --stats-cylon: #d25a55;
     --stats-cylon-leader: #a987d8;
@@ -12732,13 +12734,13 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 }
 
 .stats-tip {
+    --pop-edge: rgba(143, 208, 255, 0.55);
+    --pop-cut: 10px;
     position: fixed;
     z-index: 100;
     width: max-content;
-    max-width: 250px;
-    padding: 8px 11px;
-    background: #0b1220;
-    border: 1px solid var(--steel-500);
+    max-width: 280px;
+    padding: 8px 14px;
     color: var(--steel-100);
     font-size: 13px;
     line-height: 1.4;
@@ -12747,6 +12749,14 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 
 .stats-tip > div:first-child:not(:last-child) {
     font-weight: 600;
+}
+
+.stats .stats-tip b {
+    color: var(--dradis);
+}
+
+.stats-tip > .average {
+    color: var(--muted);
 }
 
 .stats-filters {
@@ -12911,10 +12921,15 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     grid-template-columns: minmax(0, 5rem) minmax(0, 1fr);
 }
 
+.stats-usual,
+.stats-key > i {
+    background: radial-gradient(circle closest-side, var(--stats-average) 65%, transparent);
+}
+
 .stats-usual {
     position: absolute;
     z-index: 1;
-    border: 0 dashed var(--steel-100);
+    box-shadow: 0 0 0 1px #0b1220b0;
     pointer-events: none;
 }
 
@@ -12923,7 +12938,8 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 .stats-crew button > span > .stats-usual {
     top: -4px;
     bottom: -4px;
-    border-left-width: 2px;
+    width: 2px;
+    background-size: 2px 4px;
     translate: -1px 0;
 }
 
@@ -13037,12 +13053,36 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     gap: 12px;
 }
 
-.stats-figures.cards > li {
+.stats-figures:is(.cards, .tiles) > li {
     --c: 9px;
     padding: 8px 8px 13px;
     background: linear-gradient(#2f3841, #1b2229);
     clip-path: var(--chamfer);
     text-align: center;
+}
+
+.stats-figures.tiles {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.stats-figures.tiles > li {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    padding: 9px 10px;
+    text-align: left;
+}
+
+.stats-figures.tiles b {
+    font-size: 24px;
+    line-height: 1.1;
+}
+
+.stats-figures.tiles small {
+    margin-top: 3px;
 }
 
 .stats-figures.cards b {
@@ -13205,10 +13245,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     border-bottom: 1px solid #ffffff2e;
 }
 
-.stats-station .stats-columns {
-    max-width: 290px;
-}
-
 .stats-columns > span {
     position: relative;
     flex: 1;
@@ -13227,10 +13263,128 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     border-radius: 3px 3px 0 0;
 }
 
-.stats-columns .stats-usual {
+:is(.stats-columns, .stats-dice > ul) .stats-usual {
     left: -1px;
     right: -1px;
-    border-top-width: 2px;
+    height: 2px;
+    background-size: 4px 2px;
+    translate: 0 1px;
+}
+
+.stats-dice {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 24px 60px;
+    align-items: center;
+}
+
+.stats-dice > ul {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.stats-dice > ul > li {
+    text-align: center;
+}
+
+.stats-dice > ul > li > div {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    height: 120px;
+    margin-top: 24px;
+    background: linear-gradient(transparent, #4fa3e014);
+    border-bottom: 2px solid var(--dradis);
+}
+
+.stats-dice > ul i {
+    width: 56%;
+    margin: 0 auto;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(var(--dradis), #4fa3e04d);
+}
+
+.stats-dice > ul b {
+    position: absolute;
+    left: 0;
+    right: 0;
+    padding-bottom: 5px;
+    line-height: 1.1;
+}
+
+.stats-dice > ul > li.top > div {
+    border-color: var(--amber);
+}
+
+.stats-dice > ul > li.top i {
+    background: linear-gradient(var(--amber), #f2b4414d);
+}
+
+.stats-dice > ul > li.top b {
+    color: var(--amber);
+}
+
+.stats-dice img {
+    display: block;
+    width: 44px;
+    max-width: 100%;
+    margin: 8px auto 0;
+}
+
+.stats-dice > div {
+    display: grid;
+    gap: 22px;
+}
+
+.stats-dice .stats-halves {
+    margin: 0;
+}
+
+.stats-roll > p {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 12px;
+    color: var(--steel-300);
+}
+
+.stats-roll > p > b {
+    font-size: 34px;
+    line-height: 1;
+}
+
+.stats-roll > div {
+    position: relative;
+    height: 6px;
+    margin: 0 8px 24px;
+    background: #4fa3e052;
+}
+
+.stats-roll small {
+    position: absolute;
+    top: 12px;
+    translate: -50% 0;
+    color: var(--steel-300);
+    font-size: 12px;
+}
+
+.stats-roll i {
+    position: absolute;
+    top: -5px;
+    width: 16px;
+    height: 16px;
+    background: var(--dradis-glow);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    translate: -50% 0;
+}
+
+.stats-roll .stats-usual {
+    top: -7px;
+    bottom: -7px;
+    width: 2px;
+    background-size: 2px 4px;
+    translate: -1px 0;
 }
 
 .stats-columns > span:hover i {
@@ -13320,9 +13474,11 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 
 .stats-dradis .average {
     fill: none;
-    stroke: var(--steel-100);
-    stroke-width: 1.5;
-    stroke-dasharray: 6 4;
+    stroke: var(--stats-average);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-dasharray: 0 4;
+    vector-effect: non-scaling-stroke;
     pointer-events: none;
 }
 
@@ -13416,16 +13572,8 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 
 .stats-key > i {
     width: 26px;
-    border-top: 1.5px dashed var(--steel-100);
-}
-
-.stats-play > .stats-key {
-    justify-content: flex-start;
-    margin: -6px 0 14px;
-}
-
-.stats-play:not(:has(.stats-usual)) > .stats-key {
-    display: none;
+    height: 2px;
+    background-size: 4px 2px;
 }
 
 .stats-stations {
@@ -13623,7 +13771,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 
 .stats-crew > ul {
     display: grid;
-    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-columns: repeat(14, minmax(0, 1fr));
     gap: 10px 8px;
 }
 
@@ -13659,9 +13807,10 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     position: absolute;
     right: 0;
     bottom: 9px;
-    min-width: 24px;
-    padding: 2px 6px;
+    min-width: 22px;
+    padding: 1px 5px;
     background: #0b1220e0;
+    font-size: 13px;
     text-align: center;
 }
 
@@ -13749,6 +13898,18 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     .stats-shots.ten {
         grid-template-columns: repeat(5, minmax(0, 1fr));
     }
+
+    .stats-crew > ul {
+        grid-template-columns: repeat(7, minmax(0, 96px));
+    }
+
+    .stats-figures.tiles {
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    }
+
+    .stats-dice {
+        gap: 24px 30px;
+    }
 }
 
 @media (max-width: 760px) {
@@ -13779,7 +13940,19 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 
     .stats-crew > ul {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .stats-dice {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .stats-dice > ul {
+        gap: 6px;
+    }
+
+    .stats-dice b {
+        font-size: 12px;
     }
 
     .stats-stations {
