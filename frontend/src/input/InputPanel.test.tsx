@@ -36,6 +36,7 @@ describe('the auto-pass toggles', () => {
     );
   const openToggles = () => fireEvent.click(screen.getByRole('button', { name: 'Auto-pass' }));
   const toggle = (name: string) => screen.getByRole('switch', { name });
+  const boxForAll = () => screen.getByRole('checkbox', { name: 'Interrupt cards: all' });
 
   const sent: ClientMessage[] = [];
 
@@ -54,8 +55,7 @@ describe('the auto-pass toggles', () => {
       within(within(pop).getByRole('region', { name: section }))
         .getAllByRole('switch')
         .filter((one) => !one.closest('.auto-pass-contexts'))
-        .map((one) => one.getAttribute('aria-label'))
-        .filter((name) => name !== `${section}: all`);
+        .map((one) => one.getAttribute('aria-label'));
     // the two with a toggle for every roll last
     expect(names('Interrupt cards')).toEqual([
       'Tiebreak policy',
@@ -94,8 +94,8 @@ describe('the auto-pass toggles', () => {
     expect(pop.classList.contains('three-columns')).toBe(false);
   });
 
-  // it passes none of the cards, so the switch for all of them leaves it alone
-  it('ask about the ties of interrupt cards or keep the first, apart from the switch for all the cards', () => {
+  // it passes none of the cards, so the box for all of them leaves it alone
+  it('ask about the ties of interrupt cards or keep the first, apart from the box for all the cards', () => {
     renderInput({ ...asked({ kind: 'PlayerViewer', playerNumber: 1 }), options: { ...DEFAULT_OPTIONS, waitForInterrupts: true } });
     openToggles();
     const policy = toggle('Tiebreak policy');
@@ -106,10 +106,11 @@ describe('the auto-pass toggles', () => {
     expect(policy).toHaveTextContent('Keep first');
     expect(sent).toEqual([{ type: 'autoPass', modes: { [TIEBREAK_POLICY]: 'KEEP_FIRST' } }]);
 
-    const all = toggle('Interrupt cards: all');
+    const all = boxForAll();
     fireEvent.click(all);
     expect(all).toHaveTextContent('Pass');
     fireEvent.click(all);
+    expect(all).toHaveTextContent('Ask');
     expect(useAutoPass.getState().modes).toEqual({ [TIEBREAK_POLICY]: 'KEEP_FIRST' });
 
     fireEvent.click(policy);
@@ -246,10 +247,10 @@ describe('the auto-pass toggles', () => {
     expect(screen.getByRole('button', { name: 'Auto-pass' }).classList.contains('on')).toBe(true);
   });
 
-  it('set every option of a section at once, whose switch passes only while all of them do', () => {
+  it('set every option of a section at once, whose box is blank while they differ', () => {
     renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
     openToggles();
-    const all = toggle('Interrupt cards: all');
+    const all = boxForAll();
     expect(all).toHaveTextContent('Ask');
 
     fireEvent.click(all);
@@ -257,9 +258,15 @@ describe('the auto-pass toggles', () => {
     expect(toggle('Calculations')).toHaveTextContent('Pass');
     expect(toggle('Investigative Committee')).toHaveTextContent('Ask');
     expect(all).toHaveTextContent('Pass');
+    expect(all).toBeChecked();
 
     fireEvent.click(toggle('Calculations'));
-    expect(all).toHaveTextContent('Ask');
+    expect(all.textContent?.trim()).toBe('');
+    expect(all).toBePartiallyChecked();
+
+    fireEvent.click(all);
+    expect(toggle('Calculations')).toHaveTextContent('Pass');
+    expect(all).toHaveTextContent('Pass');
   });
 
   const raiders = contextToggle(cardToggle('STRATEGIC_PLANNING'), 'RollKind:RAIDER_ATTACK');
@@ -312,14 +319,15 @@ describe('the auto-pass toggles', () => {
       expect(under.getByText('on Basestar Bridge')).toBeTruthy();
     });
 
-    it("go with the \"Ask\" of the section's switch", () => {
+    it("blank the section's box unless their card's toggle passes, and go with its \"Ask\"", () => {
       useAutoPass.getState().set(raiders, 'PASS');
       renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
       openToggles();
-      const all = toggle('Interrupt cards: all');
-      expect(all).toHaveTextContent('Ask');
+      const all = boxForAll();
+      expect(all.textContent?.trim()).toBe('');
 
       fireEvent.click(all);
+      expect(all).toHaveTextContent('Pass');
       expect(useAutoPass.getState().modes[raiders]).toBe('PASS');
       fireEvent.click(all);
 
@@ -466,11 +474,8 @@ describe('the auto-pass toggles', () => {
     openToggles();
 
     const region = within(screen.getByRole('dialog', { name: 'Auto-pass' })).getByRole('region', { name: 'Quorum Cards in play' });
-    expect(within(region).getAllByRole('switch').map((one) => one.getAttribute('aria-label'))).toEqual([
-      'Quorum Cards in play: all',
-      'Assign Arbitrator',
-      'Probation',
-    ]);
+    expect(within(region).getByRole('checkbox', { name: 'Quorum Cards in play: all' })).toBeTruthy();
+    expect(within(region).getAllByRole('switch').map((one) => one.getAttribute('aria-label'))).toEqual(['Assign Arbitrator', 'Probation']);
   });
 
   it('are not there for an observer, who is never asked', () => {

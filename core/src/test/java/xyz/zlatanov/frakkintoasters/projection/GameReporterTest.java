@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
 import xyz.zlatanov.frakkintoasters.engine.SetUpEarthEvent;
 import xyz.zlatanov.frakkintoasters.engine.SetUpGalacticaEvent;
+import xyz.zlatanov.frakkintoasters.engine.SetUpNewCapricaEvent;
 import xyz.zlatanov.frakkintoasters.engine.StackCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.engine.StackDeckEvent;
 import xyz.zlatanov.frakkintoasters.engine.StackDestinyDeckEvent;
@@ -54,6 +55,8 @@ import xyz.zlatanov.frakkintoasters.event.location.galactica.WeaponsControlEvent
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.EngineRoomEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.AttackOccupationForcesEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.NewCapricaPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakeAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakeCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
@@ -71,6 +74,7 @@ import xyz.zlatanov.frakkintoasters.event.sandbox.PlaceShipEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.AddReachedDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.PutMissionCardOnTopEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SetJumpPreparationEvent;
+import xyz.zlatanov.frakkintoasters.event.sandbox.SetOccupationForcesEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.PrepareForJumpStepEvent;
@@ -123,6 +127,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.LongConsumer;
 import java.util.function.ToIntFunction;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -703,12 +708,29 @@ class GameReporterTest {
 
     @Test
     void aRerollChangesARollWhenTheNewFaceComesToSomethingElse() {
+        assertARerollCounts(UseRollAbilityEvent.use(1, CharacterAbility.ECO_OFFICER), seed -> start(all(
+                setUp(KARL_HELO_AGATHON, KARA_STARBUCK_THRACE), single(new KeepTabsOnVisitorFailEvent()), CYLONS_WIN), seed));
+    }
+
+    // His attack on the occupation forces destroys one on a 5 or more.
+    @Test
+    void maximumFirepowerChangesARollAsARerollDoes() {
+        val firepower = new SkillCard(3, MAXIMUM_FIREPOWER);
+        assertARerollCounts(PlayInterruptCardEvent.play(1, firepower), seed ->
+                engine = TestEngines.start(3, seed, ObjectiveCard.NEW_CAPRICA, new ScriptEvent(all(setUp(),
+                        all(new SetUpGalacticaEvent(), new SetUpNewCapricaEvent(), new NewCapricaPhaseEvent()),
+                        all(new SetOccupationForcesEvent(SHIPYARD, 1), new MoveCharacterEvent(WILLIAM_ADAMA, SHIPYARD),
+                                new GiveSkillCardEvent(1, firepower)),
+                        single(new AttackOccupationForcesEvent(1)), CYLONS_WIN))));
+    }
+
+    // player 1 rerolls a roll that comes to the same up to a 4, and from a 5
+    private void assertARerollCounts(Event reroll, LongConsumer start) {
         var changed = 0;
         for (long seed = 1; seed <= 20; seed++) {
-            start(all(setUp(KARL_HELO_AGATHON, KARA_STARBUCK_THRACE), single(new KeepTabsOnVisitorFailEvent()),
-                    CYLONS_WIN), seed);
+            start.accept(seed);
             val first = engine.view().turn().dieRoll().value();
-            engine.submit(1, UseRollAbilityEvent.use(1, CharacterAbility.ECO_OFFICER));
+            engine.submit(1, reroll);
             val second = engine.view().turn().dieRoll().value();
 
             val expected = first <= 4 != second <= 4 ? 1 : 0;

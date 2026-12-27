@@ -41,8 +41,21 @@ public class OpenInterruptWindowEventProcessor extends EventProcessor<OpenInterr
             return NONE; // no pause, so a pause shows only that someone holds a card or an ability
         }
         ops.interrupts().openWindow(window);
-        // Every holder is asked at once; the close settles what they played between them (rule 13.3).
-        return all(simultaneous(decisions), single(new CloseInterruptWindowEvent()));
+        return askThenClose(decisions);
+    }
+
+    /**
+     * @return the question of the open window again, to whoever can still play something there; its close alone, where
+     * nobody can
+     */
+    static Followup askAgain(GameView game) {
+        return askThenClose(decisions(game, game.turn().interruptWindow().orElseThrow()));
+    }
+
+    // Every holder is asked at once; the close settles what they played between them (rule 13.3).
+    private static Followup askThenClose(List<PlayerDecisionEvent<?>> decisions) {
+        val close = single(new CloseInterruptWindowEvent());
+        return decisions.isEmpty() ? close : all(simultaneous(decisions), close);
     }
 
     // one question a player: his cards, with his ability beside them, or the ability alone

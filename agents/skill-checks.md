@@ -23,14 +23,16 @@ the state at that moment what follows.
   until `RevealCardsBeforeSkillCheckEvent` names who played which card.
 - "Political Prowess", "Declare Emergency" and "Change of Plans" are interrupt windows (`BeforeSkillCheckMade` before
   a location's check is made, `AfterStrengthTotaled` when "Declare Emergency" changes the outcome, `AfterSkillCheckPassed`
-  on a pass), see [Interrupts](interrupts.md): every holder who can play the card is asked at once, in secret, the
-  current player keeps one card of a type (rule 13.3, each is once per check), and the close resolves it. "Political
-  Prowess"' player then chooses the result (a choice of `PoliticalProwessEvent(n, pass)`), "Declare Emergency" lowers
-  the difficulty, and "Change of Plans" replaces the pass result and has each human draw 2 Skill Cards. The others see
+  on a pass), see [Interrupts](interrupts.md): every holder who can play the card is asked at once, in secret. The
+  first card played closes the window, or in a game that waits for everyone's the current player keeps one of a type
+  (rule 13.3, each is once per check), and the close resolves it. "Political Prowess"' player then chooses the result
+  (a choice of `PoliticalProwessEvent(n, pass)`), "Declare Emergency" lowers the difficulty, and "Change of Plans"
+  replaces the pass result and has each human draw 2 Skill Cards. The others see
   only that someone may play the card, and the card once the window closes, never a pass. Beside Helena Cain's
   "Intolerant", which changes the same pass, its player keeps the card in play or takes it back, and the current player
   orders the two: the later one happens (`KeepChangeOfPlansEvent`, `TakeBackChangeOfPlansEvent`,
-  `OrderChangeOfPlansEvent`, FFG in the BoardGameGeek FAQ).
+  `OrderChangeOfPlansEvent`, FFG in the BoardGameGeek FAQ). Taken back, it leaves the pass to the other holders, who are
+  asked again.
 - `RevealCardsBeforeSkillCheckEvent` (and a tiebreak), `ResolveCardsBeforeSkillCheckEvent` (Support the People, the
   Chief of Staff, the Destiny cards, the cards played into the check, then "Blind Devotion"),
   `ShuffleAndDivideCardsEvent` ("Human Delusion", then "Quick Fix" once the cards are revealed, the abilities unless

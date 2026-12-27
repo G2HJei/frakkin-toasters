@@ -99,7 +99,8 @@ export function targetKey(target: Target): string {
 
 /**
  * What a move names, which a click can pick: its kind, the location of a location's action, and every location, ship,
- * other player and held card among its components, nested records included. Lists are picks, not targets.
+ * other player and held card among its components, nested records included. Lists are picks, not targets, but the one
+ * card an interrupt window's answer plays: the same card may be the discard of the ability beside it.
  */
 export function targetsOf(move: Move): Target[] {
   const found: Target[] = move.option !== null && !move.submits ? [{ type: 'option', option: move.option }] : [];
@@ -115,6 +116,9 @@ export function targetsOf(move: Move): Target[] {
     }
     if (record?.mutinyCard) {
       found.push({ type: 'card', deck: 'MutinyCard', card: record.mutinyCard });
+    }
+    if (event.kind === 'PlayInterruptCardEvent') {
+      found.push(...((event.cards ?? []) as SkillCard[]).map((card): Target => ({ type: 'card', deck: 'SkillCard', card })));
     }
     collect(event, event.kind, found, move.pick?.component ?? null);
   }

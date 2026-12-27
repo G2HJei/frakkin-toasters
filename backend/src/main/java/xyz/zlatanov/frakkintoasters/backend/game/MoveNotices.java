@@ -4,11 +4,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
- * Who was told of a game by a push or an email: once of each {@link Notice}, until he takes a move or sets his
- * auto-pass toggles. {@code Participants.seat} clears them too, so a seat's next player starts untold.
+ * Who was told of a game by a push or an email: once of each {@link Notice}, until he takes a move or the game no longer
+ * waits for him so. {@code Participants.seat} clears them too, so a seat's next player starts untold.
  */
 @Repository
 @RequiredArgsConstructor
@@ -49,14 +50,26 @@ public class MoveNotices {
                 .update();
     }
 
+    /**
+     * After a change of the game, forgets what everyone else was told: that wait is over, e.g. as another player's card
+     * closed the interrupt window, so he hears of the next one. Each notice goes by its own seats, as a player told of his
+     * move may now only choose his cards ahead.
+     *
+     * @param asked the seats it asked before the change and still does
+     * @param ahead those that could choose their cards ahead before it and still can
+     */
     // writes nothing for a player who wasn't told, as most moves are
-    void clear(UUID gameBundleId, int seat) {
+    void keepOnly(UUID gameBundleId, List<Integer> asked, List<Integer> ahead) {
         jdbc.sql("""
-                        UPDATE participant SET notified_to_move = false, notified_ahead = false
-                        WHERE game_bundle_id = :game AND player_number = :seat
-                          AND (notified_to_move OR notified_ahead)""")
+                        UPDATE participant
+                        SET notified_to_move = notified_to_move AND player_number = ANY (:asked),
+                            notified_ahead = notified_ahead AND player_number = ANY (:ahead)
+                        WHERE game_bundle_id = :game
+                          AND (notified_to_move AND player_number <> ALL (:asked)
+                               OR notified_ahead AND player_number <> ALL (:ahead))""")
                 .param("game", gameBundleId)
-                .param("seat", seat)
+                .param("asked", asked.toArray(Integer[]::new))
+                .param("ahead", ahead.toArray(Integer[]::new))
                 .update();
     }
 }

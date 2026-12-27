@@ -270,10 +270,7 @@ public final class InterruptPolicy implements Policy {
     // attack's, a roll the table holds no outcome of, or one from before the sources).
     private static double[] values(Situation situation, Outcomes outcomes, DieRollProjection roll) {
         if (countsRaiders(roll)) {
-            val player = situation.projection().turn().resolvedInterruptCards().stream()
-                    .filter(card -> card.card().type() == SkillCardType.BEST_OF_THE_BEST)
-                    .reduce((earlier, later) -> later);
-            return destroyed(player.map(card -> kills(situation, card.playerNumber())).orElse(List.of()));
+            return destroyed(kills(situation));
         }
         val count = roll.steps() == null ? 1 : roll.steps().size() + 1;
         val measured = outcomes.roll(roll.source(), count, situation.projection().turn().currentPlayer());
@@ -342,14 +339,15 @@ public final class InterruptPolicy implements Policy {
     // The die's roll in raiders of the area destroyed instead of the attack's one, the most dangerous first; more as the
     // battle goes badly.
     private static double bestOfTheBest(Situation situation) {
-        val kills = kills(situation, situation.seat());
+        val kills = kills(situation);
         return kills.isEmpty() ? 0
                 : Math.max(0, Dice.expected(EACH_RESULT, destroyed(kills), 0) - VIPER_HITS_RAIDER * kills.getFirst());
     }
 
-    // What the raiders of the area of the player's viper are worth destroyed, the most dangerous first.
-    private static List<Double> kills(Situation situation, int playerNumber) {
-        val area = viperArea(situation, playerNumber);
+    // What the raiders in the area of the attacking viper are worth destroyed, the most dangerous first. Its pilot acts,
+    // whoever plays "Best of the Best" on the attack.
+    private static List<Double> kills(Situation situation) {
+        val area = viperArea(situation, situation.projection().turn().actingPlayer());
         val board = Board.of(situation.projection(), situation.tuning().value());
         return situation.projection().galactica().ships().stream()
                 .filter(ship -> area != null && ship.location() == area && ship.type() == ShipType.RAIDER)

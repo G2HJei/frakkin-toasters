@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.backend.notify;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import xyz.zlatanov.frakkintoasters.backend.game.MoveNotices;
 import xyz.zlatanov.frakkintoasters.backend.game.MoveNotices.Notice;
 
 import java.sql.ResultSet;
@@ -31,8 +32,8 @@ class Recipients {
     private final JdbcClient jdbc;
 
     /**
-     * @param toldToMove he was told that the game waits for him, and did nothing in it since
-     * @param toldAhead  he was told that he can choose his cards ahead, and did nothing in the game since
+     * @param toldToMove he was told of the move the game waits for ({@link MoveNotices})
+     * @param toldAhead  he was told that he can choose his cards ahead
      * @param movedAt    the game's last change
      */
     record Recipient(UUID gameBundleId, String gameName, int seat, UUID userId, String email,

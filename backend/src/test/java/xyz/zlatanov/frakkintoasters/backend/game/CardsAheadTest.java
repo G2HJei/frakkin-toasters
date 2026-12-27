@@ -216,7 +216,8 @@ class CardsAheadTest extends BackendTest {
         assertEquals(List.of(1, 2), told());
     }
 
-    // A setting is no move, but a "Pass once" leaves player 3 nothing to choose, and answers for player 2.
+    // A setting is no move, but a "Pass once" leaves player 3 nothing to choose, and answers for player 2. Then player 1,
+    // who could choose his cards ahead, is asked for them: another wait.
     @Test
     void aPassOnceOfTheCheckClearsThatHeWasTold() {
         val passOnce = new PassModes(Map.of(PassToggles.CARDS_INTO_CHECK, PassMode.PASS_ONCE));
@@ -228,7 +229,7 @@ class CardsAheadTest extends BackendTest {
         assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(3), passOnce));
         assertEquals(List.of(1, 2), told());
         assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(2), passOnce));
-        assertEquals(List.of(1), told());
+        assertEquals(List.of(), told());
     }
 
     private void tellEveryone() {

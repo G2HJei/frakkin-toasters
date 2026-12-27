@@ -39,12 +39,12 @@ export interface Toggle {
 
 export interface Section {
     title: string;
-    // apart from the switch for all, above its other options: the tiebreak policy, which passes none of the cards
+    // apart from the box for all, above its other options: the tiebreak policy, which passes none of the cards
     policy?: Toggle;
     toggles: Toggle[];
     // its toggles under heads of their own: the settings' abilities, by character
     groups?: Group[];
-    // closed until its name is clicked, its switch for all at hand meanwhile: the settings' long lists
+    // closed until its name is clicked, its box for all at hand meanwhile: the settings' long lists
     collapsed?: boolean;
     // as wide as the table's dialog, its toggles in the dialog's columns
     wide?: boolean;
@@ -118,8 +118,8 @@ interface ToggleProps {
 }
 
 /**
- * The auto-pass toggles by section, each with a switch for all of its options: the table's dialog (AutoPassDialog)
- * and the settings' defaults (SettingsPage). The switches lie in one column at the right.
+ * The auto-pass toggles by section, each with a box for all of its options: the table's dialog (AutoPassDialog) and
+ * the settings' defaults (SettingsPage). The boxes lie in one column at the right.
  *
  * @param onChange the toggles to set to the mode, at once
  */
@@ -164,7 +164,7 @@ function ToggleSection({section, modes, onChange}: ToggleProps & { section: Sect
     );
 }
 
-// a section's or a group's name with the switch for all its options
+// a section's or a group's name with the box for all its options, which says what they do where they agree
 function SectionHead({heading, label, toggles, modes, onChange}: ToggleProps & {
     heading: ReactNode;
     label: string;
@@ -172,14 +172,16 @@ function SectionHead({heading, label, toggles, modes, onChange}: ToggleProps & {
 }) {
     const keys = toggles.map(({toggle}) => toggle);
     const contexts = toggles.flatMap((toggle) => toggle.contexts);
-    const everyPasses = keys.every((toggle) => modeOf(modes, toggle) === 'PASS');
+    const passes = (toggle: string) => modeOf(modes, toggle) === 'PASS';
+    // a card that passes covers its narrower toggles
+    const mode = keys.every(passes) ? 'PASS' : [...keys, ...contexts].some(passes) ? null : 'ASK';
     return (
         <div className="auto-pass-row auto-pass-section-head">
             {heading}
             {keys.length > 0 && (
                 // back to "Ask" clears the narrower toggles too, or some would go on passing
-                <ModeSwitch label={`${label}: all`} mode={everyPasses ? 'PASS' : 'ASK'} pass="PASS"
-                            onChange={(mode) => onChange(mode === 'ASK' ? [...keys, ...contexts] : keys, mode)}/>
+                <ModeSwitch label={`${label}: all`} mode={mode} pass="PASS" forAll
+                            onChange={(next) => onChange(next === 'ASK' ? [...keys, ...contexts] : keys, next)}/>
             )}
         </div>
     );
@@ -232,19 +234,25 @@ function TipName({label, tip: text}: { label: string; tip: string }) {
 /**
  * One box, as on a switchboard: gray with "Ask", or amber with what the toggle does instead, "Pass" or the tiebreak
  * policy's "Keep first". A click changes it to the other.
+ *
+ * @param mode   null where the toggles a box for all sets differ: it is blank, and a click passes them all
+ * @param forAll a checkbox to a screen reader, as a switch has no mixed state
  */
-function ModeSwitch({label, mode, pass, disabled, onChange}: {
+function ModeSwitch({label, mode, pass, forAll, disabled, onChange}: {
     label: string;
-    mode: PassMode;
+    mode: PassMode | null;
     pass: PassMode;
+    forAll?: boolean;
     disabled?: boolean;
     onChange(mode: PassMode): void
 }) {
     const on = mode === pass;
     return (
-        <button type="button" role="switch" className={`mode-switch cf${pass === 'PASS' ? '' : ' wide'}`} aria-label={label}
-                aria-checked={on} disabled={disabled} onClick={() => onChange(on ? 'ASK' : pass)}>
-            {MODE_LABELS[on ? pass : 'ASK']}
+        <button type="button" role={forAll ? 'checkbox' : 'switch'} className={`mode-switch cf${pass === 'PASS' ? '' : ' wide'}`}
+                aria-label={label} aria-checked={mode === null ? 'mixed' : on} disabled={disabled}
+                onClick={() => onChange(on ? 'ASK' : pass)}>
+            {/* the space keeps a blank box as high as the others */}
+            {mode === null ? '\u00a0' : MODE_LABELS[on ? pass : 'ASK']}
         </button>
     );
 }

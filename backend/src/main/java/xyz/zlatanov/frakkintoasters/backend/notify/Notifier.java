@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Tells who is away from a running game that it waits for him, or that he can choose his cards ahead for a skill check,
- * by a push to his apps and an email: once of each until he takes a move ({@link MoveNotices}).
+ * by a push to his apps and an email: once for each wait ({@link MoveNotices}).
  * <p>
  * Everything is looked at only after a delay, so a connection that closes and opens within seconds (the start, a seat
  * that changes hands, a network that blinks) tells nobody. Who locked his phone counts as there until the server gives

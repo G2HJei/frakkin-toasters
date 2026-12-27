@@ -64,6 +64,11 @@ public interface TurnView {
     List<UsedRollAbility> windowAbilities();
 
     /**
+     * The players who took their card back from the open window ({@code TakeBackChangeOfPlansEvent}).
+     */
+    Set<Integer> tookWindowCardBack();
+
+    /**
      * The interrupt cards that took effect this turn, with who played them.
      */
     List<PlayedInterruptCard> resolvedInterruptCards();

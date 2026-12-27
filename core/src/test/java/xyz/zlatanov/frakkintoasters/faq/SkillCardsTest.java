@@ -22,6 +22,7 @@ import xyz.zlatanov.frakkintoasters.event.interrupt.KeepChangeOfPlansEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.OrderChangeOfPlansEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.TakeBackChangeOfPlansEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.TiebreakInterruptCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.ArmoryEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
@@ -47,9 +48,12 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.QuickThinkingEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.CylonGenocidePassEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.MovementStepEvent;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
+import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.ship.Viper;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -82,6 +86,10 @@ class SkillCardsTest extends FaqHarness {
     @BeforeEach
     void setUpGame() {
         newGame(4);
+        seatPlayers();
+    }
+
+    private void seatPlayers() {
         seat(1, SAUL_TIGH, COMMAND);
         seat(2, LOUANNE_KAT_KATRAINE, RESEARCH_LAB);
         seat(3, KARL_HELO_AGATHON, HANGAR_DECK);
@@ -513,7 +521,52 @@ class SkillCardsTest extends FaqHarness {
         assertAt(BRIG, LAURA_ROSLIN);
     }
 
+    // In a game that doesn't wait, the first card played closes the window to the other holders before they answer.
+    @Test
+    void aChangeOfPlansTakenBackLeavesTheOtherHoldersTheirs() {
+        newGame(4, ObjectiveCard.KOBOL, GameOptions.DEFAULT);
+        seatPlayers();
+        hand(1, card(4, CHANGE_OF_PLANS));
+        checkPassedBesideIntolerant();
+        submit(3, PlayInterruptCardEvent.play(3, card(3, CHANGE_OF_PLANS)));
+        assertRefused(1, PlayInterruptCardEvent.play(1, card(4, CHANGE_OF_PLANS)));
+        submit(1, PlayInterruptCardEvent.pass(1));
+
+        choose(3, new TakeBackChangeOfPlansEvent(3));
+
+        // not player 3, who could take his back forever
+        assertEquals(List.of(1), pending().players());
+        submit(1, PlayInterruptCardEvent.play(1, card(4, CHANGE_OF_PLANS)));
+        choose(1, new TakeBackChangeOfPlansEvent(1));
+        assertEquals(List.of(2), pending().players());
+        assertAsksFor(IntolerantEvent.class);
+    }
+
+    @Test
+    void aChangeOfPlansTakenBackLeavesTheLoserOfTheTieHis() {
+        hand(1, card(4, CHANGE_OF_PLANS));
+        checkPassedBesideIntolerant();
+        submit(3, PlayInterruptCardEvent.play(3, card(3, CHANGE_OF_PLANS)));
+        submit(1, PlayInterruptCardEvent.play(1, card(4, CHANGE_OF_PLANS)));
+        choose(1, new TiebreakInterruptCardsEvent(new PlayedInterruptCard(3, card(3, CHANGE_OF_PLANS), null)));
+
+        choose(3, new TakeBackChangeOfPlansEvent(3));
+
+        assertEquals(List.of(1), pending().players());
+        submit(1, PlayInterruptCardEvent.play(1, card(4, CHANGE_OF_PLANS)));
+        choose(1, new KeepChangeOfPlansEvent(1));
+        choose(1, new OrderChangeOfPlansEvent(false));
+        assertAsksFor(PickDrawEvent.class);
+        assertAt(ADMIRALS_QUARTERS, LAURA_ROSLIN);
+    }
+
     private void changeOfPlansBesideIntolerant() {
+        checkPassedBesideIntolerant();
+        submit(3, PlayInterruptCardEvent.play(3, card(3, CHANGE_OF_PLANS)));
+        assertEquals(3, asked());
+    }
+
+    private void checkPassedBesideIntolerant() {
         seat(2, HELENA_CAIN, ARMORY);
         setUp(ops -> ops.player(2).gainMiracleToken());
         hand(3, card(5, EXECUTIVE_ORDER), card(5, DECLARE_EMERGENCY), card(3, CHANGE_OF_PLANS));
@@ -522,8 +575,6 @@ class SkillCardsTest extends FaqHarness {
         check(SkillCheckType.ADMIRALS_QUARTERS, 4);
         playIn(3, List.of(card(5, EXECUTIVE_ORDER), card(5, DECLARE_EMERGENCY)));
         passUntil(PlayInterruptCardEvent.class);
-        submit(3, PlayInterruptCardEvent.play(3, card(3, CHANGE_OF_PLANS)));
-        assertEquals(3, asked());
     }
 
     // "It does not prevent the placement of Cylon ships during the turn it was played, but it does prevent the activation of

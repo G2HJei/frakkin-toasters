@@ -5000,8 +5000,8 @@ button.playable.picked .art {
 }
 
 /* a toggle's switch (ModeSwitch), a box of the switchboard: gray while it asks, amber while it doesn't, as wide with
-   either text, so that a click moves nothing. :not(.link) outweighs the settings page's own buttons (.site), whose
-   blue under the pointer would hide which of the two it is: only its edge turns */
+   either text or none, so that a click moves nothing. :not(.link) outweighs the settings page's own buttons (.site),
+   whose blue under the pointer would hide which of the two it is: only its edge turns */
 :is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch:not(.link),
 :is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch:not(.link):is(:hover, :focus-visible):not(:disabled) {
     --edge: var(--steel-500);

@@ -8,6 +8,10 @@ the decisions below say of the chat no longer holds.**
 **The cards ahead are a notice of their own (2026-12-18), with a flag of its own (`notified_ahead`): who was told of them is
 told of his move too. Where the rules and the decisions below count them as a your-move, that no longer holds.**
 
+**A flag holds for the wait it told of (2026-12-27): it is cleared too once the game no longer waits for him, e.g. as
+another player's interrupt card closed his question. Where the rules and the decisions below clear it only with his own
+move, that no longer holds.**
+
 ## Context
 
 Today only an open game tab notifies, and only from the browser:

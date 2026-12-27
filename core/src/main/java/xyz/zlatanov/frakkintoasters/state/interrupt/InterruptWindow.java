@@ -8,8 +8,9 @@ import java.util.Set;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
 /**
- * A player may use a character ability there too ({@code RollAbilities}). Every player who can play is asked at once,
- * and the current player settles conflicts (rule 13.3).
+ * A player may use a character ability there too ({@code RollAbilities}). Every player who can play is asked at once.
+ * The first card or ability played closes the window to the others, unless the game waits for everyone's
+ * ({@code GameOptions.waitForInterrupts}): then the current player settles conflicts (rule 13.3).
  */
 public sealed interface InterruptWindow {
 

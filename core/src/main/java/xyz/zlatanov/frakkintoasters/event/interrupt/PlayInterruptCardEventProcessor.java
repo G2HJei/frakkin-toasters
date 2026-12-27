@@ -91,9 +91,11 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
             case MAJOR_VICTORY -> player.number() == game.turn().actingPlayerNumber()
                     && !game.turn().resolvedInterruptCardTypes().contains(MAJOR_VICTORY);
             case POLITICAL_PROWESS -> PoliticalProwessEventProcessor.canPlay(game);
-            // "after a skill check is passed", which only one card replaces
+            // "after a skill check is passed", which only one card replaces. Whoever took his back doesn't play it there
+            // again, or two holders could go on forever.
             case CHANGE_OF_PLANS -> game.activeSkillCheck() != null && game.activeSkillCheck().result() == PASS
-                    && !game.activeSkillCheck().passResultReplaced() && !game.onMission();
+                    && !game.activeSkillCheck().passResultReplaced() && !game.onMission()
+                    && !game.turn().tookWindowCardBack().contains(player.number());
             // "Limit of 1 "Declare Emergency" card used per skill check", and only when it changes the outcome.
             case DECLARE_EMERGENCY -> game.activeSkillCheck() != null && !game.activeSkillCheck().emergencyDeclared()
                     && game.activeSkillCheck().totalStrength() != null && game.activeSkillCheck().result() == null

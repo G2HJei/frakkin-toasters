@@ -44,6 +44,7 @@ public record GameSnapshot(Map<String, Object> values) {
         s.put("interruptWindow", game.turn().interruptWindow());
         s.put("windowCards", new ArrayList<>(game.turn().windowCards()));
         s.put("windowAbilities", new ArrayList<>(game.turn().windowAbilities()));
+        s.put("tookWindowCardBack", game.turn().tookWindowCardBack());
         s.put("resolvedInterruptCards", new ArrayList<>(game.turn().resolvedInterruptCards()));
         s.put("raidersToMiss", new TreeMap<>(game.turn().raidersToMiss()));
         s.put("playedSkillCards", new ArrayList<>(game.turn().playedSkillCards()));

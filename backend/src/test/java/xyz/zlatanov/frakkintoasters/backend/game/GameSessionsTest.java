@@ -374,10 +374,11 @@ class GameSessionsTest extends BackendTest {
         assertEquals(List.of(new RoomChanged(game)), events.stream(RoomChanged.class).toList());
     }
 
-    // Each player's move clears only his own: an answer, a choice or an anytime event. A setting is no move, nor is a
-    // refused answer, and whoever takes a seat was told nothing.
+    // What a player was told holds while the game waits for him: his own move ends it, an answer, a choice or an anytime
+    // event, though he is asked again. A setting is no move, nor is a refused answer, and whoever takes a seat was told
+    // nothing.
     @Test
-    void aMoveClearsThatItsPlayerWasToldTheGameWaitsForHim() {
+    void aPlayerIsToldOncePerWait() {
         val second = createUser("second");
         participants.add(game, host, 1);
         participants.add(game, second, 2);
@@ -388,16 +389,22 @@ class GameSessionsTest extends BackendTest {
         tellEveryone();
 
         assertInstanceOf(Rejected.class, sessions.submit(game, Viewer.player(2), token(2), codec.writeEvent(new NoOpEvent(2))));
-        assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(1), PassModes.RECOMMENDED));
         assertEquals(List.of(1, 2), told());
+        assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(1), PassModes.RECOMMENDED));
+        assertEquals(List.of(1), told());
         assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(1), token(1), codec.writeEvent(new NoOpEvent(1))));
-        assertEquals(List.of(2), told());
+        assertEquals(List.of(), told());
 
         tellEveryone();
         assertInstanceOf(Accepted.class, sessions.choose(game, Viewer.player(1), token(1), 0));
-        assertEquals(List.of(2), told());
+        assertEquals(List.of(), told());
+
+        tellEveryone();
         assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(2), token(2),
                 codec.writeEvent(new AnytimeTestEvent(2))));
+        assertEquals(List.of(1), told());
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(1), token(1),
+                codec.writeEvent(new AnytimeTestEvent(1))));
         assertEquals(List.of(), told());
 
         tellEveryone();

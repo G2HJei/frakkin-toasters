@@ -95,6 +95,14 @@ describe('pauseOf', () => {
     expect(asked(window('BeforeDieRoll', { kind: 'OTHER', steps: [], source: null }))).toBe('Play an interrupt card · Interrupt cards may be played before the die roll');
   });
 
+  it('says who gave the other holders of Change of Plans their say again', () => {
+    const takenBack = { event: 'TakeBackChangeOfPlansEvent', details: { kind: 'TakeBackChangeOfPlansEvent', playerNumber: 3 } } as unknown as Topic;
+    const asked: InputProjection = { kind: 'Decide', player: 2, action: 'PlayInterruptCardEvent', constraints: [], answers: null, topic: takenBack, passToggles: [], pass: null };
+
+    expect(said(asked)).toEqual(['Player 2 decides', 'Play an interrupt card · Player 3 takes Change of Plans back']);
+    expect(said({ kind: 'Waiting', topic: takenBack })).toEqual(['Waiting', 'Someone may play Change of Plans']);
+  });
+
   it('tells whoever waits for a choice that it is one, and what it asks where its topic is only the step', () => {
     expect(said(waitingFor(null, topic('MovementStepEvent')))).toEqual(['Waiting for Player 2 to choose', 'Move or pass']);
     expect(said(waitingFor(null, topic('ActionStepEvent')))).toEqual(['Waiting for Player 2 to choose', 'Take an action or pass']);

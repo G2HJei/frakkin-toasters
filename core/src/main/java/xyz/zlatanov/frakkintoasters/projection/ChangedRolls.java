@@ -14,6 +14,7 @@ import java.util.Map;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.RollAbilities.rerolls;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EVASIVE_MANOEUVRES;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.MAXIMUM_FIREPOWER;
 
 /**
  * How often each player's cards and abilities changed what a die roll came to, for better or worse. Each one is judged
@@ -45,7 +46,8 @@ final class ChangedRolls {
             case InterruptFact.InterruptCardResolved(var card) -> resolvedBy = card.playerNumber();
             case InterruptFact.RollAbilityResolved(var used) -> resolvedBy = used.playerNumber();
             case GameFact.DieRollCardPlayed(var card, int modifier) -> plays.add(new Play(resolvedBy, modifier,
-                    card == EVASIVE_MANOEUVRES ? game.turn().dieRoll().value() : null, card == BEST_OF_THE_BEST));
+                    card == EVASIVE_MANOEUVRES || card == MAXIMUM_FIREPOWER ? game.turn().dieRoll().value() : null,
+                    card == BEST_OF_THE_BEST));
             // the other abilities set the face (DieRollReplaced)
             case GameFact.DieRollAbilityUsed(var ability) when rerolls(ability) ->
                     plays.add(new Play(resolvedBy, 0, game.turn().dieRoll().value(), false));

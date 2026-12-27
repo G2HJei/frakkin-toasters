@@ -2,6 +2,8 @@ package xyz.zlatanov.frakkintoasters.bot.policy;
 
 import lombok.val;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
@@ -12,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
@@ -32,6 +35,7 @@ import static xyz.zlatanov.frakkintoasters.state.GameStep.ACTION;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.FTL_CONTROL;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_1;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_4;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.FELIX_GAETA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARL_HELO_AGATHON;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLIN;
@@ -53,6 +57,9 @@ class InterruptPolicyTest extends PolicyHarness {
     private static final SkillCard CALCULATE = new SkillCard(1, CALCULATIONS);
     private static final SkillCard PLANS    = new SkillCard(5, CHANGE_OF_PLANS);
     private static final SkillCard PROWESS  = new SkillCard(1, POLITICAL_PROWESS);
+    private static final SkillCard BEST     = new SkillCard(5, BEST_OF_THE_BEST);
+
+    private static final RollFor ATTACK = new RollFor(RollKind.ATTACK_ON_RAIDER, List.of(3), null);
 
     private final InterruptPolicy policy = new InterruptPolicy();
 
@@ -269,25 +276,68 @@ class InterruptPolicyTest extends PolicyHarness {
     void longshotFollowsBestOfTheBest() {
         ops.player(1).removeCharacter();
         player(1).character(SAMUEL_T_ANDERS);
-        ops.player(1).pilot(viperAt(GALACTICA_SPACE_1).id());
-        for (int raider = 0; raider < 8; raider++) {
-            raiderAt(GALACTICA_SPACE_1);
-        }
-        val rollFor = new RollFor(RollKind.ATTACK_ON_RAIDER, List.of(3), null);
-        ops.startDieRoll(rollFor, 1);
-        ops.interrupts().openWindow(new BeforePilotedViperAttack(rollFor, 1));
-        val best = new SkillCard(5, BEST_OF_THE_BEST);
-        hand(1, best);
+        viperAmongRaiders(1, GALACTICA_SPACE_1, 8);
+        attack(1);
+        hand(1, BEST);
 
-        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.play(1, best)), move(decide(1, PlayInterruptCardEvent.class)));
-        val played = new PlayedInterruptCard(1, best, null);
+        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.play(1, BEST)), move(decide(1, PlayInterruptCardEvent.class)));
+        bestOfTheBest(1, 1);
+
+        assertEquals(new BotMove.Submit(new UseRollAbilityEvent(1, LONGSHOT, null, 8)), move(decide(1, UseRollAbilityEvent.class)));
+    }
+
+    // On Apollo's attack the card destroys the raiders around his viper, not those around the viper of who plays it.
+    @ParameterizedTest
+    @CsvSource({"8, 0, true", "1, 7, false"})
+    void bestOfTheBestGoesByTheAttackersArea(int aroundApollo, int aroundAnders, boolean plays) {
+        ops.player(1).removeCharacter();
+        player(1).character(SAMUEL_T_ANDERS);
+        viperAmongRaiders(1, GALACTICA_SPACE_4, aroundAnders);
+        viperAmongRaiders(4, GALACTICA_SPACE_1, aroundApollo);
+        attack(4);
+        hand(1, BEST);
+
+        assertEquals(new BotMove.Submit(plays ? PlayInterruptCardEvent.play(1, BEST) : PlayInterruptCardEvent.pass(1)),
+                move(decide(1, PlayInterruptCardEvent.class)));
+    }
+
+    // Roslin's card on Apollo's attack: 2 more of the raiders around him, though she has no viper.
+    @Test
+    void strategicPlanningFollowsAnotherPlayersBestOfTheBest() {
+        viperAmongRaiders(4, GALACTICA_SPACE_1, 8);
+        attack(4);
+        hand(2, BEST);
+        bestOfTheBest(2, 4);
+        hand(1, PLANNING);
+
+        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.play(1, PLANNING)), move(decide(1, PlayInterruptCardEvent.class)));
+    }
+
+    private void viperAmongRaiders(int pilot, Location area, int raiders) {
+        ops.player(pilot).pilot(viperAt(area).id());
+        for (int raider = 0; raider < raiders; raider++) {
+            raiderAt(area);
+        }
+    }
+
+    // on his turn, before the roll
+    private void attack(int pilot) {
+        game.turn().currentPlayerNumber(pilot);
+        ops.startDieRoll(ATTACK, pilot);
+        ops.interrupts().openWindow(new BeforePilotedViperAttack(ATTACK, pilot));
+    }
+
+    // It resolves, and the window opens again for the roll that is its player's now.
+    private void bestOfTheBest(int player, int pilot) {
+        val played = new PlayedInterruptCard(player, BEST, null);
         ops.interrupts().play(played);
+        if (player != pilot) {
+            ops.changeDieRoller(player);
+        }
         ops.interrupts().resolve(played);
         ops.playOnDieRoll(BEST_OF_THE_BEST, 0);
         ops.interrupts().closeWindow();
-        ops.interrupts().openWindow(new BeforePilotedViperAttack(rollFor, 1));
-
-        assertEquals(new BotMove.Submit(new UseRollAbilityEvent(1, LONGSHOT, null, 8)), move(decide(1, UseRollAbilityEvent.class)));
+        ops.interrupts().openWindow(new BeforePilotedViperAttack(ATTACK, pilot));
     }
 
     private void passed(SkillCheckType type) {

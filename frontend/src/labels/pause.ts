@@ -43,6 +43,8 @@ const PLACED_TOPICS = new Set(['MovementStepEvent']);
 const SECRET_TOPICS: Record<string, string> = {
   OpenInterruptWindowEvent: 'Someone may play an interrupt card or use an ability',
   ReopenInterruptWindowEvent: 'Someone may still play an interrupt card or use an ability',
+  // its window asks again, whoever holds another one
+  TakeBackChangeOfPlansEvent: 'Someone may play Change of Plans',
   MakeSkillCheckEvent: 'Someone may play cards before the skill check',
 };
 

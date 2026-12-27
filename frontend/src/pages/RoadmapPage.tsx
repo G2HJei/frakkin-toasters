@@ -43,7 +43,7 @@ const WAYPOINTS: Waypoint[] = [
         details: [
             {
                 title: 'Your move is due',
-                text: 'When a game waits for you and you are not at the table, an email brings you back to it, once until you move.',
+                text: 'When a game waits for you and you are not at the table, an email brings you back to it, once each time.',
             },
             {title: 'On your terms', text: 'On or off for all your games, on the Settings page that every email links to.'},
         ],

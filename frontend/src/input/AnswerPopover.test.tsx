@@ -118,6 +118,24 @@ describe('the popover of a stack', () => {
     expect(screen.getByRole('dialog', { name: 'answers here' })).toBeInTheDocument();
   });
 
+  it('asks whether a card clicked in the hand is played or discarded for Hotshot', () => {
+    const planning = { type: 'STRATEGIC_PLANNING', value: 3 } as const;
+    const answer = (more: Record<string, unknown>) => ({ kind: 'PlayInterruptCardEvent', playerNumber: 1, cards: [], calculationsModifier: null, ability: null, discard: null, result: null, ...more });
+    const hotshot = answer({ ability: 'HOTSHOT', discard: planning });
+    const input = { kind: 'Decide', player: 1, action: 'PlayInterruptCardEvent', constraints: [], topic: null, answers: { events: [answer({}), answer({ cards: [planning] }), hotshot], shapes: [] } };
+    const onMove = vi.fn();
+    render(
+      <Table.Provider value={tableContext({ ...projection, input } as unknown as GameProjection, false, 1)}>
+        <AnswerPopover onMove={onMove} />
+      </Table.Provider>,
+    );
+
+    act(() => useSelection.getState().pick({ type: 'card', deck: 'SkillCard', card: planning }, { x: 10, y: 20 }));
+    expect(screen.getByRole('button', { name: 'Play an interrupt card: Strategic Planning 3' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Use an ability on the roll: Hotshot · Strategic Planning 3' }));
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: hotshot }), hotshot);
+  });
+
   it("shows the stack's picked ships pressed among its lit ones, a click taking one back", () => {
     const offer: Offer = { targets: new Map([['ship:52', [destroy(0, 52)]]]), acts: new Map(), picked: new Set(['ship:47']), unpicks: new Set(['ship:47']) };
     const onTarget = vi.fn();

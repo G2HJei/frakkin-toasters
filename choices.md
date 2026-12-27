@@ -13,8 +13,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - The cards played before a skill check are asked in secret, as an interrupt window is, and "Political Prowess",
   "Declare Emergency" and "Change of Plans" are interrupt windows: only a player who can play one is asked, every such
   player at once, and the others see that someone decides, not who. A card shows once revealed, a pass never does. The
-  pause still shows that somebody holds one, and no pause that nobody does. Two cards of these three types conflict as
-  two interrupt cards do (rule 13.3): the current player keeps one.
+  pause still shows that somebody holds one, and no pause that nobody does. In a game that waits for everyone's
+  interrupt cards, two cards of these three types conflict as two interrupt cards do (rule 13.3): the current player
+  keeps one.
 - An interrupt window asks each player one question, with his cards and his ability on the die roll as its answers. He
   picks one of them, never two at once ("Strategic Planning" and "Best of the Best", "Calculations" and "ECO Officer").
 - Once what was played has resolved, whatever is still possible is offered again, to its player and to whoever passed
@@ -23,6 +24,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   of play counts: a "Strategic Planning" is spent when "Longshot" or "Hotshot" sets the result after it, but goes back to
   the hand where both were played in the same window, and once one of them has set the result nothing more is offered
   before the roll, "Best of the Best" neither (rule A2.1.1.13).
+- A "Change of Plans" taken back beside "Intolerant" leaves the pass to the other holders, who are asked again, but not to
+  whoever took his back: two holders could go on forever.
 - "Consolidate Power" may draw Treachery, as "Consult the Hybrid" does.
 - A draw "from the skill set" other than the Receive Skills step and the starting hand ("Support the People",
   "Politically Adroit", "Treatment", ...) takes any colors of the skill set, as many of one as the player likes, not the

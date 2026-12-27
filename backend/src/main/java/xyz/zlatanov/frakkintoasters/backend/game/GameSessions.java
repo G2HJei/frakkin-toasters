@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
-import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Accepted;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Reason;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
@@ -459,14 +458,9 @@ public class GameSessions {
             val expected = passModes(session);
             if (viewer instanceof Viewer.PlayerViewer(int seat)) {
                 expected.put(seat, modes);
-                val result = run(session, () -> session.engine().changePassModes(expected), expected, null);
-                // a setting is no move, but one that leaves him nothing to do answered what he was told of
-                if (result instanceof Accepted && !waitsFor(session, seat)) {
-                    notices.clear(gameBundleId, seat);
-                }
-                return result;
+            } else {
+                expected.replaceAll((seat, ignored) -> modes);
             }
-            expected.replaceAll((seat, ignored) -> modes);
             return run(session, () -> session.engine().changePassModes(expected), expected, null);
         });
     }
@@ -767,6 +761,8 @@ public class GameSessions {
         val arrived = time.instant();
         val before = session.sequence();
         val setBefore = openSet(session);
+        val askedBefore = asked(session);
+        val aheadBefore = ahead(session, askedBefore);
         val ended = ended(session);
         val modesBefore = passModes(session);
         try {
@@ -798,9 +794,9 @@ public class GameSessions {
                 // a "Pass once" is stored used up with its pass, so a restore doesn't give it back
                 passes.addAll(passChanges(session, modesBefore, expected));
                 passes.forEach(pass -> settings.save(id, pass.userId(), pass.modes()));
-                if (mover != null) {
-                    notices.clear(id, mover);
-                }
+                val asked = asked(session);
+                notices.keepOnly(id, stillWaiting(askedBefore, asked, mover),
+                        stillWaiting(aheadBefore, ahead(session, asked), mover));
             });
         } catch (RuntimeException e) {
             // The engine is ahead of the stored journal, so the next command restores the game from the rows.
@@ -1090,10 +1086,9 @@ public class GameSessions {
         return session.engine().pendingInput().map(PendingInput::players).orElse(List.of());
     }
 
-    // what a notification tells him of: the game asks him, or he may choose his cards ahead
-    private static boolean waitsFor(GameSession session, int seat) {
-        val asked = asked(session);
-        return asked.contains(seat) || ahead(session, asked).contains(seat);
+    // Whose wait goes on, so what they were told of it still holds. The mover saw it.
+    private static List<Integer> stillWaiting(List<Integer> before, List<Integer> after, Integer mover) {
+        return after.stream().filter(seat -> before.contains(seat) && !seat.equals(mover)).toList();
     }
 
     // Not who chose his cards already or passes the check once: the engine answers for him, though he may still change it.

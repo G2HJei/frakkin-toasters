@@ -56,6 +56,8 @@ public class Turn implements TurnView {
     @Getter(NONE)
     private final List<UsedRollAbility>     windowAbilities        = new ArrayList<>();
     @Getter(NONE)
+    private final Set<Integer>              tookWindowCardBack     = new TreeSet<>();
+    @Getter(NONE)
     private final List<PlayedInterruptCard> resolvedInterruptCards = new ArrayList<>();
     @Getter(NONE)
     private final Map<Location, Integer>    raidersToMiss          = new EnumMap<>(Location.class);
@@ -421,6 +423,11 @@ public class Turn implements TurnView {
     }
 
     @Override
+    public Set<Integer> tookWindowCardBack() {
+        return new TreeSet<>(tookWindowCardBack);
+    }
+
+    @Override
     public List<PlayedInterruptCard> resolvedInterruptCards() {
         return List.copyOf(resolvedInterruptCards);
     }
@@ -447,6 +454,10 @@ public class Turn implements TurnView {
     @Mutates
     public void returnInterruptCard(PlayedInterruptCard card) {
         removeWindowCard(card);
+        // the loser of a tie, who leaves the card that won it in the window, took nothing back
+        if (windowCards.stream().noneMatch(left -> left.card().type() == card.card().type())) {
+            tookWindowCardBack.add(card.playerNumber());
+        }
     }
 
     @Mutates
@@ -488,6 +499,7 @@ public class Turn implements TurnView {
                     + windowAbilities);
         }
         interruptWindow = null;
+        tookWindowCardBack.clear();
     }
 
     @Mutates

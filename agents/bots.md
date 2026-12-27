@@ -335,10 +335,11 @@ humans; `ActionValues.byName` finds a card by its event's name (every card is te
   table holds no rows of, or another number of outcomes than it (a nuke on an area without a basestar), by its steps
   weighed by what each changes: a raider, a basestar, Galactica, and "FTL Control"'s by the population the jump would
   lose (its source, or the window after it), "Evasive Maneuvers" after a hit on his viper, "Run Interference" by the
-  raiders next to his viper (more beside civilian ships), "Best of the Best" by the raiders its roll destroys in his
-  viper's area beyond the one his attack would, times `Board.pressure`, "Major Victory" below the top of morale, "Change
-  of Plans" by the 2 Skill Cards of each human against the pass. The cards of the whole table outweigh any pass in the
-  position value, so a human plays it only where the pass is worth no more than one Skill Card to the humans: he keeps a
+  raiders next to his viper (more beside civilian ships), "Best of the Best" by the raiders its roll destroys in the
+  area of the attacking viper, the acting player's, beyond the one the attack would, times `Board.pressure`, "Major
+  Victory" below the top of morale, "Change of Plans" by the 2 Skill Cards of each human against the pass. The cards of
+  the whole table outweigh any pass in the position value, so a human plays it only where the pass is worth no more than
+  one Skill Card to the humans: he keeps a
   step of the jump track or a point of morale at its start. On the "Brig"'s pass he plays it where he suspects the
   prisoner (`Suspicion.suspects`), and keeps anyone else's release, his own too. A hidden Cylon leaves the helpful ones
   to the others unless his side gains twice `HIGH_STAKES`. The roll abilities (`UseRollAbilityEvent`, or a

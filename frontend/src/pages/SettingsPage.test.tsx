@@ -135,7 +135,7 @@ describe('the auto-pass defaults in the settings', () => {
   it("set every character's abilities at once while they are closed", async () => {
     const saved = stubServer({});
     renderPage();
-    const all = await screen.findByRole('switch', { name: 'Character abilities: all' });
+    const all = await screen.findByRole('checkbox', { name: 'Character abilities: all' });
 
     fireEvent.click(all);
 
@@ -144,6 +144,18 @@ describe('the auto-pass defaults in the settings', () => {
     expect(modes['CharacterAbility:SECRET_DESTINY']).toBe('PASS');
     expect(Object.keys(modes).every((toggle) => toggle.startsWith('CharacterAbility:'))).toBe(true);
     expect(Object.values(modes).every((mode) => mode === 'PASS')).toBe(true);
+  });
+
+  it("say what all of a character's abilities do, and leave the box for every character's blank while they differ", async () => {
+    stubServer({ 'CharacterAbility:SECRET_DESTINY': 'PASS' });
+    renderPage();
+    const all = await screen.findByRole('checkbox', { name: 'Character abilities: all' });
+    fireEvent.click(screen.getByRole('button', { name: 'Character abilities' }));
+
+    expect(screen.getByRole('checkbox', { name: `${starbuck}: all` })).toHaveTextContent('Pass');
+    expect(all.textContent?.trim()).toBe('');
+    expect(all).toBePartiallyChecked();
+    expect(screen.getByRole('checkbox', { name: 'Quorum Cards in play: all' })).toHaveTextContent('Ask');
   });
 
   it("show a name's card on hover: the Skill Card, the character's sheet, the Quorum Card", async () => {

@@ -36,16 +36,19 @@ import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PickDrawEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
@@ -62,10 +65,12 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EXECUTIVE_ORDER;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.LAUNCH_SCOUT;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
 
 // A game asks player 1, 2, 1 and 2 in turn. Nobody has it open unless the test says so, and the checks come at once
 // (frakkin.notifications.delay).
@@ -80,8 +85,9 @@ class NotifierTest {
     private static final String YOUR_MOVE   = "Your move in `Colonial One`.";
     private static final String CARDS_AHEAD = "You can pre-play cards into a skill check in `Colonial One`.";
 
-    private static final SkillCard ORDER = new SkillCard(2, EXECUTIVE_ORDER);
-    private static final SkillCard SCOUT = new SkillCard(3, LAUNCH_SCOUT);
+    private static final SkillCard ORDER    = new SkillCard(2, EXECUTIVE_ORDER);
+    private static final SkillCard SCOUT    = new SkillCard(3, LAUNCH_SCOUT);
+    private static final SkillCard PLANNING = new SkillCard(3, STRATEGIC_PLANNING);
 
     private static final NotificationSettings ALL  = new NotificationSettings(true, true, true);
     private static final NotificationSettings NONE = new NotificationSettings(true, false, false);
@@ -197,6 +203,22 @@ class NotifierTest {
         assertEquals(2, mails(2).size());
         assertEquals(2, pushed(app).size());
         assertEquals(List.of(), mails(3));
+    }
+
+    // The host takes back the move that brought it to player 2, who is told once it comes to him again.
+    @Test
+    void whoseMoveAnUndoTookAwayIsToldOfItAgain() {
+        sessions.start(game, TestEngines.start(3, 42, new ScriptEvent(all(goesOn(1), goesOn(2)))));
+        awaitChecks();
+        goOn(1);
+        assertEquals(List.of(YOUR_MOVE), subjects(2));
+
+        val host = Viewer.player(1);
+        assertInstanceOf(Accepted.class, sessions.undo(game, host, id(1), sessions.status(game, host).token()));
+        awaitChecks();
+        goOn(1);
+
+        assertEquals(List.of(YOUR_MOVE, YOUR_MOVE), subjects(2));
     }
 
     // Everyone picks his cards at once, so the game waits for each of them, and nobody is told twice as another one picks.
@@ -378,6 +400,33 @@ class NotifierTest {
         assertEquals(List.of(YOUR_MOVE, CARDS_AHEAD, YOUR_MOVE), subjects(1));
     }
 
+    // Player 3's card closes the window that player 2 was told of, too.
+    @Test
+    void whoseQuestionAnotherPlayersCardClosedIsToldOfHisNextMove() {
+        startTheRoll(all(goesOn(1), goesOn(2)));
+        assertEquals(List.of(YOUR_MOVE), subjects(2));
+
+        planning(3);
+        assertFalse(told(2));
+        goOn(1);
+
+        assertEquals(List.of(YOUR_MOVE, YOUR_MOVE), subjects(2));
+    }
+
+    // Player 2's card closes the window that player 3 was told of too, and the check after the roll lets him choose his cards
+    // ahead at once: the game waits for him all along, but not for his move.
+    @Test
+    void whoseClosedQuestionLeadsIntoACheckIsToldOfHisMoveInIt() {
+        startTheRoll(single(new AdmiralsQuartersEvent(1, 3)));
+        assertEquals(List.of(YOUR_MOVE), subjects(3));
+
+        planning(2);
+        assertEquals(List.of(YOUR_MOVE, CARDS_AHEAD), subjects(3));
+        cardsInto(2, ORDER);
+
+        assertEquals(List.of(YOUR_MOVE, CARDS_AHEAD, YOUR_MOVE), subjects(3));
+    }
+
     // player 1 puts his cards in last, so he still waits after the restart
     @Test
     void aRestartTellsNobodyTwiceOfTheCardsAhead() {
@@ -481,6 +530,23 @@ class NotifierTest {
         awaitChecks();
     }
 
+    // A die roll players 2 and 3 are both asked to play a "Strategic Planning" on, then what follows it. The game doesn't
+    // wait for interrupt cards, so the first one played leaves the other a pass, which the engine takes.
+    private void startTheRoll(Followup next) {
+        sessions.start(game, TestEngines.start(3, 42, new ScriptEvent(all(
+                all(new SelectCharacterEvent(1, GAIUS_BALTAR_ALT), new SelectCharacterEvent(2, LAURA_ROSLIN),
+                        new SelectCharacterEvent(3, KARA_STARBUCK_THRACE), new CreateDestinyDeckEvent()),
+                all(new GiveSkillCardEvent(2, PLANNING), new GiveSkillCardEvent(2, ORDER), new GiveSkillCardEvent(3, PLANNING),
+                        new GiveSkillCardEvent(3, SCOUT)),
+                single(new KeepTabsOnVisitorFailEvent()), next, single(new CylonsWinEvent())))).takeOnlyAnswers());
+        awaitChecks();
+    }
+
+    private void planning(int seat) {
+        assertInstanceOf(Accepted.class, submit(seat, PlayInterruptCardEvent.play(seat, PLANNING)));
+        awaitChecks();
+    }
+
     private void cardsInto(int seat, SkillCard card) {
         assertInstanceOf(Accepted.class, submit(seat, new PlayCardsIntoSkillCheckEvent(seat, List.of(card))));
         awaitChecks();
@@ -488,6 +554,17 @@ class NotifierTest {
 
     private void move(int seat) {
         assertInstanceOf(Accepted.class, submit(seat, new NoOpEvent(seat)));
+        awaitChecks();
+    }
+
+    // The player goes on or ends the game: a pause with two answers, which an undo goes back to and no engine takes.
+    private static Followup goesOn(int seat) {
+        return one(new NoOpEvent(seat), new CylonsWinEvent());
+    }
+
+    private void goOn(int seat) {
+        val viewer = Viewer.player(seat);
+        assertInstanceOf(Accepted.class, sessions.choose(game, viewer, sessions.status(game, viewer).token(), 0));
         awaitChecks();
     }
 

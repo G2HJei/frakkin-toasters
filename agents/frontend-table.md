@@ -650,8 +650,8 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
   each names something else there shows as picked, not lit (the ship Communications moves: its two areas lit, the pass
   in the panel); the "Act" chip of each location action (a click picks its kind, without the popover when its action
   goes on on the board, `goesOnOnBoard`: the panel shows the action and the board lights what it takes next, e.g.
-  Communications' civilian ships); and the asked player's cards that start a move (`Playable` on his mat; a sandbox
-  shows the asked player's own cards face up).
+  Communications' civilian ships); and the asked player's cards that start a move (`Playable` on his mat, an
+  interrupt card too; a sandbox shows the asked player's own cards face up).
 - An ally a move names (an `AllyCard` component: the one to encounter, to put a token on, ...) is a target by its token
   on the board (`BOARD_CARDS` in `answers.ts`), and a trauma token's kind (`TraumaToken`: the token to play, the result
   of a player without one) one by its button on the Crossroads board.

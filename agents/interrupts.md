@@ -41,6 +41,11 @@ windows, in `event/interrupt/`.
   see what already resolved: one "Strategic Planning", "Calculations" and "Best of the Best" a roll, and no "Run
   Interference" where the raiders of the area already miss. A "Strategic Planning" that resolved before a "Longshot" or
   a "Hotshot" is spent.
+- A "Change of Plans" its player takes back beside "Intolerant" resolved nothing: the window stays open and asks again
+  (`TakeBackChangeOfPlansEventProcessor`, `OpenInterruptWindowEventProcessor.askAgain`), as the card may have closed it to
+  another holder or won the tie with his. Whoever took his back isn't asked again (`TurnView.tookWindowCardBack`, until
+  the window closes). One kept in play closes the window with its order (`OrderChangeOfPlansEvent`), as no second one
+  replaces the pass.
 - `CloseInterruptWindowEvent` runs once everyone has answered. Two cards of a type conflict ("Run Interference" only in
   the same space area), and the current player keeps one, choosing among `TiebreakInterruptCardsEvent` options, one per
   way to keep a card of each conflict (rule 13.3): the options show him the cards. His tiebreak policy "Keep first", the

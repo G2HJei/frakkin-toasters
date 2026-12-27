@@ -200,8 +200,10 @@ the player it names ("Choose the top option of Riots").
 option of a choice, and an option that asks a decision first into one per answer of that decision.
 
 - `targetsOf(move)` lists what a move names (its kind, the location of a location action, locations, ships, other
-  players, held cards, nested records too). `narrow` keeps the moves that name every pick of the `selection` store
-  (`input/selection.ts`, cleared by each game message; "Back" and "Clear").
+  players, held cards, nested records too). A list's cards are picks and no targets, but for the one card an interrupt
+  window's answer plays: a click on it in the hand asks whether it is played or discarded for "Hotshot". `narrow` keeps
+  the moves that name every pick of the `selection` store (`input/selection.ts`, cleared by each game message; "Back"
+  and "Clear").
 - `plan` says what to send: an answer is submitted, an option chosen, and an option with an answer of its decision is
   chosen with the answer as the `intent`. `TablePage` submits the intent on the next game only when `intentDue` (a later
   game, the same player, a decision whose answers `cover` it), then keeps it as `sent` until the game after (the input
@@ -335,9 +337,11 @@ option of a choice, and an option that asks a decision first into one per answer
   `<toggle>|<context>`: per `RollKind`, per roll with toggles of its own ("on Launch Scout", "on Main Batteries", ...,
   `PassToggles.OWN_ROLLS`), after an attack that missed (`MISSED`); "on any other roll" names the rolls it covers on
   hover (`OTHER_ROLL_TIP`, `useInfoTip`). A narrower row is dimmed while its
-  card's own toggle passes anyway. Each section's heading has the same switch for all its options (`setAll`), which
-  shows "Pass" only while all of them pass, so a click passes them all first. The next asks for them all, and clears the
-  narrower toggles too. The store (`useAutoPass`) holds what the server sent
+  card's own toggle passes anyway. Each section's heading has a box like theirs for all its options (`setAll`): "Pass"
+  while every card or ability passes, which covers its narrower toggles, "Ask" while none passes, the narrower ones
+  included, and otherwise blank (a checkbox to a screen reader, as a switch has no mixed state). A click passes them
+  all, or asks for them all where they pass already, and clears the narrower toggles then.
+  The store (`useAutoPass`) holds what the server sent
   (`autoPass {modes}`: at the table's connection, and after each change, a "Pass once" used up too); a change
   shows at once and goes out whole over the socket (`setSender`, `TablePage`). Under the dialog's hint, "Your
   defaults" (the settings', `GET /api/me/auto-pass`, `fetchAutoPassDefaults`) and "Recommended defaults" (the catalog's `recommended`,
@@ -354,7 +358,7 @@ option of a choice, and an option that asks a decision first into one per answer
   change that passes the input: the click on that Pass sends the pass, then sets them to "Pass" (`usePassSender`). It
   starts unchecked with each input (the panel is keyed by the game's version). The settings' "Auto-pass defaults" (`SettingsPage`, `GET`/`PUT /api/me/auto-pass`) show the same toggles for
   every card, every character's abilities by character (the name showing his sheet) and every Quorum Card that asks,
-  the abilities and the Quorum Cards closed until their name is clicked (`collapsed`), their switch for all at hand
+  the abilities and the Quorum Cards closed until their name is clicked (`collapsed`), their box for all at hand
   meanwhile; a change is saved at once, and only the games joined later start with it. Their "Recommended defaults"
   replaces every default with `RECOMMENDED` after the browser's `confirm`.
 - Cards ahead (`input/CardsAhead.tsx`): while the game has `cardsAhead` (the viewer's player waits for others to put

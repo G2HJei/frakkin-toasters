@@ -101,9 +101,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   cards into the skill check ahead: not one without a card to put in, who chose them already, or who passes it with a
   "Pass once"), under the lock: its listener only queues. `MoveNotices`: the participants' `notified_to_move` (`V38`),
   that a push or an email told the seat's player the game waits for him, and `notified_ahead` (`V48`), that he may choose
-  his cards ahead. His next accepted `submit`, `choose` or `cardsAhead` clears both in the move's transaction (`run`'s
-  mover), and so do his toggles once they leave him nothing to do, and `Participants.seat`: a seat's next player was
-  told nothing. `botView(id, viewer, from, epoch)` is a bot's seat as its connection would see it (the token, which counts
+  his cards ahead. Each holds for the wait it told of: a change of the game (`run`, in its transaction) keeps only those
+  of the seats it waited for in the same way before it and still does, less the mover's (`keepOnly`). So whose question
+  another player's interrupt card closed, or an undo took away, is told of his next move. `Participants.seat` clears
+  both: a seat's next player was told nothing.
+  `botView(id, viewer, from, epoch)` is a bot's seat as its connection would see it (the token, which counts
   as published to it, the game, and the log from `from`, or from 0 when `epoch` isn't the session's: `GameSession.epoch`
   changes at the restore and at an undo that replaced stored entries); none once the game ended.
 - `user/` - logins through Google and Discord (`LoginProviders`, only those with a client id) and by email. The email
@@ -144,8 +146,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     after `frakkin.notifications.delay` (30 s), so a connection that closes and opens within seconds tells nobody. Who may
     choose his cards ahead is told just that (`Notification.cardsAhead`), and of his move too once the check comes to
     him: a new wait, whether he saw the first one or not. Who chose them hears nothing more, as the engine plays them. He is
-    told once of each until he takes a move (`MoveNotices.claim`), whichever channel it went out on; with none, or with every
-    one failed, he stays untold.
+    told once of each wait (`MoveNotices.claim`), whichever channel it went out on; with none, or with every one failed,
+    he stays untold.
     The checks run one at a time; only the sending has threads of its own, so a slow mail server holds up nothing else.
     The chat tells nobody, nor does the site's warning in it that the game is deleted soon.
   - **Who leaves** (`Presence.Left`) while the game waits for him is checked once more after the delay. A phone that

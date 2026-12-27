@@ -103,8 +103,9 @@ the frontend owns the wording.
     turn that cost the most resources (from 3 on, told at its end), and the end with how it came to it (`Ending`).
     Executions, basestars, the boarding, Pegasus, the worst turn and the end name what they came from (`Cause`): the end
     what took the last of each resource.
-  - `ChangedRolls`: each card and ability of a die roll, judged by the finished roll without it: one that changed the
-    outcome counts, for better or worse. `DiceTally`: the faces rolled, and how many attacks of raiders and vipers hit.
+  - `ChangedRolls`: each card and ability of a die roll, judged by the finished roll without it, a reroll (also
+    "Evasive Maneuvers" and "Maximum Firepower") by the face it took away: one that changed the outcome counts, for
+    better or worse. `DiceTally`: the faces rolled, and how many attacks of raiders and vipers hit.
 
   `GameReportTest` plays seeded random games to their end and checks the report, `GameReporterTest` a scripted game per
   thing it counts or tells.

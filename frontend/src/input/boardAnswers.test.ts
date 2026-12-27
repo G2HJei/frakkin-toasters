@@ -79,6 +79,23 @@ describe('the board', () => {
     expect(keys(offerOf(moves(movement), []).targets)).toEqual(['card:SkillCard:PREVENTIVE_POLICY:5', 'location:COMMAND', 'location:PRESS_ROOM']);
   });
 
+  it('asks what a card clicked in the hand is for where an interrupt window takes it two ways: played, or discarded for Hotshot', () => {
+    const planning = card('STRATEGIC_PLANNING', 3);
+    const repair = card('REPAIR', 1);
+    const answer = (cards: SkillCard[], discard: SkillCard | null = null) => ({ kind: 'PlayInterruptCardEvent', playerNumber: 1, cards, calculationsModifier: null, ability: discard ? 'HOTSHOT' : null, discard, result: null });
+    const window = (...events: unknown[]) => moves({ kind: 'Decide', player: 1, action: 'PlayInterruptCardEvent', constraints: [], answers: { events, shapes: [] } } as unknown as InputProjection);
+    const click = (all: ReturnType<typeof moves>, clicked: SkillCard) => afterPick(all, [], { type: 'card', deck: 'SkillCard', card: clicked });
+    const kat = window(answer([]), answer([planning]), answer([], planning), answer([], repair));
+
+    expect(click(kat, planning).left).toEqual([kat[1], kat[2]]);
+    expect(click(kat, planning).send).toBeNull();
+    expect(click(kat, repair).send).toEqual(kat[3]);
+    // without the ability, as on its tile in the panel
+    const plain = window(answer([]), answer([planning]));
+    expect(keys(offerOf(plain, []).targets)).toEqual(['card:SkillCard:STRATEGIC_PLANNING:3']);
+    expect(click(plain, planning).send).toEqual(plain[1]);
+  });
+
   it('sends a move to a destination at once, and picks the discard of one to another ship', () => {
     const all = moves(pendingMove);
 
