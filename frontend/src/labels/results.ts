@@ -6,7 +6,7 @@ import type { Cause, DiceStatistics, GameReport, GameStatistics, Moment, PlayerR
 import type { TypeRef } from '../wire/schema';
 import { largestUnits } from './clock';
 import { commonNoun, constantLabel, joinParts, joinWords, partsText, playerPart, type LabelContext, type Part } from './describe';
-import { breakdown, total, type Counts } from './statistics';
+import { averageRoll, breakdown, total, type Counts } from './statistics';
 
 export function endingHeading(winner: Team | null | undefined): string {
   return winner === 'HUMANS' ? 'The humans win' : winner === 'CYLONS' ? 'The Cylons win' : 'The game is over';
@@ -279,9 +279,11 @@ export const STATISTIC_GROUPS: { label: string; rows: StatisticRow[] }[] = [
       rowOf('Location checks passed', 'Skill checks of locations the player activated that passed', 'Location', (of) => of.locationChecksPassed),
       rowOf('Abilities used', 'Uses of the character’s abilities, the negative ones as they took effect', 'CharacterAbility', (of) => of.abilitiesUsed),
       { label: 'Crisis Cards', title: 'Crisis Cards drawn on the turns of the player', value: (of) => of.crisisCards },
-      { label: 'Die rolls', title: 'Times the player rolled the die', value: (of) => of.dieRolls },
+      { label: 'Die rolls', title: 'Times the player rolled the die', value: (of) => total(of.dieRolls), parts: (of) => (total(of.dieRolls) > 0 ? `${averageRoll(of.dieRolls)} on average` : '') },
       { label: 'Die roll saves', title: 'Times a card or an ability of the player changed the outcome of a die roll', value: (of) => of.rollsChanged },
       { label: 'Targeted by XO', title: 'Times an Executive Order was played on the player', value: (of) => of.executiveOrders },
+      { label: 'Personal Goals revealed', title: 'Personal Goals the player revealed', value: (of) => of.personalGoalsRevealed },
+      { label: 'Motive Cards revealed', title: 'Motive Cards the player revealed before the end of the game', value: (of) => of.motiveCardsRevealed },
     ],
   },
   {
@@ -289,6 +291,8 @@ export const STATISTIC_GROUPS: { label: string; rows: StatisticRow[] }[] = [
     rows: [
       rowOf('Titles gained', 'Times the player became President, Admiral or CAG, from the start too', 'Title', (of) => of.titlesGained),
       rowOf('Titles lost', 'Times the player lost a title', 'Title', (of) => of.titlesLost),
+      rowOf('Turns with a title', 'Turns that began with the player as President, Admiral or CAG, a turn for each title', 'Title', (of) => of.turnsWithTitle),
+      rowOf('As a hidden Cylon', 'Turns with a title that began with the player as a Cylon who wasn’t revealed', 'Title', (of) => of.turnsWithTitleHidden),
       { label: 'Quorum Cards drawn', title: 'Quorum Cards the player drew', value: (of) => of.quorumCardsDrawn },
       { label: 'Quorum Cards played', title: 'Quorum Cards the player played', value: (of) => of.quorumCardsPlayed },
       { label: 'Mutiny Cards drawn', title: 'Mutiny Cards the player drew', value: (of) => of.mutinyCardsDrawn },
@@ -303,6 +307,7 @@ export const STATISTIC_GROUPS: { label: string; rows: StatisticRow[] }[] = [
       { label: 'Centurions destroyed', title: 'Centurions the player destroyed on Galactica', value: (of) => of.centurionsDestroyed },
       { label: 'Basestars destroyed', title: 'Basestars the player destroyed', value: ship('BASESTAR') },
       { label: 'Civilian ships escorted', title: 'Civilian ships the player escorted to safety', value: (of) => of.civilianShipsEscorted },
+      { label: 'Shot down', title: 'Times the ship the player piloted was damaged or destroyed', value: (of) => of.shotDown },
       { label: 'Raptors lost scouting', title: 'Raptors the player lost with Launch Scout', value: (of) => of.raptorsLostScouting },
       { label: 'Population left behind', title: 'Population lost to the early jumps the player made', value: (of) => of.populationLostToJumps },
     ],

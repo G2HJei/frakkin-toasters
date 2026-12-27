@@ -19,12 +19,14 @@ import xyz.zlatanov.frakkintoasters.event.action.title.NukeResultEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.EndGameEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.GameStatistics;
+import xyz.zlatanov.frakkintoasters.projection.GameReport.MomentKind;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.PlayerReport;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.TitleChange;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.TurnResources;
 import xyz.zlatanov.frakkintoasters.projection.GameTally.GameFigures;
 import xyz.zlatanov.frakkintoasters.projection.GameTally.SeatFigures;
 import xyz.zlatanov.frakkintoasters.projection.GameTally.Side;
+import xyz.zlatanov.frakkintoasters.projection.GameTally.SiteFigures;
 import xyz.zlatanov.frakkintoasters.state.Die;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
@@ -34,6 +36,7 @@ import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
+import xyz.zlatanov.frakkintoasters.state.ship.CylonShip;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
@@ -53,6 +56,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.toMap;
+
 /**
  * It applies the facts one by one to a game of its own, as a restore does, so each fact is read with the game as it
  * stood then, and the scopes name what the facts don't (an execution, whom an "Executive Order" is for). Nothing it
@@ -68,6 +74,7 @@ final class GameReporter {
     private int                                     turn;
     private final ScopeTrail                        scopes         = new ScopeTrail();
     private final GameStory                         story          = new GameStory(scopes);
+    private final SiteTally                         site           = new SiteTally();
     private final PlayTally                         play;
     private final ChangedRolls                      changedRolls;
     private final DiceTally                         dice           = new DiceTally();
@@ -96,7 +103,7 @@ final class GameReporter {
 
     GameReporter(List<JournalEntry> journal, SeatHolders holders) {
         this.journal = journal;
-        play = new PlayTally(scopes, holders);
+        play = new PlayTally(scopes, holders, site);
         changedRolls = new ChangedRolls(play::rollChanged);
     }
 
@@ -126,6 +133,7 @@ final class GameReporter {
                     FactApplier.apply(game, fact);
                     tally(game, fact);
                     play.read(game, fact);
+                    site.read(game, fact);
                     story.read(game, fact);
                 }
                 case ScopeClosed closed -> {
@@ -172,11 +180,18 @@ final class GameReporter {
         val lostOnGoals = !humansWon && lastedToTheEndGame
                 && Arrays.stream(Resource.values()).anyMatch(resource -> game.boards().galactica().level(resource) <= 0);
         val cylons = Map.of(cylonsAtStart == null ? 0 : cylonsAtStart, 1);
+        val players = Map.of(report.players().size(), 1);
+        val end = report.story().stream().filter(moment -> moment.kind() == MomentKind.GAME_ENDED).findFirst().orElseThrow();
         val figures = GameFigures.builder()
                 .games(1)
                 .humanWins(humansWon ? 1 : 0)
                 .distance(report.distance())
                 .lengths(Map.of(Math.ceilDiv(Math.max(1, report.turns()), TURNS_TOGETHER) * TURNS_TOGETHER, 1))
+                .playerCounts(players)
+                .humanWinsByPlayerCount(humansWon ? players : Map.of())
+                .humansLostBy(humansWon || end.ending() == null ? Map.of() : Map.of(end.ending(), 1))
+                .ranOut(end.depleted().stream().collect(toMap(identity(), ignored -> 1)))
+                .skillChecks(report.statistics().skillChecks())
                 .cylonsAtStart(cylons)
                 .humanWinsByCylonsAtStart(humansWon ? cylons : Map.of())
                 .loneCylonGames(loneCylon ? 1 : 0)
@@ -184,9 +199,13 @@ final class GameReporter {
                 .comebacks(humansWon && comeback ? 1 : 0)
                 .lostOnGoals(lostOnGoals ? 1 : 0)
                 .build();
+        val eliminated = new EnumMap<Side, Integer>(Side.class);
         val seats = new HashMap<Integer, SeatFigures>();
         for (val player : report.players()) {
             val side = isCylonLeader(game.player(player.number())) ? Side.CYLON_LEADER : player.cylon() ? Side.CYLON : Side.HUMAN;
+            if (player.eliminated()) {
+                eliminated.merge(side, 1, Integer::sum);
+            }
             val won = report.winners().contains(player.number());
             seats.put(player.number(), SeatFigures.builder()
                     .won(won ? Map.of(side, 1) : Map.of())
@@ -198,7 +217,18 @@ final class GameReporter {
                     .lostOnGoals(!won && side == Side.HUMAN ? figures.lostOnGoals() : 0)
                     .build());
         }
-        return new GameTally(report, figures, Map.copyOf(seats), play.byHolder());
+        return new GameTally(report, figures, siteFigures(report.statistics(), eliminated), Map.copyOf(seats), play.byHolder());
+    }
+
+    private SiteFigures siteFigures(GameStatistics statistics, Map<Side, Integer> eliminated) {
+        return Totals.sum(site.figures(), SiteFigures.builder()
+                .shipsLost(statistics.shipsLost())
+                .vipersDamaged(statistics.vipersDamaged())
+                .locationsDamaged(statistics.locationsDamaged())
+                .jumpPreparationLost(statistics.jumpPreparationLost())
+                .nukesUsed(statistics.nukesUsed())
+                .eliminated(eliminated)
+                .build());
     }
 
     private void open(GameView game, ScopeOpened scope) {
@@ -274,7 +304,10 @@ final class GameReporter {
             case BoardFact.LocationDamaged ignored -> locationsDamaged++;
             case ShipFact.ShipMoved(int shipId, var from, var to, var ignored) -> {
                 if (to == ShipZone.REMOVED) {
-                    removedShip(game, shipId).ifPresent(type -> shipsLost.merge(type, 1, Integer::sum));
+                    lostShip(game, shipId).ifPresent(type -> {
+                        shipsLost.merge(type, 1, Integer::sum);
+                        site.lost(game, type);
+                    });
                 } else if (to == ShipZone.DAMAGED) {
                     vipersDamaged++;
                 }
@@ -319,11 +352,12 @@ final class GameReporter {
                 .orElse(null);
     }
 
-    private static Optional<ShipType> removedShip(GameView game, int shipId) {
+    // The Cylon ships a passed mission removes are no loss.
+    private static Optional<ShipType> lostShip(GameView game, int shipId) {
         return game.removedComponents().items().stream()
                 .filter(Ship.class::isInstance)
                 .map(Ship.class::cast)
-                .filter(ship -> ship.id() == shipId)
+                .filter(ship -> ship.id() == shipId && !(ship instanceof CylonShip))
                 .findFirst()
                 .map(ship -> ShipType.of(ship.getClass()));
     }

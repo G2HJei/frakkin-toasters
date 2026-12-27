@@ -168,7 +168,7 @@ class CleanupTest extends BackendTest {
         cleanup.sweep();
 
         assertTrue(bundles.find(resting).isEmpty());
-        assertEquals("{\"left\":1,\"play\":{},\"table\":{},\"results\":{}}",
+        assertEquals("{\"left\":1,\"play\":{},\"site\":{},\"table\":{},\"results\":{}}",
                 statistics.ofUser(left).at("/objectives/KOBOL/regular").toString());
         assertEquals("{}", statistics.ofUser(adama).toString());
     }

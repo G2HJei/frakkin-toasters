@@ -7,16 +7,24 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.GiveSkillCardEvent;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
+import xyz.zlatanov.frakkintoasters.engine.RunEvent;
 import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
 import xyz.zlatanov.frakkintoasters.engine.SetUpGalacticaEvent;
+import xyz.zlatanov.frakkintoasters.engine.SetUpNewCapricaEvent;
 import xyz.zlatanov.frakkintoasters.engine.StackDeckEvent;
 import xyz.zlatanov.frakkintoasters.engine.StackDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.AllyFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.MissionFact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.NewCapricaFact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.TraumaFact;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
+import xyz.zlatanov.frakkintoasters.event.DamageHumanFighterEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
@@ -25,6 +33,7 @@ import xyz.zlatanov.frakkintoasters.event.action.skillcard.LaunchScoutEvent;
 import xyz.zlatanov.frakkintoasters.event.board.LoseResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ManipulativeEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
+import xyz.zlatanov.frakkintoasters.event.crossroads.EliminatePlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.EndGameEvent;
@@ -34,12 +43,19 @@ import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEve
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.CreateLoyaltyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.DestroyOccupationForceEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.DestroyStackedShipEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.GalacticaReturnsEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.LeaveNewCapricaEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.NewCapricaPhaseEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.PrepareCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakeAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakeCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsOfColorEvent;
+import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
@@ -47,10 +63,13 @@ import xyz.zlatanov.frakkintoasters.event.sandbox.ChangeResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.GiveLoyaltyCardToPlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.MoveCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SetJumpPreparationEvent;
+import xyz.zlatanov.frakkintoasters.event.sandbox.SetOccupationForcesEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.DrawAndDestroyCivilianShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.StartTurnEvent;
+import xyz.zlatanov.frakkintoasters.projection.GameReport.Ending;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.MomentKind;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.PlayerReport;
 import xyz.zlatanov.frakkintoasters.projection.GameTally.Side;
@@ -69,8 +88,11 @@ import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.ship.Raptor;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
+import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
 
 import java.util.Arrays;
 import java.util.List;
@@ -78,6 +100,8 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.summingInt;
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.engine.TestEngines.ALL_LOYALTY_CARDS;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
@@ -162,9 +186,15 @@ public class GameTallyTest {
         assertEquals(Map.of(), play(2).cardsIntoChecks());
         assertEquals(Map.of(), play(1).skillCardsPlayed());
         assertEquals(Map.of(LEADERSHIP, 1), play(1).cardsIntoChecks());
-        assertEquals(1, play(1).dieRolls());
+        val face = engine.journal().facts().stream().filter(GameFact.DieRolled.class::isInstance)
+                .map(GameFact.DieRolled.class::cast).findFirst().orElseThrow().value();
+        assertEquals(Map.of(face, 1), play(1).dieRolls());
         assertEquals(Map.of(ADMIRALS_QUARTERS, 1), play(1).locationsActivated());
         assertEquals(Map.of(), play(1).locationChecksPassed()); // 3 + 1 - 1 of 7
+        assertEquals(1, tally().site().destinyForChecks());
+        assertEquals(1, tally().site().destinyAgainstChecks());
+        assertEquals(Map.of(SkillCheckResult.FAIL, 1), tally().game().skillChecks());
+        assertEquals(Map.of(), tally().site().condemned());
     }
 
     @Test
@@ -189,6 +219,118 @@ public class GameTallyTest {
         assertEquals(0, play(3).brigOtherwise());
         assertEquals(0, play(2).brigByVote());
         assertEquals(1, play(2).brigOtherwise());
+    }
+
+    @Test
+    void thePlayersSentToTheBrigByAVoteCountAsCylonsOrNot() {
+        val cards = List.of(new SkillCard(4, EXECUTIVE_ORDER), new SkillCard(5, EXECUTIVE_ORDER));
+        for (val cylon : List.of(true, false)) {
+            start(all(setUp(GAIUS_BALTAR_ALT),
+                    single(new StackDestinyDeckEvent(List.of(new SkillCard(1, CONSOLIDATE_POWER), SCOUT))),
+                    all(cards.stream().map(card -> new GiveSkillCardEvent(1, card)).toArray(Event[]::new)),
+                    cylon ? single(new GiveLoyaltyCardToPlayerEvent(3, CYLON_DAMAGE_GALACTICA)) : Followup.NONE, ACT, CYLONS_WIN));
+            engine.submit(1, new AdmiralsQuartersEvent(1, 3));
+            for (val player : List.of(2, 3, 1)) {
+                engine.submit(player, new PlayCardsBeforeSkillCheckEvent(player));
+            }
+            for (val player : List.of(2, 3, 1)) {
+                engine.submit(player, new PlayCardsIntoSkillCheckEvent(player, player == 1 ? cards : List.of()));
+            }
+            playOut();
+
+            assertEquals(Map.of(SkillCheckResult.PASS, 1), tally().game().skillChecks());
+            assertEquals(Map.of(ADMIRALS_QUARTERS, 1), tally().site().condemned());
+            assertEquals(cylon ? Map.of(ADMIRALS_QUARTERS, 1) : Map.of(), tally().site().condemnedCylons());
+        }
+    }
+
+    // A viper with nobody in it is only damaged, and so is one its pilot landed before.
+    @Test
+    void onlyAPilotInHisFighterIsShotDown() {
+        start(all(setUp(WILLIAM_ADAMA), single(new SetUpGalacticaEvent()),
+                all(new LaunchViperEvent(3, ShipType.VIPER, GALACTICA_SPACE_2, KARA_STARBUCK_THRACE, null),
+                        new LaunchViperEvent(1, ShipType.VIPER, GALACTICA_SPACE_4)),
+                single(new PlayerDecisionEvent<>(1, RunEvent.class))));
+        val vipers = engine.view().boards().galactica().shipsInSpace(HumanFighterView.class);
+        val piloted = vipers.stream().filter(viper -> viper.pilot() != null).findFirst().orElseThrow();
+        vipers.stream().filter(viper -> viper.pilot() == null).forEach(viper -> run(new DamageHumanFighterEvent(viper.id())));
+        run(new DamageHumanFighterEvent(piloted.id()));
+        run(new LaunchViperEvent(3, ShipType.VIPER, GALACTICA_SPACE_2, KARA_STARBUCK_THRACE, null));
+        run(new SendToBrigEvent(3));
+        run(new CylonsWinEvent());
+
+        assertEquals(1, play(3).shotDown());
+        assertEquals(0, play(1).shotDown());
+        assertEquals(vipers.size(), tally().site().vipersDamaged());
+    }
+
+    // The only turn that starts: with a resource at 0 the Cylons win as it ends.
+    @Test
+    void aTurnCountsForWhoHoldsATitleAsItStarts() {
+        start(all(setUp(WILLIAM_ADAMA), TITLES,
+                all(new GiveLoyaltyCardToPlayerEvent(3, CYLON_DAMAGE_GALACTICA), new ChangeResourceEvent(Resource.FUEL, -8)),
+                single(new StartTurnEvent())));
+        playOut();
+
+        assertEquals(1, tally().report().turns());
+        assertEquals(Map.of(Title.ADMIRAL, 1, Title.CAG, 1), play(3).turnsWithTitle());
+        assertEquals(play(3).turnsWithTitle(), play(3).turnsWithTitleHidden());
+        assertEquals(Map.of(Title.PRESIDENT, 1), play(2).turnsWithTitle());
+        assertEquals(Map.of(), play(2).turnsWithTitleHidden());
+    }
+
+    @Test
+    void theEndTellsHowTheHumansLostAndHowManyPlayed() {
+        start(all(setUp(WILLIAM_ADAMA), all(new LoseResourceEvent(Resource.MORALE, 10), new LoseResourceEvent(Resource.FOOD, 10)), CYLONS_WIN));
+        assertEquals(Map.of(Ending.RESOURCES_DEPLETED, 1), tally().game().humansLostBy());
+        assertEquals(Map.of(Resource.FOOD, 1, Resource.MORALE, 1), tally().game().ranOut());
+        assertEquals(Map.of(3, 1), tally().game().playerCounts());
+        assertEquals(Map.of(), tally().game().humanWinsByPlayerCount());
+
+        start(all(setUp(WILLIAM_ADAMA), END_GAME));
+        assertEquals(Map.of(), tally().game().humansLostBy());
+        assertEquals(Map.of(), tally().game().ranOut());
+        assertEquals(Map.of(3, 1), tally().game().humanWinsByPlayerCount());
+    }
+
+    @Test
+    void theTrialCountsWhomItEliminatesByTheirSide() {
+        engine = TestEngines.start(4, Randomness.seeded(42), new ScriptEvent(all(
+                all(new SelectCharacterEvent(1, WILLIAM_ADAMA), new SelectCharacterEvent(2, LAURA_ROSLIN),
+                        new SelectCharacterEvent(3, KARA_STARBUCK_THRACE), new SelectCharacterEvent(4, SHARON_ATHENA_AGATHON)),
+                single(new GiveLoyaltyCardToPlayerEvent(3, CYLON_DAMAGE_GALACTICA)),
+                all(new EliminatePlayerEvent(2), new EliminatePlayerEvent(3), new EliminatePlayerEvent(4)), CYLONS_WIN)));
+        playOut();
+
+        assertEquals(Map.of(Side.HUMAN, 1, Side.CYLON, 1, Side.CYLON_LEADER, 1), tally().site().eliminated());
+        assertEquals(1, play(3).eliminated());
+    }
+
+    // Galactica's leaving destroys what is left on both stacks.
+    @Test
+    void newCapricaCountsItsShipsAndTheOccupationForcesDestroyed() {
+        engine = TestEngines.start(3, 42, ObjectiveCard.NEW_CAPRICA, new ScriptEvent(all(setUp(WILLIAM_ADAMA), TITLES,
+                all(new SetUpGalacticaEvent(), new SetUpNewCapricaEvent()),
+                single(new DrawAndDestroyCivilianShipsEvent(1)),
+                single(new NewCapricaPhaseEvent()),
+                all(new PrepareCivilianShipEvent(1), new PrepareCivilianShipEvent(1), new DestroyStackedShipEvent(),
+                        new SetOccupationForcesEvent(SHIPYARD, 1), new DestroyOccupationForceEvent(1, SHIPYARD)),
+                single(new PlayerDecisionEvent<>(1, RunEvent.class)))));
+        assertEquals(ObjectiveCard.NEW_CAPRICA, engine.view().objective());
+        run(new GalacticaReturnsEvent());
+        while (engine.pendingInput().orElseThrow() instanceof AwaitingChoice(var player, var options)) {
+            engine.choose(player, options.iterator().next());
+        }
+        val board = engine.view().boards().newCaprica();
+        val left = board.lockedShips().size() + board.preparedShips().size();
+        run(new LeaveNewCapricaEvent());
+        playOut();
+
+        val site = tally().site();
+        assertEquals(2, site.shipsPrepared());
+        assertEquals(1 + left, site.shipsLostOnNewCaprica());
+        assertEquals(2 + left, site.shipsLost().get(ShipType.CIVILIAN));
+        assertEquals(1, site.occupationForcesDestroyed());
     }
 
     // "Terminal Illness" makes the location's event run twice, for its cost and for its action.
@@ -360,6 +502,7 @@ public class GameTallyTest {
     @EnumSource(ObjectiveCard.class)
     void theCountsAgreeWithTheJournal(ObjectiveCard objective) {
         var finished = 0;
+        var reveals = 0;
         for (long seed = 1; seed <= 6; seed++) {
             engine = GameEngine.start(5, seed, objective);
             val random = new Random(seed);
@@ -393,7 +536,8 @@ public class GameTallyTest {
             }
             val all = tally.report().players().stream().map(PlayerReport::statistics).reduce(PlayerStatistics.NONE, Totals::sum);
             val facts = journal.facts();
-            assertEquals(facts.stream().filter(GameFact.DieRolled.class::isInstance).count(), all.dieRolls(), name);
+            assertEquals(facts.stream().filter(GameFact.DieRolled.class::isInstance)
+                    .collect(groupingBy(fact -> ((GameFact.DieRolled) fact).value(), summingInt(fact -> 1))), all.dieRolls(), name);
             assertEquals(facts.stream().filter(TraumaFact.TokenDrawn.class::isInstance).count(), total(all.traumaDrawn()), name);
             assertEquals(facts.stream().filter(AllyFact.AllyEncountered.class::isInstance).count(), all.alliesMet(), name);
             assertEquals(tally.report().players().stream().filter(PlayerReport::eliminated).count(), all.eliminated(), name);
@@ -404,8 +548,44 @@ public class GameTallyTest {
                     all.brigByVote(), name);
             assertEquals(1, tally.game().games(), name);
             assertEquals(tally.report().winner() == Team.HUMANS ? 1 : 0, tally.game().humanWins(), name);
+            assertEquals(Map.of(5, 1), tally.game().playerCounts(), name);
+            assertEquals(1, tally.game().humanWins() + total(tally.game().humansLostBy()), name);
+            assertEquals(facts.stream().filter(SkillCheckFact.ResultDetermined.class::isInstance).count(),
+                    total(tally.game().skillChecks()), name);
+            assertEquals(moments(tally, MomentKind.PERSONAL_GOAL_REVEALED), all.personalGoalsRevealed(), name);
+            assertEquals(moments(tally, MomentKind.MOTIVE_CARD_REVEALED), all.motiveCardsRevealed(), name);
+            assertEquals(all.eliminated(), total(tally.site().eliminated()), name);
+            assertEquals(facts.stream().filter(MissionFact.Resolved.class::isInstance).count(), total(tally.site().missions()), name);
+            assertEquals(facts.stream().filter(NewCapricaFact.ShipPrepared.class::isInstance).count(), tally.site().shipsPrepared(), name);
+            assertTheStrengthsAddUp(tally, all, facts, name);
+            for (val player : tally.report().players()) {
+                val seat = player.statistics();
+                if (total(seat.revealed()) == 1) {
+                    reveals++;
+                    assertEquals(player.revealedOnTurn(), seat.revealTurns(), name);
+                    assertEquals(player.revealedOnTurn() - player.cylonSinceTurn(), seat.turnsHidden(), name);
+                }
+                seat.turnsWithTitle().forEach((title, turns) -> assertTrue(turns <= tally.report().turns()
+                        && seat.turnsWithTitleHidden().getOrDefault(title, 0) <= turns, name));
+            }
         }
         assertTrue(finished > 0);
+        assertTrue(reveals > 0);
+    }
+
+    // The players' cards and the Destiny deck's make up every total, but for what "All Hands on Deck" adds to it.
+    private static void assertTheStrengthsAddUp(GameTally tally, PlayerStatistics all, List<Fact> facts, String name) {
+        if (facts.stream().anyMatch(fact -> fact instanceof SkillCheckFact.AbilityResolved(var type) && type == ALL_HANDS_ON_DECK)) {
+            return;
+        }
+        val totals = facts.stream().filter(SkillCheckFact.TotalStrengthDetermined.class::isInstance)
+                .mapToInt(fact -> ((SkillCheckFact.TotalStrengthDetermined) fact).totalStrength()).sum();
+        assertEquals(totals, all.strengthForChecks() - all.strengthAgainstChecks()
+                + tally.site().destinyForChecks() - tally.site().destinyAgainstChecks(), name);
+    }
+
+    private static long moments(GameTally tally, MomentKind kind) {
+        return tally.report().story().stream().filter(moment -> moment.kind() == kind).count();
     }
 
     // Four players have one "You Are a Cylon" card, five have two, or one beside a Cylon Leader.
@@ -439,10 +619,10 @@ public class GameTallyTest {
 
     @Test
     void totalsAddUpWhateverARecordCounts() {
-        val one = PlayerStatistics.builder().dieRolls(2).skillCardsDrawn(Map.of(LEADERSHIP, 1, TACTICS, 2)).build();
-        val other = PlayerStatistics.builder().dieRolls(3).skillCardsDrawn(Map.of(TACTICS, 1)).executions(Map.of(ExecutionMeans.AIRLOCK, 1)).build();
+        val one = PlayerStatistics.builder().shotDown(2).skillCardsDrawn(Map.of(LEADERSHIP, 1, TACTICS, 2)).build();
+        val other = PlayerStatistics.builder().shotDown(3).skillCardsDrawn(Map.of(TACTICS, 1)).executions(Map.of(ExecutionMeans.AIRLOCK, 1)).build();
 
-        assertEquals(PlayerStatistics.builder().dieRolls(5).skillCardsDrawn(Map.of(LEADERSHIP, 1, TACTICS, 3))
+        assertEquals(PlayerStatistics.builder().shotDown(5).skillCardsDrawn(Map.of(LEADERSHIP, 1, TACTICS, 3))
                 .executions(Map.of(ExecutionMeans.AIRLOCK, 1)).build(), Totals.sum(one, other));
         assertEquals(one, Totals.sum(one, PlayerStatistics.NONE));
     }
@@ -467,6 +647,10 @@ public class GameTallyTest {
 
     private void start(Followup script, long seed) {
         engine = TestEngines.start(3, Randomness.seeded(seed), ALL_LOYALTY_CARDS, new ScriptEvent(script));
+    }
+
+    private void run(Event event) {
+        engine.submit(1, new RunEvent(1, single(event)));
     }
 
     // Whatever is still asked is answered at random, to the script's end.

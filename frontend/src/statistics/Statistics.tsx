@@ -2,17 +2,24 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { constantLabel } from '../labels/describe';
 import {
   checkFigures,
-  checkStrength,
+  checkResultBars,
+  checkStrengths,
   comparison,
+  condemnedFigures,
+  dieColumns,
+  fleetFigures,
   gameFacts,
   gameHalves,
   headline,
   humanWinBars,
   lengthColumns,
   locationShots,
+  lossBars,
+  objectiveFigures,
   objectiveShots,
   officeFigures,
   playedCharacters,
+  playerCountBars,
   resultFigures,
   SECTORS,
   sideBars,
@@ -21,6 +28,7 @@ import {
   spaceFigures,
   startingTypes,
   STATIONS,
+  titleTurnFigures,
   tokenRows,
   troubleFigures,
   type Shown,
@@ -29,9 +37,19 @@ import {
 import type { ObjectiveCard, Statistics } from '../wire/types';
 import { Crew } from './Crew';
 import { Dradis } from './Dradis';
-import { Bars, Cells, ColorBars, Facts, Figures, HalfBars, Lengths, Shots, Strength, Tokens } from './marks';
+import { Bars, Cells, ColorBars, Columns, Facts, Figures, HalfBars, Shots, Strength, Tokens } from './marks';
 import { numbers } from './numbers';
-import { locationPicture, objectivePicture, OFFICE_PICTURES, RESULT_PICTURES, skillCardPicture, SPACE_PICTURES, TROUBLE_PICTURES } from './pictures';
+import {
+  FLEET_PICTURES,
+  locationPicture,
+  OBJECTIVE_PICTURES,
+  objectivePicture,
+  OFFICE_PICTURES,
+  RESULT_PICTURES,
+  skillCardPicture,
+  SPACE_PICTURES,
+  TROUBLE_PICTURES,
+} from './pictures';
 import { objectivesOf, summarize, type Choice, type Summary } from './summary';
 import { Tips } from './Tips';
 import { useNarrow } from './useNarrow';
@@ -156,6 +174,7 @@ function useStation(all: Station[]) {
 
 function Results({ shown }: { shown: Shown }) {
   const { figure, words } = headline(shown);
+  const losses = lossBars(shown);
   return (
     <div>
       <p className="stats-headline">
@@ -163,6 +182,11 @@ function Results({ shown }: { shown: Shown }) {
       </p>
       <Bars bars={sideBars(shown)} look="sides" />
       <Figures figures={resultFigures(shown)} picture={(key) => RESULT_PICTURES[key]} look="lines" />
+      {losses.length > 0 && (
+        <Part title="Why the humans lost">
+          <Bars bars={losses} />
+        </Part>
+      )}
     </div>
   );
 }
@@ -172,10 +196,13 @@ function PlayedGames({ shown }: { shown: Shown }) {
     <div>
       {shown.own.objective === null && <Shots shots={objectiveShots(shown)} picture={objectivePicture} look="four" />}
       <Part title="Length of the games">
-        <Lengths columns={lengthColumns(shown)} />
+        <Columns columns={lengthColumns(shown)} unit="turns" />
       </Part>
       <Part title="Won by the humans, by the Cylons at the start">
         <Bars bars={humanWinBars(shown)} look="sides" />
+      </Part>
+      <Part title="Won by the humans, by the number of players">
+        <Bars bars={playerCountBars(shown)} look="sides" />
       </Part>
       <HalfBars bars={gameHalves(shown)} />
       <Facts facts={gameFacts(shown)} />
@@ -214,24 +241,41 @@ const TEN = 10;
 /** What each part of the play has to show: nothing where nothing was counted. */
 function stations(shown: Shown, narrow: boolean): Record<Station, ReactNode[]> {
   const uses = skillCardUses(shown);
-  const strength = checkStrength(shown);
+  const results = checkResultBars(shown);
+  const strengths = checkStrengths(shown);
   const cards = skillCardShots(shown);
   const space = spaceFigures(shown);
+  const fleet = fleetFigures(shown);
+  const rolls = dieColumns(shown);
   const locations = locationShots(shown);
   const checks = checkFigures(shown);
+  const condemned = condemnedFigures(shown);
   const trouble = troubleFigures(shown);
+  const objectives = objectiveFigures(shown);
   const tokens = tokenRows(shown);
   const characters = playedCharacters(shown);
   const types = startingTypes(shown);
   const offices = officeFigures(shown);
+  const titles = titleTurnFigures(shown);
   const parts = (...all: (false | ReactNode)[]) => all.filter(Boolean);
   return {
     CARDS: parts(
-      (uses.length > 0 || strength) && (
-        <Part key="uses" title="What became of the cards">
-          <ColorBars bars={uses} />
-          {strength && <Strength strength={strength} />}
-        </Part>
+      (uses.length > 0 || results.length > 0 || strengths.length > 0) && (
+        <div key="uses" className="stats-parts">
+          {uses.length > 0 && (
+            <Part title="What became of the cards">
+              <ColorBars bars={uses} />
+            </Part>
+          )}
+          {(results.length > 0 || strengths.length > 0) && (
+            <Part title="Skill checks">
+              <Bars bars={results} />
+              {strengths.map((strength) => (
+                <Strength key={strength.key} strength={strength} />
+              ))}
+            </Part>
+          )}
+        </div>
       ),
       cards.length > 0 && (
         <Part key="texts" title="Most played for the text">
@@ -239,7 +283,19 @@ function stations(shown: Shown, narrow: boolean): Record<Station, ReactNode[]> {
         </Part>
       ),
     ),
-    SPACE: parts(space.length > 0 && <Figures key="space" figures={space} picture={(key) => SPACE_PICTURES[key]} look="cards" />),
+    SPACE: parts(
+      space.length > 0 && <Figures key="space" figures={space} picture={(key) => SPACE_PICTURES[key]} look="cards" />,
+      fleet.length > 0 && (
+        <Part key="fleet" title="What the fleet lost">
+          <Figures figures={fleet} picture={(key) => FLEET_PICTURES[key]} look="cards" />
+        </Part>
+      ),
+      rolls.length > 0 && (
+        <Part key="rolls" title="Numbers rolled">
+          <Columns columns={rolls} />
+        </Part>
+      ),
+    ),
     ABOARD: parts(
       locations.length > 0 && (
         <Part key="locations" title="Locations activated">
@@ -251,9 +307,19 @@ function stations(shown: Shown, narrow: boolean): Record<Station, ReactNode[]> {
           <Figures figures={checks} picture={locationPicture} look="row" />
         </Part>
       ),
+      condemned.length > 0 && (
+        <Part key="condemned" title="Hidden Cylons among the condemned">
+          <Figures figures={condemned} picture={locationPicture} look="row" />
+        </Part>
+      ),
       trouble.length > 0 && (
         <Part key="trouble" title="Cylons and trouble">
           <Figures figures={trouble} picture={(key) => TROUBLE_PICTURES[key]} look="cards" />
+        </Part>
+      ),
+      objectives.length > 0 && (
+        <Part key="objectives" title="What only some objectives have">
+          <Figures figures={objectives} picture={(key) => OBJECTIVE_PICTURES[key]} look="cards" />
         </Part>
       ),
       tokens.length > 0 && (
@@ -272,6 +338,11 @@ function stations(shown: Shown, narrow: boolean): Record<Station, ReactNode[]> {
       offices.length > 0 && (
         <Part key="offices" title="Titles and their cards">
           <Figures figures={offices} picture={(key) => OFFICE_PICTURES[key]} look="cards" />
+        </Part>
+      ),
+      titles.length > 0 && (
+        <Part key="titles" title="Turns with the titles">
+          <Figures figures={titles} picture={(key) => OFFICE_PICTURES[key]} look="row" />
         </Part>
       ),
     ),

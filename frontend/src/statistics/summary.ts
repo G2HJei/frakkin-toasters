@@ -1,5 +1,5 @@
 import { withEmptyValues } from '../wire/restore';
-import { ObjectiveCard_VALUES, type GameFigures, type GamesPlayed, type ObjectiveCard, type PlayerStatistics, type SeatFigures, type Statistics } from '../wire/types';
+import { ObjectiveCard_VALUES, type GameFigures, type GamesPlayed, type ObjectiveCard, type PlayerStatistics, type SeatFigures, type SiteFigures, type Statistics } from '../wire/types';
 
 export interface Choice {
   // every objective's games while null
@@ -11,6 +11,8 @@ export interface Games extends GamesPlayed {
   table: GameFigures;
   results: SeatFigures;
   play: PlayerStatistics;
+  // empty for a person
+  site: SiteFigures;
 }
 
 /** What a person's games add up to, or the site's, over the ones chosen. */
@@ -72,7 +74,7 @@ function sumOf(counts: Partial<Record<string, number>> | null): number {
 }
 
 function noGames(): Games {
-  return withEmptyValues({ table: {}, results: {}, play: {} } as unknown as Games, 'GamesPlayed');
+  return withEmptyValues({ table: {}, results: {}, play: {}, site: {} } as unknown as Games, 'GamesPlayed');
 }
 
 type Tree = { [key: string]: number | Tree | null | undefined };

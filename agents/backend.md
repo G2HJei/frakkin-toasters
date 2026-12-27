@@ -334,7 +334,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   - A game that is abandoned, or deleted by the cleanup before it ended, counts only as left, for whoever left it before:
     not what was played in it, nor that anyone filled a seat, nor for who held one until then.
   - A bot has no statistics. A sandbox counts only as created, by its user.
-  - The site counts each game once (its length and end, live or not, its bots) and the rest for each person.
+  - The site counts each game once (its length and end, live or not, its bots) and the rest for each person. What the
+    table did together (`GamesPlayed.site`: the fleet's losses, the Destiny deck, the suspicions, and what only one
+    objective has) only the site counts: a person's is empty.
   - The rows are locked in the order of the ids and the site's last (`StatisticsStore.add`).
   `V74__Statistics_of_ended_games`, a Java migration like `V60`, counted once what was stored then: the won games of the
   format it read, who left the abandoned ones (before `V75` deleted those), and the sandboxes not yet deleted. A new count starts at 0 for the games

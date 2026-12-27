@@ -41,7 +41,9 @@ public enum ComponentRole {
             "quorumCardsDrawn", "quorumCardsPlayed", "mutinyCardsDrawn", "mutinyCardsPlayed", "mutineer", "brigByVote",
             "brigOtherwise", "eliminated", "alliesMet", "games", "humanWins", "lengths", "cylonsAtStart",
             "humanWinsByCylonsAtStart", "loneCylonGames", "loneCylonWins", "comebacks", "lostOnGoals", "wonUnrevealed",
-            "sandboxes", "live", "bots", "seatsFilled", "playedIn",
+            "sandboxes", "live", "bots", "seatsFilled", "playedIn", "playerCounts", "humanWinsByPlayerCount", "shotDown",
+            "revealTurns", "turnsHidden", "personalGoalsRevealed", "motiveCardsRevealed", "destinyForChecks",
+            "destinyAgainstChecks", "shipsPrepared", "shipsLostOnNewCaprica", "occupationForcesDestroyed",
             // the occupation forces New Caprica's board has left to place
             "occupationForcesInSupply",
             // the players' bans before they choose (GameOptions)

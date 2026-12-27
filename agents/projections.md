@@ -107,7 +107,8 @@ the frontend owns the wording.
   `GameReportTest` plays seeded random games to their end and checks the report, `GameReporterTest` a scripted game per
   thing it counts or tells.
 - `GameTally.of(journal, holders)` is what a finished game adds to the statistics of who played it, from the same walk as
-  the report: a game is never counted twice. `GameFigures` is the game's (its length, distance, the Cylons at the start),
+  the report: a game is never counted twice. `GameFigures` is the game's (its length, distance, players, skill checks, why
+  the humans lost, the Cylons at the start), `SiteFigures` what the table did that only the site counts (`SiteTally`),
   `SeatFigures` how it ended for each seat, and `PlayerStatistics` what each holder did: `SeatHolders` says who held the
   seat at each entry, so a seat that changed hands counts for each only while he held it. The report's statistics are the
   seat's, whoever held it. `PlayTally` counts them per fact:
@@ -117,8 +118,15 @@ the frontend owns the wording.
   - The character a player won with is the one he had at the end: neither an executed human's nor an eliminated player's.
   - An execution of a player left behind on New Caprica who was executed otherwise meanwhile is told by the story, and
     counted once.
+  - A title counts for who holds it as a turn begins, apart where he is a Cylon who isn't revealed.
+  - Only a pilot in his ship is shot down: one that lands, or gives his viper back, is not.
+  - The cards of a skill check that no player put in are the Destiny deck's.
+  - Whom a passed check of "Admiral's Quarters", the "Airlock" or "Resistance HQ" condemns counts as suspected rightly or
+    not, but for a revealed Cylon and a Cylon Leader, whom nobody has to suspect.
   They hold only counts (ints, and maps of them by an enum or a number), so `Totals.sum` adds any two up, and a new count
-  needs no code there. `GameTallyTest` scripts a game per count.
+  needs no code there. What isn't a count is kept as what makes it up, and the pages work it out: the rolls per number
+  for their average, the turns of the reveals and the turns hidden before them for how long a Cylon stays hidden.
+  `GameTallyTest` scripts a game per count, and checks random games against their journals.
 - What a player learns is a fact (backend decision 8): a player who looks at cards he doesn't take records
   `PlayerFact.CardsSeen` (`PlayerOps.see`), which applies nothing, like `LoyaltyCardSeen` and `CivilianShipRevealed`.
   `LoyaltyCardSeen` shows to the looker and to the owner, who may know which of his cards is looked at (FAQ).

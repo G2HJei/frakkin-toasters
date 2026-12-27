@@ -1,7 +1,9 @@
 import {
   cardArt,
+  damageArt,
   deckBackArt,
   dieArt,
+  jumpIconArt,
   locationArt,
   MUTINEER_ICON,
   shipArt,
@@ -11,7 +13,7 @@ import {
   traumaArt,
   type ArtRef,
 } from '../art/images';
-import type { OfficeFigure, ResultFigure, SpaceFigure, TokenRow, TroubleFigure } from '../labels/statistics';
+import type { FleetFigure, ObjectiveFigure, OfficeFigure, ResultFigure, SpaceFigure, TokenRow, TroubleFigure } from '../labels/statistics';
 import type { Location, ObjectiveCard } from '../wire/types';
 
 /** What of an image shows, in fractions of it: from `x` and `y` on, as wide as `width`. */
@@ -58,19 +60,43 @@ export const SPACE_PICTURES: Record<SpaceFigure, Picture> = {
   BASESTAR: of(shipArt('BASESTAR')),
   CENTURION: of(tokenArt('CENTURION')),
   CIVILIAN: of(shipArt('CIVILIAN')),
+  SHOT_DOWN: of(shipArt('VIPER')),
   RAPTOR: of(shipArt('RAPTOR')),
   POPULATION: locationPicture('FTL_CONTROL'),
   DIE: of(dieArt(8)),
 };
 
+export const FLEET_PICTURES: Record<FleetFigure, Picture> = {
+  CIVILIAN: of(shipArt('CIVILIAN')),
+  VIPER: of(shipArt('VIPER')),
+  VIPER_MARK_VII: of(shipArt('VIPER_MARK_VII')),
+  RAPTOR: of(shipArt('RAPTOR')),
+  ASSAULT_RAPTOR: of(shipArt('ASSAULT_RAPTOR')),
+  VIPERS_DAMAGED: locationPicture('HANGAR_DECK'),
+  LOCATIONS_DAMAGED: of(damageArt('GalacticaDamage', 'WEAPONS_CONTROL')),
+  JUMP_PREPARATION: of(jumpIconArt()),
+  NUKES: of(tokenArt('NUKE')),
+};
+
 export const TROUBLE_PICTURES: Record<TroubleFigure, Picture> = {
   BECAME_CYLON: of(cardArt('LoyaltyCard', 'CYLON_CAN_PLACE_CENTURION'), cut(0.07, 0.17, 0.86)),
   REVEALED: of(deckBackArt('SUPER_CRISIS'), cut(0.15, 0.24, 0.7)),
+  HIDDEN: of(cardArt('LoyaltyCard', 'CYLON_SEND_TO_SICKBAY'), cut(0.07, 0.13, 0.86)),
+  PERSONAL_GOALS: of(cardArt('LoyaltyCard', 'NOT_CYLON_SELF_DESTRUCTION'), cut(0.137, 0.137, 0.72)),
+  MOTIVE_CARDS: of(cardArt('MotiveCard', 'END_THE_CHASE'), cut(0.07, 0.15, 0.86)),
   BRIG: locationPicture('BRIG'),
   SICKBAY: locationPicture('SICKBAY'),
   EXECUTED: locationPicture('AIRLOCK'),
   ELIMINATED: of(deckBackArt('CROSSROADS'), cut(0.1, 0.2, 0.8)),
   CRISIS_CARDS: of(deckBackArt('CRISIS'), cut(0.14, 0.38, 0.74)),
+};
+
+export const OBJECTIVE_PICTURES: Record<ObjectiveFigure, Picture> = {
+  MISSIONS: of(deckBackArt('MISSION'), cut(0.1, 0.24, 0.8)),
+  ELIMINATED: TROUBLE_PICTURES.ELIMINATED,
+  SHIPS_PREPARED: locationPicture('SHIPYARD'),
+  SHIPS_LOST: of(shipArt('CIVILIAN')),
+  OCCUPATION_FORCES: of(tokenArt('OCCUPATION_FORCE')),
 };
 
 export const OFFICE_PICTURES: Record<OfficeFigure, Picture> = {

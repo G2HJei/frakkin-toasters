@@ -75,8 +75,10 @@ import xyz.zlatanov.frakkintoasters.event.sandbox.PlaceShipEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.PutMissionCardOnTopEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SetJumpPreparationEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SetOccupationForcesEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.DrawAndDestroyCivilianShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.result.AttackOnTheColonyPassEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
@@ -99,6 +101,7 @@ import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionOutcome;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
@@ -554,6 +557,7 @@ class GameReporterTest {
         val goal = story(MomentKind.PERSONAL_GOAL_REVEALED).getFirst();
         assertEquals(WILLIAM_ADAMA, goal.character());
         assertEquals(LoyaltyCard.NOT_CYLON_SELF_DESTRUCTION, goal.personalGoal());
+        assertEquals(1, statistics(1).personalGoalsRevealed());
     }
 
     // The end of the game reveals the Motive Cards it can, which tells nothing of the play.
@@ -569,6 +573,7 @@ class GameReporterTest {
         playOut();
 
         assertEquals(List.of(MotiveCard.END_THE_CHASE), story(MomentKind.MOTIVE_CARD_REVEALED).stream().map(Moment::motiveCard).toList());
+        assertEquals(1, statistics(1).motiveCardsRevealed());
     }
 
     @Test
@@ -621,16 +626,27 @@ class GameReporterTest {
         val completed = story(MomentKind.MISSION_COMPLETED).getFirst();
         assertEquals(MissionCard.DIGGING_UP_THE_PAST, completed.mission());
         assertEquals(1, completed.distance());
+        assertEquals(Map.of(MissionOutcome.PASSED, 1), missions());
     }
 
     @Test
     void aFailedMissionIsntToldButCylonCivilWarIs() {
         playMission(MissionCard.RESCUE_HERA, List.of());
         assertTrue(story(MomentKind.MISSION_COMPLETED).isEmpty());
+        assertEquals(Map.of(MissionOutcome.FAILED, 1), missions());
 
         playMission(MissionCard.CYLON_CIVIL_WAR, List.of());
         assertEquals(List.of(Allegiance.CYLON), story(MomentKind.CYLON_CIVIL_WAR).stream().map(Moment::allegiance).toList());
         assertTrue(story(MomentKind.MISSION_COMPLETED).isEmpty());
+    }
+
+    @Test
+    void theCylonShipsAPassedMissionRemovesArentLost() {
+        start(all(setUp(), single(new SetUpGalacticaEvent()),
+                all(new AttackOnTheColonyPassEvent(), new DrawAndDestroyCivilianShipsEvent(1)), CYLONS_WIN));
+
+        assertEquals(1, engine.view().removedComponents().items().stream().filter(Basestar.class::isInstance).count());
+        assertEquals(Map.of(ShipType.CIVILIAN, 1), report().statistics().shipsLost());
     }
 
     // At the start of the track there is nothing to lose.
@@ -850,6 +866,10 @@ class GameReporterTest {
 
     private PlayerStatistics statistics(int player) {
         return report().players().get(player - 1).statistics();
+    }
+
+    private Map<MissionOutcome, Integer> missions() {
+        return GameTally.of(engine.journal().entries(), SeatHolders.UNKNOWN).orElseThrow().site().missions();
     }
 
     private int sum(ToIntFunction<PlayerStatistics> statistic) {

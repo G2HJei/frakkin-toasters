@@ -1,10 +1,11 @@
 import { withEmptyValues } from '../wire/restore';
-import type { GameFigures, GamesPlayed, ObjectiveCard, PlayerStatistics, SeatFigures, Statistics } from '../wire/types';
+import type { GameFigures, GamesPlayed, ObjectiveCard, PlayerStatistics, SeatFigures, SiteFigures, Statistics } from '../wire/types';
 
-interface Played extends Partial<Omit<GamesPlayed, 'table' | 'results' | 'play'>> {
+interface Played extends Partial<Omit<GamesPlayed, 'table' | 'results' | 'play' | 'site'>> {
   table?: Partial<GameFigures>;
   results?: Partial<SeatFigures>;
   play?: Partial<PlayerStatistics>;
+  site?: Partial<SiteFigures>;
 }
 
 type Counted = Partial<Record<ObjectiveCard, { sandboxes?: number; regular?: Played; practice?: Played }>>;

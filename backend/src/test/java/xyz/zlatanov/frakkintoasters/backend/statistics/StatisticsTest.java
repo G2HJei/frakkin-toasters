@@ -26,12 +26,15 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.DrawAndDestroyCivilianShipsEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameTally;
 import xyz.zlatanov.frakkintoasters.projection.GameTally.Side;
+import xyz.zlatanov.frakkintoasters.projection.GameTally.SiteFigures;
 import xyz.zlatanov.frakkintoasters.projection.Totals;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,13 +54,15 @@ import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLI
 import static xyz.zlatanov.frakkintoasters.state.character.Character.SAUL_TIGH;
 
 /**
- * Games of three that ask player 1 and player 2 for a character and end with a win of the Cylons, which every seat loses.
+ * Games of three that ask player 1 and player 2 for a character, lose a civilian ship and end with a win of the Cylons,
+ * which every seat loses.
  */
 class StatisticsTest extends BackendTest {
 
     // a decision with more than one answer, or the engine would take the only one
     private static final Followup SCRIPT = all(single(new PlayerDecisionEvent<>(1, SelectCharacterEvent.class)),
-            single(new PlayerDecisionEvent<>(2, SelectCharacterEvent.class)), single(new CylonsWinEvent()));
+            single(new PlayerDecisionEvent<>(2, SelectCharacterEvent.class)),
+            all(new DrawAndDestroyCivilianShipsEvent(1), new CylonsWinEvent()));
 
     @Autowired
     MockMvc         mvc;
@@ -113,6 +118,9 @@ class StatisticsTest extends BackendTest {
         assertEquals(before.playedIn() + 4, site.playedIn());
         assertEquals(before.results().lost().getOrDefault(Side.HUMAN, 0) + 3, site.results().lost().get(Side.HUMAN));
         assertEquals(before.play().characters().getOrDefault(SAUL_TIGH, 0) + 1, site.play().characters().get(SAUL_TIGH));
+        // the site's alone
+        assertEquals(before.site().shipsLost().getOrDefault(ShipType.CIVILIAN, 0) + 1, site.site().shipsLost().get(ShipType.CIVILIAN));
+        assertEquals(SiteFigures.NONE, tigh.site());
 
         // what the migration reads from the rows
         val stored = journals.load(game);

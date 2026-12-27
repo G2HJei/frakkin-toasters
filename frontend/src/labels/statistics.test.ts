@@ -6,18 +6,27 @@ import type { Statistics } from '../wire/types';
 import {
   againstAverage,
   checkFigures,
+  checkResultBars,
+  checkStrengths,
   comparison,
+  condemnedFigures,
+  dieColumns,
+  fleetFigures,
   gameFacts,
   gameHalves,
   headline,
   lengthColumns,
   locationShots,
+  lossBars,
+  objectiveFigures,
   officeFigures,
   playedCharacters,
+  playerCountBars,
   resultFigures,
   SECTORS,
   sideBars,
   spaceFigures,
+  titleTurnFigures,
   troubleFigures,
   type Shown,
 } from './statistics';
@@ -64,7 +73,7 @@ describe('the results', () => {
 describe('the games', () => {
   it('have a length for every five turns between the shortest and the longest', () => {
     const columns = lengthColumns(shown(played({ table: { games: 3, lengths: { 15: 1, 30: 2 } } })));
-    expect(columns.map(({ turns, n }) => [turns, n])).toEqual([
+    expect(columns.map(({ at, n }) => [at, n])).toEqual([
       [15, 1],
       [20, 0],
       [25, 0],
@@ -72,6 +81,28 @@ describe('the games', () => {
     ]);
     expect(columns[0].tip).toBe('11 to 15 turns\n1 game, 33%');
     expect(lengthColumns(shown(played({ left: 1 })))).toEqual([]);
+  });
+
+  it('tell how many played, and how often the humans won then', () => {
+    const counted = played({ table: { games: 4, humanWins: 1, playerCounts: { 4: 1, 5: 3 }, humanWinsByPlayerCount: { 5: 1 } } });
+    expect(playerCountBars(shown(counted)).map(({ name, end }) => `${name}: ${end}`)).toEqual(['4 players: 0 of 1', '5 players: 1 of 3']);
+  });
+
+  it('tell why the humans lost, a game under each resource that ran out in it', () => {
+    const lost = played({ table: { games: 7, humanWins: 2, humansLostBy: { RESOURCES_DEPLETED: 4, GALACTICA_BOARDED: 1 }, ranOut: { MORALE: 4, FOOD: 1 } } });
+    const bars = lossBars(shown(lost, { perGame: true }));
+    expect(bars.map(({ name, end }) => `${name}: ${end}`)).toEqual(['Out of morale: 80%', 'Out of food: 20%', 'Galactica boarded: 20%']);
+    expect(bars[0].tip).toContain('More than one resource can run out in a game');
+    const single = played({ table: { games: 1, humansLostBy: { RESOURCES_DEPLETED: 1 }, ranOut: { MORALE: 1 } } });
+    expect(lossBars(shown(single))[0].tip).toBe('Out of morale\n1 game, 100% of the ones the humans lost');
+  });
+
+  it('tell how the skill checks ended', () => {
+    const checked = shown(played({ table: { games: 2, skillChecks: { PASS: 6, FAIL: 2 } } }));
+    expect(checkResultBars(checked).map(({ name, end, tip }) => [name, end, tip])).toEqual([
+      ['Passed', '6', 'Passed: 75% of the skill checks\n6 in all, 3.0 per game'],
+      ['Failed', '2', 'Failed: 25% of the skill checks\n2 in all, 1.0 per game'],
+    ]);
   });
 
   it('tell the practice games apart only where there are any', () => {
@@ -85,6 +116,47 @@ describe('the games', () => {
     const left = statisticsOf({ KOBOL: { sandboxes: 3, regular: { left: 1, playedIn: 3, table: { games: 3, distance: 12 }, results: { won: { HUMAN: 3 } } } } });
     expect(told(gameFacts(shown(left)))).toEqual(['Distance traveled | 12', 'Left before the end | 1', 'Sandboxes created | 3']);
     expect(told(gameFacts(shown(left, { perGame: true })))).toEqual(['Distance traveled | 4.0', 'Left before the end | 25%', 'Sandboxes created | 3']);
+  });
+});
+
+describe("the site's own figures", () => {
+  const statistics = statisticsOf({
+    KOBOL: { regular: { playedIn: 20, table: { games: 4 }, play: { strengthForChecks: 9 }, site: { shipsLost: { CIVILIAN: 6 }, nukesUsed: 2, destinyForChecks: 4, destinyAgainstChecks: 8, condemned: { ADMIRALS_QUARTERS: 4 }, condemnedCylons: { ADMIRALS_QUARTERS: 3 } } } },
+    EARTH: { regular: { table: { games: 2 }, site: { missions: { PASSED: 3, FAILED: 1 } } } },
+    IONIAN_NEBULA: { regular: { table: { games: 2 }, site: { eliminated: { HUMAN: 1, CYLON: 4 } } } },
+    NEW_CAPRICA: { regular: { table: { games: 2 }, site: { shipsPrepared: 5, shipsLostOnNewCaprica: 4, occupationForcesDestroyed: 6 } } },
+  });
+
+  it('tell of the tables, per game of the objective that has them', () => {
+    const site = shown(statistics, { site: true, perGame: true });
+
+    expect(told(fleetFigures(site))).toEqual(['Civilian ships lost | 0.60', 'Nukes used | 0.20']);
+    expect(told(condemnedFigures(site))).toEqual(["Admiral's Quarters | 75% | of 4"]);
+    expect(told(objectiveFigures(site))).toEqual([
+      'Missions passed | 75% | of 4',
+      'Eliminated at the Crossroads | 2.5 | 2.0 Cylons, 0.50 humans',
+      'Civilian ships prepared | 2.5',
+      'Civilian ships lost on New Caprica | 2.0',
+      'Occupation forces destroyed | 3.0',
+    ]);
+    expect(checkStrengths(site).map(({ whose, helpedBy, hurtBy }) => [whose, helpedBy, hurtBy])).toEqual([
+      ['The cards of the players', '0.45', '0'],
+      ['The Destiny deck', '0.40', '0.80'],
+    ]);
+  });
+
+  it("aren't told of a person, whose cards are the only ones", () => {
+    const person = shown(statistics);
+
+    expect([...fleetFigures(person), ...condemnedFigures(person), ...objectiveFigures(person)]).toEqual([]);
+    expect(checkStrengths(person).map(({ key, whose }) => [key, whose])).toEqual([['PLAYERS', undefined]]);
+  });
+
+  it('tell who was eliminated by the side, and a person only that he was', () => {
+    const trial = statisticsOf({ IONIAN_NEBULA: { regular: { playedIn: 1, table: { games: 1 }, play: { eliminated: 1 } } } });
+
+    expect(told(troubleFigures(shown(trial)))).toEqual(['Eliminated at the Crossroads | 1']);
+    expect(troubleFigures(shown(trial, { site: true }))).toEqual([]);
   });
 });
 
@@ -117,6 +189,21 @@ describe('the play', () => {
     ]);
     expect(told(spaceFigures(shown(play)))).toEqual(['Raiders destroyed | 8', 'Basestars destroyed | 1']);
     expect(told(officeFigures(shown(play)))).toEqual(['CAG | 2 | lost 1', 'Mutiny Cards played | 0 | of 4 drawn']);
+  });
+
+  it('averages what adds up to nothing: the rolls, and the turns until a reveal', () => {
+    const cylon = shown(played({ playedIn: 4, play: { dieRolls: { 1: 1, 8: 3 }, rollsChanged: 2, shotDown: 3, revealed: { IN_BRIG: 1, OUTSIDE_BRIG: 1 }, revealTurns: 15, turnsHidden: 12 } }));
+
+    expect(told(spaceFigures(cylon))).toEqual(['Shot down while piloting | 3', 'Die rolls | 4 | average 6.3, 2 outcomes changed']);
+    expect(dieColumns(cylon).map(({ n }) => n)).toEqual([1, 0, 0, 0, 0, 0, 0, 3]);
+    expect(dieColumns(shown(play))).toEqual([]);
+    expect(told(troubleFigures(cylon))[1]).toBe('Turns as a hidden Cylon | 6.0 | revealed on turn 7.5');
+  });
+
+  it('tells how many of the turns with a title were a hidden Cylon’s', () => {
+    const held = shown(played({ playedIn: 1, play: { turnsWithTitle: { ADMIRAL: 8, PRESIDENT: 5 }, turnsWithTitleHidden: { ADMIRAL: 2 } } }));
+
+    expect(told(titleTurnFigures(held))).toEqual(['President | 5', 'Admiral | 8 | 2 as a hidden Cylon']);
   });
 
   it("tells only the locations' skill checks that passed, of the ones begun", () => {

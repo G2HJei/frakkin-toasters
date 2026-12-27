@@ -23,6 +23,7 @@ import java.util.Map;
  * @param strengthForChecks       what his cards added to the totals of the skill checks, as each counted there
  * @param strengthAgainstChecks   what his cards took from them
  * @param crisisCards             the ones drawn on his turns
+ * @param dieRolls                by the face the die showed, a rerolled one too, before anything modified it
  * @param rollsChanged            how often a card or an ability of his changed what a die roll came to ({@link ChangedRolls})
  * @param startingTypes           the type of the character he chose in the setup
  * @param characters              the characters he played, each once per game
@@ -31,13 +32,20 @@ import java.util.Map;
  * @param locationChecksPassed    the passed skill checks of the locations he activated
  * @param populationLostToJumps   by the jumps he made early from "FTL Control", their Destination Cards aside
  * @param raptorsLostScouting     by "Launch Scout"
+ * @param shotDown                how often his viper or assault raptor was damaged or destroyed with him in it
  * @param cylonShipsDestroyed     by his attacks, weapons, nukes and cards
  * @param titlesGained            the setup's included. A title "Manipulative" borrows changes no hands
+ * @param turnsWithTitle          the turns, everyone's, that began while he held it
+ * @param turnsWithTitleHidden    the ones of those that began with him a Cylon nobody had seen revealed
  * @param mutineer                how often he got the Mutineer card
  * @param brigByVote              by a passed "Admiral's Quarters" skill check. "Detention" is a "Brig" here
  * @param turnsStartedInBrig      his own turns that began in the "Brig"
  * @param eliminated              by the Trial
  * @param becameCylon             each time he got a "You Are a Cylon" card without holding one
+ * @param revealTurns             the turns of the game he was {@code revealed} on, added up
+ * @param turnsHidden             how many turns he had been a Cylon by then, added up: one who never revealed isn't in it
+ * @param personalGoalsRevealed   as his action, not by an execution
+ * @param motiveCardsRevealed     by choice, not as the game ended
  * @param alliesMet               the allies he encountered, whatever token they held
  * @param allyTokens              the trauma tokens those allies held
  */
@@ -51,7 +59,7 @@ public record PlayerStatistics(Map<SkillCardColor, Integer> skillCardsDrawn,
                                int strengthForChecks,
                                int strengthAgainstChecks,
                                int crisisCards,
-                               int dieRolls,
+                               Map<Integer, Integer> dieRolls,
                                int rollsChanged,
                                Map<CharacterType, Integer> startingTypes,
                                Map<Character, Integer> characters,
@@ -60,11 +68,14 @@ public record PlayerStatistics(Map<SkillCardColor, Integer> skillCardsDrawn,
                                Map<Location, Integer> locationChecksPassed,
                                int populationLostToJumps,
                                int raptorsLostScouting,
+                               int shotDown,
                                Map<ShipType, Integer> cylonShipsDestroyed,
                                int centurionsDestroyed,
                                int civilianShipsEscorted,
                                Map<Title, Integer> titlesGained,
                                Map<Title, Integer> titlesLost,
+                               Map<Title, Integer> turnsWithTitle,
+                               Map<Title, Integer> turnsWithTitleHidden,
                                int quorumCardsDrawn,
                                int quorumCardsPlayed,
                                int mutinyCardsDrawn,
@@ -79,6 +90,10 @@ public record PlayerStatistics(Map<SkillCardColor, Integer> skillCardsDrawn,
                                int eliminated,
                                Map<CylonOrigin, Integer> becameCylon,
                                Map<Reveal, Integer> revealed,
+                               int revealTurns,
+                               int turnsHidden,
+                               int personalGoalsRevealed,
+                               int motiveCardsRevealed,
                                int alliesMet,
                                Map<TraumaToken, Integer> allyTokens,
                                Map<TraumaToken, Integer> traumaDrawn) {
@@ -90,6 +105,7 @@ public record PlayerStatistics(Map<SkillCardColor, Integer> skillCardsDrawn,
         skillCardsPlayed = Totals.counts(skillCardsPlayed);
         cardsBeforeChecks = Totals.counts(cardsBeforeChecks);
         cardsIntoChecks = Totals.counts(cardsIntoChecks);
+        dieRolls = Totals.counts(dieRolls);
         startingTypes = Totals.counts(startingTypes);
         characters = Totals.counts(characters);
         abilitiesUsed = Totals.counts(abilitiesUsed);
@@ -98,6 +114,8 @@ public record PlayerStatistics(Map<SkillCardColor, Integer> skillCardsDrawn,
         cylonShipsDestroyed = Totals.counts(cylonShipsDestroyed);
         titlesGained = Totals.counts(titlesGained);
         titlesLost = Totals.counts(titlesLost);
+        turnsWithTitle = Totals.counts(turnsWithTitle);
+        turnsWithTitleHidden = Totals.counts(turnsWithTitleHidden);
         executions = Totals.counts(executions);
         becameCylon = Totals.counts(becameCylon);
         revealed = Totals.counts(revealed);

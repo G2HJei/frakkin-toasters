@@ -2239,6 +2239,11 @@ export interface GameFigures {
   humanWins: number;
   distance: number;
   lengths: Partial<Record<string, number>> | null;
+  playerCounts: Partial<Record<string, number>> | null;
+  humanWinsByPlayerCount: Partial<Record<string, number>> | null;
+  humansLostBy: Partial<Record<Ending, number>> | null;
+  ranOut: Partial<Record<Resource, number>> | null;
+  skillChecks: Partial<Record<SkillCheckResult, number>> | null;
   cylonsAtStart: Partial<Record<string, number>> | null;
   humanWinsByCylonsAtStart: Partial<Record<string, number>> | null;
   loneCylonGames: number;
@@ -2345,6 +2350,7 @@ export interface GamesPlayed {
   results: SeatFigures | null;
   play: PlayerStatistics | null;
   playedIn: number;
+  site: SiteFigures | null;
 }
 
 export interface GasCloudEvent {
@@ -3858,7 +3864,7 @@ export interface PlayerStatistics {
   strengthForChecks: number;
   strengthAgainstChecks: number;
   crisisCards: number;
-  dieRolls: number;
+  dieRolls: Partial<Record<string, number>> | null;
   rollsChanged: number;
   startingTypes: Partial<Record<CharacterType, number>> | null;
   characters: Partial<Record<Character, number>> | null;
@@ -3867,11 +3873,14 @@ export interface PlayerStatistics {
   locationChecksPassed: Partial<Record<Location, number>> | null;
   populationLostToJumps: number;
   raptorsLostScouting: number;
+  shotDown: number;
   cylonShipsDestroyed: Partial<Record<ShipType, number>> | null;
   centurionsDestroyed: number;
   civilianShipsEscorted: number;
   titlesGained: Partial<Record<Title, number>> | null;
   titlesLost: Partial<Record<Title, number>> | null;
+  turnsWithTitle: Partial<Record<Title, number>> | null;
+  turnsWithTitleHidden: Partial<Record<Title, number>> | null;
   quorumCardsDrawn: number;
   quorumCardsPlayed: number;
   mutinyCardsDrawn: number;
@@ -3886,6 +3895,10 @@ export interface PlayerStatistics {
   eliminated: number;
   becameCylon: Partial<Record<CylonOrigin, number>> | null;
   revealed: Partial<Record<Reveal, number>> | null;
+  revealTurns: number;
+  turnsHidden: number;
+  personalGoalsRevealed: number;
+  motiveCardsRevealed: number;
   alliesMet: number;
   allyTokens: Partial<Record<TraumaToken, number>> | null;
   traumaDrawn: Partial<Record<TraumaToken, number>> | null;
@@ -4922,6 +4935,23 @@ export interface SimultaneousDecisionsEvent {
 export interface Single {
   kind: 'Single';
   event: Event | null;
+}
+
+export interface SiteFigures {
+  shipsLost: Partial<Record<ShipType, number>> | null;
+  vipersDamaged: number;
+  locationsDamaged: number;
+  jumpPreparationLost: number;
+  nukesUsed: number;
+  destinyForChecks: number;
+  destinyAgainstChecks: number;
+  condemned: Partial<Record<Location, number>> | null;
+  condemnedCylons: Partial<Record<Location, number>> | null;
+  missions: Partial<Record<MissionOutcome, number>> | null;
+  eliminated: Partial<Record<Side, number>> | null;
+  shipsPrepared: number;
+  shipsLostOnNewCaprica: number;
+  occupationForcesDestroyed: number;
 }
 
 export interface SkillCard {

@@ -230,6 +230,14 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     BY_EXECUTION: 'By execution',
     BY_TRIAL: 'By the Trial',
   },
+  // why the humans lost
+  Ending: {
+    GALACTICA_DESTROYED: 'Galactica destroyed',
+    GALACTICA_BOARDED: 'Galactica boarded',
+    NO_HUMAN_LEFT: 'No human left',
+    NO_CHARACTER_LEFT: 'No character left',
+    CYLON_HANDICAP: 'Cylon handicap',
+  },
   SkillCheckResult: {
     PASS: 'Pass',
     PARTIAL_PASS: 'Partial pass',

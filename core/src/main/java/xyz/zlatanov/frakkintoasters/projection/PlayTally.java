@@ -36,6 +36,8 @@ import xyz.zlatanov.frakkintoasters.event.loyalty.CreateLoyaltyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.GiveLoyaltyCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.ResolveFinalFiveCardEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonOnExecutionEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.SleeperAgentPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceInSetupLocationEvent;
@@ -64,6 +66,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
+import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
@@ -92,6 +95,7 @@ final class PlayTally {
 
     private final ScopeTrail  scopes;
     private final SeatHolders holders;
+    private final SiteTally   site;
 
     private final Map<Integer, PlayerStatistics> bySeat          = new HashMap<>();
     private final Map<Long, PlayerStatistics>    byHolder        = new HashMap<>();
@@ -106,6 +110,10 @@ final class PlayTally {
     private final Map<Integer, List<SkillCard>>  intoCheck       = new HashMap<>();
     // who holds each title, whoever borrows it
     private final Map<Title, Integer>            titled          = new EnumMap<>(Title.class);
+    // the turn each Cylon became one on, 0 in the setup
+    private final Map<Integer, Integer>          cylonSince      = new HashMap<>();
+    // the pilot who just left his fighter, which goes next: back to the "Reserves", or it was shot down
+    private Pilot                                ejected;
     // the setup deals the President's first card before anyone has the title
     private int                                  quorumCardsWaiting;
     private Set<Character>                       inSickbay       = Set.of();
@@ -113,6 +121,9 @@ final class PlayTally {
     private ExecuteEvent                         execution;
 
     private record Played(int player, Long holder, Character character) {
+    }
+
+    private record Pilot(int ship, int player) {
     }
 
     PlayerStatistics ofSeat(int player) {
@@ -181,13 +192,23 @@ final class PlayTally {
                 }
                 if (cards.stream().anyMatch(card -> ((LoyaltyCard) card).isCylon()) && !holdsCylonCard(game.player(player))) {
                     count(player, play -> play.becameCylon(Map.of(cylonOrigin(), 1)));
+                    cylonSince.put(player, game.turn().number());
                 }
             }
             case PlayerFact.LoyaltyCardRevealed(int player, var card) when card.isCylon() -> {
                 val reveal = reveal(game, game.player(player));
-                count(player, play -> play.revealed(Map.of(reveal, 1)));
+                val turn = game.turn().number();
+                count(player, play -> play.revealed(Map.of(reveal, 1)).revealTurns(turn).turnsHidden(turn - cylonSince.get(player)));
             }
-            case ShipFact.ShipMoved(int ignored, var from, var to, var ignoredArea) -> tallyShip(from, to);
+            case ShipFact.PilotChanged(int ship, var pilot) when pilot == null -> ejected = new Pilot(ship,
+                    playerOf(game, game.boards().galactica().shipInSpace(ship, HumanFighterView.class).pilot()));
+            case ShipFact.ShipMoved(int ship, var from, var to, var ignoredArea) -> {
+                tallyShip(from, to);
+                if (ejected != null && ejected.ship() == ship && (to == ShipZone.DAMAGED || to == ShipZone.REMOVED)) {
+                    count(ejected.player(), play -> play.shotDown(1));
+                }
+                ejected = null;
+            }
             default -> {
             }
         }
@@ -199,8 +220,9 @@ final class PlayTally {
         switch (fact) {
             case GameFact.CurrentPlayerChanged(int player) -> currentPlayer = player;
             case GameFact.CrisisCardPlayed ignored when currentPlayer != null -> count(currentPlayer, play -> play.crisisCards(1));
-            case GameFact.DieRolled ignored when game.turn().dieRoll() != null ->
-                    count(game.turn().dieRoll().roller(), play -> play.dieRolls(1));
+            case GameFact.TurnStarted ignored -> tallyTitles(game);
+            case GameFact.DieRolled(int face) when game.turn().dieRoll() != null ->
+                    count(game.turn().dieRoll().roller(), play -> play.dieRolls(Map.of(face, 1)));
             case GameFact.ActionCostPaid(var player) when player != null -> actionCostPaid = true;
             case GameFact.SkillCardPlayed(int player, var card) -> {
                 playForText(player, card);
@@ -252,6 +274,10 @@ final class PlayTally {
                     count(player, play -> play.turnsStartedInBrig(1));
                 }
             }
+            case PlayerFact.LoyaltyCardRevealed(int player, var ignored) when scopes.event() instanceof RevealPersonalGoalEvent ->
+                    count(player, play -> play.personalGoalsRevealed(1));
+            case PlayerFact.MotiveCardRevealed(int player, var ignored) when scopes.event() instanceof RevealMotiveCardEvent ->
+                    count(player, play -> play.motiveCardsRevealed(1));
             case PlayerFact.Eliminated(int player) -> count(player, play -> play.eliminated(1));
             case TitleFact.PresidentAssigned(var character) -> {
                 title(game, Title.PRESIDENT, character, before);
@@ -335,15 +361,20 @@ final class PlayTally {
         }
     }
 
-    // Each player's cards as they count in the total: of the ones he put in, those the abilities left on the piles.
+    // Each player's cards as they count in the total: of the ones he put in, those the abilities left on the piles. The
+    // ones left then are the Destiny deck's.
     private void tallyStrength(GameView game) {
         val skillCheck = game.activeSkillCheck();
         val counted = new ArrayList<>(skillCheck.dividedCards());
         intoCheck.forEach((player, cards) -> cards.stream().filter(counted::remove).forEach(card -> {
-            val helps = skillCheck.pileOf(card, game.oneStrengthCountsPositive()) == SkillCheckPile.MATCHING;
             val strength = skillCheck.strength(card);
-            count(player, play -> helps ? play.strengthForChecks(strength) : play.strengthAgainstChecks(strength));
+            count(player, play -> helps(game, card) ? play.strengthForChecks(strength) : play.strengthAgainstChecks(strength));
         }));
+        counted.forEach(card -> site.destiny(helps(game, card), skillCheck.strength(card)));
+    }
+
+    private static boolean helps(GameView game, SkillCard card) {
+        return game.activeSkillCheck().pileOf(card, game.oneStrengthCountsPositive()) == SkillCheckPile.MATCHING;
     }
 
     private void tallyLocationCheck(SkillCheckType type) {
@@ -414,6 +445,15 @@ final class PlayTally {
         }
     }
 
+    private void tallyTitles(GameView game) {
+        titled.forEach((title, player) -> {
+            if (player != null) {
+                val hidden = isHiddenCylon(game.player(player)) ? Map.of(title, 1) : Map.<Title, Integer>of();
+                count(player, play -> play.turnsWithTitle(Map.of(title, 1)).turnsWithTitleHidden(hidden));
+            }
+        });
+    }
+
     private CylonOrigin cylonOrigin() {
         return switch (scopes.event()) {
             case CreateLoyaltyDeckEvent ignored -> CylonOrigin.SETUP;
@@ -458,6 +498,10 @@ final class PlayTally {
                 case null, default -> ExecutionMeans.OTHER;
             };
         };
+    }
+
+    static boolean isHiddenCylon(PlayerView player) {
+        return holdsCylonCard(player) && !player.isRevealedCylon();
     }
 
     private static boolean holdsCylonCard(PlayerView player) {

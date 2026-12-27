@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { traumaArt } from '../art/images';
 import { constantLabel } from '../labels/describe';
-import type { Bar, ColorBar, Column, Figure, Halves, Shot, TokenRow, checkStrength } from '../labels/statistics';
+import type { Bar, CheckStrength, ColorBar, Column, Figure, Halves, Shot, TokenRow } from '../labels/statistics';
 import { SkillCardColor_VALUES, type SkillCardColor } from '../wire/types';
 import { Cutting, TOKEN_PICTURES, type Picture } from './pictures';
 
@@ -128,9 +128,9 @@ export function Shots<K extends string>({ shots, picture, limit = shots.length, 
   );
 }
 
-const NAMED_COLUMNS = 7;
+const NAMED_COLUMNS = 8;
 
-export function Lengths({ columns }: { columns: Column[] }) {
+export function Columns({ columns, unit }: { columns: Column[]; unit?: string }) {
   const highest = most(columns);
   const top = columns.findIndex(({ n }) => n === highest);
   const every = Math.ceil(columns.length / NAMED_COLUMNS);
@@ -145,11 +145,11 @@ export function Lengths({ columns }: { columns: Column[] }) {
         ))}
       </div>
       <div className="stats-turns">
-        {columns.map(({ key, turns }, index) => (
-          <span key={key}>{index % every === 0 && turns}</span>
+        {columns.map(({ key, at }, index) => (
+          <span key={key}>{index % every === 0 && at}</span>
         ))}
       </div>
-      <p>turns</p>
+      {unit && <p>{unit}</p>}
     </div>
   );
 }
@@ -208,9 +208,10 @@ export function ColorBars({ bars }: { bars: ColorBar[] }) {
   );
 }
 
-export function Strength({ strength: { hurt, helped, hurtBy, helpedBy, tip } }: { strength: NonNullable<ReturnType<typeof checkStrength>> }) {
+export function Strength({ strength: { whose, hurt, helped, hurtBy, helpedBy, tip } }: { strength: CheckStrength }) {
   return (
     <div className="stats-strength" data-tip={tip}>
+      {whose && <p>{whose}</p>}
       {hurt > 0 && (
         <span>
           Hurt checks by <b>{hurtBy}</b>

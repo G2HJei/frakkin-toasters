@@ -26,6 +26,7 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
+import xyz.zlatanov.frakkintoasters.projection.PlayerStatistics;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
@@ -150,7 +151,11 @@ class SessionExitTest extends BackendTest {
         val taken = played(dualla);
         assertEquals(1, taken.seatsFilled());
         assertEquals(1, taken.table().games());
-        assertTrue(taken.play().dieRolls() + left.play().dieRolls() <= report.players().get(1).statistics().dieRolls());
+        assertTrue(rolls(taken.play()) + rolls(left.play()) <= rolls(report.players().get(1).statistics()));
+    }
+
+    private static int rolls(PlayerStatistics play) {
+        return play.dieRolls().values().stream().mapToInt(Integer::intValue).sum();
     }
 
     private GamesPlayed played(UUID user) {

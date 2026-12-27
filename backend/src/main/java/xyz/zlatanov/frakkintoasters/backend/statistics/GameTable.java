@@ -80,7 +80,8 @@ public record GameTable(ObjectiveCard objective, boolean practice, boolean live,
             all = Totals.sum(all, games);
             shares.put(user, statistics(seat.isPresent() ? Totals.sum(games, table(tally)) : games));
         }
-        return new Shares(shares, statistics(Totals.sum(all, table(tally))));
+        val site = GamesPlayed.builder().site(tally.site()).build();
+        return new Shares(shares, statistics(Totals.sum(Totals.sum(all, table(tally)), site)));
     }
 
     /**

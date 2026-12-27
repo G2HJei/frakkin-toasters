@@ -7732,6 +7732,86 @@
           }
         }
       }, {
+        "name" : "playerCounts",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "humanWinsByPlayerCount",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "humansLostBy",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Ending"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "ranOut",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Resource"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "skillChecks",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "SkillCheckResult"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
         "name" : "cylonsAtStart",
         "type" : {
           "nullable" : true,
@@ -8426,6 +8506,13 @@
           "t" : "int",
           "nullable" : false,
           "role" : "count"
+        }
+      }, {
+        "name" : "site",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "SiteFigures"
         }
       } ]
     },
@@ -13803,9 +13890,18 @@
       }, {
         "name" : "dieRolls",
         "type" : {
-          "t" : "int",
-          "nullable" : false,
-          "role" : "count"
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
         }
       }, {
         "name" : "rollsChanged",
@@ -13909,6 +14005,13 @@
           "role" : "count"
         }
       }, {
+        "name" : "shotDown",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
         "name" : "cylonShipsDestroyed",
         "type" : {
           "nullable" : true,
@@ -13956,6 +14059,38 @@
         }
       }, {
         "name" : "titlesLost",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Title"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "turnsWithTitle",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Title"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "turnsWithTitleHidden",
         "type" : {
           "nullable" : true,
           "t" : "map",
@@ -14094,6 +14229,34 @@
             "nullable" : false,
             "role" : "count"
           }
+        }
+      }, {
+        "name" : "revealTurns",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "turnsHidden",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "personalGoalsRevealed",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "motiveCardsRevealed",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
         }
       }, {
         "name" : "alliesMet",
@@ -17786,6 +17949,155 @@
           "nullable" : true,
           "t" : "ref",
           "name" : "Event"
+        }
+      } ]
+    },
+    "SiteFigures" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "shipsLost",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "ShipType"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "vipersDamaged",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "locationsDamaged",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "jumpPreparationLost",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "nukesUsed",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "destinyForChecks",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "destinyAgainstChecks",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "condemned",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Location"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "condemnedCylons",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Location"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "missions",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "MissionOutcome"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "eliminated",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Side"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "shipsPrepared",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "shipsLostOnNewCaprica",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "occupationForcesDestroyed",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
         }
       } ]
     },
