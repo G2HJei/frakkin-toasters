@@ -120,7 +120,8 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   `CARDS_INTO_CHECK` alone takes `PASS_ONCE`, and never `PASS`: it passes one check. The engine drops it
   (`PassModes.usedUp`) once it passed, and unused when a skill check ends (in `run`), so a check decided before its
   player was asked doesn't leave it to pass the next one. `AutoPass.offer`
-  judges a pause from its `LegalAnswers`: an interrupt window passed without a card, the cards before a check passed
+  judges a pause from its `LegalAnswers`: an interrupt window passed without a card or an ability (each card and the ability is an offer of its own, so it asks
+  while one of them does), the cards before a check passed
   with none, the cards into a check passed with none where he could put one in, or a choice between one card's or ability's use and going
   on without it (not a miracle ability without its token, nor what the use itself queued; a use is a `PlayerEvent`,
   `EventSources.usedWith`, so the `ForcedDiscardEvent` beside "For Love" is its pass). It gives the pass (an
@@ -193,7 +194,7 @@ judges a client's input.
   "Influential", the top Crisis Cards for "Hybrid Tank", a Skill deck's draw and discard piles for "Datastream", the
   ships of one place, of one kind there and of one kind anywhere), or the few list values to try as they are (the color selections of
   a draw, up to the constraint's count; every mix of the trauma tokens a player holds; enum lists of up to 2; the tiebreak of the cards before a check; the cards of an
-  interrupt window, none or one of each type it takes). The search
+  interrupt window, none or one). The search
   judges a witness per size (the first and the last elements), so a source puts its elements in the order that makes
   the first ones legal: the strongest first for "Selfish" (`minStrength` 20), a Reckless card last before a check.
   Size 0 is a concrete answer, each run of legal sizes a shape, and a shape that another holds is dropped. A pick of

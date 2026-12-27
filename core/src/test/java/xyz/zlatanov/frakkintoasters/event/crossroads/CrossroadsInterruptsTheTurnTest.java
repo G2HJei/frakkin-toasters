@@ -24,7 +24,6 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.IONIAN_NEBULA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
-import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.ECO_OFFICER;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.MEMENTO;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CONSOLIDATE_POWER;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.DOGFIGHT;
@@ -79,16 +78,16 @@ class CrossroadsInterruptsTheTurnTest extends TestHarness {
     @Test
     void heloRerollsNoDieInThePhase() {
         rolled(2);
-        assertTrue(RollAbilities.canUse(game, player(1), ECO_OFFICER, new AfterDieRoll()));
+        assertTrue(RollAbilities.hasAbilityFor(game, player(1), new AfterDieRoll()));
 
         startThePhase();
         game.crossroads().reveal(1);
-        assertFalse(RollAbilities.canUse(game, player(1), ECO_OFFICER, new AfterDieRoll()));
+        assertFalse(RollAbilities.hasAbilityFor(game, player(1), new AfterDieRoll()));
         game.crossroads().reveal(2);
-        assertFalse(RollAbilities.canUse(game, player(1), ECO_OFFICER, new AfterDieRoll()));
+        assertFalse(RollAbilities.hasAbilityFor(game, player(1), new AfterDieRoll()));
 
         game.crossroads().end();
-        assertTrue(RollAbilities.canUse(game, player(1), ECO_OFFICER, new AfterDieRoll()));
+        assertTrue(RollAbilities.hasAbilityFor(game, player(1), new AfterDieRoll()));
     }
 
     // "Memento" is once per turn, so a population loss in the phase triggers nothing (ruling 3).

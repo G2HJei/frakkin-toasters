@@ -119,7 +119,8 @@ class GeneralRulesTest extends FaqHarness {
         rolls(8);
 
         run(new AttackCylonShipEvent(viper, raiders().getFirst(), 1));
-        submit(1, new PlayInterruptCardEvent(1, List.of(card(4, BEST_OF_THE_BEST), card(1, STRATEGIC_PLANNING)), null));
+        submit(1, PlayInterruptCardEvent.play(1, card(4, BEST_OF_THE_BEST)));
+        submit(1, PlayInterruptCardEvent.play(1, card(1, STRATEGIC_PLANNING)));
         passAll();
 
         assertEquals(2, raiders().size());

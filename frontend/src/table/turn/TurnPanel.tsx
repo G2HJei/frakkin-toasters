@@ -341,7 +341,8 @@ function DieRoll({ withWindow }: { withWindow: boolean }) {
             <span key={changes.rolled ? `rolled-${version}` : 'die'} className={changes.rolled ? 'die-tumble' : undefined} data-motion="">
               {die ? <ArtImg art={die} className="die-face" /> : <span className="die">{roll.value}</span>}
             </span>
-            {roll.modifier !== 0 && (
+            {/* nothing modifies a result "Longshot" chose or "Hotshot" set, whatever was played on the roll before */}
+            {roll.modifier !== 0 && !roll.fixed && (
               <span className="modifier" data-motion={`modifier:${roll.modifier}`}>
                 {signed(roll.modifier)}
               </span>

@@ -178,7 +178,8 @@ the player it names ("Choose the top option of Riots").
   players"), and names the last one. An interrupt window says which it is, and one before or
   after a die roll what the roll is for (`windowParts`: "Interrupt cards may be played before the die roll for Food
   Rationing", "Someone may play an interrupt card or use an ability after the die roll for the Armory"); the window
-  before carries its `RollFor`, the one after reads the turn's.
+  before carries its `RollFor`, the one after reads the turn's. The player's own question names the ability only where an
+  answer uses one (`asksForAbility`: "Play an interrupt card or use an ability").
 - `results.ts`: the words of the results (the ending, each `Moment` and title change, the statistics' names and groups).
   A moment is `Part`s (`momentParts`, `momentLabel` its text for the chart's tooltip): each card, location, ability and
   character it names is a `namedPart`, its image on hover where the context pictures it (`artOf`), as in the log.
@@ -296,8 +297,10 @@ option of a choice, and an option that asks a decision first into one per answer
   "Discard 2 cards to activate", none where the line above says it), without those the others settle
   (`SETTLED_COMPONENTS`: the damage tokens returned), each open while an answer still fits, and the answer they
   name in full is sent as the engine listed it (a part left unpicked names none of it: "Evasive Maneuvers" without the
-  +1 or -1 of "Calculations"); a pair in either order is one answer. The interrupt cards a window takes together
-  ("Strategic Planning" and "Best of the Best") are picked so, their pass apart. A part of several ships is picked
+  +1 or -1 of "Calculations"); a pair in either order is one answer. An interrupt card is a click, but two
+  "Calculations" are picked so, their pass apart. The player's ability on the roll lies under the cards as a group of its
+  own (`cardsOrAbility`, "Use an ability on the roll"), each picked as where he has it alone. A part of several ships is
+  picked
   so even when there are no more ways than ships (`picksByPart`: the 2 civilian ships "Communications" looks at out of
   3), as the board picks them one at a time; in the input's panel its picks are the board's ship picks (`BoardPicks`),
   and a chip picks or lets go of its ship on the board too.

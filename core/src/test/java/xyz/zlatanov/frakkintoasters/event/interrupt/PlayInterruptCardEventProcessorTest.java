@@ -8,10 +8,10 @@ import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterDieRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterSkillCheckPassed;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterStrengthTotaled;
-import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterViperAttacked;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforePilotedViperAttack;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeSkillCheckMade;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.interrupt.UsedRollAbility;
@@ -24,10 +24,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEventProcessor.canPlay;
 import static xyz.zlatanov.frakkintoasters.state.RollKind.RAIDER_ATTACK;
+import static xyz.zlatanov.frakkintoasters.state.GameStep.ACTION;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.ECO_OFFICER;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.HOTSHOT;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.LONGSHOT;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
-import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EVASIVE_MANOEUVRES;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CHANGE_OF_PLANS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.DECLARE_EMERGENCY;
@@ -84,57 +87,79 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
         assertSkillCards(2, strategicPlanning, calculations);
     }
 
-    // A piloted viper's attack takes "Strategic Planning" and "Best of the Best", and one player may play both.
+    // A piloted viper's attack takes "Strategic Planning" and "Best of the Best", but the window opens again for the other
+    // once the first has resolved.
     @Test
-    void shouldPlayACardOfEachTypeTheWindowTakes() {
+    void shouldPlayOneCard() {
         val bestOfTheBest = new SkillCard(5, BEST_OF_THE_BEST);
         player(2).skillCards().addOnTop(bestOfTheBest);
         ops.interrupts().closeWindow();
         ops.interrupts().openWindow(new BeforePilotedViperAttack(RollFor.OTHER, 1));
 
-        execute(PlayInterruptCardEvent.play(2, strategicPlanning, bestOfTheBest));
-
-        assertEquals(List.of(new PlayedInterruptCard(2, strategicPlanning, null), new PlayedInterruptCard(2, bestOfTheBest, null)),
-                game.turn().windowCards());
-        assertSkillCards(2, calculations);
-    }
-
-    // An attacked viper takes "Calculations" and "Evasive Maneuvers": the +1 or -1 is the one of "Calculations".
-    @Test
-    void shouldModifyWithCalculationsBesideAnotherCard() {
-        val evasiveManoeuvres = new SkillCard(1, EVASIVE_MANOEUVRES);
-        player(2).skillCards().addOnTop(evasiveManoeuvres);
-        ops.interrupts().closeWindow();
-        rolled(4);
-        ops.interrupts().openWindow(new AfterViperAttacked(1));
-
-        execute(PlayInterruptCardEvent.play(2, 1, evasiveManoeuvres, calculations));
-
-        assertEquals(List.of(new PlayedInterruptCard(2, evasiveManoeuvres, null), new PlayedInterruptCard(2, calculations, 1)),
-                game.turn().windowCards());
+        assertInvalid(PlayInterruptCardEvent.play(2, strategicPlanning, bestOfTheBest));
     }
 
     @Test
-    void shouldPlayOneCardOfAType() {
-        val another = new SkillCard(4, STRATEGIC_PLANNING);
-        player(2).skillCards().addOnTop(another);
+    void shouldPlayACardOrUseAnAbility() {
+        onTheTurnOf(KARL_HELO_AGATHON);
+        reopen();
 
-        assertInvalid(PlayInterruptCardEvent.play(2, strategicPlanning, another));
+        assertInvalid(PlayInterruptCardEvent.play(2, 1, calculations).with(ECO_OFFICER, null, null));
     }
 
     @Test
-    void shouldPlayEachCardFromTheHand() {
+    void shouldUseAnAbility() {
+        onTheTurnOf(SAMUEL_T_ANDERS);
+
+        execute(PlayInterruptCardEvent.pass(2).with(LONGSHOT, null, 7));
+
+        assertEquals(List.of(), game.turn().windowCards());
+        assertEquals(List.of(new UsedRollAbility(2, LONGSHOT, null, 7)), game.turn().windowAbilities());
+    }
+
+    // Player 1 attacks, and rolls until Kat's "Best of the Best" has resolved.
+    @Test
+    void shouldNotUseHotshotOnAnotherPlayersAttack() {
+        onTheTurnOf(LOUANNE_KAT_KATRAINE);
+        player(2).skillCards().addOnTop(new SkillCard(5, BEST_OF_THE_BEST));
+        ops.changeStep(ACTION);
         ops.interrupts().closeWindow();
         ops.interrupts().openWindow(new BeforePilotedViperAttack(RollFor.OTHER, 1));
 
-        assertInvalid(PlayInterruptCardEvent.play(2, strategicPlanning, strategicPlanning));
+        assertInvalid(PlayInterruptCardEvent.pass(2).with(HOTSHOT, calculations, null));
+    }
+
+    @Test
+    void shouldDiscardForHotshotACardOfTheHand() {
+        katRolls();
+
+        execute(PlayInterruptCardEvent.pass(2).with(HOTSHOT, calculations, null));
+
+        assertEquals(List.of(new UsedRollAbility(2, HOTSHOT, calculations, null)), game.turn().windowAbilities());
+    }
+
+    @Test
+    void shouldNotDiscardForHotshotACardNotHeld() {
+        katRolls();
+
+        assertInvalid(PlayInterruptCardEvent.pass(2).with(HOTSHOT, new SkillCard(5, BEST_OF_THE_BEST), null));
+    }
+
+    @Test
+    void shouldNameADiscardOnlyForAnAbility() {
+        assertInvalid(PlayInterruptCardEvent.play(2, strategicPlanning).with(null, calculations, null));
+    }
+
+    @Test
+    void shouldNameAResultOnlyForAnAbility() {
+        assertInvalid(PlayInterruptCardEvent.play(2, strategicPlanning).with(null, null, 7));
     }
 
     @Test
     void shouldPlayOnlyCardsTheWindowTakes() {
         reopen();
 
-        assertInvalid(PlayInterruptCardEvent.play(2, 1, calculations, strategicPlanning));
+        assertInvalid(PlayInterruptCardEvent.play(2, strategicPlanning));
     }
 
     @Test
@@ -227,7 +252,7 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
 
     @Test
     void shouldNameNoModifierToPass() {
-        assertInvalid(new PlayInterruptCardEvent(2, List.of(), 1));
+        assertInvalid(PlayInterruptCardEvent.play(2, 1));
     }
 
     private void rollForRaiderAttack(int value) {
@@ -236,6 +261,18 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
         nextRoll(value);
         ops.rollDie();
         ops.interrupts().openWindow(new AfterDieRoll());
+    }
+
+    private void onTheTurnOf(Character character) {
+        ops.player(2).removeCharacter();
+        player(2).character(character);
+        game.turn().currentPlayerNumber(2);
+    }
+
+    private void katRolls() {
+        onTheTurnOf(LOUANNE_KAT_KATRAINE);
+        ops.changeStep(ACTION);
+        ops.changeDieRoller(2);
     }
 
     private void reopen() {

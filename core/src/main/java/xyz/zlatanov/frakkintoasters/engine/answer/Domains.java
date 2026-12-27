@@ -5,6 +5,7 @@ import xyz.zlatanov.frakkintoasters.event.ActivateViperEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.ComponentRole;
 import xyz.zlatanov.frakkintoasters.event.ViperActivation;
 import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
+import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.RollAbilities;
 import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
@@ -40,6 +41,9 @@ import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.HOTSHOT;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.LONGSHOT;
+
 /**
  * Null is tried for every reference, because many answers mean something by it (no discard, the card's other
  * instruction, no unmanned viper).
@@ -59,6 +63,9 @@ final class Domains {
             if (launch != null) {
                 return launch;
             }
+        }
+        if (record == PlayInterruptCardEvent.class && !takesPart(asked, name)) {
+            return withNull(type, List.of());
         }
         if (type == int.class || type == Integer.class) {
             val ints = ints(asked, name);
@@ -83,6 +90,15 @@ final class Domains {
             return withNull(type, constants(asked, record, name, type));
         }
         return null;
+    }
+
+    // what the abilities name, only for who has them: every card is tried with each
+    private static boolean takesPart(Asked asked, String name) {
+        return switch (name) {
+            case "discard" -> asked.player().hasAbility(HOTSHOT);
+            case "result" -> asked.player().hasAbility(LONGSHOT);
+            default -> true;
+        };
     }
 
     private static List<Object> ints(Asked asked, String name) {
@@ -182,8 +198,8 @@ final class Domains {
             return player.character() == null ? List.of() : List.of(player.character());
         }
         if (type == CharacterAbility.class) {
-            if (record == UseRollAbilityEvent.class) {
-                return List.copyOf(RollAbilities.ABILITIES);
+            if (record == UseRollAbilityEvent.class || record == PlayInterruptCardEvent.class) {
+                return RollAbilities.ABILITIES.stream().filter(player::hasAbility).map(ability -> (Object) ability).toList();
             }
             return player.character() == null ? List.of() : List.copyOf(CharacterAbility.of(player.character()));
         }

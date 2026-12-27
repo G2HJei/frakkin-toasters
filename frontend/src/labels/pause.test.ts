@@ -83,10 +83,14 @@ describe('pauseOf', () => {
     // the window after the roll reads what it is for from the roll under way
     const underWay = { ...CONTEXT, rollFor: () => ({ kind: 'OTHER', source: 'NUKE' }) };
     expect(waiting(window('AfterDieRoll'), underWay)).toBe("Someone may play an interrupt card or use an ability after the die roll for the Admiral's nuke");
-    // the window opened again for what is left after the first play, in a game that doesn't wait for interrupt cards
+    // the window opened again for what is left after a play
     const again = { event: 'ReopenInterruptWindowEvent', details: { kind: 'ReopenInterruptWindowEvent', window: { kind: 'AfterDieRoll' } } } as unknown as Topic;
     expect(waiting(again, underWay)).toBe("Someone may still play an interrupt card or use an ability after the die roll for the Admiral's nuke");
     expect(asked(again, underWay)).toContain("Cards and abilities may still be played after the die roll for the Admiral's nuke");
+    // his ability is in the same question as his cards
+    const answers = { events: [null, 'ECO_OFFICER'].map((ability) => ({ kind: 'PlayInterruptCardEvent', playerNumber: 2, cards: [], calculationsModifier: null, ability, discard: null, result: null })), shapes: [] };
+    const both = { kind: 'Decide', player: 2, action: 'PlayInterruptCardEvent', constraints: [], answers, topic: window('AfterDieRoll'), passToggles: [], pass: null } as unknown as InputProjection;
+    expect(pauseLineText(pauseOf(both, underWay))).toBe("Play an interrupt card or use an ability · Interrupt cards may be played after the die roll for the Admiral's nuke");
     // a roll from a journal before the sources says only that it is one
     expect(asked(window('BeforeDieRoll', { kind: 'OTHER', steps: [], source: null }))).toBe('Play an interrupt card · Interrupt cards may be played before the die roll');
   });

@@ -151,27 +151,33 @@ public final class AutoPass {
         ).toList();
     }
 
-    // each card the player may play, and the answer without one
+    // each card the player may play and the ability he may use with them, and the answer without any
     private static Optional<PassOffer> interruptPass(List<Move> all, DieRollView roll) {
-        val pass = all.stream().filter(move -> move.pick() == null && cardsOf(move).isEmpty()).findFirst();
+        val pass = all.stream().filter(move -> move.pick() == null && playsNothing(move)).findFirst();
         if (pass.isEmpty()) {
             return Optional.empty();
         }
         val played = all.stream().filter(move -> move != pass.get()).toList();
-        if (played.isEmpty() || played.stream().anyMatch(move -> cardsOf(move).isEmpty())) {
+        if (played.isEmpty() || played.stream().anyMatch(AutoPass::playsNothing)) {
             return Optional.empty();
         }
         val types = played.stream().flatMap(move -> cardsOf(move).stream()).distinct().toList();
         if (!PassToggles.INTERRUPT_CARDS.containsAll(types)) {
             return Optional.empty(); // "Maximum Firepower", the reroll of his own attack: no toggle skips it
         }
-        val offers = types.stream().map(type -> offerOf(PassToggles.card(type), roll)).toList();
-        return Optional.of(new AnswerPass(pass.get().event(), offers));
+        val abilities = played.stream().flatMap(move -> sourceOf(move).stream()).distinct();
+        val toggles = Stream.concat(types.stream().map(PassToggles::card),
+                abilities.map(ability -> PassToggles.of(ability).orElseThrow()));
+        return Optional.of(new AnswerPass(pass.get().event(), toggles.map(toggle -> offerOf(toggle, roll)).toList()));
+    }
+
+    private static boolean playsNothing(Move move) {
+        return cardsOf(move).isEmpty() && sourceOf(move).isEmpty();
     }
 
     private static List<SkillCardType> cardsOf(Move move) {
-        return move.event() instanceof PlayInterruptCardEvent(var ignored, var cards, var ignoredModifier) && cards != null
-                ? cards.stream().map(SkillCard::type).toList()
+        return move.event() instanceof PlayInterruptCardEvent play && play.cards() != null
+                ? play.cards().stream().map(SkillCard::type).toList()
                 : List.of();
     }
 
@@ -250,8 +256,8 @@ public final class AutoPass {
     }
 
     /**
-     * The ability or Quorum Card a move uses: its event's {@code @Source}, or an ability it names (UseRollAbilityEvent's).
-     * An ability of another kind, taken as an action or always in effect, is none.
+     * The ability or Quorum Card a move uses: its event's {@code @Source}, or an ability it names (an interrupt
+     * window's answers). An ability of another kind, taken as an action or always in effect, is none.
      */
     private static Optional<Enum<?>> sourceOf(Move move) {
         val type = move.event() != null ? move.event().getClass() : decisionAction(move.option());

@@ -465,69 +465,101 @@ describe('the answers', () => {
   });
   const interrupts = (events: unknown[]) => game({ kind: 'Decide', player: 1, action: 'PlayInterruptCardEvent', constraints: [], answers: { events, shapes: [] } });
 
-  // "Strategic Planning" and "Best of the Best" both go before a piloted viper's attack
-  it('pick the interrupt cards a window takes together, beside its pass', () => {
-    const planning = card('STRATEGIC_PLANNING', 3);
-    const best = card('BEST_OF_THE_BEST', 5);
-    const events = [interrupt([]), interrupt([planning]), interrupt([best]), interrupt([planning, best])];
+  // "Strategic Planning" and "Best of the Best" both go before a piloted viper's attack, one after the other
+  it('send an interrupt card with a click, beside the pass', () => {
+    const cards = [card('STRATEGIC_PLANNING', 3), card('STRATEGIC_PLANNING', 4), card('BEST_OF_THE_BEST', 5)];
+    const events = [interrupt([]), ...cards.map((played) => interrupt([played]))];
     const { onMove, container } = renderPanel(interrupts(events));
 
-    const send = screen.getByRole('button', { name: 'Confirm' });
-    expect(send).toBeDisabled();
     // the pause line says it, so no title and no heading over the cards do
     expect(titles(container)).toEqual([]);
     expect(container.querySelector('.part-name')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Pass' })).toBeEnabled();
-    fireEvent.click(screen.getByRole('button', { name: /^Strategic Planning/ }));
-    // one of the two is enough, and the Pass is off until it is let go
-    expect(count(container)).toHaveTextContent(/^1 of 2 selected$/);
-    expect(count(container)).toHaveClass('count-ok');
-    expect(screen.getByRole('button', { name: 'Pass' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
-    expect(screen.getByRole('button', { name: 'Pass' })).toBeEnabled();
-    fireEvent.click(screen.getByRole('button', { name: /^Strategic Planning/ }));
+    expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Strategic Planning 4/ }));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[2] }), events[2]);
     fireEvent.click(screen.getByRole('button', { name: /^Best of the Best/i }));
-    fireEvent.click(send);
-    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: events[3] }), events[3]);
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[3] }), events[3]);
+    fireEvent.click(screen.getByRole('button', { name: 'Pass' }));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[0] }), events[0]);
   });
 
-  it('pick one interrupt card of a type', () => {
-    const planning = card('STRATEGIC_PLANNING', 3);
-    const stronger = card('STRATEGIC_PLANNING', 4);
-    const best = card('BEST_OF_THE_BEST', 5);
-    const events = [interrupt([]), interrupt([planning]), interrupt([stronger]), interrupt([best]), interrupt([planning, best]), interrupt([stronger, best])];
-    renderPanel(interrupts(events));
+  const using = (event: ReturnType<typeof interrupt>, ability: string | null, result: number | null = null) => ({ ...event, ability, discard: null, result });
 
-    fireEvent.click(screen.getByRole('button', { name: /^Strategic Planning 3/ }));
-    expect(screen.getByRole('button', { name: /^Strategic Planning 4/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /^Best of the Best/i })).toBeEnabled();
+  it('list the interrupt cards and the ability apart where one answer takes either', () => {
+    const calculations = card('CALCULATIONS', 5);
+    const events = [
+      using(interrupt([]), null),
+      using(interrupt([]), 'ECO_OFFICER'),
+      using(interrupt([calculations], 1), null),
+      using(interrupt([calculations], -1), null),
+    ];
+    const { onMove, container } = renderPanel(interrupts(events));
+
+    // both lie open, each a click, under the line that asks for either
+    expect(container.querySelector('.group-row')).toBeNull();
+    expect(container.querySelector('.parts-widget')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Use an ability on the roll: ECO Officer' }));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[1] }), events[1]);
+    fireEvent.click(screen.getByRole('button', { name: /^Calculations 5.*\+1/ }));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[2] }), events[2]);
+    fireEvent.click(screen.getByRole('button', { name: 'Pass' }));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[0] }), events[0]);
   });
 
-  // an attacked viper takes both: "Evasive Maneuvers" alone names no +1 or -1, "Calculations" one of them
-  it('send "Evasive Maneuvers" without a change of the roll, and "Calculations" with its own', () => {
+  const longshots = (event: ReturnType<typeof interrupt>) => [1, 2, 3, 4, 5, 6, 7, 8].map((result) => using(event, 'LONGSHOT', result));
+
+  it('pick the result of an ability beside the cards', () => {
+    const plannings = [card('STRATEGIC_PLANNING', 3), card('STRATEGIC_PLANNING', 4)].map((planning) => using(interrupt([planning]), null));
+    const results = longshots(interrupt([]));
+    const { onMove, container } = renderPanel(interrupts([using(interrupt([]), null), ...plannings, ...results]));
+
+    expect(titles(container)).toEqual(['Use an ability on the roll']);
+    // each as without the other, which has no part among its answers
+    expect(screen.queryByRole('group', { name: 'Ability' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Longshot.*7/ }));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: results[6] }), results[6]);
+  });
+
+  // an attacked viper takes both, one at a time
+  it('send "Evasive Maneuvers" or "Calculations" with a click', () => {
     const calculations = card('CALCULATIONS', 1);
     const evasive = card('EVASIVE_MANOEUVRES', 1);
-    const events = [
-      interrupt([]),
-      interrupt([calculations], -1),
-      interrupt([calculations], 1),
-      interrupt([evasive]),
-      interrupt([evasive, calculations], -1),
-      interrupt([evasive, calculations], 1),
-    ];
+    const events = [interrupt([]), interrupt([calculations], -1), interrupt([calculations], 1), interrupt([evasive])];
+    const { onMove, container } = renderPanel(interrupts(events));
+
+    expect(container.querySelector('.parts-widget')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Evasive/ }));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[3] }), events[3]);
+    fireEvent.click(screen.getByRole('button', { name: /^Calculations.*\+1/ }));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[2] }), events[2]);
+  });
+
+  // more ways than cards, so the card and its +1 or -1 are picked apart: "Evasive Maneuvers" names neither
+  it('send "Evasive Maneuvers" without a change of the roll, and one of two "Calculations" with its own', () => {
+    const [weaker, stronger] = [card('CALCULATIONS', 1), card('CALCULATIONS', 2)];
+    const evasive = card('EVASIVE_MANOEUVRES', 1);
+    const events = [interrupt([]), ...[weaker, stronger].flatMap((calculations) => [interrupt([calculations], -1), interrupt([calculations], 1)]), interrupt([evasive])];
     const { onMove, container } = renderPanel(interrupts(events));
     const send = container.querySelector('.parts-widget button.primary')!;
 
+    expect(send).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: /^Evasive/ }));
+    expect(count(container)).toHaveTextContent(/^1 of 1 selected$/);
+    expect(count(container)).toHaveClass('count-ok');
+    expect(screen.getByRole('button', { name: /^Calculations 1/ })).toBeDisabled();
+    // the Pass is off until the card is let go
+    expect(screen.getByRole('button', { name: 'Pass' })).toBeDisabled();
     fireEvent.click(send);
-    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[3] }), events[3]);
-    fireEvent.click(screen.getByRole('button', { name: /^Calculations/ }));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[5] }), events[5]);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByRole('button', { name: 'Pass' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: /^Calculations 2/ }));
     expect(send).toBeDisabled();
     const change = within(screen.getByRole('group', { name: 'Calculations' }));
     expect(change.getAllByRole('button').map((button) => button.textContent)).toEqual(['−1 to the roll', '+1 to the roll', 'not played']);
     fireEvent.click(change.getByRole('button', { name: '+1 to the roll' }));
     fireEvent.click(send);
-    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[5] }), events[5]);
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[4] }), events[4]);
   });
 
   it('word a change with its sign and what it changes', () => {

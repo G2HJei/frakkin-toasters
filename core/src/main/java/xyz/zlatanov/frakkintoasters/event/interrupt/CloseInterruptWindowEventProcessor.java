@@ -118,10 +118,10 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
             rerolled |= rerolls(ability.ability());
         }
         ops.interrupts().closeWindow();
-        // Without the option "Wait for interrupt cards" what was played first closed the window to the rest, which is
-        // offered again next. After a reroll the window opens on the new roll anyway. It is queued whether anyone is left
-        // to ask or not, as only a pause may show that someone is.
-        if (!game.options().waitForInterrupts() && played && !rerolled) {
+        // What was played may leave a player his ability, or make him want the card he passed on, so whatever is still
+        // possible is offered again next. After a reroll the window opens on the new roll anyway. It is queued whether
+        // anyone is left to ask or not, as only a pause may show that someone is.
+        if (played && !rerolled) {
             effects.add(single(new ReopenInterruptWindowEvent(window)));
         }
         return allOf(effects.toArray(Followup[]::new));

@@ -341,8 +341,10 @@ humans; `ActionValues.byName` finds a card by its event's name (every card is te
   position value, so a human plays it only where the pass is worth no more than one Skill Card to the humans: he keeps a
   step of the jump track or a point of morale at its start. On the "Brig"'s pass he plays it where he suspects the
   prisoner (`Suspicion.suspects`), and keeps anyone else's release, his own too. A hidden Cylon leaves the helpful ones
-  to the others unless his side gains twice `HIGH_STAKES`. The roll abilities (`UseRollAbilityEvent`: a reroll,
-  "Longshot", "Hotshot") go by the expected roll against the result, each outcome at its value as for the cards, the
+  to the others unless his side gains twice `HIGH_STAKES`. The roll abilities (`UseRollAbilityEvent`, or a
+  `PlayInterruptCardEvent` without cards: a reroll, "Longshot", "Hotshot") go by the expected roll against the result,
+  each outcome at its value as for the cards. On a "Best of the Best"'s roll each result is an outcome, worth the raiders
+  it destroys (`rollUnderWay`), for the cards and abilities offered after it. The
   tiebreak of interrupt cards keeps those of the side's players where the bot is asked (the recommended toggles' "Keep
   first" settles it before), and "Political Prowess" takes the better result for the
   side. "Political Prowess" itself is played before a location's check where the result the seat picks (`passes`) beats

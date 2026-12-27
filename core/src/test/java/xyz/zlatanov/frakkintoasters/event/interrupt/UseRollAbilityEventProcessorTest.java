@@ -24,7 +24,6 @@ import static xyz.zlatanov.frakkintoasters.state.GameStep.ACTION;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.MOVEMENT;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.*;
-import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CONSOLIDATE_POWER;
 
@@ -237,19 +236,15 @@ class UseRollAbilityEventProcessorTest extends EventTestHarness<UseRollAbilityEv
         assertInvalid(UseRollAbilityEvent.use(1, ECO_OFFICER));
     }
 
-    // Whoever plays "Best of the Best" rolls it, not the player who attacks. A game that waits for interrupt cards asks
-    // her for both in one window.
+    // A window from before one answer took both asked for the ability after the card, in a game that waits.
     @Test
-    void shouldUseHotshotWithTheBestOfTheBestShePlayedOnAnotherPlayersAttack() {
+    void shouldUseOneAbilityAWindow() {
         setUpGame(Game.builder().options(GameOptions.builder().waitForInterrupts(true).build()).build());
-        katHoldsACardOnAnotherPlayersAttack();
-        val bestOfTheBest = new SkillCard(5, BEST_OF_THE_BEST);
-        player(1).skillCards().addOnTop(bestOfTheBest);
-        ops.interrupts().play(new PlayedInterruptCard(1, bestOfTheBest, null));
+        characters(KARL_HELO_AGATHON, LAURA_ROSLIN, WILLIAM_ADAMA);
+        rolledThenOpen(new AfterDieRoll());
+        ops.interrupts().useAbility(new UsedRollAbility(1, ECO_OFFICER, null, null));
 
-        execute(new UseRollAbilityEvent(1, HOTSHOT, consolidatePower, null));
-
-        assertEquals(List.of(new UsedRollAbility(1, HOTSHOT, consolidatePower, null)), game.turn().windowAbilities());
+        assertInvalid(UseRollAbilityEvent.use(1, ECO_OFFICER));
     }
 
     @Test

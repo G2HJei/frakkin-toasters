@@ -1,7 +1,5 @@
 package xyz.zlatanov.frakkintoasters.event.interrupt;
 
-import xyz.zlatanov.frakkintoasters.state.Game;
-import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
@@ -158,26 +156,12 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
         assertEquals(List.of(MAJOR_VICTORY), game.turn().resolvedInterruptCardTypes());
     }
 
-    // "Best of the Best" makes its player roll, so Kat is asked for a "Hotshot" after her cards on another's attack.
     @Test
-    void shouldAskForHotshotWithBestOfTheBestOnAnotherPlayersAttack() {
-        waitForInterrupts();
+    void shouldAskAPlayerOnceForHisCardsAndHisAbility() {
         katsActionStep();
-        player(1).skillCards().addOnTop(new SkillCard(5, BEST_OF_THE_BEST), calculations);
+        player(1).skillCards().addOnTop(strategicPlanning, calculations);
 
-        execute(new OpenInterruptWindowEvent(new BeforePilotedViperAttack(RollFor.OTHER, 2)));
-
-        assertFollowup(all(all(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class), new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class)),
-                single(new CloseInterruptWindowEvent())));
-    }
-
-    @Test
-    void shouldNotAskForHotshotWithoutACardBesidesBestOfTheBest() {
-        waitForInterrupts();
-        katsActionStep();
-        player(1).skillCards().addOnTop(new SkillCard(5, BEST_OF_THE_BEST));
-
-        execute(new OpenInterruptWindowEvent(new BeforePilotedViperAttack(RollFor.OTHER, 2)));
+        execute(new OpenInterruptWindowEvent(new BeforeDieRoll(RollFor.OTHER, 1)));
 
         assertFollowup(all(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class), new CloseInterruptWindowEvent()));
     }
@@ -197,7 +181,6 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
                 single(new CloseInterruptWindowEvent())));
     }
 
-    // A game that doesn't wait for interrupt cards asks her for "Hotshot" once her "Best of the Best" has resolved.
     @Test
     void shouldNotAskForHotshotOnAnotherPlayersRoll() {
         katsActionStep();
@@ -213,11 +196,6 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
         ops.interrupts().openWindow(new BeforeDieRoll());
 
         assertInvalid(new OpenInterruptWindowEvent(new AfterDieRoll()));
-    }
-
-    private void waitForInterrupts() {
-        setUpGame(Game.builder().options(GameOptions.builder().waitForInterrupts(true).build()).build());
-        setUpCharacters();
     }
 
     private void katsActionStep() {

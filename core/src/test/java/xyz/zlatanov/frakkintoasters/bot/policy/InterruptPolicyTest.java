@@ -8,15 +8,19 @@ import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
 import xyz.zlatanov.frakkintoasters.event.crisis.CrisisCardFollowups;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterSkillCheckPassed;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterStrengthTotaled;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforePilotedViperAttack;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeSkillCheckMade;
+import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
@@ -24,10 +28,18 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static xyz.zlatanov.frakkintoasters.state.GameStep.ACTION;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.FTL_CONTROL;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_1;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.FELIX_GAETA;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.KARL_HELO_AGATHON;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLIN;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.LOUANNE_KAT_KATRAINE;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.SAMUEL_T_ANDERS;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.ECO_OFFICER;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.LONGSHOT;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CHANGE_OF_PLANS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.DECLARE_EMERGENCY;
@@ -95,7 +107,11 @@ class InterruptPolicyTest extends PolicyHarness {
 
     // Gaeta jumps from the first space out of the red zone: below a 7 the fleet loses 3 population.
     private void ftlControl() {
-        moveTo(FTL_CONTROL, FELIX_GAETA);
+        ftlControl(FELIX_GAETA);
+    }
+
+    private void ftlControl(Character character) {
+        moveTo(FTL_CONTROL, character);
         galacticaBoard.advanceJumpPreparation().advanceJumpPreparation().advanceJumpPreparation();
         ops.startDieRoll(FTLControlResultEventProcessor.ROLL_FOR, 1);
     }
@@ -215,6 +231,63 @@ class InterruptPolicyTest extends PolicyHarness {
         hand(2, PLANNING);
 
         assertEquals(new BotMove.Submit(PlayInterruptCardEvent.pass(2)), move(decide(2, PlayInterruptCardEvent.class)));
+    }
+
+    // The jump lost on a low roll: Helo's reroll costs nothing, and the card waits for what the new roll shows.
+    @Test
+    void aFreeRerollComesBeforeACard() {
+        ops.player(2).removeCharacter();
+        player(2).character(KARL_HELO_AGATHON);
+        game.turn().currentPlayerNumber(2);
+        ftlControl();
+        nextRoll(1);
+        ops.rollDie();
+        ops.interrupts().openWindow(new AfterFtlControlRoll());
+        hand(2, CALCULATE);
+
+        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.pass(2).with(ECO_OFFICER, null, null)),
+                move(decide(2, PlayInterruptCardEvent.class)));
+    }
+
+    // A "Strategic Planning" on the roll doesn't modify the 3 of her weak card, which loses the jump's population as a low
+    // roll would.
+    @Test
+    void hotshotCountsNoModifier() {
+        ops.player(1).removeCharacter();
+        player(1).character(LOUANNE_KAT_KATRAINE);
+        ops.changeStep(ACTION);
+        ftlControl(LOUANNE_KAT_KATRAINE);
+        ops.playOnDieRoll(STRATEGIC_PLANNING, 4);
+        ops.interrupts().openWindow(new BeforeDieRoll(FTLControlResultEventProcessor.ROLL_FOR, 1));
+        hand(1, new SkillCard(1, CALCULATIONS));
+
+        assertEquals(new BotMove.Submit(UseRollAbilityEvent.pass(1)), move(decide(1, UseRollAbilityEvent.class)));
+    }
+
+    // Eight raiders on a battered fleet: "Best of the Best", and once it has resolved the 8 that destroys them all.
+    @Test
+    void longshotFollowsBestOfTheBest() {
+        ops.player(1).removeCharacter();
+        player(1).character(SAMUEL_T_ANDERS);
+        ops.player(1).pilot(viperAt(GALACTICA_SPACE_1).id());
+        for (int raider = 0; raider < 8; raider++) {
+            raiderAt(GALACTICA_SPACE_1);
+        }
+        val rollFor = new RollFor(RollKind.ATTACK_ON_RAIDER, List.of(3), null);
+        ops.startDieRoll(rollFor, 1);
+        ops.interrupts().openWindow(new BeforePilotedViperAttack(rollFor, 1));
+        val best = new SkillCard(5, BEST_OF_THE_BEST);
+        hand(1, best);
+
+        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.play(1, best)), move(decide(1, PlayInterruptCardEvent.class)));
+        val played = new PlayedInterruptCard(1, best, null);
+        ops.interrupts().play(played);
+        ops.interrupts().resolve(played);
+        ops.playOnDieRoll(BEST_OF_THE_BEST, 0);
+        ops.interrupts().closeWindow();
+        ops.interrupts().openWindow(new BeforePilotedViperAttack(rollFor, 1));
+
+        assertEquals(new BotMove.Submit(new UseRollAbilityEvent(1, LONGSHOT, null, 8)), move(decide(1, UseRollAbilityEvent.class)));
     }
 
     private void passed(SkillCheckType type) {

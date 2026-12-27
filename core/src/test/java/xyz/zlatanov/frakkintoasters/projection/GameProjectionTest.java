@@ -633,7 +633,7 @@ class GameProjectionTest extends TestHarness {
         assertEquals(1, toggles.size());
         assertEquals(PassToggles.card(PLANNING.type()), toggles.getFirst().getLast());
         // the answer that plays no card, which the toggles would send
-        assertEquals(new PlayInterruptCardEvent(1, List.of(), null), decide.pass());
+        assertEquals(PlayInterruptCardEvent.pass(1), decide.pass());
     }
 
     // Each player of the set sees his own decision, and nobody learns who else it asks: a sandbox answers it in order.

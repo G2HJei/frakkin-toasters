@@ -16,37 +16,37 @@ windows, in `event/interrupt/`.
 - `OpenInterruptWindowEvent(window)` is an ordinary queued event. Its processor asks, as the hands are at that moment,
   every player who can play a card for the window at once, a set of decisions in seat order from the current player
   (`FollowupUtils.simultaneous`, see [Engine](engine.md#engine); `PlayInterruptCardEventProcessor.canPlay`: humans
-  only, rule 6.1.2.3, plus each card's own condition), and the same player again when he has a character ability for
-  it (`RollAbilities.canUse`, see [Character Abilities](character-abilities.md)), which he answers after his card. The
-  questions are decisions on `PlayInterruptCardEvent` and `UseRollAbilityEvent`, and no card or ability means a pass.
-  `PlayInterruptCardEvent(cards, calculationsModifier)` plays a card of each type the window takes that its player
-  likes, never two of a type: "Strategic Planning" with "Best of the Best", "Calculations" (the +1 or -1 is its
-  `calculationsModifier`) with "Evasive Maneuvers". The answers list every such set once (`Shapes`). An answer only
-  lays its cards or ability into the window, so in a game that waits none depends on another's. Without holders the window doesn't open and
-  the game doesn't pause.
+  only, rule 6.1.2.3, plus each card's own condition) or has a character ability for it (`RollAbilities.hasAbilityFor`,
+  see [Character Abilities](character-abilities.md)). Each is asked one question: a holder of a card a
+  `PlayInterruptCardEvent`, whose answers offer his ability beside the cards, a player with an ability alone a
+  `UseRollAbilityEvent`, and no card or ability means a pass.
+  `PlayInterruptCardEvent(cards, calculationsModifier, ability, discard, result)` plays one card (the +1 or -1 of
+  "Calculations" is its `calculationsModifier`) or his ability on the roll, never two at once: the rest is offered again
+  once it has resolved. `cards` is a list only for the games from before format 87, whose answers could play one of each
+  type. An answer only lays its card or ability into the window, so in a game that waits none depends on another's.
+  Without holders the window doesn't open and the game doesn't pause.
 - `PlayInterruptCardEvent` and `UseRollAbilityEvent` are `SecretEvent`s, so `PendingInput.secret()` is true while one
   is pending, and `GameEngine.status` shows it only to the player who answers. The others get a plain `Waiting`.
-- Without the option "Wait for interrupt cards" (`GameOptions.waitForInterrupts`, off in a new game) the first answer
-  that lays something into the window, cards or an ability, closes it (`PlayInterruptCardEventProcessor.isClosed`, which
-  `canPlay` and `RollAbilities.canUse` ask): a pass is the only answer left, to the same player's ability question too,
-  and the engine takes it as any only answer. A pass closes nothing. So two cards never tie, and what is said here of
-  ties, of several players' cards and of `FirstRerollEvent` is for a game that waits. Once what was played has
-  resolved, `ReopenInterruptWindowEvent(window)` asks everyone who can still play something there, as the window did
+- The option "Wait for interrupt cards" (`GameOptions.waitForInterrupts`, off in a new game) decides only when a window
+  closes. With it that is once every player asked has answered. Without it the first card or ability laid into the window
+  closes it (`PlayInterruptCardEventProcessor.isClosed`, which `canPlay` and `RollAbilities.canUse` ask): a pass is the
+  only answer left, and the engine takes it as any only answer. A pass closes nothing. So two cards never tie, and what is said here of
+  ties, of several players' cards and of `FirstRerollEvent` is for a game that waits. A card that crossed the first one
+  on its way is turned down as stale and stays in its player's hand (`GameSessionsTest`).
+- In both, once what was played has resolved, `ReopenInterruptWindowEvent(window)` asks everyone who can still play something there, as the window did
   (`OpenInterruptWindowEventProcessor.ask`, without starting the roll anew), and so on until all pass: after a
   "Calculations" the "ECO Officer" is asked again, and nobody for a second "Calculations". `CloseInterruptWindowEvent`
   queues it after any play, whether anyone is left to ask or not, so its line in the log tells nobody that someone is,
   but not after a reroll, whose new roll opens the window anyway, nor when everyone passed. So a card's condition has to
   see what already resolved: one "Strategic Planning", "Calculations" and "Best of the Best" a roll, and no "Run
   Interference" where the raiders of the area already miss. A "Strategic Planning" that resolved before a "Longshot" or
-  a "Hotshot" is spent. A card that crossed the first one on its way is turned down as stale and stays in its player's
-  hand (`GameSessionsTest`).
+  a "Hotshot" is spent.
 - `CloseInterruptWindowEvent` runs once everyone has answered. Two cards of a type conflict ("Run Interference" only in
   the same space area), and the current player keeps one, choosing among `TiebreakInterruptCardsEvent` options, one per
   way to keep a card of each conflict (rule 13.3): the options show him the cards. His tiebreak policy "Keep first", the
   default, picks for him without asking ([Engine](engine.md#engine)). The other goes back to its owner's
-  hand. Then each card resolves in seat order, clockwise from the current player, however the answers came in, and a
-  player's own in the order of his answer (`Turn` lays the window's cards and abilities so) (`InterruptCardResolved`,
-  into the discard pile),
+  hand. Then each card resolves in seat order, clockwise from the current player, however the answers came in (`Turn`
+  lays the window's cards and abilities so) (`InterruptCardResolved`, into the discard pile),
   then each ability (`RollAbilityResolved`, which records its use), and the window closes. One reroll a window: a
   reroll ability after an "Evasive Maneuvers" or another reroll is withdrawn (`RollAbilityWithdrawn`) and can be used
   in the window that opens again on the new roll. When "ECO Officer" and "FTL Operator" both reroll, the current player
@@ -78,14 +78,16 @@ windows, in `event/interrupt/`.
   rule lets only `RollDieEventProcessor` call `GameOps.rollDie()`. An ability that sets the face instead of the die
   (`DieRollReplaced`: "Hotshot", "Longshot") makes `RollDieEvent` roll nothing, and its face is fixed: the result as it
   is, and no window opens after it, nor again before it (rule A2.1.1.13). "Hotshot" is for the roller in her own Action step
-  (`RollAbilities.canUse`): in a game that waits Kat is asked for it too where she may still play "Best of the Best" on
-  another player's attack, has only a pass there unless she did, and keeps her card (`RollAbilityWithdrawn`) when
-  another player's takes the roll from her; in any other she is asked once her card has resolved. `DieRollAbilityUsed` records each ability on the roll
+  (`RollAbilities.canUse`): on another player's attack Kat may use it only in the window that opens again once her "Best
+  of the Best" has resolved. In a game that waits
+  she keeps the discard (`RollAbilityWithdrawn`) when another player's "Best of the Best" takes the roll from her. `DieRollAbilityUsed` records each ability on the roll
   (`DieRollView.abilities()`).
 - A processor that rolls queues the roll, and a `XxxResultEvent` in its package does what the roll decides, e.g.
   `ArmoryEvent` and `ArmoryResultEvent`.
 - A reroll, whatever rolls it, opens `BeforeReroll` first: a "Strategic Planning" may be played on the new roll while
-  none is on the old one, which it would keep (Corey Konieczka in the BoardGameGeek FAQ).
+  none is on the old one, which it would keep (Corey Konieczka in the BoardGameGeek FAQ), and "Longshot" and "Hotshot"
+  may take its place as they take a first roll's (`InterruptWindow.precedesDieRoll`). The cards the roll keeps don't
+  modify a face they set.
 - Card effects: "Strategic Planning" +2, "Calculations" +1 or -1 once per roll. "Evasive Maneuvers" queues a reroll and
   the same window again, -2 once for a piloted viper. "Maximum Firepower", the attacker's own and while the die may be
   rerolled, rerolls the attack on the occupation forces with the cards on the roll kept ("Strategic Planning"'s +2,

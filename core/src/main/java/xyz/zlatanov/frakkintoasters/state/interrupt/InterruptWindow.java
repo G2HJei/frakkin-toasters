@@ -24,6 +24,13 @@ public sealed interface InterruptWindow {
     }
 
     /**
+     * @return whether the die is rolled next, for a new roll or again
+     */
+    default boolean precedesDieRoll() {
+        return startsDieRoll();
+    }
+
+    /**
      * @return what the roll a window starts decides, null in a window that starts none, or in a journal from before
      * the rolls were labeled
      */
@@ -80,6 +87,11 @@ public sealed interface InterruptWindow {
         @Override
         public Set<SkillCardType> cards() {
             return Set.of(STRATEGIC_PLANNING);
+        }
+
+        @Override
+        public boolean precedesDieRoll() {
+            return true;
         }
     }
 

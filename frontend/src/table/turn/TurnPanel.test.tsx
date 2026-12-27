@@ -65,6 +65,32 @@ function renderTurn(check: SkillCheckProjection) {
   );
 }
 
+describe('the die roll', () => {
+  const renderRoll = (roll: Record<string, unknown>) => {
+    const dieRoll = { value: 5, cards: ['CALCULATIONS'], modifier: 1, result: 6, abilities: [], fixed: false, kind: 'OTHER', source: null, steps: null, outcome: null, ...roll };
+    const game = {
+      viewer: { kind: 'PlayerViewer', playerNumber: 1 },
+      turn: { currentPlayer: 1, actingPlayer: 1, dieRoll },
+      players: [{ number: 1, character: 'SAMUEL_T_ANDERS' }],
+      input: null,
+    } as unknown as GameProjection;
+    return render(
+      <MemoryRouter>
+        <Table.Provider value={tableContext(game, false, 1)}>
+          <TurnPanel />
+        </Table.Provider>
+      </MemoryRouter>,
+    ).container;
+  };
+
+  it('shows what the cards on it change, but none beside a result an ability set', () => {
+    expect(renderRoll({}).querySelector('.die-roll .modifier')).toHaveTextContent('+1');
+    const set = renderRoll({ value: 8, result: 8, fixed: true, abilities: ['LONGSHOT'] });
+    expect(set.querySelector('.die-roll .result')).toHaveTextContent('8');
+    expect(set.querySelector('.die-roll .modifier')).toBeNull();
+  });
+});
+
 describe('what several players pick at once', () => {
   const renderPicks = (picks: PicksAtOnce) => {
     const game = {

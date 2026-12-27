@@ -45,11 +45,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
     // Several plays in one window are of a game that waits for interrupt cards.
     @BeforeEach
     void setUpAGameThatWaits() {
-        setUp(GameOptions.builder().waitForInterrupts(true).build());
-    }
-
-    private void setUp(GameOptions options) {
-        setUpGame(Game.builder().options(options).build());
+        setUpGame(Game.builder().options(GameOptions.builder().waitForInterrupts(true).build()).build());
         player(1).character(WILLIAM_ADAMA);
         player(2).character(LOUANNE_KAT_KATRAINE);
         player(3).character(KARA_STARBUCK_THRACE);
@@ -61,6 +57,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
+        assertFollowup(NONE); // nothing changed, so nobody is asked again
         assertEquals(Optional.empty(), game.turn().interruptWindow());
     }
 
@@ -71,6 +68,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
+        assertFollowup(new ReopenInterruptWindowEvent(new BeforeDieRoll()));
         assertEquals(List.of(STRATEGIC_PLANNING), game.turn().dieRoll().cards());
         assertEquals(2, game.turn().dieRoll().modifier());
         assertEquals(List.of(card.card()), tacticsDeck.discardedCards());
@@ -85,9 +83,9 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
+        assertFollowup(new ReopenInterruptWindowEvent(new AfterDieRoll()));
         assertEquals(3, game.turn().dieRoll().result());
     }
-
 
     // "If both wish to, the current player ... decides who has the first opportunity to reroll the die" (FAQ).
     @Test
@@ -103,6 +101,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
                 one(new FirstRerollEvent(ECO_OFFICER), new FirstRerollEvent(FTL_OPERATOR)),
                 single(new CloseInterruptWindowEvent())));
     }
+
     @Test
     void shouldLetTheCurrentPlayerSettleConflictingCards() {
         ops.startDieRoll(RollFor.OTHER, 1);
@@ -126,6 +125,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
+        assertFollowup(new ReopenInterruptWindowEvent(new BeforeRaidersActivate()));
         // "The first 4 raiders", out of those that activate there
         assertEquals(Map.of(GALACTICA_SPACE_2, 4, GALACTICA_SPACE_4, 2), game.turn().raidersToMiss());
     }
@@ -202,6 +202,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
+        assertFollowup(new ReopenInterruptWindowEvent(new BeforePilotedViperAttack(RollFor.OTHER, 1)));
         assertEquals(List.of(BEST_OF_THE_BEST), game.turn().dieRoll().cards());
         assertEquals(0, game.turn().dieRoll().modifier());
     }
@@ -214,6 +215,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
+        assertFollowup(new ReopenInterruptWindowEvent(new BeforePilotedViperAttack(RollFor.OTHER, 1)));
         assertEquals(3, game.turn().dieRoll().roller());
     }
 
@@ -231,6 +233,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
+        assertFollowup(new ReopenInterruptWindowEvent(new BeforePilotedViperAttack(RollFor.OTHER, 2)));
         assertFalse(game.turn().dieRoll().replaced());
         assertEquals(List.of(), game.turn().dieRoll().abilities());
         assertEquals(List.of(kept), player(2).skillCards().cards());
@@ -248,6 +251,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
+        assertFollowup(new ReopenInterruptWindowEvent(new BeforePilotedViperAttack(RollFor.OTHER, 3)));
         assertEquals(2, game.turn().dieRoll().roller());
         assertEquals(6, game.turn().dieRoll().result());
         assertEquals(List.of(BEST_OF_THE_BEST), game.turn().dieRoll().cards());
@@ -260,7 +264,8 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
-        assertFollowup(rollDie(1, MajorVictoryResultEventProcessor.ROLL_FOR, new MajorVictoryResultEvent()));
+        assertFollowup(all(rollDie(1, MajorVictoryResultEventProcessor.ROLL_FOR, new MajorVictoryResultEvent()),
+                single(new ReopenInterruptWindowEvent(new AfterBasestarOrCenturionDestroyed()))));
         assertEquals(List.of(MAJOR_VICTORY), game.turn().resolvedInterruptCardTypes());
     }
 
@@ -278,55 +283,6 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
         assertTrue(game.turn().hasUsed(1, ECO_OFFICER));
         assertEquals(List.of(), game.turn().windowAbilities());
         assertEquals(Optional.empty(), game.turn().interruptWindow());
-    }
-
-    // A game that doesn't wait for interrupt cards: the first card closed the window to the rest, which it offers again.
-    @Test
-    void shouldOfferTheRestAgainAfterTheFirstPlay() {
-        setUp(GameOptions.DEFAULT);
-        ops.startDieRoll(RollFor.OTHER, 1);
-        open(new BeforeDieRoll(), 1, STRATEGIC_PLANNING, null);
-
-        execute(new CloseInterruptWindowEvent());
-
-        assertFollowup(new ReopenInterruptWindowEvent(new BeforeDieRoll()));
-        assertEquals(2, game.turn().dieRoll().modifier());
-        assertEquals(Optional.empty(), game.turn().interruptWindow());
-    }
-
-    @Test
-    void shouldNotOfferAgainWhatEveryonePassedOn() {
-        setUp(GameOptions.DEFAULT);
-        ops.startDieRoll(RollFor.OTHER, 1);
-        ops.interrupts().openWindow(new BeforeDieRoll());
-
-        execute(new CloseInterruptWindowEvent());
-
-        assertFollowup(NONE);
-    }
-
-    @Test
-    void shouldOfferNothingAgainInAGameThatWaits() {
-        ops.startDieRoll(RollFor.OTHER, 1);
-        open(new BeforeDieRoll(), 1, STRATEGIC_PLANNING, null);
-
-        execute(new CloseInterruptWindowEvent());
-
-        assertFollowup(NONE);
-    }
-
-    // The reroll opens the window again on the new roll, once.
-    @Test
-    void shouldNotOfferTheRestTwiceOnARollACardRerolls() {
-        setUp(GameOptions.DEFAULT);
-        val viper = viperAt(GALACTICA_SPACE_2);
-        rolled(7);
-        open(new AfterViperAttacked(viper.id()), 2, EVASIVE_MANOEUVRES, null);
-
-        execute(new CloseInterruptWindowEvent());
-
-        assertFollowup(all(new OpenInterruptWindowEvent(new BeforeReroll()), new RollDieEvent(),
-                new OpenInterruptWindowEvent(new AfterViperAttacked(viper.id()))));
     }
 
     // One reroll a window: the ability stays unused, for the window that opens again on the new roll.
@@ -355,6 +311,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
+        assertFollowup(new ReopenInterruptWindowEvent(new BeforeDieRoll()));
         assertEquals(7, game.turn().dieRoll().result());
         assertTrue(game.turn().dieRoll().fixed());
         assertEquals(List.of(), game.turn().dieRoll().cards());
@@ -375,6 +332,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
+        assertFollowup(new ReopenInterruptWindowEvent(new BeforeDieRoll()));
         assertEquals(6, game.turn().dieRoll().result());
         assertTrue(game.turn().dieRoll().replaced());
         assertTrue(game.turn().dieRoll().fixed());
@@ -392,7 +350,8 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
-        assertFollowup(one(new PoliticalProwessEvent(2, true), new PoliticalProwessEvent(2, false)));
+        assertFollowup(all(one(new PoliticalProwessEvent(2, true), new PoliticalProwessEvent(2, false)),
+                single(new ReopenInterruptWindowEvent(new BeforeSkillCheckMade()))));
         assertEquals(List.of(POLITICAL_PROWESS), game.turn().resolvedInterruptCardTypes());
     }
 
@@ -406,7 +365,8 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
         execute(new CloseInterruptWindowEvent());
 
         assertTrue(game.activeSkillCheck().passResultReplaced());
-        assertFollowup(drawAtOnce(pick(2, DRAW_EXACTLY_2), pick(3, DRAW_EXACTLY_2), pick(1, DRAW_EXACTLY_2)));
+        assertFollowup(all(drawAtOnce(pick(2, DRAW_EXACTLY_2), pick(3, DRAW_EXACTLY_2), pick(1, DRAW_EXACTLY_2)),
+                single(new ReopenInterruptWindowEvent(new AfterSkillCheckPassed()))));
     }
 
     // "Declare Emergency": "reduce its difficulty by 2"
@@ -417,6 +377,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
+        assertFollowup(new ReopenInterruptWindowEvent(new AfterStrengthTotaled()));
         assertTrue(game.activeSkillCheck().emergencyDeclared());
         assertEquals(Optional.empty(), game.turn().interruptWindow());
     }

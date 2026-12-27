@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 86,
+  "formatVersion" : 87,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -12589,6 +12589,27 @@
         }
       }, {
         "name" : "calculationsModifier",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "count"
+        }
+      }, {
+        "name" : "ability",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "CharacterAbility"
+        }
+      }, {
+        "name" : "discard",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "SkillCard"
+        }
+      }, {
+        "name" : "result",
         "type" : {
           "t" : "int",
           "nullable" : true,

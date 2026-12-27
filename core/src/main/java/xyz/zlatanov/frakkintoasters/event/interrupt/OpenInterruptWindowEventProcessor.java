@@ -10,7 +10,6 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Stream;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
@@ -46,17 +45,17 @@ public class OpenInterruptWindowEventProcessor extends EventProcessor<OpenInterr
         return all(simultaneous(decisions), single(new CloseInterruptWindowEvent()));
     }
 
-    // a player's cards, then his ability
+    // one question a player: his cards, with his ability beside them, or the ability alone
     private static List<PlayerDecisionEvent<?>> decisions(GameView game, InterruptWindow window) {
-        if ((window.startsDieRoll() || window.followsDieRoll()) && game.turn().dieRoll().fixed()) {
+        if ((window.precedesDieRoll() || window.followsDieRoll()) && game.turn().dieRoll().fixed()) {
             return List.of(); // "Longshot", "Hotshot": nothing modifies or rerolls the face (rule A2.1.1.13)
         }
         return playersFrom(game, game.turn().currentPlayerNumber()).stream()
-                .flatMap(player -> Stream.of(
-                                holdsCardFor(game, player, window) ? PlayInterruptCardEvent.class : null,
-                                hasAbilityFor(game, player, window) ? UseRollAbilityEvent.class : null)
-                        .filter(Objects::nonNull)
-                        .<PlayerDecisionEvent<?>>map(answer -> new PlayerDecisionEvent<>(player.number(), answer)))
+                .<PlayerDecisionEvent<?>>map(player ->
+                        holdsCardFor(game, player, window) ? new PlayerDecisionEvent<>(player.number(), PlayInterruptCardEvent.class)
+                                : hasAbilityFor(game, player, window) ? new PlayerDecisionEvent<>(player.number(), UseRollAbilityEvent.class)
+                                : null)
+                .filter(Objects::nonNull)
                 .toList();
     }
 }

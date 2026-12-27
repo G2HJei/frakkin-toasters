@@ -439,7 +439,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
 
   OpenInterruptWindowEvent: 'Interrupt cards may be played',
   ReopenInterruptWindowEvent: 'Cards and abilities may still be played',
-  PlayInterruptCardEvent: '{playerNumber} plays [{cards}|no interrupt card][, changing the roll by {calculationsModifier|signed}]',
+  PlayInterruptCardEvent: '{playerNumber} [plays {cards}|uses {ability}|plays no interrupt card][, changing the roll by {calculationsModifier|signed}][, discarding {discard}][, choosing {result}]',
   UseRollAbilityEvent: '{playerNumber} picks [{ability}|no ability] for the roll',
   CloseInterruptWindowEvent: 'The interrupt cards are revealed',
   TiebreakInterruptCardsEvent: 'The current player keeps {keptCards}',

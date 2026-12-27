@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static xyz.zlatanov.frakkintoasters.event.interrupt.RollAbilities.rerolls;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EVASIVE_MANOEUVRES;
 
@@ -45,8 +46,8 @@ final class ChangedRolls {
             case InterruptFact.RollAbilityResolved(var used) -> resolvedBy = used.playerNumber();
             case GameFact.DieRollCardPlayed(var card, int modifier) -> plays.add(new Play(resolvedBy, modifier,
                     card == EVASIVE_MANOEUVRES ? game.turn().dieRoll().value() : null, card == BEST_OF_THE_BEST));
-            // a reroll follows a roll, the other abilities come before it
-            case GameFact.DieRollAbilityUsed ignored when game.turn().dieRoll().value() != null ->
+            // the other abilities set the face (DieRollReplaced)
+            case GameFact.DieRollAbilityUsed(var ability) when rerolls(ability) ->
                     plays.add(new Play(resolvedBy, 0, game.turn().dieRoll().value(), false));
             case GameFact.DieRollReplaced ignored -> plays.add(new Play(resolvedBy, 0, null, true));
             case GameFact.DieRollStarted ignored -> finishRoll(game);
@@ -64,8 +65,11 @@ final class ChangedRolls {
             val lastReroll = plays.stream().filter(play -> play.rerolled() != null).reduce((first, second) -> second);
             for (val play : plays) {
                 // an earlier reroll's face was rolled again anyway
-                val face = lastReroll.filter(last -> last == play).map(Play::rerolled).orElse(roll.value());
-                if (play.replaces() || roll.differsFrom(face, roll.modifier() - play.modifier())) {
+                val rerolled = lastReroll.filter(last -> last == play).map(Play::rerolled);
+                // nothing modifies a face an ability set (rule A2.1.1.13), so only a reroll led to it
+                val counts = rerolled.isPresent() || !roll.fixed();
+                if (play.replaces()
+                        || counts && roll.differsFrom(rerolled.orElse(roll.value()), roll.modifier() - play.modifier())) {
                     changed.merge(play.playerNumber(), 1, Integer::sum);
                 }
             }

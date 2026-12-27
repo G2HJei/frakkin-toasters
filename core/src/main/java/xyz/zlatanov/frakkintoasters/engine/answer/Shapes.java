@@ -24,7 +24,6 @@ import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.skill.PlayedCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
 import java.lang.reflect.ParameterizedType;
@@ -40,8 +39,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import static java.util.stream.Collectors.groupingBy;
-import static java.util.stream.Collectors.toList;
 
 /**
  * The search judges which sizes are legal, so a source says nothing of the rules but where to look and, where a rule
@@ -182,29 +179,20 @@ final class Shapes {
         return new Elements(hand, false, 0);
     }
 
-    // Each card once, and none or one of each type the window takes: a second card of a type is never played.
+    // None, or one card the window takes, each once.
     private static List<Object> interruptCards(Asked asked, List<SkillCard> hand) {
         val window = asked.game().turn().interruptWindow();
         if (window.isEmpty()) {
             return List.of(List.of());
         }
-        val byType = hand.stream()
+        val answers = new ArrayList<Object>(List.of(List.of()));
+        hand.stream()
                 .filter(card -> PlayInterruptCardEventProcessor.canPlay(asked.game(), asked.player(), card.type(), window.get()))
                 .distinct()
-                .collect(groupingBy(SkillCard::type, () -> new EnumMap<>(SkillCardType.class), toList()));
-        List<List<SkillCard>> lists = List.of(List.of());
-        for (val cards : byType.values()) {
-            val next = new ArrayList<>(lists);
-            for (val prefix : lists) {
-                for (val card : cards) {
-                    val list = new ArrayList<>(prefix);
-                    list.add(card);
-                    next.add(List.copyOf(list));
-                }
-            }
-            lists = next;
-        }
-        return List.copyOf(lists);
+                .sorted(Comparator.comparing(SkillCard::type))
+                .map(List::of)
+                .forEach(answers::add);
+        return List.copyOf(answers);
     }
 
     private static Source quorumCards(Asked asked, Class<?> type) {

@@ -16,7 +16,26 @@ export function sendLabel(kind: string | null | undefined): string {
   return SEND_LABELS[kind ?? ''] ?? (recordNamed(kind ?? '')?.location ? 'Activate' : 'Confirm');
 }
 
+/**
+ * The answers to an interrupt window, a card or the player's ability, as a group of each, so each is picked as where he
+ * has it alone.
+ */
+export function cardsOrAbility(group: MoveGroup): MoveGroup[] {
+  if (group.kind !== 'PlayInterruptCardEvent') {
+    return [group];
+  }
+  const abilities = group.moves.filter((move) => (move.event?.ability ?? null) !== null);
+  const cards = group.moves.filter((move) => !abilities.includes(move));
+  if (abilities.length === 0 || cards.length === 0) {
+    return [group];
+  }
+  return [{ ...group, moves: cards }, { ...group, key: `${group.key}:ability`, title: typeLabel('UseRollAbilityEvent'), moves: abilities }];
+}
+
 export function groupTitle(group: MoveGroup, context: LabelContext): string {
+  if (group.title) {
+    return group.title;
+  }
   const first = group.moves[0];
   if (!group.kind) {
     return optionLabel(first?.followup, context);

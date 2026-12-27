@@ -108,6 +108,6 @@ refuses to; the lobby asks the same.
   (`PlayerOps.drawBalancedMotiveCards`); the one of the Sleeper Agent phase is any.
 - `personalGoals`, `finalFive`: whether these cards are shuffled among the "You Are Not a Cylon" cards the Loyalty deck
   is built from (`CreateLoyaltyDeckEventProcessor`).
-- `waitForInterrupts`: an interrupt window waits for everyone who can play a card for it (rule 13.3); without it the
-  first card or ability played closes the window, and once it has resolved the window opens again for what is still
-  possible ([interrupts.md](interrupts.md)).
+- `waitForInterrupts`: an interrupt window waits for everyone who can play a card or an ability for it (rule 13.3);
+  without it the first one played closes the window. Either way it opens again for what is still possible once that has
+  resolved ([interrupts.md](interrupts.md)).

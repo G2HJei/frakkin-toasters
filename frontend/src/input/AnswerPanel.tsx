@@ -28,6 +28,7 @@ import {
 import {
   answerDetail,
   answeredWhole,
+  cardsOrAbility,
   groupTitle,
   moveDetail,
   moveSentence,
@@ -394,12 +395,16 @@ export function Groups({moves: left, onMove, section, onOpen = pickKind, openInP
     const listed = groupMoves(left);
     const passing = listed.flatMap((group) => passesOf(group, table).map((move) => ({move, title: groupTitle(group, table)})));
     // a group keeps what told its answers apart from its pass, e.g. the card of an interrupt card's play
-    const groups = listed
+    const kinds = listed
         .map((group) => {
-            const kept = group.moves.filter((move) => !passing.some((pass) => pass.move === move));
-            return {group: {...group, moves: kept}, varying: kept.length < group.moves.length ? varyingComponents(group) : undefined};
+            const passes = group.moves.filter((move) => passing.some((pass) => pass.move === move));
+            return {group: {...group, moves: group.moves.filter((move) => !passes.includes(move))}, passes};
         })
         .filter(({group}) => group.moves.length > 0);
+    const groups = kinds.flatMap(({group, passes}) => cardsOrAbility(group).map((part) => ({
+        group: part,
+        varying: passes.length > 0 ? varyingComponents({...part, moves: [...passes, ...part.moves]}) : undefined,
+    })));
     const named = new Set(passing.map((pass) => pass.title)).size > 1;
     const inPlace = openInPlace ? groups.find(({group}) => group.key === opened) : undefined;
     if (inPlace) {
@@ -424,7 +429,7 @@ export function Groups({moves: left, onMove, section, onOpen = pickKind, openInP
                     varying={varying}
                     onMove={onMove}
                     untitled={groups.length === 1 && groupTitle(group, table) === section}
-                    onOpen={groups.length > 1 ? () => open(group) : undefined}
+                    onOpen={kinds.length > 1 ? () => open(group) : undefined}
                 />
             ))}
             {passing.map(({move, title}, index) => (
@@ -437,7 +442,7 @@ export function Groups({moves: left, onMove, section, onOpen = pickKind, openInP
 /**
  * The answers of a group that pass: a `NoOpEvent`, or one that names none of what its group's other answers name, e.g.
  * no interrupt card. A draw's counts keep theirs, which they pick among, but where the player may draw nothing. A
- * product passes with its answer that names none of its parts (no interrupt card, where several go together), which its
+ * product passes with its answer that names none of its parts (no interrupt card, beside two "Calculations"), which its
  * picks would send with nothing picked.
  */
 function passesOf(group: MoveGroup, table: ReturnType<typeof useTable>): Move[] {

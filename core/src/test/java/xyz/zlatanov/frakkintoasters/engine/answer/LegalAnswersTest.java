@@ -35,6 +35,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEv
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterDieRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforePilotedViperAttack;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
@@ -55,6 +56,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.ECO_OFFICER;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.LONGSHOT;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
 class LegalAnswersTest extends TestHarness {
@@ -472,10 +475,9 @@ class LegalAnswersTest extends TestHarness {
                 new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class)), PlayInterruptCardEvent.class, modifier, null));
     }
 
-    // A piloted viper's attack takes "Strategic Planning" and "Best of the Best": either card, both or none, never two
-    // of a type.
+    // A piloted viper's attack takes "Strategic Planning" and "Best of the Best": one card or none.
     @Test
-    void anInterruptWindowOffersACardOfEachTypeItTakes() {
+    void anInterruptWindowOffersEachCardItTakes() {
         player(1).character(KARA_STARBUCK_THRACE);
         val planning = new SkillCard(3, STRATEGIC_PLANNING);
         val stronger = new SkillCard(4, STRATEGIC_PLANNING);
@@ -487,10 +489,44 @@ class LegalAnswersTest extends TestHarness {
         val answers = LegalAnswers.of(game, new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class));
 
         assertEquals(java.util.Set.of(PlayInterruptCardEvent.pass(1), PlayInterruptCardEvent.play(1, planning),
-                PlayInterruptCardEvent.play(1, stronger), PlayInterruptCardEvent.play(1, best),
-                PlayInterruptCardEvent.play(1, planning, best), PlayInterruptCardEvent.play(1, stronger, best)),
+                PlayInterruptCardEvent.play(1, stronger), PlayInterruptCardEvent.play(1, best)),
                 java.util.Set.copyOf(answers.events()));
         assertEquals(List.of(), answers.shapes());
+    }
+
+    @Test
+    void anInterruptWindowOffersACardOrAReroll() {
+        player(1).character(KARL_HELO_AGATHON);
+        val calculations = new SkillCard(1, CALCULATIONS);
+        player(1).skillCards().addOnTop(calculations);
+        rolled(4);
+        ops.interrupts().openWindow(new AfterDieRoll());
+
+        val answers = LegalAnswers.of(game, new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class));
+
+        val pass = PlayInterruptCardEvent.pass(1);
+        assertEquals(java.util.Set.of(pass, PlayInterruptCardEvent.play(1, 1, calculations),
+                PlayInterruptCardEvent.play(1, -1, calculations), pass.with(ECO_OFFICER, null, null)),
+                java.util.Set.copyOf(answers.events()));
+    }
+
+    @Test
+    void anInterruptWindowOffersACardOrEachResultOfLongshot() {
+        player(1).character(SAMUEL_T_ANDERS);
+        val planning = new SkillCard(3, STRATEGIC_PLANNING);
+        val best = new SkillCard(5, BEST_OF_THE_BEST);
+        player(1).skillCards().addOnTop(planning, best);
+        ops.startDieRoll(RollFor.OTHER, 1);
+        ops.interrupts().openWindow(new BeforePilotedViperAttack(RollFor.OTHER, 1));
+
+        val answers = LegalAnswers.of(game, new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class));
+
+        val expected = new java.util.HashSet<Event>(List.of(PlayInterruptCardEvent.pass(1), PlayInterruptCardEvent.play(1, planning),
+                PlayInterruptCardEvent.play(1, best)));
+        for (int face = 1; face <= 8; face++) {
+            expected.add(PlayInterruptCardEvent.pass(1).with(LONGSHOT, null, face));
+        }
+        assertEquals(expected, java.util.Set.copyOf(answers.events()));
     }
 
     @Test

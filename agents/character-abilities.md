@@ -58,10 +58,10 @@ character pauses where it did.
   6.1.3.2). "Aggressive Tactics" grants two actions (`GrantEvent(ACTION, AGGRESSIVE_TACTICS)`), and "Glimpse the Face
   of God" draws from the Destiny deck into the hand (`PlayerOps.drawFromDestinyDeck`), then asks for
   `GlimpseTheFaceOfGodPlaceEvent` (`PlayerOps.placeOnDestinyDeck`, the first card on top).
-- The die-roll abilities are answers in the interrupt windows, asked for with the cards (`RollAbilities`, `UseRollAbilityEvent`, see [Interrupt Cards](interrupts.md)): "ECO Officer" (Helo on his turn, once a turn) and "FTL Operator" (Gaeta, once on each "FTL Control" roll)
+- The die-roll abilities are answers in the interrupt windows, offered in one question with the player's cards (`RollAbilities`, `PlayInterruptCardEvent.ability`, `UseRollAbilityEvent` for a player without a card, see [Interrupt Cards](interrupts.md)): "ECO Officer" (Helo on his turn, once a turn) and "FTL Operator" (Gaeta, once on each "FTL Control" roll)
   reroll in a window after the roll, the current player picking who goes first when both would (`FirstRerollEvent`,
   FAQ); "Longshot" (Anders on his turn, a miracle) chooses the result and "Hotshot" (Kat on a die she rolls in her own Action step, `DieRollView.roller()`)
-  discards a card for its strength +2, in a window before it. Both faces are fixed: a "Strategic Planning" played with
+  discards a card for its strength +2, in a window before it or before its reroll. Both faces are fixed: a "Strategic Planning" another player plays with
   them goes back to the hand (one that resolved before them is spent), and nothing modifies or rerolls them (rule A2.1.1.13).
 - Moving (`CharacterMoves`): "Clouded" refuses a destination with another character for every move Leoben chooses
   (`MoveEvent`, the "Human Fleet" infiltration, `LeaveBrigEvent`, the return to the "Resurrection Ship"), and the

@@ -63,7 +63,7 @@ class NewCapricaActionsTest extends NewCapricaEngineHarness {
         assertEquals(first, game().turn().dieRoll().result());
         assertEquals(List.of(), ((Decide) project(Viewer.player(1)).input()).passToggles());
 
-        play(engine -> engine.submit(1, new PlayInterruptCardEvent(1, List.of(FIREPOWER), null)));
+        play(engine -> engine.submit(1, PlayInterruptCardEvent.play(1, FIREPOWER)));
 
         assertEquals(second, game().turn().dieRoll().result());
         assertEquals(left, game().boards().newCaprica().occupationForces(SHIPYARD));

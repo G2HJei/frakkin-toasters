@@ -145,7 +145,7 @@ describe("the game's options", () => {
         const wait = await within(await region()).findByRole('checkbox', {name: 'Wait for interrupt cards'});
         expect(wait).not.toBeChecked();
         expect(document.getElementById(wait.getAttribute('aria-describedby') ?? '')).toHaveTextContent(
-            'Everyone gets a chance to play interrupt cards. If off, the first card or ability played counts, then what is still possible is offered again, which is faster.',
+            'Everyone gets a chance to play interrupt cards before any takes effect. If off, the first card or ability played counts at once, which is faster. Either way, what is still possible is offered again.',
         );
         const named = within(await region()).getByText('interrupt cards');
         expect(named).toHaveClass('named');

@@ -24,10 +24,9 @@ import java.util.Optional;
  * @param balancedMotives  a Cylon Leader starts with a Motive Card of each allegiance
  * @param personalGoals    the Personal Goals are among the "You Are Not a Cylon" cards
  * @param finalFive        the Final Five are among the "You Are Not a Cylon" cards
- * @param waitForInterrupts an interrupt window waits for every player who can play a card for it (rule 13.3). Without it
- *                         the first card or ability closes the window ({@code PlayInterruptCardEventProcessor.isClosed}),
- *                         so cards never tie, and what is still possible once it has resolved is offered again
- *                         ({@code ReopenInterruptWindowEvent})
+ * @param waitForInterrupts an interrupt window waits for every player who can play a card or an ability for it (rule
+ *                         13.3). Without it the first one played closes the window
+ *                         ({@code PlayInterruptCardEventProcessor.isClosed}), so cards never tie
  */
 @Builder(toBuilder = true)
 public record GameOptions(

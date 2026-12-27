@@ -1,7 +1,7 @@
 // What the game waits for, in words: who is asked, and what about. The topic is the event that queued the input, as the
 // log shows it (`Topic` in the projection); a secret input says only that someone may play a card, and what for.
 import { eventParts, partsText, stagedPart, typeLabel, unnamedSource, windowParts, type LabelContext, type Part, type WindowWords } from './describe';
-import type { Followup, InputProjection, PublicOffer, Topic } from '../wire/types';
+import type { Decide, Followup, InputProjection, PublicOffer, Topic } from '../wire/types';
 
 // what a topic is about, where the event's own words would read oddly as a reason to wait
 const TOPICS: Record<string, string> = {
@@ -115,7 +115,7 @@ export function pauseOf(input: InputProjection | null | undefined, context: Labe
       return {
         heading: `${context.playerName(input.player)} decides`,
         player: input.player,
-        line: decisionLine(input.action, input.topic, context),
+        line: decisionLine(input.action, input.topic, context, asksForAbility(input)),
         location: locationIn(input.topic, input.player, context),
       };
     case 'Choose':
@@ -159,14 +159,19 @@ export function pauseTitles(input: InputProjection | null | undefined, context: 
   return [action ? typeLabel(action) : null, topicLabel(input.topic, context)].filter((title): title is string => title !== null);
 }
 
+// Whether the question for a player's interrupt cards takes his ability on the roll too, which its answers say.
+function asksForAbility(input: Decide): boolean {
+  return (input.answers?.events ?? []).some((event) => event?.kind === 'PlayInterruptCardEvent' && event.ability !== null && event.ability !== undefined);
+}
+
 function locationIn(topic: Topic | null | undefined, player: number, context: LabelContext): string | null {
   return topic?.event && PLACED_TOPICS.has(topic.event) ? (context.locationOf?.(player) ?? null) : null;
 }
 
 // "Draw Skill Cards · Receive Skills step", the same for the player asked and whoever waits for him
-function decisionLine(action: string | null, topic: Topic | null | undefined, context: LabelContext): Part[] | null {
+function decisionLine(action: string | null, topic: Topic | null | undefined, context: LabelContext, orAbility = false): Part[] | null {
   const about = topicParts(topic, context);
-  const asked = action ? [stagedPart(typeLabel(action), action)] : null;
+  const asked = action ? [stagedPart(typeLabel(action) + (orAbility ? ' or use an ability' : ''), action)] : null;
   return asked && about ? [...asked, { text: ' · ' }, ...about] : (asked ?? about);
 }
 

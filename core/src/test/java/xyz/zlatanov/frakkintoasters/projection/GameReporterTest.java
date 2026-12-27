@@ -43,7 +43,9 @@ import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.CreateLoyaltyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.EndGameEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.RollDieEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.location.demetrius.BridgeEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
@@ -91,12 +93,16 @@ import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.GameOptions;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
@@ -719,6 +725,29 @@ class GameReporterTest {
         engine.submit(1, new UseRollAbilityEvent(1, CharacterAbility.LONGSHOT, null, 8));
 
         assertEquals(1, statistics(1).rollsChanged());
+    }
+
+    // Gaeta rerolls, and Anders chooses the result of the new roll: his choice counts once, the reroll by the first face.
+    // The +2 of the "Strategic Planning" on the first roll changes nothing, as nothing modifies the 8.
+    @Test
+    void aFaceChosenInsteadOfARerollCountsOnce() {
+        for (long seed = 1; seed <= 8; seed++) {
+            val planning = new SkillCard(1, STRATEGIC_PLANNING);
+            start(all(setUp(SAMUEL_T_ANDERS, FELIX_GAETA), single(new GiveSkillCardEvent(2, planning)),
+                    all(new OpenInterruptWindowEvent(new BeforeDieRoll(new RollFor(RollKind.OTHER, List.of(7), null), 1)),
+                            new RollDieEvent(), new OpenInterruptWindowEvent(new AfterFtlControlRoll())),
+                    CYLONS_WIN), seed);
+            engine.submit(2, PlayInterruptCardEvent.play(2, planning));
+            engine.submit(1, UseRollAbilityEvent.pass(1)); // beside the card, and again once it has resolved
+            engine.submit(1, UseRollAbilityEvent.pass(1));
+            val first = engine.view().turn().dieRoll().result();
+            engine.submit(3, UseRollAbilityEvent.use(3, CharacterAbility.FTL_OPERATOR));
+            engine.submit(1, new UseRollAbilityEvent(1, CharacterAbility.LONGSHOT, null, 8));
+
+            assertEquals(1, statistics(1).rollsChanged());
+            assertEquals(0, statistics(2).rollsChanged());
+            assertEquals(first < 7 ? 1 : 0, statistics(3).rollsChanged(), "a first result of " + first);
+        }
     }
 
     // Player 1 activates the "Bridge" and plays his cards into the check, the others none.

@@ -190,6 +190,8 @@ export interface MoveGroup {
   // the event kind its moves share, null for an option that isn't one event
   kind: string | null;
   moves: Move[];
+  // its name where its kind's isn't it
+  title?: string;
 }
 
 export function groupMoves(all: Move[]): MoveGroup[] {

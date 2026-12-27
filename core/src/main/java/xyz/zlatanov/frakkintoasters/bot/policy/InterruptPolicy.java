@@ -24,6 +24,7 @@ import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
+import xyz.zlatanov.frakkintoasters.state.interrupt.UsedRollAbility;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
@@ -37,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 /**
  * The interrupt windows (agents/bots.md, "Policies"): each card the window takes is worth what it changes for the
@@ -81,6 +83,8 @@ public final class InterruptPolicy implements Policy {
     private static final double FIGHTER_STEP                = 0.5;
     private static final double GALACTICA_STEP              = 1;
     private static final double OTHER_STEP                  = 1;
+    // the steps of a roll whose every result counts: a 2, a 3, ... a "Best of the Best"'s raiders
+    private static final List<Integer> EACH_RESULT = IntStream.rangeClosed(2, Dice.FACES).boxed().toList();
     // a viper's attack on a raider hits on 3 or more
     private static final double VIPER_HITS_RAIDER           = 6 / 8.0;
 
@@ -118,29 +122,31 @@ public final class InterruptPolicy implements Policy {
         val outcomes = new Outcomes(situation);
         val pass = PlayInterruptCardEvent.pass(situation.seat());
         val weighed = new ArrayList<Weighed>();
+        val free = new HashSet<BotMove>();
         if (answers.covers(pass)) {
             weighed.add(Weighed.pass(new BotMove.Submit(pass)));
         }
         for (val event : answers.events()) {
-            if (!(event instanceof PlayInterruptCardEvent play) || play.cards().isEmpty()
-                    || keepsThePass(situation, outcomes, play)) {
+            if (!(event instanceof PlayInterruptCardEvent play)) {
                 continue;
             }
-            double humans = 0;
-            double factor = PLAY_FACTOR;
-            for (val card : play.cards()) {
-                humans += humans(situation, outcomes, card, play.calculationsModifier());
-                if (card.type() == SkillCardType.DECLARE_EMERGENCY) {
-                    factor = DECLARE_EMERGENCY_FACTOR;
-                }
+            if (play.ability() != null) {
+                weigh(situation, outcomes, play, play.usedAbility(), weighed, free);
+                continue;
             }
+            if (play.cards().isEmpty() || keepsThePass(situation, outcomes, play)) {
+                continue;
+            }
+            val card = play.cards().getFirst();
+            val humans = humans(situation, outcomes, card, play.calculationsModifier());
+            val factor = card.type() == SkillCardType.DECLARE_EMERGENCY ? DECLARE_EMERGENCY_FACTOR : PLAY_FACTOR;
             val score = forSide(situation, outcomes, humans, play) - factor * outcomes.cost(play.cards());
             if (score > 0) {
-                weighed.add(new Weighed(new BotMove.Submit(play), score, String.format(Locale.ROOT, "%s, worth %.1f",
-                        names(play.cards()), outcomes.forSide(humans))));
+                weighed.add(new Weighed(new BotMove.Submit(play), score,
+                        String.format(Locale.ROOT, "%s, worth %.1f", card.type(), outcomes.forSide(humans))));
             }
         }
-        return Score.of(situation, weighed);
+        return Score.unpassed(Score.of(situation, weighed), Set.of(new BotMove.Submit(pass)), free);
     }
 
     // A hidden Cylon plays against the humans only where it decides the game or over the "Brig", and helps them never.
@@ -164,16 +170,11 @@ public final class InterruptPolicy implements Policy {
         return prisoner == situation.seat() || outcomes.cylon(prisoner) < EVEN;
     }
 
-    private static String names(List<SkillCard> cards) {
-        return String.join(" and ", cards.stream().map(card -> card.type().name()).toList());
-    }
-
     /**
      * What the card changes for the humans in the open window.
      */
     private static double humans(Situation situation, Outcomes outcomes, SkillCard card, Integer modifier) {
-        val turn = situation.projection().turn();
-        val roll = turn.dieRoll();
+        val roll = rollUnderWay(situation);
         return switch (card.type()) {
             case STRATEGIC_PLANNING -> roll == null ? 0 : shiftBefore(roll, values(situation, outcomes, roll), STRATEGIC_PLANNING);
             case CALCULATIONS -> roll == null || roll.value() == null || modifier == null ? 0
@@ -250,10 +251,30 @@ public final class InterruptPolicy implements Policy {
         return values[Dice.outcome(steps, result + modifier)] - values[Dice.outcome(steps, result)];
     }
 
+    // "Best of the Best" counts the result in raiders instead of hitting with it, so each result is an outcome of its own.
+    private static DieRollProjection rollUnderWay(Situation situation) {
+        val roll = situation.projection().turn().dieRoll();
+        if (roll == null || !countsRaiders(roll)) {
+            return roll;
+        }
+        return new DieRollProjection(roll.value(), roll.cards(), roll.modifier(), roll.result(), roll.abilities(), roll.fixed(),
+                roll.kind(), roll.source(), EACH_RESULT, roll.outcome(), roll.changedByOne());
+    }
+
+    private static boolean countsRaiders(DieRollProjection roll) {
+        return roll.cards().contains(SkillCardType.BEST_OF_THE_BEST);
+    }
+
     // What each outcome of the roll is worth to the humans, from the lowest results up: as the effect table measured
     // what rolls it, its crisis hitting the current player; or else each step at what a step of its kind is worth (an
     // attack's, a roll the table holds no outcome of, or one from before the sources).
     private static double[] values(Situation situation, Outcomes outcomes, DieRollProjection roll) {
+        if (countsRaiders(roll)) {
+            val player = situation.projection().turn().resolvedInterruptCards().stream()
+                    .filter(card -> card.card().type() == SkillCardType.BEST_OF_THE_BEST)
+                    .reduce((earlier, later) -> later);
+            return destroyed(player.map(card -> kills(situation, card.playerNumber())).orElse(List.of()));
+        }
         val count = roll.steps() == null ? 1 : roll.steps().size() + 1;
         val measured = outcomes.roll(roll.source(), count, situation.projection().turn().currentPlayer());
         if (measured != null) {
@@ -308,7 +329,7 @@ public final class InterruptPolicy implements Policy {
 
     // The raiders that will miss in the area of the seat's viper.
     private static double interference(Situation situation) {
-        val area = viperArea(situation);
+        val area = viperArea(situation, situation.seat());
         if (area == null) {
             return 0;
         }
@@ -321,28 +342,31 @@ public final class InterruptPolicy implements Policy {
     // The die's roll in raiders of the area destroyed instead of the attack's one, the most dangerous first; more as the
     // battle goes badly.
     private static double bestOfTheBest(Situation situation) {
-        val area = viperArea(situation);
-        if (area == null) {
-            return 0;
-        }
-        val board = Board.of(situation.projection(), situation.tuning().value());
-        val kills = situation.projection().galactica().ships().stream()
-                .filter(ship -> ship.location() == area && ship.type() == ShipType.RAIDER)
-                .map(board::kill)
-                .sorted(Comparator.reverseOrder())
-                .toList();
-        if (kills.isEmpty()) {
-            return 0;
-        }
-        double rolled = 0;
-        for (int face = 1; face <= Dice.FACES; face++) {
-            rolled += kills.stream().limit(face).mapToDouble(Double::doubleValue).sum() / Dice.FACES;
-        }
-        return Math.max(0, board.pressure() * (rolled - VIPER_HITS_RAIDER * kills.getFirst()));
+        val kills = kills(situation, situation.seat());
+        return kills.isEmpty() ? 0
+                : Math.max(0, Dice.expected(EACH_RESULT, destroyed(kills), 0) - VIPER_HITS_RAIDER * kills.getFirst());
     }
 
-    private static Location viperArea(Situation situation) {
-        val character = situation.me().character();
+    // What the raiders of the area of the player's viper are worth destroyed, the most dangerous first.
+    private static List<Double> kills(Situation situation, int playerNumber) {
+        val area = viperArea(situation, playerNumber);
+        val board = Board.of(situation.projection(), situation.tuning().value());
+        return situation.projection().galactica().ships().stream()
+                .filter(ship -> area != null && ship.location() == area && ship.type() == ShipType.RAIDER)
+                .map(ship -> board.pressure() * board.kill(ship))
+                .sorted(Comparator.reverseOrder())
+                .toList();
+    }
+
+    // what each result of the die destroys, from a 1 up
+    private static double[] destroyed(List<Double> kills) {
+        return IntStream.rangeClosed(1, Dice.FACES)
+                .mapToDouble(result -> kills.stream().limit(result).mapToDouble(Double::doubleValue).sum())
+                .toArray();
+    }
+
+    private static Location viperArea(Situation situation, int playerNumber) {
+        val character = situation.player(playerNumber).character();
         return situation.projection().galactica().ships().stream()
                 .filter(ship -> character != null && Objects.equals(ship.pilot(), character))
                 .map(ShipProjection::location)
@@ -416,7 +440,6 @@ public final class InterruptPolicy implements Policy {
     // A reroll where the result is worse than a roll is expected to be; "Longshot"'s best face; "Hotshot"'s card.
     private static List<Proposal> ability(Situation situation, LegalAnswers answers) {
         val outcomes = new Outcomes(situation);
-        val roll = situation.projection().turn().dieRoll();
         val pass = UseRollAbilityEvent.pass(situation.seat());
         val weighed = new ArrayList<Weighed>();
         val free = new HashSet<BotMove>();
@@ -424,35 +447,44 @@ public final class InterruptPolicy implements Policy {
             weighed.add(Weighed.pass(new BotMove.Submit(pass)));
         }
         for (val event : answers.events()) {
-            if (!(event instanceof UseRollAbilityEvent use) || use.ability() == null || roll == null) {
-                continue;
-            }
-            val gain = outcomes.forSide(rollAbility(roll, values(situation, outcomes, roll), use))
-                    - abilityCost(outcomes, use);
-            if (gain > 0) {
-                weighed.add(new Weighed(new BotMove.Submit(use), gain,
-                        String.format(Locale.ROOT, "%s, worth %.1f", use.ability(), gain)));
-                if (use.card() == null && !use.ability().isMiracle()) {
-                    free.add(new BotMove.Submit(use));
-                }
+            if (event instanceof UseRollAbilityEvent use && use.ability() != null) {
+                weigh(situation, outcomes, use,
+                        new UsedRollAbility(use.playerNumber(), use.ability(), use.card(), use.result()), weighed, free);
             }
         }
         return Score.unpassed(Score.of(situation, weighed), Set.of(new BotMove.Submit(pass)), free);
     }
 
-    private static double rollAbility(DieRollProjection roll, double[] values, UseRollAbilityEvent use) {
+    // the answer that uses the ability alone, free where it costs nothing
+    private static void weigh(Situation situation, Outcomes outcomes, Event answer, UsedRollAbility use,
+                              List<Weighed> weighed, Set<BotMove> free) {
+        val roll = rollUnderWay(situation);
+        if (roll == null) {
+            return;
+        }
+        val gain = outcomes.forSide(rollAbility(roll, values(situation, outcomes, roll), use)) - abilityCost(outcomes, use);
+        if (gain > 0) {
+            weighed.add(new Weighed(new BotMove.Submit(answer), gain,
+                    String.format(Locale.ROOT, "%s, worth %.1f", use.ability(), gain)));
+            if (use.card() == null && !use.ability().isMiracle()) {
+                free.add(new BotMove.Submit(answer));
+            }
+        }
+    }
+
+    private static double rollAbility(DieRollProjection roll, double[] values, UsedRollAbility use) {
         val steps = roll.steps();
         val expected = Dice.expected(steps, values, roll.modifier());
         if (use.result() != null) {
             return values[Dice.outcome(steps, use.result())] - expected;
         }
         if (use.card() != null) {
-            return values[Dice.outcome(steps, use.card().value() + HOTSHOT + roll.modifier())] - expected;
+            return values[Dice.outcome(steps, use.card().value() + HOTSHOT)] - expected; // nothing modifies it
         }
         return roll.value() == null ? 0 : expected - values[Dice.outcome(steps, roll.value() + roll.modifier())];
     }
 
-    private static double abilityCost(Outcomes outcomes, UseRollAbilityEvent use) {
+    private static double abilityCost(Outcomes outcomes, UsedRollAbility use) {
         if (use.card() != null) {
             return outcomes.cost(List.of(use.card()));
         }

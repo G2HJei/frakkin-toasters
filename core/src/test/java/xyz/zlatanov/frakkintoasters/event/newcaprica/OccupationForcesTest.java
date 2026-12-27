@@ -170,7 +170,7 @@ class OccupationForcesTest extends NewCapricaHarness {
         val window = new AfterOccupationForcesAttacked();
         ops.interrupts().openWindow(window);
 
-        play(new PlayInterruptCardEvent(1, List.of(card), null));
+        play(PlayInterruptCardEvent.play(1, card));
         assertEquals(all(new OpenInterruptWindowEvent(new BeforeReroll()), new RollDieEvent(),
                 new OpenInterruptWindowEvent(window)), run(new CloseInterruptWindowEvent()));
         nextRoll(3);

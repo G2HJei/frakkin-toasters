@@ -9,17 +9,19 @@ import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.DieRollView;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
+import java.util.List;
 import java.util.Optional;
 
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EVASIVE_MANOEUVRES;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.MAJOR_VICTORY;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.MAXIMUM_FIREPOWER;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.PASS;
 import static xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEventProcessor.declareEmergencyChangesOutcome;
@@ -35,11 +37,11 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
         if (window.isEmpty() || !holdsSkillCards(event.cards())) {
             return false;
         }
-        // One card of a type takes effect in a window (rule 13.3), so a second one of his own would only go back.
-        val oneOfEachType = event.cards().stream().map(SkillCard::type).distinct().count() == event.cards().size();
-        return oneOfEachType
+        // One card or the ability: once it has resolved, the rest is offered again (ReopenInterruptWindowEvent).
+        return event.cards().size() + (event.ability() == null ? 0 : 1) <= 1
                 && event.cards().stream().allMatch(card -> canPlay(game, player, card.type(), window.get()))
-                && isModifierOfTheCards();
+                && isModifierOfTheCard()
+                && isAbility(window.get());
     }
 
     @Override
@@ -47,6 +49,9 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
         for (val card : event.cards()) {
             val modifier = card.type() == CALCULATIONS ? event.calculationsModifier() : null;
             ops.interrupts().play(new PlayedInterruptCard(event.playerNumber(), card, modifier));
+        }
+        if (event.ability() != null) {
+            ops.interrupts().useAbility(event.usedAbility());
         }
         return Followup.NONE;
     }
@@ -113,11 +118,19 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
                 .map(galactica::locate);
     }
 
-    private boolean isModifierOfTheCards() {
+    private boolean isModifierOfTheCard() {
         if (event.cards().stream().noneMatch(card -> card.type() == CALCULATIONS)) {
             return event.calculationsModifier() == null;
         }
         return event.calculationsModifier() != null && Math.abs(event.calculationsModifier()) == CALCULATIONS_MODIFIER;
+    }
+
+    private boolean isAbility(InterruptWindow window) {
+        if (event.ability() == null) {
+            return event.discard() == null && event.result() == null;
+        }
+        return (event.discard() == null || holdsSkillCards(List.of(event.discard())))
+                && RollAbilities.isUse(game, player, event.usedAbility(), window);
     }
 
     /**
