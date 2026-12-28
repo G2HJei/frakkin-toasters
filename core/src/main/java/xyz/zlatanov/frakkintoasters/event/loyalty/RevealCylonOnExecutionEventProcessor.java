@@ -19,7 +19,7 @@ public class RevealCylonOnExecutionEventProcessor extends EventProcessor<RevealC
         ops.player(player.number()).revealLoyaltyCard(event.card());
         RevealCylonEventProcessor.discardKeptQuorumCards(game, ops, player);
         // Rule 7.1: the normal procedure for a revealed Cylon, without a Super Crisis Card.
-        return allOf(CharacterPenalties.cylonCardRevealed(game), // "Lies and Secrets"
+        return allOf(CharacterPenalties.cylonCardRevealed(game, ops), // "Lies and Secrets"
                 single(new FinishCylonRevealEvent(player.number(), false)));
     }
 }

@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 88,
+  "formatVersion" : 89,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -5699,7 +5699,7 @@
     },
     "DiscardKind" : {
       "kind" : "enum",
-      "values" : [ "CHOSEN", "AT_ONCE", "RANDOM", "HAND", "DOWN_TO" ]
+      "values" : [ "CHOSEN", "AT_ONCE", "RANDOM", "HEADSTRONG", "HAND", "DOWN_TO" ]
     },
     "DiscardNukeTokenEvent" : {
       "kind" : "record",
@@ -5787,6 +5787,12 @@
           "t" : "int",
           "nullable" : false,
           "role" : "count"
+        }
+      }, {
+        "name" : "headstrong",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
         }
       } ]
     },

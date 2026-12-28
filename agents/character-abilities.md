@@ -12,8 +12,10 @@ character pauses where it did.
   a human, but for Aaron Doral's "Meticulous"), `canUseOncePerTurn` (never in the Crossroads phase, which interrupts the turn; "on his turn" is
   `GameView.isTurnOf`, false then too), and `canAffectSkillCheck` (false for a Super Crisis Card's check, rule 6.1.2.5, and a
   Mission Card's, rule 9.9.3.1). `limitContributions` keeps the card-count limits on a Mission Card's check (rule 9.9.3).
-- `PlayerOps.useAbility(ability)` records `PlayerFact.AbilityUsed` (public, for the log and the turn's
-  `usedAbilities()`) and a `MiracleTokenLost` per token a miracle spends.
+- `PlayerOps.useAbility(ability)` records `PlayerFact.AbilityUsed` (public, for the log, the statistics and the turn's
+  `usedAbilities()`) and a `MiracleTokenLost` per token a miracle spends. An ability that acts by itself, a negative one
+  too, is recorded where it takes effect: the log names it there, and it counts once. Nothing records one that only
+  forbids something, the costs (`GameFact.ActionCostPaid` says who pays) and "Emotionally Fragile" (its event).
 - Miracle tokens are a count (`PlayerView.miracleTokens()`, `maxMiracleTokens()`: 1, 3 for Gaius Baltar (alt.)).
   `PlayerOps.gainMiracleToken` gains one only when `canGainMiracleToken()` (below the maximum, not a revealed Cylon,
   rules 4.3.1 to 4.3.3), and `loseMiracleTokens()` discards them all.
@@ -145,8 +147,9 @@ character pauses where it did.
 - The penalties (`CharacterPenalties`), each adding nothing to a game without its character: "Lies and Secrets" (Cavil
   discards his hand after any "You Are a Cylon" reveal, by action or execution), "Moral Dilemma" (2 cards after each
   Mutiny Card Lee Adama gets, in `DrawMutinyCardEventProcessor.afterDrawing` and the "Press Room"), "Alcoholic" (first
-  in `StartTurnEvent`), "Forced to Eject" (`destroyedInsteadOfDamaged`, where a fighter in space is damaged) and
-  "Headstrong" (`ForcedDiscards` makes Apollo's chosen discards random, and so does his hand limit).
+  in `StartTurnEvent`), "Forced to Eject" (`CharacterPenalties.damage`, which damages every human fighter) and
+  "Headstrong" (`ForcedDiscards` makes Apollo's chosen discards random, and so does his hand limit:
+  `DiscardKind.HEADSTRONG` and `DiscardRandomSkillCardsEvent.headstrong` tell them from a card's own random discard).
 - The bans (`CharacterBans`): "Emotionally Attached", "Bent on Revenge" and "Convicted Criminal" in
   `LocationEvent.canActIgnoringDamage`, "Specialized" in `SkillCardPlays.canPlay` and `SkillCardEventProcessor`,
   "Spiritual Crisis" in `RevealCylonEventProcessor.canReveal`. "Nothing But Trouble"'s note bans nothing that exists:

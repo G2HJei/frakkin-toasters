@@ -3,7 +3,7 @@
 import { sentTo, type LeftOnNewCaprica } from './newCaprica';
 import { humanizeConstant, humanizeType } from './humanize';
 import { CHECK_STAGE_WORDS, CONSTANT_LABELS, TYPE_LABELS } from './overrides';
-import { CARD_CHOICE_TITLES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES } from './templates';
+import { ABILITY_EFFECTS, CARD_CHOICE_TITLES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES } from './templates';
 import { recordNamed, skillCardColor, typeNamed, type SourceRef, type TypeRef } from '../wire/schema';
 import type { Cargo, FactProjection, Followup, ShownCards } from '../wire/types';
 
@@ -1561,7 +1561,7 @@ export function factParts(fact: FactProjection | null | undefined, context: Labe
   if (card) {
     return card;
   }
-  const template = FACT_TEMPLATES[kind];
+  const template = (kind === 'PlayerFact.AbilityUsed' && ABILITY_EFFECTS[String(shown.ability)]) || FACT_TEMPLATES[kind];
   const parts = template ? fillTemplate(template, shown, kind, context) : [{ text: recordLabel(shown, kind, context) }];
   return [...parts, ...revealedParts(fact.revealed, context)];
 }

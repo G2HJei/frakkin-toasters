@@ -23,6 +23,7 @@ import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.card.MutinyCard.WEAPONS_ARMED;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.LIES_AND_SECRETS;
 
 class RevealCylonEventProcessorTest extends EventTestHarness<RevealCylonEvent> {
 
@@ -230,6 +231,7 @@ class RevealCylonEventProcessorTest extends EventTestHarness<RevealCylonEvent> {
 
         execute(new RevealCylonEvent(1, CYLON_REDUCE_MORALE));
 
+        assertTrue(game.turn().hasUsed(2, LIES_AND_SECRETS));
         assertFollowup(all(
                 single(new DiscardAllSkillCardsEvent(2)),
                 one(new CylonPowerReduceMoraleEvent(1), new NoOpEvent(1)),

@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.HANGAR_DECK;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.STRANDED;
 
 class StartTurnEventProcessorTest extends EventTestHarness<StartTurnEvent> {
 
@@ -60,6 +61,7 @@ class StartTurnEventProcessorTest extends EventTestHarness<StartTurnEvent> {
 
         execute(new StartTurnEvent());
 
+        assertTrue(game.turn().hasUsed(1, STRANDED));
         assertEquals(Optional.of(HANGAR_DECK), game.locate(KARL_HELO_AGATHON));
         assertFollowup(STEPS);
     }

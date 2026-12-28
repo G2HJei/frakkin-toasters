@@ -15,12 +15,7 @@ public class DamageHumanFighterEventProcessor extends EventProcessor<DamageHuman
 
     @Override
     public Followup process() {
-        // "Forced to Eject": Brendan "Hot Dog" Costanza's viper is destroyed instead.
-        if (CharacterPenalties.destroyedInsteadOfDamaged(game, event.shipId())) {
-            ops.ship(event.shipId()).destroy();
-        } else {
-            ops.ship(event.shipId()).damage();
-        }
+        CharacterPenalties.damage(game, ops, event.shipId());
         return Followup.NONE;
     }
 

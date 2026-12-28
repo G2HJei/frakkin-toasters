@@ -89,6 +89,7 @@ public final class ForcedDiscards {
             case CHOSEN -> FollowupUtils.discard(playerNumber, count);
             case AT_ONCE -> new OweDiscardEvent(playerNumber, count);
             case RANDOM -> new DiscardRandomSkillCardsEvent(playerNumber, count);
+            case HEADSTRONG -> new DiscardRandomSkillCardsEvent(playerNumber, count, true);
             case HAND -> new DiscardAllSkillCardsEvent(playerNumber);
             case DOWN_TO -> new PlayerDecisionEvent<>(playerNumber, DiscardSkillCardsEvent.class, discardDownTo(count));
         };
@@ -106,7 +107,7 @@ public final class ForcedDiscards {
         return single(switch (kind) {
             case HAND -> plain(playerNumber, DOWN_TO, 1);
             case DOWN_TO -> plain(playerNumber, DOWN_TO, count + 1);
-            case CHOSEN, AT_ONCE, RANDOM -> forced(game, playerNumber, kind, smaller);
+            case CHOSEN, AT_ONCE, RANDOM, HEADSTRONG -> forced(game, playerNumber, kind, smaller);
         });
     }
 
@@ -115,7 +116,7 @@ public final class ForcedDiscards {
         return switch (kind) {
             case HAND -> hand;
             case DOWN_TO -> Math.max(0, hand - count);
-            case CHOSEN, AT_ONCE, RANDOM -> Math.min(count, hand);
+            case CHOSEN, AT_ONCE, RANDOM, HEADSTRONG -> Math.min(count, hand);
         };
     }
 

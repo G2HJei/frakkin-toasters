@@ -46,7 +46,7 @@ public class DiscardStepEventProcessor extends EventProcessor<DiscardStepEvent> 
         val discards = Stream.<Event>builder();
         if (excess(player) > 0 && player.hasAbility(HEADSTRONG)) {
             // Lee "Apollo" Adama's "Headstrong": the hand limit makes him discard too, so at random.
-            discards.add(new DiscardRandomSkillCardsEvent(player.number(), excess(player)));
+            discards.add(new DiscardRandomSkillCardsEvent(player.number(), excess(player), true));
         }
         if (player.character() == game.president() && game.presidentHand().size() > QUORUM_HAND_LIMIT) {
             discards.add(new PlayerDecisionEvent<>(player.number(), DiscardQuorumCardsEvent.class,

@@ -20,6 +20,8 @@ import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLI
 import static xyz.zlatanov.frakkintoasters.state.character.Character.SAUL_TIGH;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.SHARON_ATHENA_AGATHON;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CONSOLIDATE_POWER;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.LEE_APOLLO_ADAMA;
+import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.HEADSTRONG;
 
 class ForcedDiscardEventProcessorTest extends EventTestHarness<ForcedDiscardEvent> {
 
@@ -58,6 +60,18 @@ class ForcedDiscardEventProcessorTest extends EventTestHarness<ForcedDiscardEven
         execute(new ForcedDiscardEvent(1, CHOSEN, 2, true));
 
         assertFollowup(FollowupUtils.discard(1, 2));
+    }
+
+    // "Headstrong" is still why his discard is random after she was asked, but not where the card says so.
+    @Test
+    void headstrongIsKeptWhileAthenaIsAsked() {
+        player(1).character(LEE_APOLLO_ADAMA);
+        player(2).character(SHARON_ATHENA_AGATHON);
+
+        assertEquals(new ForcedDiscardEvent(1, HEADSTRONG, 2, false), ForcedDiscards.discard(game, 1, CHOSEN, 2));
+        assertEquals(new ForcedDiscardEvent(1, RANDOM, 2, false), ForcedDiscards.discardRandom(game, 1, 2));
+        execute(new ForcedDiscardEvent(1, HEADSTRONG, 2, true));
+        assertFollowup(new DiscardRandomSkillCardsEvent(1, 2, true));
     }
 
     // Her own discards aren't hers to make smaller.

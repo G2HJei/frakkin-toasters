@@ -28,6 +28,7 @@ import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterType.*;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.ASSAULT_RAPTOR;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.VIPER;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.DISREPUTABLE;
 
 
 class SelectCharacterEventProcessorTest extends EventTestHarness<SelectCharacterEvent> {
@@ -85,6 +86,7 @@ class SelectCharacterEventProcessorTest extends EventTestHarness<SelectCharacter
     void disreputableZarekDrawsAMutinyCard() {
         execute(select(TOM_ZAREK_ALT));
 
+        assertTrue(game.turn().hasUsed(1, DISREPUTABLE));
         assertFollowup(new DrawMutinyCardEvent(1));
     }
 

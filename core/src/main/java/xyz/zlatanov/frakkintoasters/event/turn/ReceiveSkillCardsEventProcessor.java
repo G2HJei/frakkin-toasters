@@ -9,6 +9,6 @@ public class ReceiveSkillCardsEventProcessor extends EventProcessor<ReceiveSkill
 
     @Override
     public Followup process() {
-        return game.turn().endedEarly() ? NONE : ReceiveSkillsStepEventProcessor.draw(game, game.currentPlayer());
+        return game.turn().endedEarly() ? NONE : ReceiveSkillsStepEventProcessor.draw(game, ops, game.currentPlayer());
     }
 }

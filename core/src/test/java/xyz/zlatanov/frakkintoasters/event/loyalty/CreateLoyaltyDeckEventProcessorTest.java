@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.COWARD;
 
 class CreateLoyaltyDeckEventProcessorTest extends EventTestHarness<CreateLoyaltyDeckEvent> {
 
@@ -105,6 +106,7 @@ class CreateLoyaltyDeckEventProcessorTest extends EventTestHarness<CreateLoyalty
         assertEquals(2, player(1).loyaltyCards().size());
         assertEquals(1, player(2).loyaltyCards().size());
         assertEquals(1, player(3).loyaltyCards().size());
+        assertTrue(game.turn().hasUsed(1, COWARD));
     }
 
     // A Cylon Leader gets Motive Cards instead (rule A3.8.5).

@@ -144,6 +144,6 @@ class DiscardStepEventProcessorTest extends EventTestHarness<DiscardStepEvent> {
 
         execute(new DiscardStepEvent());
 
-        assertFollowup(new DiscardRandomSkillCardsEvent(1, 2));
+        assertFollowup(new DiscardRandomSkillCardsEvent(1, 2, true));
     }
 }

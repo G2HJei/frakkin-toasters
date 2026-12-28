@@ -14,6 +14,12 @@ import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.*;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.RECEIVE_SKILLS;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.INDUSTRIOUS;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.FAMILY_COMMITMENTS;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.GRIEVING;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.STARTS_ON_THE_BENCH;
 
 class ReceiveSkillsStepEventProcessorTest extends EventTestHarness<ReceiveSkillsStepEvent> {
 
@@ -105,6 +111,7 @@ class ReceiveSkillsStepEventProcessorTest extends EventTestHarness<ReceiveSkills
 
         execute(new ReceiveSkillsStepEvent());
 
+        assertTrue(game.turn().hasUsed(1, INDUSTRIOUS));
         assertDraws(DRAW_EXACTLY_4);
     }
 
@@ -115,6 +122,7 @@ class ReceiveSkillsStepEventProcessorTest extends EventTestHarness<ReceiveSkills
 
         execute(new ReceiveSkillsStepEvent());
 
+        assertFalse(game.turn().hasUsed(1, INDUSTRIOUS));
         assertDraws(DRAW_EXACTLY_1);
     }
 
@@ -125,6 +133,7 @@ class ReceiveSkillsStepEventProcessorTest extends EventTestHarness<ReceiveSkills
 
         execute(new ReceiveSkillsStepEvent());
 
+        assertTrue(game.turn().hasUsed(1, FAMILY_COMMITMENTS));
         assertDraws(DRAW_EXACTLY_4);
     }
 
@@ -134,6 +143,7 @@ class ReceiveSkillsStepEventProcessorTest extends EventTestHarness<ReceiveSkills
 
         execute(new ReceiveSkillsStepEvent());
 
+        assertFalse(game.turn().hasUsed(1, FAMILY_COMMITMENTS));
         assertDraws(DRAW_EXACTLY_5);
     }
 
@@ -166,6 +176,7 @@ class ReceiveSkillsStepEventProcessorTest extends EventTestHarness<ReceiveSkills
 
         execute(new ReceiveSkillsStepEvent());
 
+        assertTrue(game.turn().hasUsed(1, GRIEVING));
         assertFollowup(NONE);
     }
 
@@ -177,6 +188,7 @@ class ReceiveSkillsStepEventProcessorTest extends EventTestHarness<ReceiveSkills
 
         execute(new ReceiveSkillsStepEvent());
 
+        assertTrue(game.turn().hasUsed(1, STARTS_ON_THE_BENCH));
         assertEquals(RECEIVE_SKILLS, game.turn().step());
         assertFollowup(NONE);
     }

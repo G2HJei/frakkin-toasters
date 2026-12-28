@@ -20,6 +20,9 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.PASS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.ADMIRALS_QUARTERS;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.INSPIRATIONAL_LEADER;
 
 class TotalSkillCheckStrengthEventProcessorTest extends EventTestHarness<TotalSkillCheckStrengthEvent> {
 
@@ -184,6 +187,21 @@ class TotalSkillCheckStrengthEventProcessorTest extends EventTestHarness<TotalSk
         execute(new TotalSkillCheckStrengthEvent());
 
         assertEquals(3 + 1 - 2, skillCheck.totalStrength());
+        assertTrue(game.turn().hasUsed(1, INSPIRATIONAL_LEADER));
+        assertFollowup(new DetermineSkillCheckResultEvent());
+    }
+
+    @Test
+    void inspirationalLeaderIsNotUsedWithoutACardItTurns() {
+        player(1).character(WILLIAM_ADAMA);
+        game.endSkillCheck();
+        skillCheck = game.startSkillCheck(WATER_SABOTAGED); // politics, leadership and tactics
+        skillCheck.matchingPile().addOnTop(new SkillCard(1, EXECUTIVE_ORDER));
+        skillCheck.nonMatchingPile().addOnTop(new SkillCard(2, REPAIR));
+
+        execute(new TotalSkillCheckStrengthEvent());
+
+        assertFalse(game.turn().hasUsed(1, INSPIRATIONAL_LEADER));
         assertFollowup(new DetermineSkillCheckResultEvent());
     }
 

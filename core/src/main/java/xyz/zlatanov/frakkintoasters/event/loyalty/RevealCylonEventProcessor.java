@@ -62,7 +62,7 @@ public class RevealCylonEventProcessor extends EventProcessor<RevealCylonEvent> 
                 ? single(ForcedDiscards.downTo(game, playerNumber, SKILL_CARDS_KEPT)) // "For Love" may reduce it (FAQ)
                 : NONE;
         return allOf(
-                CharacterPenalties.cylonCardRevealed(game), // "Lies and Secrets"
+                CharacterPenalties.cylonCardRevealed(game, ops), // "Lies and Secrets"
                 discardSkillCards,
                 imprisoned ? NONE : CylonRevealPowers.power(game, playerNumber, event.card()),
                 single(new FinishCylonRevealEvent(playerNumber, true)));

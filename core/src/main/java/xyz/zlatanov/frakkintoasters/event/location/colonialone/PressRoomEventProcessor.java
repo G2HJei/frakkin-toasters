@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.event.deck.Discard1MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.DiscardDownTo1MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.LocationActionProcessor;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
@@ -39,15 +40,15 @@ public class PressRoomEventProcessor extends LocationActionProcessor<PressRoomEv
             return allOf(necessarySteps.get(), mayDiscardAMutinyCard());
         }
         ops.player(event.targetPlayer()).drawMutinyCard();
-        return allOf(keepOneMutinyCard(game, event.targetPlayer()), mayDiscardAMutinyCard());
+        return allOf(keepOneMutinyCard(game, ops, event.targetPlayer()), mayDiscardAMutinyCard());
     }
 
-    public static Followup keepOneMutinyCard(GameView game, int targetPlayer) {
+    public static Followup keepOneMutinyCard(GameView game, GameOps ops, int targetPlayer) {
         val keepOne = game.player(targetPlayer).mutinyCards().size() > 1
                 ? single(new PlayerDecisionEvent<>(targetPlayer, DiscardDownTo1MutinyCardEvent.class))
                 : NONE;
         // "Moral Dilemma" after the discard, as in DrawMutinyCardEventProcessor.afterDrawing.
-        return allOf(keepOne, CharacterPenalties.mutinyCardDrawn(game, game.player(targetPlayer)));
+        return allOf(keepOne, CharacterPenalties.mutinyCardDrawn(game, ops, game.player(targetPlayer)));
     }
 
     private Followup mayDiscardAMutinyCard() {

@@ -5,6 +5,7 @@ public enum DiscardKind {
     CHOSEN,
     AT_ONCE, // chosen at the same time as other players choose theirs (SimultaneousDiscards)
     RANDOM,
+    HEADSTRONG, // a choice that "Headstrong" makes random
     HAND, // his whole hand, the count isn't used
     DOWN_TO // all but the count: he keeps that many
 }

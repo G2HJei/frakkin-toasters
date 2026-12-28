@@ -58,7 +58,7 @@ public class NecessaryStepsEventProcessor extends EventProcessor<NecessaryStepsE
         }
         val drawer = game.player(event.drawerPlayerNumber());
         return event.staysPut()
-                ? PressRoomEventProcessor.keepOneMutinyCard(game, drawer.number())
-                : DrawMutinyCardEventProcessor.afterDrawing(game, drawer);
+                ? PressRoomEventProcessor.keepOneMutinyCard(game, ops, drawer.number())
+                : DrawMutinyCardEventProcessor.afterDrawing(game, ops, drawer);
     }
 }

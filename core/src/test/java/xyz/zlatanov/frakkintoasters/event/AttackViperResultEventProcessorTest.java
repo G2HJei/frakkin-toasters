@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_2;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARA_STARBUCK_THRACE;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.FORCED_TO_EJECT;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.BRENDAN_HOTDOG_COSTANZA;
 
 class AttackViperResultEventProcessorTest extends EventTestHarness<AttackViperResultEvent> {
 
@@ -50,6 +52,21 @@ class AttackViperResultEventProcessorTest extends EventTestHarness<AttackViperRe
 
         assertEquals(Optional.of(SICKBAY), game.locate(KARA_STARBUCK_THRACE));
         assertTrue(galacticaBoard.damagedShips().contains(viper));
+    }
+
+    // "Forced to Eject" destroys it where the roll only damages others, so it isn't used on an 8.
+    @ParameterizedTest
+    @CsvSource({"5, true", "7, true", "8, false"})
+    void hotDogsViperIsDestroyed(int roll, boolean forcedToEject) {
+        player(1).character(BRENDAN_HOTDOG_COSTANZA);
+        val viper = viperAt(GALACTICA_SPACE_2);
+        ops.player(1).pilot(viper.id());
+        rolled(roll);
+
+        execute(new AttackViperResultEvent(viper.id()));
+
+        assertTrue(game.removedComponents().contains(viper));
+        assertEquals(forcedToEject, game.turn().hasUsed(1, FORCED_TO_EJECT));
     }
 
     private boolean inSpace(Ship ship) {

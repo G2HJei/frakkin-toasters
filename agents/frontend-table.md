@@ -98,6 +98,10 @@ line keeps the facts it tells (`told`). For a new event or fact:
   names a card, an ability or a location. A line's tag names the card or ability it comes from when its words don't,
   also of what a card does long after it took effect in a skill check (`TOLD_SOURCES`). An only answer the server took
   is marked "automatic".
+- **An ability that acts by itself** is named from its `AbilityUsed`: on the line of the event it was used in
+  (`unnamedAbility`), on the line of what it moved (`NAMED_BY_THE_MOVE`) or of the event it queued
+  (`NAMED_BY_THE_NEXT`), or, when nothing else shows what it did, on a line of its own (`ABILITY_EFFECTS` in
+  `labels/templates.ts`).
 - **A die roll** is followed through its facts as the turn's panel shows it (`followRoll`): its line says what it comes
   to, and a card played on it once the die shows gets a line of what it comes to then (`withRoll`).
 - **A skill check** is a group of lines (`CheckStory`, from the viewer's facts), which folds into an overview once it is

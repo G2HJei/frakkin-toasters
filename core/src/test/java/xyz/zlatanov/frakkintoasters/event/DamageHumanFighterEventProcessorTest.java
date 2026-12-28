@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_2;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARA_STARBUCK_THRACE;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.FORCED_TO_EJECT;
 
 class DamageHumanFighterEventProcessorTest extends EventTestHarness<DamageHumanFighterEvent> {
 
@@ -80,6 +81,7 @@ class DamageHumanFighterEventProcessorTest extends EventTestHarness<DamageHumanF
 
         execute(new DamageHumanFighterEvent(viper.id()));
 
+        assertTrue(game.turn().hasUsed(1, FORCED_TO_EJECT));
         assertEquals(SICKBAY, locate(BRENDAN_HOTDOG_COSTANZA));
         assertFalse(galacticaBoard.damagedShips().contains(viper));
         assertTrue(game.removedComponents().items().contains(viper));

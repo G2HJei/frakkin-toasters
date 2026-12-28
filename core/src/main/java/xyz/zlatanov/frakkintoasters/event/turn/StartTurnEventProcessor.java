@@ -13,6 +13,7 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.RESISTANCE_HQ;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARL_HELO_AGATHON;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.EXPERT_PILOT;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.STIM_JUNKIE;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.STRANDED;
 
 public class StartTurnEventProcessor extends EventProcessor<StartTurnEvent> {
 
@@ -24,7 +25,7 @@ public class StartTurnEventProcessor extends EventProcessor<StartTurnEvent> {
         noteStartLocation();
         // Ellen Tigh's "Manipulative", at the start of her turn
         // Saul Tigh's "Alcoholic", at the start of every turn
-        return allOf(CharacterPenalties.turnStarted(game), ManipulativeEventProcessor.offer(game), all(
+        return allOf(CharacterPenalties.turnStarted(game, ops), ManipulativeEventProcessor.offer(game), all(
                 new ReceiveSkillsStepEvent(),
                 new MovementStepEvent(),
                 new ActionStepEvent(),
@@ -60,6 +61,7 @@ public class StartTurnEventProcessor extends EventProcessor<StartTurnEvent> {
         if (current.character() == KARL_HELO_AGATHON
                 && game.locate(KARL_HELO_AGATHON).isEmpty()
                 && current.turns() == 2) {
+            ops.player(current.number()).useAbility(STRANDED);
             ops.player(current.number()).moveTo(game.galacticaAway() ? RESISTANCE_HQ : HANGAR_DECK);
         }
     }

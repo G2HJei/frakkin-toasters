@@ -28,11 +28,11 @@ public class AttackViperResultEventProcessor extends EventProcessor<AttackViperR
 
     @Override
     public Followup process() {
-        val effect = effect(game, event.humanFighterId(), game.turn().dieRoll().result());
+        val effect = effectOfRoll(game, event.humanFighterId(), game.turn().dieRoll().result());
         if (effect == DESTROYED) {
             ops.ship(event.humanFighterId()).destroy();
         } else if (effect == DAMAGED) {
-            ops.ship(event.humanFighterId()).damage();
+            CharacterPenalties.damage(game, ops, event.humanFighterId());
         }
         return Followup.NONE;
     }
@@ -41,15 +41,13 @@ public class AttackViperResultEventProcessor extends EventProcessor<AttackViperR
         return RollFor.of(RAIDER_ATTACK, result -> effect(game, humanFighterId, result));
     }
 
-    /**
-     * @return whether a roll that only damages other vipers destroys this one ("Forced to Eject")
-     */
-    public static boolean isForcedToEject(GameView game, int humanFighterId, int result) {
-        return result < ROLL_TO_DESTROY && CharacterPenalties.destroyedInsteadOfDamaged(game, humanFighterId);
+    private static Effect effect(GameView game, int humanFighterId, int result) {
+        val effect = effectOfRoll(game, humanFighterId, result);
+        return effect == DAMAGED && CharacterPenalties.forcedToEject(game, humanFighterId).isPresent() ? DESTROYED : effect;
     }
 
     // null for a miss
-    private static Effect effect(GameView game, int humanFighterId, int result) {
+    private static Effect effectOfRoll(GameView game, int humanFighterId, int result) {
         val fighter = game.boards().galactica().shipInSpace(humanFighterId, HumanFighterView.class);
         if (fighter instanceof AssaultRaptor) {
             return result >= LOWEST_ROLL_TO_DESTROY_A_RAPTOR ? DESTROYED : null; // assault raptors can't be damaged
@@ -57,10 +55,8 @@ public class AttackViperResultEventProcessor extends EventProcessor<AttackViperR
         if (result >= ROLL_TO_DESTROY) {
             return DESTROYED;
         }
-        if (result < (fighter instanceof ViperMarkVII ? LOWEST_ROLL_TO_DAMAGE_A_MARK_VII : LOWEST_ROLL_TO_DAMAGE_A_VIPER)) {
-            return null;
-        }
-        // "Forced to Eject": Brendan "Hot Dog" Costanza's viper is destroyed instead.
-        return CharacterPenalties.destroyedInsteadOfDamaged(game, humanFighterId) ? DESTROYED : DAMAGED;
+        return result < (fighter instanceof ViperMarkVII ? LOWEST_ROLL_TO_DAMAGE_A_MARK_VII : LOWEST_ROLL_TO_DAMAGE_A_VIPER)
+                ? null
+                : DAMAGED;
     }
 }

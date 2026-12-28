@@ -42,6 +42,9 @@ public class CreateLoyaltyDeckEventProcessor extends EventProcessor<CreateLoyalt
 
     private void dealLoyaltyCards() {
         for (val player : game.players()) {
+            if (player.hasAbility(COWARD)) {
+                ops.player(player.number()).useAbility(COWARD);
+            }
             if (cardsDealtTo(player) > 0) {
                 ops.player(player.number()).drawLoyaltyCards(cardsDealtTo(player));
             }

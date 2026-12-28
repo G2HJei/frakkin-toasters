@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.event.character.CharacterPenalties;
 import xyz.zlatanov.frakkintoasters.event.character.NecessaryStepsEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.deck.Discard1MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
@@ -29,17 +30,17 @@ public class DrawMutinyCardEventProcessor extends EventProcessor<DrawMutinyCardE
             return necessarySteps.get();
         }
         ops.player(player.number()).drawMutinyCard();
-        return afterDrawing(game, player);
+        return afterDrawing(game, ops, player);
     }
 
     /**
      * @return what follows a Mutiny Card the player got: the "Brig" on the second card, on the third for the Mutineer,
      * and the discards down to what he may keep
      */
-    public static Followup afterDrawing(GameView game, PlayerView player) {
+    public static Followup afterDrawing(GameView game, GameOps ops, PlayerView player) {
         // The "Brig" and the Mutiny Card discards before "Moral Dilemma": a "Bait" it discards draws another Mutiny
         // Card, which has to see them done.
-        return allOf(keepWhatHeMay(game, player), CharacterPenalties.mutinyCardDrawn(game, player));
+        return allOf(keepWhatHeMay(game, player), CharacterPenalties.mutinyCardDrawn(game, ops, player));
     }
 
     private static Followup keepWhatHeMay(GameView game, PlayerView player) {

@@ -8,6 +8,10 @@ import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.POLITICS;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.LEE_APOLLO_ADAMA;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.HEADSTRONG;
 
 class DiscardRandomSkillCardsEventProcessorTest extends EventTestHarness<DiscardRandomSkillCardsEvent> {
 
@@ -37,6 +41,36 @@ class DiscardRandomSkillCardsEventProcessorTest extends EventTestHarness<Discard
         draw(2);
 
         execute(new DiscardRandomSkillCardsEvent(1, 2));
+    }
+
+    @Test
+    void headstrongIsUsedWhereItMakesTheDiscardRandom() {
+        player(1).character(LEE_APOLLO_ADAMA);
+        draw(2);
+
+        execute(new DiscardRandomSkillCardsEvent(1, 1, true));
+
+        assertEquals(1, player(1).skillCards().size());
+        assertTrue(game.turn().hasUsed(1, HEADSTRONG));
+    }
+
+    @Test
+    void headstrongIsNotUsedWhereTheCardSaysRandom() {
+        player(1).character(LEE_APOLLO_ADAMA);
+        draw(2);
+
+        execute(new DiscardRandomSkillCardsEvent(1, 1));
+
+        assertFalse(game.turn().hasUsed(1, HEADSTRONG));
+    }
+
+    @Test
+    void headstrongIsNotUsedWithoutACard() {
+        player(1).character(LEE_APOLLO_ADAMA);
+
+        execute(new DiscardRandomSkillCardsEvent(1, 1, true));
+
+        assertFalse(game.turn().hasUsed(1, HEADSTRONG));
     }
 
     private void draw(int count) {

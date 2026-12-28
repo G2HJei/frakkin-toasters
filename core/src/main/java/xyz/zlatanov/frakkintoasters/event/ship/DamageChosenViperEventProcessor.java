@@ -22,12 +22,10 @@ public class DamageChosenViperEventProcessor extends EventProcessor<DamageChosen
                 .filter(candidate -> candidate.id() == event.humanFighterId())
                 .findFirst()
                 .orElseThrow();
-        // Assault raptors can't be damaged (rule 11.3.2.3), and Brendan "Hot Dog" Costanza's viper is destroyed instead
-        // ("Forced to Eject").
-        if (fighter instanceof AssaultRaptor || CharacterPenalties.destroyedInsteadOfDamaged(game, fighter.id())) {
-            ops.ship(fighter.id()).destroy();
+        if (fighter instanceof AssaultRaptor) {
+            ops.ship(fighter.id()).destroy(); // it can't be damaged (rule 11.3.2.3)
         } else {
-            ops.ship(fighter.id()).damage();
+            CharacterPenalties.damage(game, ops, fighter.id());
         }
         return NONE;
     }

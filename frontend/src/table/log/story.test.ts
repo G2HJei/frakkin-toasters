@@ -185,6 +185,98 @@ describe('logStory', () => {
     expect(lines[1].art).toEqual([]);
   });
 
+  describe('an ability that acts by itself', () => {
+    const used = (playerNumber: number, ability: string) => shown({ kind: 'PlayerFact.AbilityUsed', playerNumber, ability });
+    const selected = (playerNumber: number, character: string) => scope(100 + playerNumber, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber, character }));
+    const event = (scopeId: number, parentId: number, details: Record<string, unknown>, ...facts: FactProjection[]) =>
+      ({ ...scope(scopeId, String(details.kind), null, ...facts), parentId, details }) as unknown as LogEntry;
+    const lost = shown({ kind: 'PlayerFact.CardsLost', playerNumber: 1, pile: 'SKILL', cards: [POLITICS_2] });
+    const discardsHand = (scopeId: number, parentId: number) => event(scopeId, parentId, { kind: 'DiscardAllSkillCardsEvent', playerNumber: 1 }, lost);
+    const told = (...entries: LogEntry[]) =>
+      logStory(entries, CONTEXT)
+        .flatMap((turn) => turn.steps.flatMap((step) => step.lines))
+        .filter((line) => line.entry.kind === 'ScopeLog' && line.entry.scopeId < 100)
+        .map((line) => [line.actor, lineText(line), line.source?.text ?? null]);
+
+    it('is named by the discard it asks for, not by the turn that starts', () => {
+      expect(told(event(1, 0, { kind: 'StartTurnEvent' }, used(1, 'ALCOHOLIC')), discardsHand(2, 1))).toEqual([[1, 'discards every Skill Card: Consolidate Power 2', 'Alcoholic']]);
+    });
+
+    it('is named by the discard "For Love" was asked about first', () => {
+      const drawn = event(1, 0, { kind: 'DrawMutinyCardEvent', playerNumber: 1 }, used(1, 'MORAL_DILEMMA'));
+      const asks = event(2, 1, { kind: 'ForcedDiscardEvent', discarderPlayerNumber: 1, discard: 'CHOSEN', count: 2, forLoveAsked: false });
+      const goesOn = event(3, 2, { kind: 'ForcedDiscardEvent', discarderPlayerNumber: 1, discard: 'CHOSEN', count: 2, forLoveAsked: true });
+      const discards = event(4, 3, { kind: 'DiscardSkillCardsEvent', playerNumber: 1, cards: [POLITICS_2], discardLimit: null }, lost);
+
+      expect(told(drawn, asks, goesOn, discards)).toEqual([
+        [1, 'draws a Mutiny Card', null],
+        [1, 'discards Consolidate Power 2', 'Moral Dilemma'],
+      ]);
+    });
+
+    it('is not named by a discard of another player, nor by one that something else asked for', () => {
+      const reveal = event(1, 0, { kind: 'RevealCylonEvent', playerNumber: 2, card: 'CYLON_REDUCE_MORALE' }, used(3, 'LIES_AND_SECRETS'));
+
+      expect(told(reveal, discardsHand(2, 1)).at(-1)).toEqual([1, 'discards every Skill Card: Consolidate Power 2', null]);
+      expect(told(event(1, 0, { kind: 'StartTurnEvent' }, used(1, 'ALCOHOLIC')), event(2, 1, { kind: 'CrisisStepEvent' }), discardsHand(3, 2)).at(-1)).toEqual([1, 'discards every Skill Card: Consolidate Power 2', null]);
+    });
+
+    it('is named by the random discard "Headstrong" made of a choice', () => {
+      const discard = (headstrong: boolean, ...facts: FactProjection[]) => told(event(1, 0, { kind: 'DiscardRandomSkillCardsEvent', playerNumber: 1, count: 1, headstrong }, ...facts, lost));
+
+      expect(discard(true, used(1, 'HEADSTRONG'))).toEqual([[1, 'discards 1 random Skill Card: Consolidate Power 2', 'Headstrong']]);
+      expect(discard(false)).toEqual([[1, 'discards 1 random Skill Card: Consolidate Power 2', null]]);
+    });
+
+    it('is named by the Mutiny Card it draws', () => {
+      const chosen = event(1, 0, { kind: 'SelectCharacterEvent', playerNumber: 1, selectedCharacter: 'TOM_ZAREK_ALT' }, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber: 1, character: 'TOM_ZAREK_ALT' }), used(1, 'DISREPUTABLE'));
+
+      expect(told(chosen, event(2, 1, { kind: 'DrawMutinyCardEvent', playerNumber: 1 })).map(([, , source]) => source)).toEqual([null, 'Disreputable']);
+    });
+
+    it('is named by the move it makes', () => {
+      const moved = (character: string, to: string) => shown({ kind: 'PlayerFact.CharacterMoved', character, to });
+      const destroyed = shown({ kind: 'ShipFact.ShipMoved', shipId: 7, from: 'GALACTICA_SPACE', to: 'REMOVED', location: null });
+      const helo = told(selected(1, 'KARL_HELO_AGATHON'), event(1, 0, { kind: 'StartTurnEvent' }, used(1, 'STRANDED'), moved('KARL_HELO_AGATHON', 'HANGAR_DECK')));
+      const hotDog = told(selected(1, 'BRENDAN_HOTDOG_COSTANZA'), event(1, 0, { kind: 'AttackViperResultEvent', humanFighterId: 7 }, used(1, 'FORCED_TO_EJECT'), moved('BRENDAN_HOTDOG_COSTANZA', 'SICKBAY'), destroyed));
+
+      expect(helo).toEqual([[1, 'moves to the Hangar Deck', 'Stranded']]);
+      expect(hotDog.map(([actor, , source]) => [actor, source])).toEqual([
+        [1, 'Forced to Eject'],
+        [null, 'Forced to Eject'],
+      ]);
+    });
+
+    it('has a line of its own where nothing else shows what it does', () => {
+      const step = (ability: string) => told(event(1, 0, { kind: 'ReceiveSkillsStepEvent' }, used(1, ability)));
+
+      expect(step('GRIEVING')).toEqual([[1, 'draws no Skill Cards', 'Grieving']]);
+      expect(step('STARTS_ON_THE_BENCH')).toEqual([[1, 'draws no Skill Cards', 'Starts on the Bench']]);
+      expect(step('FAMILY_COMMITMENTS')).toEqual([[1, 'draws 1 fewer Skill Card', 'Family Commitments']]);
+      expect(told(event(1, 0, { kind: 'ReceiveSkillCardsEvent' }, used(1, 'INDUSTRIOUS')))).toEqual([[1, 'draws 2 more Skill Cards', 'Industrious']]);
+      expect(told(event(1, 0, { kind: 'CreateLoyaltyDeckEvent' }, used(1, 'COWARD')))).toEqual([
+        [null, 'The Loyalty Cards are dealt', null],
+        [1, 'gets 2 Loyalty Cards', 'Coward'],
+      ]);
+      expect(told(event(1, 0, { kind: 'TotalSkillCheckStrengthEvent' }, used(1, 'INSPIRATIONAL_LEADER'), shown({ kind: 'SkillCheckFact.TotalStrengthDetermined', totalStrength: 9 })))[0]).toEqual([
+        1,
+        'counts Skill Cards of strength 1 as positive',
+        'Inspirational Leader',
+      ]);
+    });
+
+    it('has a line of its own under its player when another player acts', () => {
+      const lines = told(event(1, 0, { kind: 'AdmiralsQuartersEvent', playerNumber: 1, targetPlayer: 2 }, used(2, 'INSUBORDINATE')));
+
+      expect(lines.slice(1)).toEqual([[2, 'lowers the difficulty by 3', 'Insubordinate']]);
+      expect(lines[0][2]).toBeNull();
+    });
+
+    it('is named beside the action it changes', () => {
+      expect(told(event(1, 0, { kind: 'CommunicationsEvent', playerNumber: 1, civilianShipId1: null, civilianShipId2: null }, used(1, 'EFFICIENT')))[0][2]).toBe('Efficient');
+    });
+  });
+
   it('tells an action an ability makes cost a discard once, after the discard, which names the ability', () => {
     const LAUNCH_SCOUT_2 = { type: 'LAUNCH_SCOUT', value: 2 } as unknown as SkillCard;
     const IRON_WILL_0 = { type: 'IRON_WILL', value: 0 } as unknown as SkillCard;

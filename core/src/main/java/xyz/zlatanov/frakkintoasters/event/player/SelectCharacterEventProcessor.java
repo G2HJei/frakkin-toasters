@@ -110,8 +110,11 @@ public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacte
         }
         // Tom Zarek (alt.)'s "Disreputable": he starts the game holding a Mutiny Card, and draws it at once when he
         // replaces an executed character (rule A2.1.1.18).
-        val mutinyCard = player.hasAbility(DISREPUTABLE) ? single(new DrawMutinyCardEvent(player.number())) : NONE;
-        return allOf(startLocation(), mutinyCard);
+        if (!player.hasAbility(DISREPUTABLE)) {
+            return startLocation();
+        }
+        ops.player(player.number()).useAbility(DISREPUTABLE);
+        return allOf(startLocation(), single(new DrawMutinyCardEvent(player.number())));
     }
 
     private Followup startLocation() {

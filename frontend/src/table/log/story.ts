@@ -42,7 +42,8 @@ import {
   type SeenToken,
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
-import { abilityKind, isMiracle, negativeAbility, recordNamed, skillCardColor, type SourceRef } from '../../wire/schema';
+import { isMiracle, negativeAbility, recordNamed, skillCardColor, type SourceRef } from '../../wire/schema';
+import { ABILITY_EFFECTS } from '../../labels/templates';
 import type { FactProjection, Followup, LogEntry, ScopeLog, ShownCards, SkillCard, TimeAddedLog, UndoLog, WaitRevealedLog } from '../../wire/types';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { resourceCause } from './resourceCause';
@@ -196,6 +197,7 @@ type StoryLine = Omit<LogLine, 'character'>;
 const TOLD = new Set([
   'StartTurnEvent',
   'ReceiveSkillsStepEvent',
+  'ReceiveSkillCardsEvent',
   'MovementStepEvent',
   'ActionStepEvent',
   'CrisisStepEvent',
@@ -454,7 +456,64 @@ function losesTrauma(one: Sentence, kind: string): boolean {
 
 // Told on a line of its own after the line of its scope.
 function toldApart(one: Sentence): boolean {
-  return returnsInterruptCard(one) || changesResource(one) || revealsLoyaltyCards(one);
+  return returnsInterruptCard(one) || changesResource(one) || revealsLoyaltyCards(one) || abilityUses(one.facts).some(hasEffect);
+}
+
+interface AbilityUse {
+  playerNumber: number;
+  ability: string;
+}
+
+function abilityUses(facts: FactProjection[]): AbilityUse[] {
+  return facts.flatMap((fact) => (fact.kind === 'Shown' && factKind(fact) === 'PlayerFact.AbilityUsed' ? [fact.fact as unknown as AbilityUse] : []));
+}
+
+function hasEffect(use: AbilityUse): boolean {
+  return use.ability in ABILITY_EFFECTS;
+}
+
+// The abilities that queue an event, by the ones whose line names them: a hand discarded, a card drawn.
+const SKILL_CARD_DISCARDS = new Set(['DiscardSkillCardsEvent', 'DiscardAllSkillCardsEvent']);
+const NAMED_BY_THE_NEXT: Record<string, ReadonlySet<string>> = {
+  ALCOHOLIC: SKILL_CARD_DISCARDS,
+  LIES_AND_SECRETS: SKILL_CARD_DISCARDS,
+  MORAL_DILEMMA: SKILL_CARD_DISCARDS,
+  DISREPUTABLE: new Set(['DrawMutinyCardEvent']),
+};
+
+// The abilities whose scope shows what they do, a character or a ship that moves: that line names them.
+const NAMED_BY_THE_MOVE = new Set(['STRANDED', 'FORCED_TO_EJECT']);
+
+function namedElsewhere(use: AbilityUse): boolean {
+  return use.ability in NAMED_BY_THE_NEXT || NAMED_BY_THE_MOVE.has(use.ability);
+}
+
+// "For Love" is asked about a discard before it happens.
+const ASKED_FOR_LOVE = new Set(['ForcedDiscardEvent', 'ForLoveEvent']);
+
+// The player's ability that queued the event.
+function queuingAbility(entry: ScopeLog, player: number, scopes: ReadonlyMap<number, ScopeLog>): string | null {
+  let scope = scopes.get(entry.parentId);
+  while (scope && ASKED_FOR_LOVE.has(scope.event ?? '')) {
+    scope = scopes.get(scope.parentId);
+  }
+  const queued = abilityUses(scope?.facts ?? []).find((use) => use.playerNumber === player && NAMED_BY_THE_NEXT[use.ability]?.has(entry.event ?? ''));
+  return queued?.ability ?? null;
+}
+
+// The ability a line of a scope's facts comes from: the one whose effect it tells, or the one that made the move.
+function abilityOf(one: Sentence, scope: FactProjection[]): string | null {
+  const told = abilityUses(one.facts).find(hasEffect);
+  if (told) {
+    return told.ability;
+  }
+  const kinds = one.facts.map(factKind);
+  const moved = (use: AbilityUse) => (one.subject === use.playerNumber && kinds.includes('PlayerFact.CharacterMoved')) || kinds.includes('ShipFact.ShipMoved');
+  return abilityUses(scope).find((use) => NAMED_BY_THE_MOVE.has(use.ability) && moved(use))?.ability ?? null;
+}
+
+function abilityPart(ability: string, context: FactContext): Part {
+  return sourcePart({ enum: 'CharacterAbility', constant: ability }, context);
 }
 
 // The place a location's hit or a character's injury happens at, which the line of a choice of the damage doesn't name
@@ -1018,8 +1077,12 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
       const change = line.toldByFacts && !line.source ? line.told.map(factKind).find((kind) => CHANGES.has(kind)) : undefined;
       return change ? { ...line, source: resourceCause(entry, change === RESOURCE_LOST, scopes, checkType, context) } : line;
     });
+    const queued = told.map((line) => {
+      const ability = line.actor !== null && !line.source ? queuingAbility(entry, line.actor, scopes) : null;
+      return ability ? { ...line, source: abilityPart(ability, context) } : line;
+    });
     const payer = entry.event === 'DiscardSkillCardsEvent' ? costOf : null;
-    const costed = payer !== null ? withCostSource(told, payer, context) : told;
+    const costed = payer !== null ? withCostSource(queued, payer, context) : queued;
     const rolled = roll ? withRoll(costed, roll, rolledBefore, entry, `roll-${entry.scopeId}-${index}`, context) : costed;
     const lines = check && entry.event === 'ShuffleAndDivideCardsEvent' ? withPiles(rolled, check.story) : rolled;
     const costs = costPaid(facts);
@@ -1338,7 +1401,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   const kind = entry.event ?? '';
   const details = entry.details as unknown as Record<string, unknown> | null;
   const facts = entry.facts ?? [];
-  const sentences = factSentences(facts, context);
+  const sentences = factSentences(facts, context).filter((one) => !abilityUses(one.facts).some(namedElsewhere));
   const player = isPlayerEvent(kind);
   const actor = chosenBy ?? (player ? ((details?.playerNumber as number | undefined) ?? entry.actor) : null);
   const key = `scope-${entry.scopeId}-${index}`;
@@ -1424,7 +1487,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
 
   const chosen = chosenBy !== null && !player && details ? chosenParts(details, context) : null;
   if (!chosen && (TOLD.has(kind) || TOLD_NAME.test(kind))) {
-    const told = storyFirst(withTokensSpent(sentences)).map((one, at) => toldLine(one, `${key}-${at}`, base, context));
+    const told = storyFirst(withTokensSpent(sentences)).map((one, at) => toldLine(one, `${key}-${at}`, base, facts, context));
     const why = TOLD_SOURCES[kind];
     return why ? told.map((line) => ({ ...line, source: sourcePart(why, context) })) : told;
   }
@@ -1456,7 +1519,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   const words = shownFaceUp ? [...told, { text: ' face up' }] : told;
   const line = actor !== null && !chosen ? (withoutSubject(words, context.playerName(actor)) ?? words) : words;
   const named = namedCards(details);
-  const source = unnamedSource(kind, details, words, context) ?? unnamedNegativeAbility(facts, actor, words, context);
+  const source = unnamedSource(kind, details, words, context) ?? unnamedAbility(facts, actor, words, context);
   const said = (one: Sentence) => repeats(one, line, named, actor, context);
   const revealed = sentences.filter(revealsLoyaltyCards).flatMap((one) => one.given);
   const unnamedPlace = (one: Sentence) => {
@@ -1485,7 +1548,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
       told: kept,
       art: [...keptArt, ...tokensSpent(kept)],
     },
-    ...ownLines.map((one, at) => toldLine(one, `${key}-apart-${at}`, base, context)),
+    ...ownLines.map((one, at) => toldLine(one, `${key}-apart-${at}`, base, facts, context)),
     ...starting,
   ];
 }
@@ -1531,22 +1594,21 @@ function withCostSource(lines: StoryLine[], player: number, context: FactContext
   if (!ability) {
     return lines;
   }
-  const source = sourcePart({ enum: 'CharacterAbility', constant: ability }, context);
+  const source = abilityPart(ability, context);
   return lines.map((line) => (line.actor === player && !line.source ? { ...line, source } : line));
 }
 
-// The actor's negative ability that made his event what it is, unless its words name it: "Amoral" picks Tory Foster's
-// option of a Crisis Card.
-function unnamedNegativeAbility(facts: FactProjection[], actor: number | null, words: Part[], context: FactContext): Part | null {
-  const used = facts
-    .map((fact) => (fact.kind === 'Shown' && factKind(fact) === 'PlayerFact.AbilityUsed' ? (fact.fact as unknown as { playerNumber: number; ability: string }) : null))
-    .find((use) => use?.playerNumber === actor && abilityKind(use?.ability) === 'NEGATIVE');
-  const part = used ? sourcePart({ enum: 'CharacterAbility', constant: used.ability }, context) : null;
+// The actor's ability that made his event what it is, unless its words or another line name it: "Amoral" picks Tory
+// Foster's option of a Crisis Card, "Efficient" shows Dee every civilian ship.
+function unnamedAbility(facts: FactProjection[], actor: number | null, words: Part[], context: FactContext): Part | null {
+  const used = abilityUses(facts).find((use) => use.playerNumber === actor && !hasEffect(use) && !namedElsewhere(use));
+  const part = used ? abilityPart(used.ability, context) : null;
   return part && !partsText(words).includes(part.text) ? part : null;
 }
 
-function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic: boolean }, context: FactContext): StoryLine {
-  const source = one.nothingLost ? { text: LOSS_CAUSES.civilianShip } : null;
+function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic: boolean }, scope: FactProjection[], context: FactContext): StoryLine {
+  const ability = abilityOf(one, scope);
+  const source = one.nothingLost ? { text: LOSS_CAUSES.civilianShip } : ability ? abilityPart(ability, context) : null;
   return { ...base, key, actor: one.subject, words: sentenceParts(one, one.subject, context), source, toldByFacts: true, told: one.facts, art: [...unique(one.facts.flatMap(lineArt)), ...tokensSpent(one.facts)], ships: one.ships };
 }
 

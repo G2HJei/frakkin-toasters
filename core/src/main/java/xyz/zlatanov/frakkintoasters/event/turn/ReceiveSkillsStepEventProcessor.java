@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.TakeLocationTraumaEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.TakeLocationTraumaEventProcessor;
+import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.character.SkillSetOption;
@@ -46,27 +47,30 @@ public class ReceiveSkillsStepEventProcessor extends EventProcessor<ReceiveSkill
             // the token before the Skill Cards (rule 8.2.1): a disaster may execute him, which ends his turn
             return all(new TakeLocationTraumaEvent(current.number(), trauma.get()), new ReceiveSkillCardsEvent());
         }
-        return draw(game, current);
+        return draw(game, ops, current);
     }
 
     /**
      * @param ability the one that changes how many cards he draws, null for none
      */
-    public record SkillDraw(int cards, CharacterAbility ability) {
+    private record SkillDraw(int cards, CharacterAbility ability) {
 
         private static SkillDraw of(int cards) {
             return new SkillDraw(cards, null);
         }
     }
 
-    static Followup draw(GameView game, PlayerView player) {
-        val cards = drawOf(game, player).cards();
-        return cards == 0
+    static Followup draw(GameView game, GameOps ops, PlayerView player) {
+        val draw = drawOf(game, player);
+        if (draw.ability() != null) {
+            ops.player(player.number()).useAbility(draw.ability());
+        }
+        return draw.cards() == 0
                 ? NONE
-                : single(new PlayerDecisionEvent<>(player.number(), DrawSkillCardsEvent.class, drawExactly(cards)));
+                : single(new PlayerDecisionEvent<>(player.number(), DrawSkillCardsEvent.class, drawExactly(draw.cards())));
     }
 
-    public static SkillDraw drawOf(GameView game, PlayerView player) {
+    private static SkillDraw drawOf(GameView game, PlayerView player) {
         val location = game.locate(player.character());
         if (player.hasAbility(STARTS_ON_THE_BENCH) && player.turns() == 1) {
             // Samuel T. Anders skips the step on his first turn, and on his player's next turn when he replaces an

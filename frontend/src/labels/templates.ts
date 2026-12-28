@@ -770,6 +770,18 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
   PlaceLockedShipEvent: '{playerNumber} puts the ship back onto the Locked Civilian Ships',
 };
 
+// What an ability does as it takes effect by itself, where nothing else in the log shows it: instead of "uses …", with
+// the ability beside it.
+export const ABILITY_EFFECTS: Record<string, string> = {
+  STARTS_ON_THE_BENCH: '{playerNumber} draws no Skill Cards',
+  GRIEVING: '{playerNumber} draws no Skill Cards',
+  FAMILY_COMMITMENTS: '{playerNumber} draws 1 fewer Skill Card',
+  INDUSTRIOUS: '{playerNumber} draws 2 more Skill Cards',
+  COWARD: '{playerNumber} gets 2 Loyalty Cards',
+  INSUBORDINATE: '{playerNumber} lowers the difficulty by 3',
+  INSPIRATIONAL_LEADER: '{playerNumber} counts Skill Cards of strength 1 as positive',
+};
+
 export const FACT_TEMPLATES: Record<string, string> = {
   'PlayerFact.CharacterSelected': '{playerNumber} plays {character}',
   // a hit on his location, his ship destroyed or a card's effect: always an injury

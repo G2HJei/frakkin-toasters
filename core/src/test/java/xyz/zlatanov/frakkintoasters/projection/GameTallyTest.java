@@ -111,6 +111,7 @@ import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_DAMAGE_G
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
+import xyz.zlatanov.frakkintoasters.event.player.DiscardRandomSkillCardsEvent;
 
 /**
  * What a finished game adds to the statistics: scripted games of 3 players, where player 1 is the current player and player
@@ -375,6 +376,20 @@ public class GameTallyTest {
                 new SelectCharacterEvent(3, KARA_STARBUCK_THRACE), new CreateLoyaltyDeckEvent()), CYLONS_WIN));
         playOut();
         assertEquals(1, play(1).abilitiesUsed().get(CharacterAbility.COWARD));
+
+        // his Mutiny Card comes through his own "Necessary Steps"
+        start(all(all(new SelectCharacterEvent(1, TOM_ZAREK_ALT), new SelectCharacterEvent(2, LAURA_ROSLIN),
+                new SelectCharacterEvent(3, KARA_STARBUCK_THRACE)), CYLONS_WIN));
+        playOut();
+        assertEquals(1, play(1).abilitiesUsed().get(CharacterAbility.DISREPUTABLE));
+
+        // the first card says "random" itself, for the second "Headstrong" does
+        start(all(all(new SelectCharacterEvent(1, LEE_APOLLO_ADAMA), new SelectCharacterEvent(2, LAURA_ROSLIN),
+                        new SelectCharacterEvent(3, WILLIAM_ADAMA)),
+                all(new GiveSkillCardEvent(1, SCOUT), new GiveSkillCardEvent(1, new SkillCard(2, LAUNCH_SCOUT)),
+                        new DiscardRandomSkillCardsEvent(1, 1), new DiscardRandomSkillCardsEvent(1, 1, true)), CYLONS_WIN));
+        playOut();
+        assertEquals(1, play(1).abilitiesUsed().get(CharacterAbility.HEADSTRONG));
     }
 
     @Test

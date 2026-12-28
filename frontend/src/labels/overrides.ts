@@ -203,6 +203,7 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     CHOSEN: 'Chosen cards',
     AT_ONCE: 'Chosen cards',
     RANDOM: 'Random cards',
+    HEADSTRONG: 'Random cards',
     HAND: 'The whole hand',
     DOWN_TO: 'Down to a number of cards',
   },

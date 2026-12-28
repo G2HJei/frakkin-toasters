@@ -23,6 +23,8 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.PRESIDENTS_OFFIC
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
 import static xyz.zlatanov.frakkintoasters.state.card.MutinyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.MORAL_DILEMMA;
 
 class DrawMutinyCardEventProcessorTest extends EventTestHarness<DrawMutinyCardEvent> {
 
@@ -157,7 +159,18 @@ class DrawMutinyCardEventProcessorTest extends EventTestHarness<DrawMutinyCardEv
 
         execute(new DrawMutinyCardEvent(1));
 
+        assertTrue(game.turn().hasUsed(1, MORAL_DILEMMA));
         assertFollowup(new PlayerDecisionEvent<>(1, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_2));
+    }
+
+    @Test
+    void leeAdamaWithoutASkillCardHasNoneToDiscard() {
+        player(1).character(LEE_ADAMA);
+        mutinyDeck.nextCard(PANIC);
+
+        execute(new DrawMutinyCardEvent(1));
+
+        assertFalse(game.turn().hasUsed(1, MORAL_DILEMMA));
     }
 
     // The "Brig" and the discard before "Moral Dilemma": a "Bait" it discards draws another Mutiny Card, which has

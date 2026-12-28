@@ -89,9 +89,14 @@ import java.util.stream.Stream;
 
 import static xyz.zlatanov.frakkintoasters.projection.GameReporter.playerOf;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.CYLON_FLEET;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.DETENTION;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.CONFLICTED_LOYALTIES;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.EMOTIONALLY_FRAGILE;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.RELUCTANT;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.TERMINAL_ILLNESS;
 
 /**
  * What each player did as the game went, for his seat and for whoever held it then.
@@ -110,7 +115,6 @@ final class PlayTally {
     // who holds each seat now
     private final Map<Integer, Long>             seated          = new HashMap<>();
     private final Set<Played>                    played          = new HashSet<>();
-    private final PassiveAbilities               passive         = new PassiveAbilities(this::countAbility);
     private int                                  entry;
     private Integer                              currentPlayer;
     private Fact                                 previous;
@@ -168,7 +172,6 @@ final class PlayTally {
     void open(GameView game, Event event) {
         actionCostPaid = false;
         raidersDestroyed = 0;
-        passive.open(event);
         switch (event) {
             case ExecuteEvent executed -> {
                 val player = game.player(executed.playerNumber());
@@ -179,7 +182,7 @@ final class PlayTally {
                         && player.character().type() != CharacterType.CYLON_LEADER;
                 if (execution != null && !executed.handDiscarded()
                         && scopes.queuedBy().filter(EmotionallyFragileEvent.class::isInstance).isPresent()) {
-                    passive.fragile(executed.playerNumber());
+                    countAbility(executed.playerNumber(), EMOTIONALLY_FRAGILE);
                 }
             }
             case NukeResultEvent nuke -> did(nuke.playerNumber(), Feat.LAUNCHED_A_NUKE);
@@ -210,12 +213,10 @@ final class PlayTally {
             executed(execution.playerNumber(), means);
         }
         execution = null;
-        passive.close(game, event, followup);
     }
 
     // What a fact changes is read from the game before it applies.
     void readBefore(GameView game, Fact fact) {
-        passive.readBefore(game, scopes.event(), fact);
         switch (fact) {
             case PlayerFact.CharacterMoved(var character, var to) when to == BRIG || to == DETENTION -> {
                 val player = playerOf(game, character);
@@ -261,7 +262,10 @@ final class PlayTally {
             case GameFact.TurnStarted ignored -> tallyTitles(game);
             case GameFact.DieRolled(int face) when game.turn().dieRoll() != null ->
                     count(game.turn().dieRoll().roller(), play -> play.dieRolls(Map.of(face, 1)));
-            case GameFact.ActionCostPaid(var player) when player != null -> actionCostPaid = true;
+            case GameFact.ActionCostPaid(var player) when player != null -> {
+                actionCostPaid = true;
+                costs(game.player(player));
+            }
             case GameFact.SkillCardPlayed(int player, var card) -> {
                 playForText(player, card);
                 if (card.type() == SkillCardType.EXECUTIVE_ORDER && scopes.event() instanceof ExecutiveOrderEvent order) {
@@ -303,7 +307,7 @@ final class PlayTally {
                     count(player, play -> play.startingTypes(Map.of(character.type(), 1)));
                 }
             }
-            case PlayerFact.AbilityUsed(int player, var ability) -> count(player, play -> play.abilitiesUsed(Map.of(ability, 1)));
+            case PlayerFact.AbilityUsed(int player, var ability) -> countAbility(player, ability);
             case PlayerFact.OwnTurnStarted(int player) -> {
                 val character = game.player(player).character();
                 if (inSickbay.contains(character)) {
@@ -345,7 +349,6 @@ final class PlayTally {
             default -> {
             }
         }
-        passive.read(game, scopes, fact);
         tallySickbay(game);
         if (fact instanceof PlayerFact) {
             game.players().stream()
@@ -384,6 +387,16 @@ final class PlayTally {
 
     private void countAbility(int player, CharacterAbility ability) {
         count(player, play -> play.abilitiesUsed(Map.of(ability, 1)));
+    }
+
+    // the abilities that make him pay for his action (`ActionCosts`), which no fact names
+    private void costs(PlayerView player) {
+        val costly = scopes.event() instanceof LocationEvent activated
+                ? activated.location() == CYLON_FLEET ? List.of(TERMINAL_ILLNESS, CONFLICTED_LOYALTIES) : List.of(TERMINAL_ILLNESS)
+                : List.of(RELUCTANT);
+        costly.stream()
+                .filter(player::hasAbility)
+                .forEach(ability -> countAbility(player.number(), ability));
     }
 
     private static Fact leftHand(Fact fact) {

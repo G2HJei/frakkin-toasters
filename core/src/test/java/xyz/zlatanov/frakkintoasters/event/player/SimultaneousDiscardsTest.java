@@ -40,7 +40,7 @@ class SimultaneousDiscardsTest extends TestHarness {
         player(2).character(LEE_APOLLO_ADAMA);
 
         assertEquals(all(new OweDiscardEvent(1, 1), new OweDiscardEvent(3, 1), new PickOwedDiscardsEvent(),
-                new DiscardRandomSkillCardsEvent(2, 1)), eachDiscards1());
+                new DiscardRandomSkillCardsEvent(2, 1, true)), eachDiscards1());
     }
 
     @Test
@@ -65,6 +65,6 @@ class SimultaneousDiscardsTest extends TestHarness {
         player(2).character(LEE_APOLLO_ADAMA);
         ops.player(3).discard(new SkillCard(3, REPAIR));
 
-        assertEquals(all(discard(1, 1), new DiscardRandomSkillCardsEvent(2, 1), discard(3, 1)), eachDiscards1());
+        assertEquals(all(discard(1, 1), new DiscardRandomSkillCardsEvent(2, 1, true), discard(3, 1)), eachDiscards1());
     }
 }

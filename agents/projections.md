@@ -113,8 +113,9 @@ the frontend owns the wording.
   `SeatFigures` how it ended for each seat (also the side of one the Trial eliminated), and `PlayerStatistics` what each
   holder did: `SeatHolders` says who held the seat at each entry, so a seat that changed hands counts for each only while
   he held it. The report's statistics are the seat's, whoever held it. `PlayTally` counts them per fact:
-  - An ability counts each time it is used or, acting by itself, takes effect (`PassiveAbilities`, `CharacterPenalties`), a
-    negative one too. One that only forbids something never takes effect, so it is never counted.
+  - An ability counts each time it is used or, acting by itself, takes effect (`PlayerFact.AbilityUsed`), a negative one
+    too; the costs and "Emotionally Fragile", which have no such fact, by their own events. One that only forbids
+    something never takes effect, so it is never counted.
   - The Cylons at the start hold a "You Are a Cylon" card as the first turn begins. A Cylon Leader isn't one of them.
   - The character a player won with is the one he had at the end: neither an executed human's nor an eliminated player's.
   - An execution of a player left behind on New Caprica who was executed otherwise meanwhile is told by the story, and
