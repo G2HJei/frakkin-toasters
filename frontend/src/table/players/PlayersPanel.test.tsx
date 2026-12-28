@@ -6,6 +6,7 @@ import type { Move } from '../../input/answers';
 import { useClock } from '../../live/clockStore';
 import { useRoomStore } from '../../live/roomStore';
 import { PlayersPanel } from './PlayersPanel';
+import { RevealLayer, useReveal } from '../reveal';
 import { Table, tableContext, type SeatState } from '../tableContext';
 import type { GameProjection } from '../../wire/types';
 
@@ -66,6 +67,25 @@ describe('the players', () => {
     expect(roslin.classList).toContain('target');
     fireEvent.click(roslin);
     expect(onTarget).toHaveBeenLastCalledWith({ type: 'player', playerNumber: 2 }, expect.anything());
+  });
+  it("shows the Loyalty Card of another player the viewer saw on hover, and loads its image at once", () => {
+    const looked = {
+      ...game,
+      players: [{ ...game.players![0], seenLoyaltyCards: [{ ownerPlayerNumber: 2, card: 'NOT_CYLON' }] }, game.players![1]],
+    } as unknown as GameProjection;
+    const { container } = render(
+      <Table.Provider value={tableContext(looked, false, 1)}>
+        <PlayersPanel />
+        <RevealLayer />
+      </Table.Provider>,
+    );
+
+    fireEvent.pointerEnter(container.querySelector('[data-player="2"] .hidden-cards.known')!);
+    const card = container.querySelector('.reveal-pop .pile img')!;
+    expect(card.getAttribute('data-art')).toContain('NOT_CYLON');
+    // a lazy one never loads in Safari 17 and 18
+    expect(card.getAttribute('loading')).toBe('eager');
+    act(() => useReveal.getState().hide());
   });
   it("shows a player's trauma tokens face up to him and as a counted back to the others, and an eliminated seat", () => {
     const ionian = {

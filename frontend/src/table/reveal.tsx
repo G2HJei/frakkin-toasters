@@ -255,7 +255,9 @@ export function RevealLayer() {
               {section.cards.map((card, index) => (
                 <li key={index}>
                   {card.number !== undefined && <b className="pile-number">#{card.number}</b>}
-                  {card.icon ?? (card.art && <ArtImg art={card.art} preview={false} />)}
+                  {/* not lazy: the popover takes its size from the images, and Safari 17 and 18 never load a lazy one
+                      that lies, still empty, a pixel past the edge of what scrolls */}
+                  {card.icon ?? (card.art && <ArtImg art={card.art} preview={false} lazy={false} />)}
                   {!namedByImage(card) && <span>{card.label}</span>}
                 </li>
               ))}

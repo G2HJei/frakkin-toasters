@@ -224,10 +224,11 @@ function isScaledDown(image: HTMLImageElement): boolean {
  * An image that goes away under the pointer, e.g. on the button just clicked, takes its preview with it: no mouse
  * leaves it.
  */
-export function ArtImg({ art, className = '', preview = true, motion }: {
+export function ArtImg({ art, className = '', preview = true, lazy = true, motion }: {
   art: ArtRef;
   className?: string;
   preview?: boolean | 'scaled-down';
+  lazy?: boolean;
   motion?: string;
 }) {
   // by its key: a render makes new refs of the same image
@@ -247,7 +248,7 @@ export function ArtImg({ art, className = '', preview = true, motion }: {
     <img
       src={art.url}
       alt={art.label}
-      loading="lazy"
+      loading={lazy ? 'lazy' : 'eager'}
       draggable={false}
       className={`art art-${art.shape} ${className}`.trim()}
       data-art={art.key}
