@@ -189,12 +189,12 @@ class BotDriverTest extends BackendTest {
         GameMessage asked;
         boolean botsAnswered;
         do {
-            val his = turn(game, deadline).orElseThrow();
+            val his = settledTurn(game, deadline);
             beforeHisAnswer = sessions.journal(game).entries();
             assertInstanceOf(Accepted.class, answer(game, his, random));
             val waiting = bundles.find(game).orElseThrow().waitingForPlayerNumbers();
             botsAnswered = offersAChoice(his) && !waiting.isEmpty() && BOTS.containsAll(waiting);
-            asked = turn(game, deadline).orElseThrow();
+            asked = settledTurn(game, deadline);
         } while (!botsAnswered);
 
         assertInstanceOf(Accepted.class, sessions.undo(game, PERSON, host, asked.token()));
@@ -328,7 +328,8 @@ class BotDriverTest extends BackendTest {
         return turn(game, List.of(1), deadline).map(Asked::message);
     }
 
-    // Seat 1's turn once the bots are done: one that answers the same simultaneous decision would leave its token stale.
+    // Seat 1's turn once the bots are done: one that still answers the same simultaneous decision would leave its token
+    // stale for an undo, and come into the journal ahead of his answer, where an undo of his leaves it.
     private GameMessage settledTurn(UUID game, Instant deadline) {
         await(driver::idle, deadline, "the bots to finish");
         return turn(game, deadline).orElseThrow();
