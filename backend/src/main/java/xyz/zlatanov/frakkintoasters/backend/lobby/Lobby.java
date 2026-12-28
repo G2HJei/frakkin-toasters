@@ -8,6 +8,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
+import xyz.zlatanov.frakkintoasters.backend.achievement.AchievementStore;
+import xyz.zlatanov.frakkintoasters.backend.achievement.AchievementStore.Unlocked;
 import xyz.zlatanov.frakkintoasters.backend.bot.BotUsers;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat.ChatLine;
@@ -74,6 +76,7 @@ public class Lobby {
     private final OnlineUsers               onlineUsers;
     private final GameSessions              sessions;
     private final SiteHistory               history;
+    private final AchievementStore          achievements;
     private final Chat                      chat;
     private final TransactionTemplate       transaction;
     private final JdbcClient                jdbc;
@@ -93,6 +96,7 @@ public class Lobby {
      * @param pace        the host's choice in the lobby too, with the minutes each player of a live game has
      * @param outOfTime   the vacant seats of a live game with no time left, which only a bot takes: never one somebody
      *                    holds, which would tell whom a secret pause asks
+     * @param achievements what the finished game earned who held its seats to the end
      */
     public record Room(UUID id, String name, GameStatus status, GameMode mode, UUID hostUserId, ObjectiveCard objective,
                        GameOptions options, String optionsProblem, int closedSeats, Pace pace, int minutesPerPlayer, boolean practice,
@@ -101,6 +105,7 @@ public class Lobby {
                        Instant startedAt, Instant endedAt,
                        Integer playerCount, List<Integer> vacantSeats, List<Integer> outOfTime, List<Vote> votes,
                        List<SeatHolder> seatHistory,
+                       List<Unlocked> achievements,
                        UUID rematchId, List<UUID> online) {
     }
 
@@ -254,7 +259,8 @@ public class Lobby {
                 bundle.startedAt(), bundle.endedAt(), bundle.playerCount(), vacant,
                 vacant.stream().filter(bundle::outOfTime).toList(),
                 bundle.status() == GameStatus.RUNNING ? votes(gameBundleId, players) : List.of(),
-                seats.history(gameBundleId), bundle.rematchId(),
+                seats.history(gameBundleId),
+                bundle.status() == GameStatus.FINISHED ? achievements.ofGame(gameBundleId) : List.of(), bundle.rematchId(),
                 everyone.stream().map(Participant::userId).filter(here::contains).toList());
     }
 

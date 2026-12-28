@@ -127,6 +127,8 @@ the frontend owns the wording.
   needs no code there. What isn't a count is kept as what makes it up, and the pages work it out: the rolls per number
   for their average, the turns of the reveals and the turns hidden before them for how long a Cylon stays hidden.
   `GameTallyTest` scripts a game per count, and checks random games against their journals.
+  The tally's `feats` (`Feat`) are what each holder did in the game that no count tells, e.g. five raiders destroyed in one
+  attack, for the backend's achievements. `FeatsTest` scripts a game per feat.
 - What a player learns is a fact (backend decision 8): a player who looks at cards he doesn't take records
   `PlayerFact.CardsSeen` (`PlayerOps.see`), which applies nothing, like `LoyaltyCardSeen` and `CivilianShipRevealed`.
   `LoyaltyCardSeen` shows to the looker and to the owner, who may know which of his cards is looked at (FAQ).

@@ -29,6 +29,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -68,7 +69,7 @@ public final class ValueCodec {
         if (raw == String.class) {
             return NODES.stringNode((String) value);
         }
-        if (raw == Instant.class) {
+        if (raw == Instant.class || raw == UUID.class) {
             return NODES.stringNode(value.toString());
         }
         if (raw.isEnum()) {
@@ -136,6 +137,13 @@ public final class ValueCodec {
                 return Instant.parse(text(node));
             } catch (DateTimeParseException e) {
                 throw new CodecException("Not an instant: " + node, e);
+            }
+        }
+        if (raw == UUID.class) {
+            try {
+                return UUID.fromString(text(node));
+            } catch (IllegalArgumentException e) {
+                throw new CodecException("Not a UUID: " + node, e);
             }
         }
         if (raw.isEnum()) {

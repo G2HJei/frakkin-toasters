@@ -4,7 +4,7 @@ import type { PassModes } from '../input/autoPass';
 import type { GameOptions } from '../labels/gameOptions';
 import { dropPush } from '../notifications/push';
 import { withEmptyValues } from '../wire/restore';
-import type { BotPreset, Character, ObjectiveCard, Pace, Statistics, Team } from '../wire/types';
+import type { Achievement, BotPreset, Character, ObjectiveCard, Pace, Statistics, Team } from '../wire/types';
 
 export interface Me {
   id: string;
@@ -163,6 +163,25 @@ export interface Profile {
   averagePbemResponseSeconds: number | null;
   // what all his finished games add up to
   statistics: Statistics;
+  // each of them on the user's own page, only the ones he earned on someone else's
+  achievements: Standing[];
+}
+
+/** How far a user is with an achievement. */
+export interface Standing {
+  achievement: Achievement;
+  // the last one he earned, 0 before the first
+  tier: number;
+  at: string | null;
+  // toward the next tier, 0 for what a single game earns
+  count: number;
+}
+
+/** An achievement's tier a finished game earned who held the seat to its end. */
+export interface Unlocked {
+  playerNumber: number;
+  achievement: Achievement;
+  tier: number;
 }
 
 export interface Participant {
@@ -207,6 +226,8 @@ export interface Room {
   outOfTime: number[];
   votes: Vote[];
   seatHistory: SeatHolder[];
+  // none before the game ended
+  achievements: Unlocked[];
   rematchId: string | null;
   online: string[];
 }

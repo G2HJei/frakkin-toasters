@@ -8,6 +8,7 @@ import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
+import xyz.zlatanov.frakkintoasters.backend.achievement.AchievementStore;
 import xyz.zlatanov.frakkintoasters.backend.bot.BotUsers;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat.SeatChange;
@@ -115,6 +116,8 @@ class LiveClockTest extends BackendTest {
     @Autowired
     SiteHistory         history;
     @Autowired
+    AchievementStore    achievements;
+    @Autowired
     Chat                chat;
 
     private final TestClock       time  = new TestClock();
@@ -138,11 +141,11 @@ class LiveClockTest extends BackendTest {
             }
         });
         val sinks = beans.getBeanProvider(ProjectionSink.class);
-        sessions = new GameSessions(bundles, results, responseTimes, statistics, problems, store, settings, notices, codec, tokens,
-                randomness, transaction, sinks, event -> {
+        sessions = new GameSessions(bundles, results, responseTimes, statistics, achievements, problems, store, settings, notices,
+                codec, tokens, randomness, transaction, sinks, event -> {
         }, false, true, time);
         lobby = new Lobby(bundles, botUsers, participants, seats, limit, new Presence(sinks, event -> {
-        }, participants), onlineUsers, sessions, history, chat, transaction, jdbc, event -> {
+        }, participants), onlineUsers, sessions, history, achievements, chat, transaction, jdbc, event -> {
         });
     }
 

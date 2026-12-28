@@ -6,11 +6,17 @@ import xyz.zlatanov.frakkintoasters.backend.game.SeatHoldings;
 import xyz.zlatanov.frakkintoasters.backend.game.SeatHoldings.Holding;
 import xyz.zlatanov.frakkintoasters.backend.statistics.Statistics.GamesPlayed;
 import xyz.zlatanov.frakkintoasters.backend.statistics.Statistics.ObjectiveStatistics;
+import xyz.zlatanov.frakkintoasters.projection.Feat;
+import xyz.zlatanov.frakkintoasters.projection.GameReport;
+import xyz.zlatanov.frakkintoasters.projection.GameReport.Ending;
+import xyz.zlatanov.frakkintoasters.projection.GameReport.MomentKind;
 import xyz.zlatanov.frakkintoasters.projection.GameTally;
 import xyz.zlatanov.frakkintoasters.projection.GameTally.SeatFigures;
+import xyz.zlatanov.frakkintoasters.projection.GameTally.Side;
 import xyz.zlatanov.frakkintoasters.projection.PlayerStatistics;
 import xyz.zlatanov.frakkintoasters.projection.SeatHolders;
 import xyz.zlatanov.frakkintoasters.projection.Totals;
+import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.time.Instant;
@@ -18,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static java.util.function.Function.identity;
@@ -33,6 +40,46 @@ public record GameTable(ObjectiveCard objective, boolean practice, boolean live,
      * @param site   what it adds for the site
      */
     public record Shares(Map<UUID, Statistics> people, Statistics site) {
+    }
+
+    /**
+     * What a person who held a seat to the game's end did in it, and what became of it.
+     */
+    public record Finished(GamesPlayed games, Set<Feat> feats, GameReport report) {
+
+        public PlayerStatistics play() {
+            return games.play();
+        }
+
+        public boolean won() {
+            return !games.results().won().isEmpty();
+        }
+
+        public boolean won(Side side) {
+            return games.results().won().containsKey(side);
+        }
+
+        public boolean wonUnrevealed() {
+            return games.results().wonUnrevealed() > 0;
+        }
+
+        public boolean endedBy(Ending ending) {
+            return games.table().humansLostBy().containsKey(ending);
+        }
+
+        public boolean told(MomentKind kind) {
+            return report.story().stream().anyMatch(moment -> moment.kind() == kind);
+        }
+
+        public int left(Resource resource) {
+            val end = report.resources().getLast();
+            return switch (resource) {
+                case FUEL -> end.fuel();
+                case FOOD -> end.food();
+                case MORALE -> end.morale();
+                case POPULATION -> end.population();
+            };
+        }
     }
 
     /**
@@ -67,21 +114,24 @@ public record GameTable(ObjectiveCard objective, boolean practice, boolean live,
         val people = people();
         val shares = new LinkedHashMap<UUID, Statistics>();
         var all = GamesPlayed.NONE;
-        for (int person = 0; person < people.size(); person++) {
-            val user = people.get(person);
-            val seat = seatAtTheEnd(user);
-            val games = GamesPlayed.builder()
-                    .left(seat.isPresent() ? 0 : 1)
-                    .seatsFilled(seatsFilled(user))
-                    .results(seat.map(held -> tally.seats().get(held)).orElse(SeatFigures.NONE))
-                    .play(tally.play().getOrDefault((long) person, PlayerStatistics.NONE))
-                    .playedIn(1)
-                    .build();
+        for (val user : people) {
+            val games = games(user, tally);
             all = Totals.sum(all, games);
-            shares.put(user, statistics(seat.isPresent() ? Totals.sum(games, table(tally)) : games));
+            shares.put(user, statistics(seatAtTheEnd(user).isPresent() ? Totals.sum(games, table(tally)) : games));
         }
         val site = GamesPlayed.builder().site(tally.site()).build();
         return new Shares(shares, statistics(Totals.sum(Totals.sum(all, table(tally)), site)));
+    }
+
+    /**
+     * Who left the game before its end isn't here.
+     *
+     * @param tally read with {@link #holders}
+     */
+    public Map<UUID, Finished> finished(GameTally tally) {
+        return people().stream().filter(user -> seatAtTheEnd(user).isPresent()).collect(toMap(identity(),
+                user -> new Finished(Totals.sum(games(user, tally), table(tally)),
+                        tally.feats().getOrDefault(idOf(user), Set.of()), tally.report())));
     }
 
     /**
@@ -90,6 +140,17 @@ public record GameTable(ObjectiveCard objective, boolean practice, boolean live,
     public Shares unfinished() {
         val left = people().stream().filter(user -> seatAtTheEnd(user).isEmpty()).toList();
         return new Shares(left.stream().collect(toMap(identity(), ignored -> left(1))), left(left.size()));
+    }
+
+    private GamesPlayed games(UUID user, GameTally tally) {
+        val seat = seatAtTheEnd(user);
+        return GamesPlayed.builder()
+                .left(seat.isPresent() ? 0 : 1)
+                .seatsFilled(seatsFilled(user))
+                .results(seat.map(held -> tally.seats().get(held)).orElse(SeatFigures.NONE))
+                .play(tally.play().getOrDefault(idOf(user), PlayerStatistics.NONE))
+                .playedIn(1)
+                .build();
     }
 
     private Statistics left(int people) {
@@ -105,7 +166,12 @@ public record GameTable(ObjectiveCard objective, boolean practice, boolean live,
         return Statistics.of(objective, practice ? new ObjectiveStatistics(0, null, games) : new ObjectiveStatistics(0, games, null));
     }
 
-    // in one order, whose indexes are the ids the tally knows them by
+    // the tally knows them by it
+    private long idOf(UUID user) {
+        return people().indexOf(user);
+    }
+
+    // always in the same order
     private List<UUID> people() {
         return holdings.all().stream().filter(holding -> !holding.bot()).map(Holding::userId).distinct().sorted().toList();
     }

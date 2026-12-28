@@ -44,6 +44,8 @@ public enum ComponentRole {
             "sandboxes", "live", "bots", "seatsFilled", "playedIn", "playerCounts", "humanWinsByPlayerCount", "shotDown",
             "revealTurns", "turnsHidden", "personalGoalsRevealed", "motiveCardsRevealed", "destinyForChecks",
             "destinyAgainstChecks", "shipsPrepared", "shipsLostOnNewCaprica", "occupationForcesDestroyed",
+            // how far a person came with an achievement (the backend's Standing and Unlocked)
+            "tier",
             // the occupation forces New Caprica's board has left to place
             "occupationForcesInSupply",
             // the players' bans before they choose (GameOptions)

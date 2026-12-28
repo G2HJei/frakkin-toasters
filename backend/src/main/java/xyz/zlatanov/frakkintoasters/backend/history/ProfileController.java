@@ -2,15 +2,19 @@ package xyz.zlatanov.frakkintoasters.backend.history;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
+import xyz.zlatanov.frakkintoasters.backend.achievement.AchievementStore;
+import xyz.zlatanov.frakkintoasters.backend.achievement.Achievements.Standing;
 import xyz.zlatanov.frakkintoasters.backend.history.PlayerHistory.FinishedGame;
 import xyz.zlatanov.frakkintoasters.backend.history.PlayerHistory.OngoingGame;
 import xyz.zlatanov.frakkintoasters.backend.statistics.StatisticsStore;
+import xyz.zlatanov.frakkintoasters.backend.user.AppUserAuthentication.AppUserPrincipal;
 import xyz.zlatanov.frakkintoasters.backend.user.Users;
 
 import java.time.Instant;
@@ -32,6 +36,7 @@ public class ProfileController {
     private final Users           users;
     private final PlayerHistory   history;
     private final StatisticsStore statistics;
+    private final AchievementStore achievements;
 
     /**
      * @param createdAt when he joined the site
@@ -40,15 +45,17 @@ public class ProfileController {
      * @param averagePbemResponseSeconds over his last {@link #RESPONSE_GAMES} play-by-email games played to their end,
      *                                   none before the first
      * @param statistics what his finished games add up to ({@code Statistics})
+     * @param achievements to himself all of them, to anyone else only the ones he earned
      */
     public record Profile(UUID id, String name, Instant createdAt, List<OngoingGame> ongoing, List<FinishedGame> games,
-                          Long averagePbemResponseSeconds, JsonNode statistics) {
+                          Long averagePbemResponseSeconds, JsonNode statistics, List<Standing> achievements) {
     }
 
     @GetMapping("/{id}")
-    public Profile profile(@PathVariable UUID id) {
+    public Profile profile(@AuthenticationPrincipal AppUserPrincipal viewer, @PathVariable UUID id) {
         var user = users.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No such user"));
         return new Profile(user.id(), user.name(), user.createdAt(), history.ongoing(id), history.finished(id, GAMES),
-                history.averageResponseSeconds(id, RESPONSE_GAMES).orElse(null), statistics.ofUser(id));
+                history.averageResponseSeconds(id, RESPONSE_GAMES).orElse(null), statistics.ofUser(id),
+                achievements.of(id).stream().filter(standing -> standing.tier() > 0 || viewer.id().equals(id)).toList());
     }
 }

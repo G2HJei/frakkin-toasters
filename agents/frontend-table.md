@@ -65,7 +65,9 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
 - **Report a problem** (`problem/ProblemDrawer.tsx`) goes over the game's socket (`reportProblem`), which answers
   `problemReported`, or `problemRefused` with why.
 - **Results** (`results/ResultsDialog.tsx`) show once the game has ended (its `report`). An eliminated player loses whatever his side (`PlayerReport.eliminated`, rule 16.4). Its
-  statistics are the ones the profiles add up, and one nobody has a count of is left out. The
+  statistics are the ones the profiles add up, and one nobody has a count of is left out. Under them
+  each player has the achievements the game unlocked for him (`room.achievements`, each once at its last tier), three at
+  most and how many more, as a first game after the achievements came can unlock dozens; hovering them tells of all. The
   table's URL is the link to share: anyone logged in watches a finished game. "Rematch with the same seats" is the
   host's, a room command.
 

@@ -62,6 +62,8 @@ export interface EnumType {
   sources?: Record<string, SourceRef>;
   // CrisisCard only: the cards that print the "prepare for jump" icon
   jumpIcons?: string[];
+  // Achievement only: the count each tier needs, a single 1 for what one game earns
+  tiers?: Record<string, number[]>;
   // MissionCard only: the distance of the ones that count as distance once passed
   distances?: Record<string, number>;
 }
@@ -86,8 +88,8 @@ export interface Schema {
   lists: { events: string[]; sandboxEvents: string[]; anytimeEvents: string[]; facts: string[] };
   // each title's line of succession as the game follows it, highest first
   linesOfSuccession?: Record<string, string[]>;
-  // what each resource starts with, and how far a game's options may move it
-  startingResources?: Record<string, { level: number; lowest: number; highest: number }>;
+  // what each resource starts with, how far a game's options may move it, and the highest level its dial shows in red
+  startingResources?: Record<string, { level: number; redZone: number; lowest: number; highest: number }>;
   // how many characters each player may ban at most, with the option that has them ban
   mostBansPerPlayer?: number;
   // the options recommended for a practice game (PracticeOptions), by its objective, without the ones at their empty value
@@ -179,8 +181,13 @@ export function characterType(character: string | null | undefined): string | nu
   return character && characters?.kind === 'enum' ? (characters.types?.[character] ?? null) : null;
 }
 
-export function startingResources(resource: string): { level: number; lowest: number; highest: number } {
-  return schema.startingResources?.[resource] ?? { level: 0, lowest: 0, highest: 0 };
+export function startingResources(resource: string): { level: number; redZone: number; lowest: number; highest: number } {
+  return schema.startingResources?.[resource] ?? { level: 0, redZone: 0, lowest: 0, highest: 0 };
+}
+
+export function achievementTiers(achievement: string): number[] {
+  const achievements = schema.types.Achievement;
+  return achievements?.kind === 'enum' ? (achievements.tiers?.[achievement] ?? []) : [];
 }
 
 export function mostBansPerPlayer(): number {

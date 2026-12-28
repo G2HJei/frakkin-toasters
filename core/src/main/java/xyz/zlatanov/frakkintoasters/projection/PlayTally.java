@@ -24,12 +24,15 @@ import xyz.zlatanov.frakkintoasters.event.action.character.QuarantineChoiceEvent
 import xyz.zlatanov.frakkintoasters.event.action.quorum.ExecutePrisonerEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ExecutiveOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.LaunchScoutResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.title.NukeResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.title.OrderGalacticaToLeaveEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.AllyTargetEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.ReturnCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.character.EmotionallyFragileEvent;
 import xyz.zlatanov.frakkintoasters.event.character.IntolerantEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.CrossroadsPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.EliminatePlayerEvent;
+import xyz.zlatanov.frakkintoasters.event.crossroads.FinishTrialEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlResultEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.CreateLoyaltyDeckEvent;
@@ -39,6 +42,7 @@ import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonOnExecutionEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.SleeperAgentPhaseEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.LeaveNewCapricaEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceInSetupLocationEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
@@ -55,6 +59,7 @@ import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
@@ -71,6 +76,7 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -92,6 +98,8 @@ import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
  */
 @RequiredArgsConstructor
 final class PlayTally {
+
+    private static final int RAIDERS_OF_A_FEAT = 5;
 
     private final ScopeTrail  scopes;
     private final SeatHolders holders;
@@ -119,6 +127,14 @@ final class PlayTally {
     private Set<Character>                       inSickbay       = Set.of();
     private boolean                              actionCostPaid;
     private ExecuteEvent                         execution;
+    // whom it executes, read before it reveals him
+    private boolean                              executesHiddenCylon;
+    private boolean                              executesHuman;
+    private final Map<Long, Set<Feat>>           feats           = new HashMap<>();
+    // the players who were in the "Brig" or executed while they were hidden Cylons
+    private final Set<Integer>                   caughtHidden    = new HashSet<>();
+    // by the current scope: an attack destroys its raiders in one
+    private int                                  raidersDestroyed;
 
     private record Played(int player, Long holder, Character character) {
     }
@@ -134,6 +150,10 @@ final class PlayTally {
         return Map.copyOf(byHolder);
     }
 
+    Map<Long, Set<Feat>> feats() {
+        return Map.copyOf(feats);
+    }
+
     // before anything of the entry
     void at(GameView game, int entry) {
         this.entry = entry;
@@ -147,14 +167,31 @@ final class PlayTally {
 
     void open(GameView game, Event event) {
         actionCostPaid = false;
+        raidersDestroyed = 0;
         passive.open(event);
-        if (event instanceof ExecuteEvent executed) {
-            val player = game.player(executed.playerNumber());
-            // one left behind on New Caprica whom another execution overtook isn't executed again
-            execution = executed.leftBehind() && !(player.isHuman() && game.onNewCaprica(player)) ? null : executed;
-            if (execution != null && !executed.handDiscarded()
-                    && scopes.queuedBy().filter(EmotionallyFragileEvent.class::isInstance).isPresent()) {
-                passive.fragile(executed.playerNumber());
+        switch (event) {
+            case ExecuteEvent executed -> {
+                val player = game.player(executed.playerNumber());
+                // one left behind on New Caprica whom another execution overtook isn't executed again
+                execution = executed.leftBehind() && !(player.isHuman() && game.onNewCaprica(player)) ? null : executed;
+                executesHiddenCylon = execution != null && isHiddenCylon(player);
+                executesHuman = execution != null && !executesHiddenCylon && player.isHuman()
+                        && player.character().type() != CharacterType.CYLON_LEADER;
+                if (execution != null && !executed.handDiscarded()
+                        && scopes.queuedBy().filter(EmotionallyFragileEvent.class::isInstance).isPresent()) {
+                    passive.fragile(executed.playerNumber());
+                }
+            }
+            case NukeResultEvent nuke -> did(nuke.playerNumber(), Feat.LAUNCHED_A_NUKE);
+            case LeaveNewCapricaEvent ignored when game.boards().newCaprica().lockedShips().isEmpty()
+                    && game.boards().newCaprica().preparedShips().isEmpty() ->
+                    scopes.nearest(OrderGalacticaToLeaveEvent.class)
+                            .ifPresent(order -> did(order.playerNumber(), Feat.LEFT_NEW_CAPRICA_WITH_EVERY_SHIP));
+            // the Cylons the Trial eliminated are revealed by now
+            case FinishTrialEvent ignored -> game.players().stream()
+                    .filter(PlayTally::isHiddenCylon)
+                    .forEach(player -> did(player.number(), Feat.SURVIVED_THE_TRIAL_AS_A_HIDDEN_CYLON));
+            case null, default -> {
             }
         }
     }
@@ -170,6 +207,7 @@ final class PlayTally {
         if (event instanceof ExecuteEvent && execution != null && !GameStory.asksForLove(execution, followup)) {
             val means = executionMeans(game, execution);
             count(execution.playerNumber(), play -> play.executions(Map.of(means, 1)));
+            executed(execution.playerNumber(), means);
         }
         execution = null;
         passive.close(game, event, followup);
@@ -309,11 +347,34 @@ final class PlayTally {
         }
         passive.read(game, scopes, fact);
         tallySickbay(game);
+        if (fact instanceof PlayerFact) {
+            game.players().stream()
+                    .filter(player -> player.character() != null && isHiddenCylon(player) && game.imprisoned(player))
+                    .forEach(player -> caughtHidden.add(player.number()));
+        }
     }
 
     void destroyed(ShipType ship) {
         if (ship == ShipType.RAIDER || ship == ShipType.HEAVY_RAIDER || ship == ShipType.BASESTAR) {
             scopes.attacker().ifPresent(player -> count(player, play -> play.cylonShipsDestroyed(Map.of(ship, 1))));
+            if (ship == ShipType.RAIDER && ++raidersDestroyed == RAIDERS_OF_A_FEAT) {
+                scopes.attacker().ifPresent(player -> did(player, Feat.DESTROYED_FIVE_RAIDERS_IN_ONE_ATTACK));
+            }
+        } else {
+            scopes.nearest(NukeResultEvent.class).ifPresent(nuke -> did(nuke.playerNumber(), Feat.NUKED_HUMAN_SHIPS));
+        }
+    }
+
+    /**
+     * @param cylons who was one at the end, the Cylon Leaders aside
+     */
+    void end(List<Integer> cylons) {
+        val president = titled.get(Title.PRESIDENT);
+        if (president != null) {
+            did(president, Feat.PRESIDENT_AT_THE_END);
+        }
+        if (cylons.size() > 1 && caughtHidden.containsAll(cylons)) {
+            bySeat.keySet().forEach(player -> did(player, Feat.CAUGHT_EVERY_CYLON_HIDDEN));
         }
     }
 
@@ -437,6 +498,9 @@ final class PlayTally {
         if (Objects.equals(from, to)) {
             return;
         }
+        if (to != null && to.equals(titled.get(Title.ADMIRAL)) && to.equals(titled.get(Title.PRESIDENT))) {
+            did(to, Feat.WAS_ADMIRAL_AND_PRESIDENT);
+        }
         if (from != null) {
             count(from, play -> play.titlesLost(Map.of(title, 1)));
         }
@@ -500,6 +564,24 @@ final class PlayTally {
         };
     }
 
+    private void executed(int player, ExecutionMeans means) {
+        if (executesHiddenCylon) {
+            caughtHidden.add(player);
+        }
+        if (executesHuman) {
+            did(player, Feat.EXECUTED_AS_A_HUMAN);
+        }
+        if (means == ExecutionMeans.AIRLOCK && (executesHiddenCylon || executesHuman)) {
+            scopes.nearest(LocationEvent.class).ifPresent(airlock ->
+                    did(airlock.playerNumber(), executesHuman ? Feat.AIRLOCKED_A_HUMAN : Feat.AIRLOCKED_A_HIDDEN_CYLON));
+        }
+        if (means == ExecutionMeans.FINAL_FIVE) {
+            scopes.nearest(ResolveFinalFiveCardEvent.class)
+                    .filter(card -> card.card() == LoyaltyCard.FINAL_FIVE_THEY_ARE_EXECUTED && card.lookerPlayerNumber() == player)
+                    .ifPresent(ignored -> did(player, Feat.EXECUTED_BY_A_FINAL_FIVE_CARD_HE_LOOKED_AT));
+        }
+    }
+
     static boolean isHiddenCylon(PlayerView player) {
         return holdsCylonCard(player) && !player.isRevealedCylon();
     }
@@ -517,6 +599,13 @@ final class PlayTally {
     private void plays(int player, Long holder, Character character) {
         if (played.add(new Played(player, holder, character))) {
             byHolder.merge(holder, one(play -> play.characters(Map.of(character, 1))), Totals::sum);
+        }
+    }
+
+    private void did(int player, Feat feat) {
+        val holder = holders.at(player, entry);
+        if (holder != null) {
+            feats.computeIfAbsent(holder, ignored -> EnumSet.noneOf(Feat.class)).add(feat);
         }
     }
 

@@ -15,6 +15,8 @@ export interface RevealCard {
   art: ArtRef | null;
   label: string;
   icon?: ReactNode;
+  // what more there is to tell under the label
+  lines?: string[];
   // a civilian ship's number in its pile, which the answers name it by
   number?: number;
 }
@@ -211,8 +213,12 @@ export function RevealingTiles({ id, title, cards, className = 'pile-cards', siz
 }
 
 const ONE_CARD = 330;
+const DETAILS_IN_A_COLUMN = 5;
 
 function pileClass(section: RevealSection): string {
+  if (section.cards.some((card) => card.lines)) {
+    return section.cards.length > DETAILS_IN_A_COLUMN ? 'pile details columns' : 'pile details';
+  }
   if (section.cards.some((card) => Boolean(card.icon))) {
     return 'pile icons';
   }
@@ -259,6 +265,7 @@ export function RevealLayer() {
                       that lies, still empty, a pixel past the edge of what scrolls */}
                   {card.icon ?? (card.art && <ArtImg art={card.art} preview={false} lazy={false} />)}
                   {!namedByImage(card) && <span>{card.label}</span>}
+                  {card.lines?.map((line) => <span key={line}>{line}</span>)}
                 </li>
               ))}
             </ol>

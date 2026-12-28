@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { create } from 'zustand';
-import type { Room } from '../../api/queries';
+import { AchievementTile } from '../../achievements/AchievementTile';
+import type { Room, Unlocked } from '../../api/queries';
 import { ArtImg } from '../../art/Art';
 import { WinnerMark } from '../../art/Glyph';
 import { cardArt, characterArt } from '../../art/images';
 import { partArt, Words } from '../../art/Words';
+import { achievementHow, achievementName, dateLabel, tierLabel } from '../../labels/achievements';
 import { constantLabel, joinParts } from '../../labels/describe';
 import { endingHeading, gameFigures, gameSummary, momentParts, namedPart, STATISTIC_GROUPS, teamLabel } from '../../labels/results';
 import { useGameStore } from '../../live/gameStore';
 import { useIsLive } from '../playback';
 import { useRoomStore } from '../../live/roomStore';
 import type { GameReport, GameStatistics, Moment, PlayerReport } from '../../wire/types';
-import { RevealingTiles } from '../reveal';
+import { achievementTiers } from '../../wire/schema';
+import { Revealing, RevealingTiles } from '../reveal';
 import { useTable, type TableContext } from '../tableContext';
 import { ResourcesChart } from './ResourcesChart';
 
@@ -146,7 +149,7 @@ function Statistics({ report, room }: { report: GameReport; room: Room | null })
         </ul>
       </section>
       <div className="results-figures">
-        <PlayerStatisticsTable report={report} />
+        <PlayerStatisticsTable report={report} achievements={room?.achievements ?? []} endedAt={room?.endedAt ?? null} />
         <div className="results-fleet">
           {report.statistics && <GameFigures statistics={report.statistics} length={lengthOf(room)} />}
           <ResourcesChart
@@ -206,7 +209,7 @@ function Player({ player, users, won }: { player: PlayerReport; users: string; w
   );
 }
 
-function PlayerStatisticsTable({ report }: { report: GameReport }) {
+function PlayerStatisticsTable({ report, achievements, endedAt }: { report: GameReport; achievements: Unlocked[]; endedAt: string | null }) {
   const players = playersOf(report);
   const counted = STATISTIC_GROUPS.map((group) => ({
     ...group,
@@ -214,11 +217,12 @@ function PlayerStatisticsTable({ report }: { report: GameReport }) {
   })).filter((group) => group.rows.length > 0);
   return (
     <section aria-label="player statistics">
-      <h3>Statistics</h3>
       <table className="results-matrix">
         <thead>
           <tr>
-            <td />
+            <td>
+              <h3>Statistics</h3>
+            </td>
             {players.map((player) => (
               <th key={player.number} scope="col" aria-label={constantLabel('Character', characterOf(player))}>
                 <Portrait character={characterOf(player)} cylon={player.cylon} />
@@ -254,9 +258,67 @@ function PlayerStatisticsTable({ report }: { report: GameReport }) {
             ))}
           </tbody>
         ))}
+        {achievements.length > 0 && (
+          <tbody>
+            <tr className="group">
+              <th scope="rowgroup" colSpan={players.length + 1}>
+                Achievements
+              </th>
+            </tr>
+            <tr>
+              <th scope="row">Unlocked</th>
+              {players.map((player) => (
+                <td key={player.number}>
+                  <Achievements
+                    name={constantLabel('Character', characterOf(player))}
+                    unlocked={highest(achievements.filter(({ playerNumber }) => playerNumber === player.number))}
+                    endedAt={endedAt}
+                  />
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        )}
       </table>
     </section>
   );
+}
+
+const SHOWN = 3;
+
+function Achievements({ name, unlocked, endedAt }: { name: string; unlocked: Unlocked[]; endedAt: string | null }) {
+  if (unlocked.length === 0) {
+    return null;
+  }
+  // the game's end earned them all
+  const date = endedAt && dateLabel(endedAt);
+  const cards = unlocked.map(({ achievement, tier }) => ({
+    art: null,
+    icon: <AchievementTile achievement={achievement} tier={tier} lazy={false} />,
+    label: achievementName(achievement),
+    lines: [achievementHow(achievement), [tierLabel(achievement, tier), date].filter(Boolean).join(' · ')].filter(Boolean),
+  }));
+  return (
+    <Revealing
+      id={`results-achievements-${unlocked[0].playerNumber}`}
+      title={`${name}: achievements`}
+      sections={[{ title: '', cards }]}
+      className="results-achievements"
+      label={unlocked.map(({ achievement }) => achievementName(achievement)).join(', ')}
+    >
+      {unlocked.slice(0, SHOWN).map(({ achievement, tier }) => (
+        <AchievementTile key={achievement} achievement={achievement} tier={tier} />
+      ))}
+      {unlocked.length > SHOWN && <span className="muted">+{unlocked.length - SHOWN} more</span>}
+    </Revealing>
+  );
+}
+
+/** Each achievement at the last tier the game earned, the ones earned only once before the ladders, whose first tiers come easily. */
+function highest(unlocked: Unlocked[]): Unlocked[] {
+  const last = new Map(unlocked.map((one) => [one.achievement, one]));
+  const once = ({ achievement }: Unlocked) => achievementTiers(achievement).length === 1;
+  return [...last.values()].sort((a, b) => Number(once(b)) - Number(once(a)) || b.tier - a.tier);
 }
 
 // The report comes just before the room that says when the game ended.

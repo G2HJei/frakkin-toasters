@@ -239,19 +239,13 @@ These need E's replays, a launched site (F) and the statistics (K).
   Their **clock** can be the live games' (30 minutes to 3 hours per player for the whole game): whoever runs out of
   time loses his seat, which the host gives to a bot. Without a host at the table, that needs a rule.
 
-### M. Player achievements
+### M. Player achievements ✓
 
-Milestones a player reaches over his games, shown on his page and announced at the end of the game that reached one.
-They come after ranked play (L), so that they reward what a game shows rather than what the rating counts.
+Milestones a player reaches over his games, practice games too: 96 achievements, some with tiers, awarded and stored as a
+game ends ([backend.md](agents/backend.md), `achievement/`), shown on his page and in the results of the game that unlocked
+them ([frontend.md](agents/frontend.md#website)). The games that ended before were not read again: what the statistics
+count of them unlocks with the next game he completes.
 
-- **What they reward**: the game's own moments, as the results tell them (`Moment`) and K counts them: a win per side
-  and objective, a win as each character, a Cylon who stayed hidden to the end, a skill check passed against the odds,
-  a jump with the fleet in the red, every Cylon found by the humans. Named in our own words, never a card's text.
-- **Earned from the facts**: an achievement is read from a finished game's journal and statistics when it ends, as K's
-  are, and kept per user with the game that earned it. Old games can be read again for the new ones while their
-  format still opens (F's format freeze).
-- **Which games count**: the same as for K's statistics. A sandbox never counts, since its user plays every seat and
-  undoes moves.
 - **Not a rating**: an achievement says what a player did, the rating (L) how well he plays. Neither changes the other.
 
 ### N. Mobile app and push notifications ✓

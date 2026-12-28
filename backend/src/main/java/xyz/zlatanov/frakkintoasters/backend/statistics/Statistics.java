@@ -57,7 +57,7 @@ public record Statistics(Map<ObjectiveCard, ObjectiveStatistics> objectives) {
     public record GamesPlayed(int live, int bots, int left, int seatsFilled, GameFigures table, SeatFigures results,
                               PlayerStatistics play, int playedIn, SiteFigures site) {
 
-        static final GamesPlayed NONE = builder().build();
+        public static final GamesPlayed NONE = builder().build();
 
         public GamesPlayed {
             table = table == null ? GameFigures.NONE : table;

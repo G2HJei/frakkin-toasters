@@ -201,10 +201,14 @@ final class GameReporter {
                 .build();
         val eliminated = new EnumMap<Side, Integer>(Side.class);
         val seats = new HashMap<Integer, SeatFigures>();
+        val cylonPlayers = new ArrayList<Integer>();
         for (val player : report.players()) {
             val side = isCylonLeader(game.player(player.number())) ? Side.CYLON_LEADER : player.cylon() ? Side.CYLON : Side.HUMAN;
             if (player.eliminated()) {
                 eliminated.merge(side, 1, Integer::sum);
+            }
+            if (side == Side.CYLON) {
+                cylonPlayers.add(player.number());
             }
             val won = report.winners().contains(player.number());
             seats.put(player.number(), SeatFigures.builder()
@@ -218,7 +222,9 @@ final class GameReporter {
                     .eliminated(player.eliminated() ? Map.of(side, 1) : Map.of())
                     .build());
         }
-        return new GameTally(report, figures, siteFigures(report.statistics(), eliminated), Map.copyOf(seats), play.byHolder());
+        play.end(cylonPlayers);
+        return new GameTally(report, figures, siteFigures(report.statistics(), eliminated), Map.copyOf(seats), play.byHolder(),
+                play.feats());
     }
 
     private SiteFigures siteFigures(GameStatistics statistics, Map<Side, Integer> eliminated) {

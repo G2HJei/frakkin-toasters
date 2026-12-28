@@ -127,6 +127,11 @@ export function titleIconArt(title: TitleName): ArtRef | null {
   return icon && card ? { key: `TitleIcon/${title}`, url: icon, label: card.label, shape: 'icon', preview: card.preview } : card;
 }
 
+/** @param rank as it reads, e.g. "Rear Admiral" */
+export function militaryPinArt(rank: string): ArtRef | null {
+  return art(`MilitaryPin/PIN_${rank.toUpperCase().replace(/ /g, '_')}`, rank, 'icon', []);
+}
+
 export function jumpIconArt(): ArtRef | null {
   return art('JumpIcon/PREPARE_FOR_JUMP', 'Prepare for jump', 'icon', []);
 }

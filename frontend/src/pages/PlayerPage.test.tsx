@@ -2,8 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { FinishedGame, Profile } from '../api/queries';
+import type { FinishedGame, Profile, Standing } from '../api/queries';
 import { sentStatistics } from '../test/statistics';
+import { Achievement_VALUES, type Achievement } from '../wire/types';
 import { PlayerPage } from './PlayerPage';
 
 const played = (id: string, overrides: Partial<FinishedGame>): FinishedGame => ({
@@ -23,6 +24,7 @@ const played = (id: string, overrides: Partial<FinishedGame>): FinishedGame => (
 });
 
 const athena: Profile = {
+  achievements: [],
   averagePbemResponseSeconds: null,
   statistics: sentStatistics({
     KOBOL: {
@@ -80,10 +82,10 @@ function stubServer(me: string, profile: Partial<Profile> = {}) {
 
 afterEach(() => vi.unstubAllGlobals());
 
-function renderPage() {
+function renderPage(tab = '') {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/users/athena']}>
+      <MemoryRouter initialEntries={[`/users/athena${tab && `?tab=${tab}`}`]}>
         <Routes>
           <Route path="/users/:id" element={<PlayerPage />} />
         </Routes>
@@ -124,9 +126,20 @@ describe("a user's page", () => {
     expect(game.querySelector('.outcome')).toBeNull();
   });
 
-  it('shows what his games come to, against the average of the site', async () => {
+  it('opens on the profile and leads to the other tabs', async () => {
     stubServer('helo');
     renderPage();
+
+    expect(await screen.findByRole('tab', { name: 'Profile' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('region', { name: 'Results' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Statistics' }));
+    expect(screen.getByRole('region', { name: 'Results' })).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Finished games' })).toBeNull();
+  });
+
+  it('shows what his games come to, against the average of the site', async () => {
+    stubServer('helo');
+    renderPage('statistics');
 
     const results = within(await screen.findByRole('region', { name: 'Results' }));
     expect(results.getByText('won and 1 lost, of 3 finished games')).toBeVisible();
@@ -143,7 +156,7 @@ describe("a user's page", () => {
 
   it('has no statistics before his first game', async () => {
     stubServer('helo', { games: [], statistics: sentStatistics({}) });
-    renderPage();
+    renderPage('statistics');
 
     expect(await screen.findByText(/No finished games yet\.$/)).toBeVisible();
     expect(screen.queryByRole('region', { name: 'Results' })).toBeNull();
@@ -152,12 +165,69 @@ describe("a user's page", () => {
 
   it('tells of the games he only left', async () => {
     stubServer('helo', { games: [], statistics: sentStatistics({ EARTH: { regular: { left: 2 } } }) });
-    renderPage();
+    renderPage('statistics');
 
     const results = within(await screen.findByRole('region', { name: 'Results' }));
     expect(results.getByText('No finished games here yet.')).toBeVisible();
     expect(results.getByText('Left before the end').nextSibling).toHaveTextContent('2');
     expect(screen.queryByRole('region', { name: 'Play' })).toBeNull();
+  });
+
+  it('shows his own achievements with the locked ones, how far each is, and the group he switches to', async () => {
+    const standings = Achievement_VALUES.map((achievement) => ({ achievement, tier: 0, at: null, count: 0 }));
+    const earned: Partial<Record<Achievement, Partial<Standing>>> = {
+      CHAIN_OF_COMMAND: { tier: 3, count: 7 },
+      WILLIAM_ADAMA: { tier: 1, count: 3 },
+      FALLING_STARS: { tier: 3, count: 12 },
+      THE_GRAND_TOUR: { count: 2 },
+    };
+    const at = '2026-12-20T18:00:00Z';
+    stubServer('athena', { achievements: standings.map((standing) => ({ ...standing, ...earned[standing.achievement], at: earned[standing.achievement]?.tier ? at : null })) });
+    renderPage('achievements');
+
+    const rank = within(await screen.findByRole('region', { name: 'Rank' }));
+    expect(rank.getByRole('heading', { name: 'Captain' })).toBeVisible();
+    expect(rank.getByText('Finish games to climb the military ladder. Next rank: Major.')).toBeVisible();
+    expect(rank.getByText('7/10')).toBeVisible();
+
+    const panel = screen.getByRole('region', { name: 'Achievements' });
+    const row = (name: string) => within(panel).getByRole('heading', { name }).closest('li')!;
+    expect(panel).toHaveTextContent('1 of 33');
+    expect(row('Model Ship, Slightly Broken')).toHaveTextContent(`William AdamaCopper: 1 game · ${new Date(at).toLocaleDateString()}3 of 5 for silver`);
+    expect(row('Union Dues')).toHaveTextContent(/Tyrol$/);
+
+    fireEvent.click(within(panel).getByRole('tab', { name: 'Career' }));
+    expect(panel).toHaveTextContent('1 of 17');
+    expect(row('Falling Stars')).not.toHaveTextContent(' of ');
+    fireEvent.click(within(panel).getByRole('tab', { name: 'Milestones' }));
+    expect(row('The Grand Tour')).toHaveTextContent('2 of 4');
+    expect(screen.queryByText(/Your earlier games count too/)).toBeNull();
+  });
+
+  it('tells its own user that his earlier games count with the next one he finishes', async () => {
+    stubServer('athena', { achievements: [{ achievement: 'CHAIN_OF_COMMAND', tier: 0, at: null, count: 12 }] });
+    renderPage('achievements');
+
+    expect(await screen.findByText(/Your earlier games count too/)).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'No rank yet' })).toBeVisible();
+    expect(screen.getByText('1/1')).toBeVisible();
+  });
+
+  it("shows only the unlocked achievements on someone else's page, without how far he is", async () => {
+    stubServer('helo', { achievements: [{ achievement: 'CHAIN_OF_COMMAND', tier: 3, at: '2026-12-20T18:00:00Z', count: 7 }, { achievement: 'FALLING_STARS', tier: 1, at: '2026-12-20T18:00:00Z', count: 3 }] });
+    renderPage('achievements');
+
+    const panel = await screen.findByRole('region', { name: 'Achievements' });
+    expect(within(panel).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Career']);
+    expect(panel).not.toHaveTextContent(' of ');
+    expect(screen.queryByText(/Next rank/)).toBeNull();
+  });
+
+  it('has no achievements to show before the first', async () => {
+    stubServer('helo');
+    renderPage('achievements');
+
+    expect(await screen.findByText('No achievements yet.')).toBeVisible();
   });
 
   it('tells how fast he responds by email, once he completed such a game', async () => {

@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Room } from '../../api/queries';
 import { useGameStore } from '../../live/gameStore';
 import type { GameProjection, GameReport, PlayerStatistics } from '../../wire/types';
+import { RevealLayer } from '../reveal';
 import { Table, tableContext } from '../tableContext';
 import { ResultsDialog, useResults } from './ResultsDialog';
 
@@ -144,6 +145,7 @@ function renderResults(myId: string, theRoom: Room = room) {
       <MemoryRouter>
         <Table.Provider value={tableContext(game, false, null)}>
           <ResultsDialog gameId="g1" room={theRoom} myId={myId} />
+          <RevealLayer />
         </Table.Provider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -222,6 +224,43 @@ describe('ResultsDialog', () => {
     expect(row('Die roll saves').map((cell) => cell.textContent)).toEqual(['7', '12']);
     expect(table.queryByRole('rowheader', { name: 'Allies met' })).toBeNull();
     expect(table.queryByRole('rowheader', { name: 'Allies and trauma' })).toBeNull();
+  });
+
+  it('shows what the game unlocked for each player, three and how many more, and tells of all of them on hover', () => {
+    useGameStore.setState({ report });
+    const unlocked = (playerNumber: number, achievement: string, tier: number) => ({ playerNumber, achievement, tier });
+    const achievements = [
+      unlocked(1, 'CHAIN_OF_COMMAND', 1),
+      unlocked(2, 'CHAIN_OF_COMMAND', 1),
+      unlocked(2, 'GAIUS_BALTAR', 2),
+      unlocked(2, 'FRAKKIN_TOASTER', 1),
+      unlocked(2, 'FALLING_STARS', 1),
+      unlocked(2, 'TOASTER_IN_CHIEF', 1),
+    ];
+    renderResults('adama', { ...room, achievements, endedAt: '2026-12-20T18:00:00Z' } as Room);
+
+    const [adama, baltar] = within(screen.getByRole('row', { name: /^Unlocked/ })).getAllByRole('cell');
+    expect(adama).not.toHaveTextContent('more');
+    expect(baltar).toHaveTextContent('+2 more');
+
+    fireEvent.pointerEnter(baltar.querySelector('[data-reveal]')!, { pointerType: 'mouse' });
+    const date = new Date('2026-12-20T18:00:00Z').toLocaleDateString();
+    const popover = screen.getByRole('tooltip');
+    expect(popover).toHaveTextContent('Gaius Baltar: achievements');
+    expect(within(popover).getAllByRole('listitem').map((one) => [...one.children].slice(1).map((line) => line.textContent))).toEqual([
+      ['Toaster in Chief', 'Win as a hidden Cylon who is President.', date],
+      ['Not Talking to Anyone', 'Finish games with Gaius Baltar.', `Silver: 5 games · ${date}`],
+      ['Chain of Command', 'Finish games to climb the military ladder.', `Ensign: 1 game · ${date}`],
+      ["Frakkin' Toaster", 'Win as a Cylon.', `Copper: 1 win · ${date}`],
+      ['Falling Stars', 'Destroy basestars.', `Copper: 1 basestar · ${date}`],
+    ]);
+  });
+
+  it('has no achievements where the game unlocked none', () => {
+    useGameStore.setState({ report });
+    renderResults('adama', { ...room, achievements: [] });
+
+    expect(screen.queryByRole('rowheader', { name: 'Unlocked' })).toBeNull();
   });
 
   it('leads to the rematch once the host opened it', () => {

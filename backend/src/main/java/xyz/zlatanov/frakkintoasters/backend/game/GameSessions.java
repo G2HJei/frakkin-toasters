@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
+import xyz.zlatanov.frakkintoasters.backend.achievement.AchievementStore;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Reason;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
@@ -87,6 +88,7 @@ public class GameSessions {
     private final SeatResults                         results;
     private final ResponseTimes                       responseTimes;
     private final StatisticsStore                     statistics;
+    private final AchievementStore                    achievements;
     private final ProblemReports                      problems;
     private final JournalStore                        store;
     private final PassSettings                        settings;
@@ -107,24 +109,27 @@ public class GameSessions {
 
     @Autowired
     public GameSessions(GameBundles bundles, SeatResults results, ResponseTimes responseTimes,
-                        StatisticsStore statistics, ProblemReports problems, JournalStore store, PassSettings settings,
-                        MoveNotices notices, JournalCodec codec, StateTokens tokens, RandomnessSource randomness,
-                        TransactionTemplate transaction, ObjectProvider<ProjectionSink> sinks, ApplicationEventPublisher events,
+                        StatisticsStore statistics, AchievementStore achievements, ProblemReports problems, JournalStore store,
+                        PassSettings settings, MoveNotices notices, JournalCodec codec, StateTokens tokens,
+                        RandomnessSource randomness, TransactionTemplate transaction, ObjectProvider<ProjectionSink> sinks,
+                        ApplicationEventPublisher events,
                         @Value("${frakkin.take-only-answers:true}") boolean takeOnlyAnswers,
                         @Value("${frakkin.clock.sweeping:true}") boolean loadLiveGames) {
-        this(bundles, results, responseTimes, statistics, problems, store, settings, notices, codec, tokens, randomness,
-                transaction, sinks, events, takeOnlyAnswers, loadLiveGames, Clock.systemUTC());
+        this(bundles, results, responseTimes, statistics, achievements, problems, store, settings, notices, codec, tokens,
+                randomness, transaction, sinks, events, takeOnlyAnswers, loadLiveGames, Clock.systemUTC());
     }
 
     GameSessions(GameBundles bundles, SeatResults results, ResponseTimes responseTimes, StatisticsStore statistics,
-                 ProblemReports problems, JournalStore store, PassSettings settings, MoveNotices notices, JournalCodec codec,
-                 StateTokens tokens, RandomnessSource randomness, TransactionTemplate transaction,
+                 AchievementStore achievements, ProblemReports problems, JournalStore store, PassSettings settings,
+                 MoveNotices notices, JournalCodec codec, StateTokens tokens, RandomnessSource randomness,
+                 TransactionTemplate transaction,
                  ObjectProvider<ProjectionSink> sinks, ApplicationEventPublisher events, boolean takeOnlyAnswers,
                  boolean loadLiveGames, Clock time) {
         this.bundles = bundles;
         this.results = results;
         this.responseTimes = responseTimes;
         this.statistics = statistics;
+        this.achievements = achievements;
         this.problems = problems;
         this.store = store;
         this.settings = settings;
@@ -1019,8 +1024,10 @@ public class GameSessions {
         while (times.size() < session.sequence()) {
             times.add(endedAt);
         }
-        statistics.table(session.gameBundleId())
-                .ifPresent(table -> session.tally(table.holders(times)).map(table::won).ifPresent(statistics::add));
+        statistics.table(session.gameBundleId()).ifPresent(table -> session.tally(table.holders(times)).ifPresent(tally -> {
+            statistics.add(table.won(tally));
+            achievements.award(session.gameBundleId(), table.finished(tally), endedAt);
+        }));
         recordResponses(session, times);
     }
 

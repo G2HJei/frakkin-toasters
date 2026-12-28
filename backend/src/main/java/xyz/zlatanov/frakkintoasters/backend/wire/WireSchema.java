@@ -9,6 +9,8 @@ import xyz.zlatanov.frakkintoasters.backend.journal.TypeRegistry;
 import xyz.zlatanov.frakkintoasters.backend.journal.TypeWalker;
 import xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.PracticeOptions;
+import xyz.zlatanov.frakkintoasters.backend.achievement.Achievement;
+import xyz.zlatanov.frakkintoasters.backend.achievement.Achievements.Standing;
 import xyz.zlatanov.frakkintoasters.backend.statistics.Statistics;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
@@ -83,6 +85,7 @@ public final class WireSchema {
         roots.add(WireMessages.ClientMessage.class);
         // no message: a user's page and the site's get it from the API
         roots.add(Statistics.class);
+        roots.add(Standing.class);
         val types = TypeWalker.reachable(roots).stream()
                 .filter(TypeWalker::isProduction)
                 .toList();
@@ -129,10 +132,12 @@ public final class WireSchema {
                     val line = linesOfSuccession.putArray(entry.getKey().name());
                     entry.getValue().forEach(character -> line.add(character.name()));
                 });
-        // what each resource starts with, and how far the lobby's option may move it
+        // what each resource starts with, the highest level of its dial's red zone, and how far the lobby's option may move
+        // the start
         val startingResources = schema.putObject("startingResources");
         Arrays.stream(Resource.values()).forEach(resource -> startingResources.putObject(resource.name())
                 .put("level", resource.startingLevel())
+                .put("redZone", resource.redZone())
                 .put("lowest", ResourceModifiers.lowest(resource))
                 .put("highest", ResourceModifiers.highest(resource)));
         schema.put("mostBansPerPlayer", GameOptions.MOST_BANS_PER_PLAYER);
@@ -198,6 +203,12 @@ public final class WireSchema {
                 // log tells only the cards it gives one
                 val jumpIcons = node.putArray("jumpIcons");
                 Arrays.stream(CrisisCard.values()).filter(CrisisCard::prepareForJump).forEach(card -> jumpIcons.add(card.name()));
+            }
+            if (type == Achievement.class) {
+                // the count each tier needs, for the progress to the next one
+                val tiers = node.putObject("tiers");
+                Arrays.stream(Achievement.values()).forEach(achievement ->
+                        achievement.tiers().forEach(needed -> tiers.withArray(achievement.name()).add(needed)));
             }
             if (type == MissionCard.class) {
                 // the distance a passed mission counts from its result on (rule 9.9.3.3), for the ones that print one:

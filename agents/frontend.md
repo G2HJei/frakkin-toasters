@@ -44,7 +44,8 @@ schema, never copied by hand. It holds:
   `autoPass` catalog (`PassToggles` in `core`: the cards, abilities and Quorum Cards a toggle skips, `cardsIntoCheck`,
   the `modes` of the toggles that don't take "Ask" and "Pass", each one's narrower toggles, and the `recommended` modes,
   `PassModes.RECOMMENDED`);
-- of the lobby's options: the `startingResources`, `mostBansPerPlayer` and `practiceOptions` (`PracticeOptions`, by the
+- of the `Achievement`s: the `tiers` (the count each needs, a single 1 for what one game earns);
+- of the lobby's options: the `startingResources` (with the `redZone` of each dial), `mostBansPerPlayer` and `practiceOptions` (`PracticeOptions`, by the
   objective);
 - a `role` for each int by its name (`ComponentRole` in `core`): `player`, `ship`, `scope` or `count`.
 
@@ -136,7 +137,7 @@ the player it names ("Choose the top option of Riots").
   Center" for a target on New Caprica (an option names no place before it runs), and the Admiral's order's detail. The
   context's `objective` makes `EndGameEvent` "The game ends" there, where no final jump ends it.
 - `results.ts` words the results, `statistics.ts` a player's counts there and over his games, `rules.ts` the [reference](frontend-table.md#reference), `gameOptions.ts` the options,
-  `connection.ts` a connection that is down, `tips.ts` the tips shown while the game waits for someone else.
+  `achievements.ts` the achievements, `connection.ts` a connection that is down, `tips.ts` the tips shown while the game waits for someone else.
 
 ## Answers
 
@@ -243,9 +244,12 @@ backdrop in the page, not in the top layer (`showModal`, a native popover), so t
     never with bots alone, nor a live game while a seated player is away. Its chat is the table's and goes on there:
     what the viewer read in the lobby stays read.
   - `LobbyChat` (everyone's, polled every 10 s while the tab shows) with who is online, `UsersPage`, `PlayerPage` (a
-    user's statistics, games and results; a running game tells nothing its table hides), `StatisticsPage` (the site's), `SettingsPage` (the name, the
+    user's games and results, and his statistics and his achievements each in a tab, which the address names; a running game tells nothing its table hides), `StatisticsPage` (the site's), `SettingsPage` (the name, the
     [notifications](#notifications) at `#notifications`, which a mail links to, the auto-pass defaults),
     `NewSandboxPage` (players, objective, seed, options, or an exported journal to import).
+  - The achievements (`src/achievements/`, worded in `labels/achievements.ts`): on his own page a user sees every one, how
+    far he is with what counts, and whether earlier games wait for the next one he finishes to be awarded; on someone
+    else's only the unlocked ones, without the progress.
   - The statistics of both pages (`src/statistics/`): the server sends them per objective, the practice games apart, and
     `summarize` adds up the ones chosen. The words and figures are `labels/statistics.ts`'s, which leaves out what was
     never counted: a figure, a location, a character, an objective to choose, a whole part of the play. "Per game" divides

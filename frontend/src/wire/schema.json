@@ -79,6 +79,108 @@
         }
       } ]
     },
+    "Achievement" : {
+      "kind" : "enum",
+      "values" : [ "CHAIN_OF_COMMAND", "AARON_DORAL", "ANASTASIA_DEE_DUALLA", "BRENDAN_HOTDOG_COSTANZA", "CALLANDRA_CALLY_TYROL", "CAPRICA_SIX", "CAVIL", "CHIEF_GALEN_TYROL", "DANNA_BIERS", "ELLEN_TIGH", "FELIX_GAETA", "GAIUS_BALTAR", "GAIUS_BALTAR_ALT", "HELENA_CAIN", "KARL_HELO_AGATHON", "KARL_HELO_AGATHON_ALT", "KARA_STARBUCK_THRACE", "LAURA_ROSLIN", "LEE_ADAMA", "LEE_APOLLO_ADAMA", "LEOBEN_CONOY", "LOUANNE_KAT_KATRAINE", "LOUIS_HOSHI", "ROMO_LAMPKIN", "SAMUEL_T_ANDERS", "SAUL_TIGH", "SHARON_ATHENA_AGATHON", "SHARON_BOOMER_VALERII", "SHERMAN_DOC_COTTLE", "SIMON_ONEIL", "TOM_ZAREK", "TOM_ZAREK_ALT", "TORY_FOSTER", "WILLIAM_ADAMA", "SO_SAY_WE_ALL", "FRAKKIN_TOASTER", "TALLIES_ON_THE_FUSELAGE", "RETURN_TO_SENDER", "FALLING_STARS", "CAN_OPENER", "SPACE_SHEPHERD", "PERCUSSIVE_MAINTENANCE", "DELEGATION_IS_A_SKILL", "SCOUTS_HONOR", "MY_OFFICE_NOW", "SHOVEL_MORE_TYLIUM", "STARS_ON_THE_COLLAR", "FORTY_THIRD_IN_LINE", "FIRST_OUT_OF_THE_TUBE", "BAD_INFLUENCE", "JUST_ANOTHER_TUESDAY", "FRESH_NUGGET", "BACK_TO_THE_CRADLE", "PUT_DOWN_ROOTS", "ALL_ALONG_THE_NEBULA", "NEVER_UNPACK", "THE_GRAND_TOUR", "LOYALTY_IS_FLEXIBLE", "THERE_ARE_MANY_COPIES", "ROLL_CALL", "SOMEONE_HAD_TO_FLY_IT", "PASSED_EVERY_TEST", "ARMY_OF_ONE", "LATE_BOOMER", "TOASTER_IN_CHIEF", "NOT_MY_SOLDERING", "BARS_DONT_STOP_A_DOWNLOAD", "KNOCK_KNOCK", "DECOMMISSIONED", "THE_FOUR_HORSEMEN", "OBJECTION_SUSTAINED", "RUNNING_ON_FUMES", "HELD_TOGETHER_WITH_DUCT_TAPE", "THE_WHOLE_FLEET_FITS_IN_ONE_ROOM", "WORTH_EVERY_BOLT", "SKELETON_CREW", "CARRIED_THE_FLEET", "BIG_RED_BUTTON", "EVERYTHING_IN_THAT_DIRECTION", "GRINNING_LIKE_A_MANIAC", "VACUUM_SEALED", "FULL_SET_OF_MUGSHOTS", "ONE_PERSON_GOVERNMENT", "NOTHING_PERSONAL_ADMIRAL", "FOR_PURELY_SELFISH_REASONS", "X_MARKS_THE_SPOT", "MIRACLE_ON_DEMAND", "SOME_OF_MY_BEST_FRIENDS_ARE_TOASTERS", "THE_OLD_GIRLS_BELLY_FLOP", "THEY_NAMED_A_HALLWAY_AFTER_YOU", "INNOCENT_UNTIL_AIRLOCKED", "CURIOSITY_KILLED_THE_COLONEL", "EJECT_EJECT_EJECT", "LONG_TERM_TENANT", "THE_GODS_WERENT_LISTENING", "HELL_OF_A_WEEK" ],
+      "tiers" : {
+        "CHAIN_OF_COMMAND" : [ 1, 3, 5, 10, 20, 50, 100, 200, 500 ],
+        "AARON_DORAL" : [ 1, 5, 10 ],
+        "ANASTASIA_DEE_DUALLA" : [ 1, 5, 10 ],
+        "BRENDAN_HOTDOG_COSTANZA" : [ 1, 5, 10 ],
+        "CALLANDRA_CALLY_TYROL" : [ 1, 5, 10 ],
+        "CAPRICA_SIX" : [ 1, 5, 10 ],
+        "CAVIL" : [ 1, 5, 10 ],
+        "CHIEF_GALEN_TYROL" : [ 1, 5, 10 ],
+        "DANNA_BIERS" : [ 1, 5, 10 ],
+        "ELLEN_TIGH" : [ 1, 5, 10 ],
+        "FELIX_GAETA" : [ 1, 5, 10 ],
+        "GAIUS_BALTAR" : [ 1, 5, 10 ],
+        "GAIUS_BALTAR_ALT" : [ 1, 5, 10 ],
+        "HELENA_CAIN" : [ 1, 5, 10 ],
+        "KARL_HELO_AGATHON" : [ 1, 5, 10 ],
+        "KARL_HELO_AGATHON_ALT" : [ 1, 5, 10 ],
+        "KARA_STARBUCK_THRACE" : [ 1, 5, 10 ],
+        "LAURA_ROSLIN" : [ 1, 5, 10 ],
+        "LEE_ADAMA" : [ 1, 5, 10 ],
+        "LEE_APOLLO_ADAMA" : [ 1, 5, 10 ],
+        "LEOBEN_CONOY" : [ 1, 5, 10 ],
+        "LOUANNE_KAT_KATRAINE" : [ 1, 5, 10 ],
+        "LOUIS_HOSHI" : [ 1, 5, 10 ],
+        "ROMO_LAMPKIN" : [ 1, 5, 10 ],
+        "SAMUEL_T_ANDERS" : [ 1, 5, 10 ],
+        "SAUL_TIGH" : [ 1, 5, 10 ],
+        "SHARON_ATHENA_AGATHON" : [ 1, 5, 10 ],
+        "SHARON_BOOMER_VALERII" : [ 1, 5, 10 ],
+        "SHERMAN_DOC_COTTLE" : [ 1, 5, 10 ],
+        "SIMON_ONEIL" : [ 1, 5, 10 ],
+        "TOM_ZAREK" : [ 1, 5, 10 ],
+        "TOM_ZAREK_ALT" : [ 1, 5, 10 ],
+        "TORY_FOSTER" : [ 1, 5, 10 ],
+        "WILLIAM_ADAMA" : [ 1, 5, 10 ],
+        "SO_SAY_WE_ALL" : [ 1, 5, 10 ],
+        "FRAKKIN_TOASTER" : [ 1, 5, 10 ],
+        "TALLIES_ON_THE_FUSELAGE" : [ 1, 5, 10 ],
+        "RETURN_TO_SENDER" : [ 1, 5, 10 ],
+        "FALLING_STARS" : [ 1, 5, 10 ],
+        "CAN_OPENER" : [ 1, 5, 10 ],
+        "SPACE_SHEPHERD" : [ 1, 5, 10 ],
+        "PERCUSSIVE_MAINTENANCE" : [ 1, 5, 10 ],
+        "DELEGATION_IS_A_SKILL" : [ 1, 5, 10 ],
+        "SCOUTS_HONOR" : [ 1, 5, 10 ],
+        "MY_OFFICE_NOW" : [ 1, 5, 10 ],
+        "SHOVEL_MORE_TYLIUM" : [ 1, 5, 10 ],
+        "STARS_ON_THE_COLLAR" : [ 1, 5, 10 ],
+        "FORTY_THIRD_IN_LINE" : [ 1, 5, 10 ],
+        "FIRST_OUT_OF_THE_TUBE" : [ 1, 5, 10 ],
+        "BAD_INFLUENCE" : [ 1, 5, 10 ],
+        "JUST_ANOTHER_TUESDAY" : [ 1, 5, 10 ],
+        "FRESH_NUGGET" : [ 1 ],
+        "BACK_TO_THE_CRADLE" : [ 1 ],
+        "PUT_DOWN_ROOTS" : [ 1 ],
+        "ALL_ALONG_THE_NEBULA" : [ 1 ],
+        "NEVER_UNPACK" : [ 1 ],
+        "THE_GRAND_TOUR" : [ 4 ],
+        "LOYALTY_IS_FLEXIBLE" : [ 3 ],
+        "THERE_ARE_MANY_COPIES" : [ 7 ],
+        "ROLL_CALL" : [ 33 ],
+        "SOMEONE_HAD_TO_FLY_IT" : [ 1 ],
+        "PASSED_EVERY_TEST" : [ 1 ],
+        "ARMY_OF_ONE" : [ 1 ],
+        "LATE_BOOMER" : [ 1 ],
+        "TOASTER_IN_CHIEF" : [ 1 ],
+        "NOT_MY_SOLDERING" : [ 1 ],
+        "BARS_DONT_STOP_A_DOWNLOAD" : [ 1 ],
+        "KNOCK_KNOCK" : [ 1 ],
+        "DECOMMISSIONED" : [ 1 ],
+        "THE_FOUR_HORSEMEN" : [ 4 ],
+        "OBJECTION_SUSTAINED" : [ 1 ],
+        "RUNNING_ON_FUMES" : [ 1 ],
+        "HELD_TOGETHER_WITH_DUCT_TAPE" : [ 1 ],
+        "THE_WHOLE_FLEET_FITS_IN_ONE_ROOM" : [ 1 ],
+        "WORTH_EVERY_BOLT" : [ 1 ],
+        "SKELETON_CREW" : [ 1 ],
+        "CARRIED_THE_FLEET" : [ 1 ],
+        "BIG_RED_BUTTON" : [ 1 ],
+        "EVERYTHING_IN_THAT_DIRECTION" : [ 1 ],
+        "GRINNING_LIKE_A_MANIAC" : [ 1 ],
+        "VACUUM_SEALED" : [ 1 ],
+        "FULL_SET_OF_MUGSHOTS" : [ 1 ],
+        "ONE_PERSON_GOVERNMENT" : [ 1 ],
+        "NOTHING_PERSONAL_ADMIRAL" : [ 1 ],
+        "FOR_PURELY_SELFISH_REASONS" : [ 1 ],
+        "X_MARKS_THE_SPOT" : [ 1 ],
+        "MIRACLE_ON_DEMAND" : [ 1 ],
+        "SOME_OF_MY_BEST_FRIENDS_ARE_TOASTERS" : [ 1 ],
+        "THE_OLD_GIRLS_BELLY_FLOP" : [ 1 ],
+        "THEY_NAMED_A_HALLWAY_AFTER_YOU" : [ 1 ],
+        "INNOCENT_UNTIL_AIRLOCKED" : [ 1 ],
+        "CURIOSITY_KILLED_THE_COLONEL" : [ 1 ],
+        "EJECT_EJECT_EJECT" : [ 1 ],
+        "LONG_TERM_TENANT" : [ 1 ],
+        "THE_GODS_WERENT_LISTENING" : [ 1 ],
+        "HELL_OF_A_WEEK" : [ 1 ]
+      }
+    },
     "ActionEvent" : {
       "kind" : "union",
       "discriminator" : "kind",
@@ -16792,6 +16894,17 @@
           }
         }
       }, {
+        "name" : "achievements",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "Unlocked"
+          }
+        }
+      }, {
         "name" : "rematchId",
         "type" : {
           "t" : "string",
@@ -18892,6 +19005,39 @@
       "interfaces" : [ "Event" ],
       "components" : [ ]
     },
+    "Standing" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "achievement",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Achievement"
+        }
+      }, {
+        "name" : "tier",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "at",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "count",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      } ]
+    },
     "StandoffWithPegasusPassEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -20081,6 +20227,33 @@
         }
       } ]
     },
+    "Unlocked" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "achievement",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Achievement"
+        }
+      }, {
+        "name" : "tier",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      } ]
+    },
     "UnmannedViperRoundEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -20804,21 +20977,25 @@
   "startingResources" : {
     "FUEL" : {
       "level" : 8,
+      "redZone" : 4,
       "lowest" : -3,
       "highest" : 3
     },
     "FOOD" : {
       "level" : 8,
+      "redZone" : 4,
       "lowest" : -3,
       "highest" : 3
     },
     "MORALE" : {
       "level" : 10,
+      "redZone" : 5,
       "lowest" : -3,
       "highest" : 3
     },
     "POPULATION" : {
       "level" : 12,
+      "redZone" : 6,
       "lowest" : -3,
       "highest" : 3
     }

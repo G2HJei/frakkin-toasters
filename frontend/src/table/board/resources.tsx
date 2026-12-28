@@ -1,3 +1,4 @@
+import { startingResources } from '../../wire/schema';
 import type { Cargo } from '../../wire/types';
 import food from './icons/FOOD.svg';
 import fuel from './icons/FUEL.svg';
@@ -12,14 +13,12 @@ const ICONS: Record<ResourceName, string> = { fuel, food, morale, population };
 
 const LABELS: Record<ResourceName, string> = { fuel: 'Fuel', food: 'Food', morale: 'Morale', population: 'Population' };
 
-const RED_ZONE: Record<ResourceName, number> = { fuel: 5, food: 5, morale: 6, population: 7 };
-
 export function resourceLabel(resource: ResourceName): string {
   return LABELS[resource];
 }
 
 export function inRedZone(resource: ResourceName, value: number | null | undefined): boolean {
-  return value !== null && value !== undefined && value < RED_ZONE[resource];
+  return value !== null && value !== undefined && value <= startingResources(resource.toUpperCase()).redZone;
 }
 
 export function resourceIconUrl(resource: ResourceName): string {

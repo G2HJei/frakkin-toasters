@@ -17,7 +17,7 @@ import type { FleetFigure, ObjectiveFigure, OfficeFigure, ResultFigure, SpaceFig
 import type { Location, ObjectiveCard } from '../wire/types';
 
 /** What of an image shows, in fractions of it: from `x` and `y` on, as wide as `width`. */
-interface Cut {
+export interface Cut {
   x: number;
   y: number;
   width: number;
@@ -28,7 +28,7 @@ export interface Picture {
   cut?: Cut;
 }
 
-const cut = (x: number, y: number, width: number): Cut => ({ x, y, width });
+export const cut = (x: number, y: number, width: number): Cut => ({ x, y, width });
 const of = (art: ArtRef | null, part?: Cut): Picture => ({ url: art?.url, cut: part });
 
 const LOCATION = cut(0.08, 0.06, 0.84);
@@ -116,10 +116,10 @@ export const TOKEN_PICTURES: Record<TokenRow['key'], Picture> = {
 
 const share = (part: number) => `${(100 * part).toFixed(1)}%`;
 
-export function Cutting({ picture: { url, cut: part } }: { picture: Picture }) {
+export function Cutting({ picture: { url, cut: part }, lazy = true }: { picture: Picture; lazy?: boolean }) {
   return (
     <span className={part ? 'stats-picture' : 'stats-picture whole'} aria-hidden>
-      {url && <img src={url} alt="" loading="lazy" style={part && { width: share(1 / part.width), translate: `${share(-part.x)} ${share(-part.y)}` }} />}
+      {url && <img src={url} alt="" loading={lazy ? 'lazy' : 'eager'} style={part && { width: share(1 / part.width), translate: `${share(-part.x)} ${share(-part.y)}` }} />}
     </span>
   );
 }

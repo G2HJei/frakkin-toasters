@@ -319,7 +319,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `seat_holder` row, so the games from before `V4` count too), never a sandbox, the last first, each
   with its seat's `seat_result` (none for a game of an older format) and whether he held the seat to the end.
   `GET /api/users/{id}` (`ProfileController`, anyone logged in): the user's name, when he was created, his running games, his last 200
-  finished games, his `statistics` and `averagePbemResponseSeconds` (`response_time` over the responses of his last 10 play-by-email games
+  finished games, his `statistics`, his `achievements` (on his own page all of them, with what counts toward the next tier; on someone else's only the unlocked) and `averagePbemResponseSeconds` (`response_time` over the responses of his last 10 play-by-email games
   played to their end, none before the first), never his email. `SiteHistory.lastGame`: the site's last game won by a side, each seat with its holder at the end and its
   `seat_result`.
 - `statistics/` - What the games of a person add up to (`app_user.statistics`) and those of the site (`site_statistics`, one
@@ -343,6 +343,19 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   that ended before it, and only needs the format lock's update. A count or a constant renamed or taken out needs a
   migration of both columns, or nobody's statistics can be read any more.
   `GET /api/statistics` (anyone logged in) is the site's, and a user's come with his page.
+- `achievement/` - What a person earns by playing (`app_user.achievements`, `V76`, `Achievements`: each tier with its game
+  and time, and what the statistics don't count, the resources that ran out in his wins as a Cylon). `Achievement` holds a
+  rule per constant: a count of his `Career` (his statistics over the objectives) with the tiers it reaches, or what one
+  game shows (`GameTable.Finished`: his play in it, its report, and core's `Feat`s).
+  - `GameSessions` awards them right after the statistics, in the same transaction, to who held a seat as the game ended:
+    who left it before earns nothing by it, though what he did there counts in his statistics. Achievements that can't be
+    read or a rule that fails are logged and never keep a game from ending. Nothing undoes an ending, so nothing takes an
+    award back.
+  - A practice game counts as any other. A sandbox never does.
+  - The games that ended before `V76` were not read again: what the statistics count of them unlocks with the next game he
+    completes, and what a single game earns doesn't.
+  - `Room.achievements` are the ones a finished game unlocked, by seat.
+  - A constant renamed or taken out needs a migration of the column, as the statistics' do (the same format lock).
 - `chat/` - `Chat`: the public chat of a standard game, in `chat_message` (`V5__chat.sql`), apart from the journal.
   One chat for everyone at the table: the players and observers write and read it, whoever watches a finished game
   without being in it only reads. It starts in the lobby, where anyone with it open reads and its players and
@@ -488,7 +501,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   each sees only its own connections), `ProfileControllerTest` a user's page, `ResponseTest` the
   responses of a journal and `ResponseTimesTest` whose they are and their average on the page,
   `ResponseTimesMigrationTest` `V60` on a schema of its own, `StatisticsTest` whom a game's end counts for (a seat that
-  changed hands, a bot, an abandon, a sandbox, practice games apart) and `StatisticsMigrationTest` `V74` and `V75`, `NotificationSettingsTest` the
+  changed hands, a bot, an abandon, a sandbox, practice games apart) and `StatisticsMigrationTest` `V74` and `V75`, `AchievementsTest` the rule of each
+  achievement and `AchievementStoreTest` whom a game's end awards and who sees what, `NotificationSettingsTest` the
   notification settings, `NotifierTest` who is told of a move and when, `LockedPhoneTest` who is told once
   a silent connection is given up, `WebPushTest` the encryption (the RFC's example) and the signature,
   `WebPushSenderTest`, `PushSubscriptionsTest` and `NotificationMailTest` the rest of `notify/`, `PresenceLiveTest` who is

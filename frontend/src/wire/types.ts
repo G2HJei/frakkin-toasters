@@ -28,6 +28,9 @@ export interface AcceptProphecyEvent {
   playerNumber: number;
 }
 
+export type Achievement = 'CHAIN_OF_COMMAND' | 'AARON_DORAL' | 'ANASTASIA_DEE_DUALLA' | 'BRENDAN_HOTDOG_COSTANZA' | 'CALLANDRA_CALLY_TYROL' | 'CAPRICA_SIX' | 'CAVIL' | 'CHIEF_GALEN_TYROL' | 'DANNA_BIERS' | 'ELLEN_TIGH' | 'FELIX_GAETA' | 'GAIUS_BALTAR' | 'GAIUS_BALTAR_ALT' | 'HELENA_CAIN' | 'KARL_HELO_AGATHON' | 'KARL_HELO_AGATHON_ALT' | 'KARA_STARBUCK_THRACE' | 'LAURA_ROSLIN' | 'LEE_ADAMA' | 'LEE_APOLLO_ADAMA' | 'LEOBEN_CONOY' | 'LOUANNE_KAT_KATRAINE' | 'LOUIS_HOSHI' | 'ROMO_LAMPKIN' | 'SAMUEL_T_ANDERS' | 'SAUL_TIGH' | 'SHARON_ATHENA_AGATHON' | 'SHARON_BOOMER_VALERII' | 'SHERMAN_DOC_COTTLE' | 'SIMON_ONEIL' | 'TOM_ZAREK' | 'TOM_ZAREK_ALT' | 'TORY_FOSTER' | 'WILLIAM_ADAMA' | 'SO_SAY_WE_ALL' | 'FRAKKIN_TOASTER' | 'TALLIES_ON_THE_FUSELAGE' | 'RETURN_TO_SENDER' | 'FALLING_STARS' | 'CAN_OPENER' | 'SPACE_SHEPHERD' | 'PERCUSSIVE_MAINTENANCE' | 'DELEGATION_IS_A_SKILL' | 'SCOUTS_HONOR' | 'MY_OFFICE_NOW' | 'SHOVEL_MORE_TYLIUM' | 'STARS_ON_THE_COLLAR' | 'FORTY_THIRD_IN_LINE' | 'FIRST_OUT_OF_THE_TUBE' | 'BAD_INFLUENCE' | 'JUST_ANOTHER_TUESDAY' | 'FRESH_NUGGET' | 'BACK_TO_THE_CRADLE' | 'PUT_DOWN_ROOTS' | 'ALL_ALONG_THE_NEBULA' | 'NEVER_UNPACK' | 'THE_GRAND_TOUR' | 'LOYALTY_IS_FLEXIBLE' | 'THERE_ARE_MANY_COPIES' | 'ROLL_CALL' | 'SOMEONE_HAD_TO_FLY_IT' | 'PASSED_EVERY_TEST' | 'ARMY_OF_ONE' | 'LATE_BOOMER' | 'TOASTER_IN_CHIEF' | 'NOT_MY_SOLDERING' | 'BARS_DONT_STOP_A_DOWNLOAD' | 'KNOCK_KNOCK' | 'DECOMMISSIONED' | 'THE_FOUR_HORSEMEN' | 'OBJECTION_SUSTAINED' | 'RUNNING_ON_FUMES' | 'HELD_TOGETHER_WITH_DUCT_TAPE' | 'THE_WHOLE_FLEET_FITS_IN_ONE_ROOM' | 'WORTH_EVERY_BOLT' | 'SKELETON_CREW' | 'CARRIED_THE_FLEET' | 'BIG_RED_BUTTON' | 'EVERYTHING_IN_THAT_DIRECTION' | 'GRINNING_LIKE_A_MANIAC' | 'VACUUM_SEALED' | 'FULL_SET_OF_MUGSHOTS' | 'ONE_PERSON_GOVERNMENT' | 'NOTHING_PERSONAL_ADMIRAL' | 'FOR_PURELY_SELFISH_REASONS' | 'X_MARKS_THE_SPOT' | 'MIRACLE_ON_DEMAND' | 'SOME_OF_MY_BEST_FRIENDS_ARE_TOASTERS' | 'THE_OLD_GIRLS_BELLY_FLOP' | 'THEY_NAMED_A_HALLWAY_AFTER_YOU' | 'INNOCENT_UNTIL_AIRLOCKED' | 'CURIOSITY_KILLED_THE_COLONEL' | 'EJECT_EJECT_EJECT' | 'LONG_TERM_TENANT' | 'THE_GODS_WERENT_LISTENING' | 'HELL_OF_A_WEEK';
+export const Achievement_VALUES: readonly Achievement[] = ['CHAIN_OF_COMMAND', 'AARON_DORAL', 'ANASTASIA_DEE_DUALLA', 'BRENDAN_HOTDOG_COSTANZA', 'CALLANDRA_CALLY_TYROL', 'CAPRICA_SIX', 'CAVIL', 'CHIEF_GALEN_TYROL', 'DANNA_BIERS', 'ELLEN_TIGH', 'FELIX_GAETA', 'GAIUS_BALTAR', 'GAIUS_BALTAR_ALT', 'HELENA_CAIN', 'KARL_HELO_AGATHON', 'KARL_HELO_AGATHON_ALT', 'KARA_STARBUCK_THRACE', 'LAURA_ROSLIN', 'LEE_ADAMA', 'LEE_APOLLO_ADAMA', 'LEOBEN_CONOY', 'LOUANNE_KAT_KATRAINE', 'LOUIS_HOSHI', 'ROMO_LAMPKIN', 'SAMUEL_T_ANDERS', 'SAUL_TIGH', 'SHARON_ATHENA_AGATHON', 'SHARON_BOOMER_VALERII', 'SHERMAN_DOC_COTTLE', 'SIMON_ONEIL', 'TOM_ZAREK', 'TOM_ZAREK_ALT', 'TORY_FOSTER', 'WILLIAM_ADAMA', 'SO_SAY_WE_ALL', 'FRAKKIN_TOASTER', 'TALLIES_ON_THE_FUSELAGE', 'RETURN_TO_SENDER', 'FALLING_STARS', 'CAN_OPENER', 'SPACE_SHEPHERD', 'PERCUSSIVE_MAINTENANCE', 'DELEGATION_IS_A_SKILL', 'SCOUTS_HONOR', 'MY_OFFICE_NOW', 'SHOVEL_MORE_TYLIUM', 'STARS_ON_THE_COLLAR', 'FORTY_THIRD_IN_LINE', 'FIRST_OUT_OF_THE_TUBE', 'BAD_INFLUENCE', 'JUST_ANOTHER_TUESDAY', 'FRESH_NUGGET', 'BACK_TO_THE_CRADLE', 'PUT_DOWN_ROOTS', 'ALL_ALONG_THE_NEBULA', 'NEVER_UNPACK', 'THE_GRAND_TOUR', 'LOYALTY_IS_FLEXIBLE', 'THERE_ARE_MANY_COPIES', 'ROLL_CALL', 'SOMEONE_HAD_TO_FLY_IT', 'PASSED_EVERY_TEST', 'ARMY_OF_ONE', 'LATE_BOOMER', 'TOASTER_IN_CHIEF', 'NOT_MY_SOLDERING', 'BARS_DONT_STOP_A_DOWNLOAD', 'KNOCK_KNOCK', 'DECOMMISSIONED', 'THE_FOUR_HORSEMEN', 'OBJECTION_SUSTAINED', 'RUNNING_ON_FUMES', 'HELD_TOGETHER_WITH_DUCT_TAPE', 'THE_WHOLE_FLEET_FITS_IN_ONE_ROOM', 'WORTH_EVERY_BOLT', 'SKELETON_CREW', 'CARRIED_THE_FLEET', 'BIG_RED_BUTTON', 'EVERYTHING_IN_THAT_DIRECTION', 'GRINNING_LIKE_A_MANIAC', 'VACUUM_SEALED', 'FULL_SET_OF_MUGSHOTS', 'ONE_PERSON_GOVERNMENT', 'NOTHING_PERSONAL_ADMIRAL', 'FOR_PURELY_SELFISH_REASONS', 'X_MARKS_THE_SPOT', 'MIRACLE_ON_DEMAND', 'SOME_OF_MY_BEST_FRIENDS_ARE_TOASTERS', 'THE_OLD_GIRLS_BELLY_FLOP', 'THEY_NAMED_A_HALLWAY_AFTER_YOU', 'INNOCENT_UNTIL_AIRLOCKED', 'CURIOSITY_KILLED_THE_COLONEL', 'EJECT_EJECT_EJECT', 'LONG_TERM_TENANT', 'THE_GODS_WERENT_LISTENING', 'HELL_OF_A_WEEK'];
+
 export type ActionEvent = AbusePowerEvent | AcceptProphecyEvent | AdministrationEvent | AdmiralsQuartersEvent | AirlockEvent | ArmedResistanceEvent | ArmoryEvent | ArrestOrderEvent | AssignArbitratorEvent | AssignChiefOfStaffEvent | AssignMissionSpecialistEvent | AssignVicePresidentEvent | AssumeCommandEvent | AttackOccupationForcesEvent | AttorneyEvent | AuthorizationOfBrutalForceEvent | BaitAndSwitchEvent | BasestarBridgeEvent | BetrayalOfTrustEvent | BlackmailEvent | BlindJumpEvent | BreedersCanyonCylonEvent | BreedersCanyonEvent | BridgeEvent | BrigEvent | BroadcastEvent | BuildNukeEvent | CagAbilityEvent | CagPilotActionEvent | CapricaDrawAndResolveCrisisCardsEvent | CapricaPlaySuperCrisisCardEvent | CaptainsCabinEvent | CivilianSelfDefenseEvent | ClippedWingsEvent | CombatVeteranEvent | CommandEvent | CommunicationsEvent | ConsolidatePowerEvent | ConsultTheOracleEvent | ControversialSpeechEvent | CoupEvent | CrypticMessageEvent | CultLeaderEvent | CylonDetectorEvent | CylonFleetEvent | DatastreamEvent | DeclareMartialLawEvent | DetainHumanEvent | DetentionEvent | DischargeOfAFirearmEvent | DontTrustAnyoneEvent | EnactProductionQuotasEvent | EncourageMutinyEvent | EngineRoomEvent | EstablishDogsvilleEvent | EulogyEvent | ExecutePrisonerEvent | ExecutiveOrderEvent | FTLControlEvent | FeedThePeopleEvent | FoodRationingEvent | FullThrottleEvent | HangarDeckEvent | HubDestroyedEvent | HumanFleetInfiltrateEvent | HumanFleetLookAtTopCrisisCardEvent | HumanFleetLookAtTopDestinationCardEvent | HybridTankEvent | ImpeachmentEvent | InfluentialEvent | InspirationalSpeechEvent | LaunchNukeEvent | LaunchReservesEvent | LaunchScoutEvent | MainBatteriesEvent | MakeADealEvent | MaximumFirepowerEvent | NecessaryRiskEvent | NegotiationEvent | OccupationAuthorityCylonEvent | OccupationAuthorityEvent | OrderGalacticaToLeaveEvent | OrganizedEvent | PanicEvent | PassCagTitleEvent | PeacefulResistanceEvent | PegasusCicEvent | PlayQuorumCardWithoutTargetEvent | PopularInfluenceEvent | PresidentTitleActionEvent | PresidentialOrderEvent | PresidentialPardonEvent | PresidentsOfficeEvent | PressRoomEvent | PrimacyEvent | ProbationEvent | QuarantineEvent | QuorumChamberEvent | RaiderBayEvent | RaptorSpecialistEvent | ReleaseCylonMugshotsEvent | RepairEvent | ResearchLabEvent | ResignationEvent | ResistanceHqEvent | ResoluteEvent | ResourcesForGalacticaEvent | ResurrectionShipEvent | ReturnToResurrectionShipEvent | RevealCylonEvent | RevealPersonalGoalEvent | RuinedReputationEvent | SacrificeEvent | ScavengingForPartsEvent | ScoutForFuelEvent | SelfishActEvent | SendAMessageEvent | SetTheAgendaEvent | ShipyardCylonEvent | ShipyardEvent | SkilledPoliticianEvent | StarPlayerEvent | StateOfEmergencyEvent | TacticalPlotEvent | TestTheLimitsEvent | TheStrongSurviveEvent | TreatmentEvent | UnauthorizedUsageEvent | UnconventionalTacticsEvent | UnorthodoxPlanEvent | UnsavoryConnectionsEvent | ViolentProtestEvent | VisionsEvent | WeaponsArmedEvent | WeaponsControlEvent;
 
 export interface ActionStepEvent {
@@ -4599,6 +4602,7 @@ export interface Room {
   outOfTime: Array<number> | null;
   votes: Array<Vote> | null;
   seatHistory: Array<SeatHolder> | null;
+  achievements: Array<Unlocked> | null;
   rematchId: string | null;
   online: Array<string> | null;
 }
@@ -5157,6 +5161,13 @@ export interface SleeperAgentPhaseEvent {
   kind: 'SleeperAgentPhaseEvent';
 }
 
+export interface Standing {
+  achievement: Achievement | null;
+  tier: number;
+  at: string | null;
+  count: number;
+}
+
 export interface StandoffWithPegasusPassEvent {
   kind: 'StandoffWithPegasusPassEvent';
 }
@@ -5500,6 +5511,12 @@ export interface UndoMessage {
 export interface Undone {
   kind: 'Undone';
   playerNumber: number | null;
+}
+
+export interface Unlocked {
+  playerNumber: number;
+  achievement: Achievement | null;
+  tier: number;
 }
 
 export interface UnmannedViperRoundEvent {

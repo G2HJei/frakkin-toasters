@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * What a finished game adds to the statistics of who played it, read in the same walk as its report.
@@ -21,12 +22,14 @@ import java.util.Optional;
  * @param site  what only the site's statistics count of it
  * @param seats how the game ended for each player number, for whoever held the seat then
  * @param play  what each holder did, by his id ({@link SeatHolders})
+ * @param feats what the statistics don't count of that, by his id too
  */
 public record GameTally(GameReport report,
                         GameFigures game,
                         SiteFigures site,
                         Map<Integer, SeatFigures> seats,
-                        Map<Long, PlayerStatistics> play) {
+                        Map<Long, PlayerStatistics> play,
+                        Map<Long, Set<Feat>> feats) {
 
     /**
      * @return empty while the game goes on

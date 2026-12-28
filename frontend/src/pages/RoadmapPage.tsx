@@ -94,6 +94,19 @@ const WAYPOINTS: Waypoint[] = [
         reached: true,
     },
     {
+        id: 'achievements',
+        kicker: 'Decorations',
+        title: 'Player achievements',
+        text: 'Milestones you reach over your games, shown on your page and in the results of the game that earned them.',
+        details: [
+            {title: 'For the moments', text: 'A Cylon who stayed hidden to the end, a win with the fleet in the red, a nuke that took your own ships too.'},
+            {title: 'For the career', text: 'A rank from Ensign to Admiral, and copper, silver and gold for every character you play.'},
+            {title: 'For the bad days', text: 'Four 1s in a game, a long stay in the Brig, an execution you never saw coming.'},
+        ],
+        scene: MedalsScene,
+        reached: true,
+    },
+    {
         id: 'replays',
         kicker: 'The record',
         title: 'Replays of finished games',
@@ -115,18 +128,6 @@ const WAYPOINTS: Waypoint[] = [
             {title: 'Tournaments', text: 'Rounds of tables played at once, a schedule and the standings.'},
         ],
         scene: BracketScene,
-    },
-    {
-        id: 'achievements',
-        kicker: 'Decorations',
-        title: 'Player achievements',
-        text: "Milestones you reach over your games, shown on your page and announced at the end of the game that earned them.",
-        details: [
-            {title: 'For the moments', text: 'A win on each side and for each objective, a Cylon who stayed hidden to the end, a jump made with the fleet in the red.'},
-            {title: 'For the characters', text: 'A win as each character of the game.'},
-            {title: 'Not a rating', text: 'An achievement says what you did; the rating says how well you play.'},
-        ],
-        scene: MedalsScene,
     },
     {
         id: 'variants',
