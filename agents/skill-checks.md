@@ -33,7 +33,8 @@ the state at that moment what follows.
   orders the two: the later one happens (`KeepChangeOfPlansEvent`, `TakeBackChangeOfPlansEvent`,
   `OrderChangeOfPlansEvent`, FFG in the BoardGameGeek FAQ). Taken back, it leaves the pass to the other holders, who are
   asked again.
-- `RevealCardsBeforeSkillCheckEvent` (and a tiebreak), `ResolveCardsBeforeSkillCheckEvent` (Support the People, the
+- `RevealCardsBeforeSkillCheckEvent` (and a tiebreak, which the current player's tiebreak policy may settle
+  between copies of one card, [Engine](engine.md#engine)), `ResolveCardsBeforeSkillCheckEvent` (Support the People, the
   Chief of Staff, the Destiny cards, the cards played into the check, then "Blind Devotion"),
   `ShuffleAndDivideCardsEvent` ("Human Delusion", then "Quick Fix" once the cards are revealed, the abilities unless
   "Restore Order" was played, the "consequence" when a card with the ability icon was played in, a Reckless check's

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useResults } from '../table/results/ResultsDialog';
 import { InputPanel } from './InputPanel';
-import { CARDS_INTO_CHECK, cardToggle, contextToggle, NO_TIES_TIP, RECOMMENDED, TIEBREAK_POLICY, TIEBREAK_TIP, useAutoPass } from './autoPass';
+import { CARDS_INTO_CHECK, cardToggle, contextToggle, RECOMMENDED, TIEBREAK_POLICY, TIEBREAK_TIP, useAutoPass } from './autoPass';
 import { DEFAULT_OPTIONS } from '../labels/gameOptions';
 import { useGameStore } from '../live/gameStore';
 import { AutoPassDialog } from './AutoPassDialog';
@@ -94,8 +94,9 @@ describe('the auto-pass toggles', () => {
   });
 
   // it passes none of the cards, so the box for all of them leaves it alone
-  it('ask about the ties of interrupt cards or keep the first, apart from the box for all the cards', () => {
-    renderInput({ ...asked({ kind: 'PlayerViewer', playerNumber: 1 }), options: { ...DEFAULT_OPTIONS, waitForInterrupts: true } });
+  // Interrupt cards tie only in a game that waits for them, but copies of a card played before a skill check in any.
+  it.each([true, false])('ask about the ties or keep the first, apart from the box for all the cards (waiting for interrupt cards: %s)', (waitForInterrupts) => {
+    renderInput({ ...asked({ kind: 'PlayerViewer', playerNumber: 1 }), options: { ...DEFAULT_OPTIONS, waitForInterrupts } });
     openToggles();
     const policy = toggle('Tiebreak policy');
     expect(policy).toHaveTextContent('Ask');
@@ -114,17 +115,6 @@ describe('the auto-pass toggles', () => {
 
     fireEvent.click(policy);
     expect(useAutoPass.getState().modes).toEqual({});
-  });
-
-  it("leave no tie to settle in a game that doesn't wait for interrupt cards", () => {
-    useAutoPass.getState().received({ [TIEBREAK_POLICY]: 'KEEP_FIRST' });
-    renderInput({ ...asked({ kind: 'PlayerViewer', playerNumber: 1 }), options: { ...DEFAULT_OPTIONS } });
-    openToggles();
-
-    expect(toggle('Tiebreak policy')).toBeDisabled();
-    expect(toggle('Tiebreak policy')).toHaveTextContent('Keep first');
-    expect(screen.getByText('Tiebreak policy')).toHaveAccessibleDescription(NO_TIES_TIP);
-    expect(toggle('Strategic Planning')).toBeEnabled();
   });
 
   // "Don't play cards into this skill check" sets it, a check at a time

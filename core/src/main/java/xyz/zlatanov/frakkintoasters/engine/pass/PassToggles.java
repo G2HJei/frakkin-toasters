@@ -32,8 +32,8 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
 /**
  * The toggles a player sets: one per interrupt card, card played before a skill check, optional character ability and
- * Quorum Card held in play, one to put no card into a skill check, one that settles the ties of interrupt cards, and
- * narrower ones for some die rolls only. A toggle is its constant as
+ * Quorum Card held in play, one to put no card into a skill check, one that settles the ties of interrupt cards and
+ * of copies of a card played before a skill check, and narrower ones for some die rolls only. A toggle is its constant as
  * {@code "SkillCardType:CALCULATIONS"}, a narrower one adds what it says of the roll, its kind or what rolls it: {@code
  * "SkillCardType:CALCULATIONS|RollKind:RAIDER_ATTACK"}, {@code "SkillCardType:CALCULATIONS|Location:MAIN_BATTERIES"}.
  * The table and the stored settings use these keys too.
@@ -48,8 +48,9 @@ public final class PassToggles {
     // once" it didn't use ends with the check it was set in (PassModes.usedUp).
     public static final String CARDS_INTO_CHECK = "CardsIntoSkillCheck";
 
-    // Which of the conflicting cards of an interrupt window stays, where the current player decides (rule 13.3): he is
-    // asked, or keeps the one of the closest other player in turn order (AutoPass.tiebreak).
+    // Which of the conflicting cards of an interrupt window, or copies of a card played before a skill check, stays,
+    // where the current player decides (rule 13.3): he is asked, or keeps the one of the closest other player in turn
+    // order (AutoPass.tiebreak).
     public static final String TIEBREAK_POLICY = "TiebreakPolicy";
 
     // the cards of the interrupt windows (InterruptWindow.cards()), in the table's order

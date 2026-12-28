@@ -12,7 +12,6 @@ import {
     contextsOf,
     MODE_LABELS,
     modeOf,
-    NO_TIES_TIP,
     OTHER_ROLL,
     OTHER_ROLL_TIP,
     type PassMode,
@@ -31,8 +30,6 @@ export interface Toggle {
     // its narrower toggles, for some of its offers only (contextsOf)
     contexts: string[];
     tip?: string;
-    // shown but not to change: it decides nothing in this game
-    disabled?: boolean;
 }
 
 export interface Section {
@@ -78,19 +75,17 @@ export function abilityToggleOf(ability: string, named: boolean): Toggle {
 }
 
 /**
- * Which of the tied interrupt cards stays: "Keep first" for the closest other player's.
- *
- * @param noTies in a game that doesn't wait for interrupt cards, where it is disabled
+ * Which of the tied cards stays: "Keep first" for the closest other player's. It counts in every game: interrupt cards
+ * tie only in one that waits for them, but copies of a card played before a skill check in any.
  */
-export function tiebreakToggle(noTies = false): Toggle {
+export function tiebreakToggle(): Toggle {
     const label = toggleLabel(TIEBREAK_POLICY);
     return {
         toggle: TIEBREAK_POLICY,
         parts: [{text: label}],
         label,
         contexts: [],
-        tip: noTies ? NO_TIES_TIP : TIEBREAK_TIP,
-        disabled: noTies,
+        tip: TIEBREAK_TIP,
     };
 }
 
@@ -172,15 +167,15 @@ function SectionHead({heading, label, toggles, modes, onChange}: ToggleProps & {
     );
 }
 
-function ModeRow({toggle, parts, label, contexts, tip, disabled, modes, onChange}: Toggle & ToggleProps) {
+function ModeRow({toggle, parts, label, contexts, tip, modes, onChange}: Toggle & ToggleProps) {
     const mode = modeOf(modes, toggle);
     return (
         <div className="auto-pass-card">
-            <div className={`auto-pass-row${disabled ? ' disabled' : ''}`}>
+            <div className="auto-pass-row">
                 {tip
                     ? <TipName label={label} tip={tip}/>
                     : <span className="auto-pass-name"><Words parts={parts}/></span>}
-                <ModeSwitch label={label} mode={mode} pass={passModeOf(toggle)} disabled={disabled}
+                <ModeSwitch label={label} mode={mode} pass={passModeOf(toggle)}
                             onChange={(next) => onChange([toggle], next)}/>
             </div>
             {contexts.length > 0 && (
@@ -219,18 +214,17 @@ function TipName({label, tip: text}: { label: string; tip: string }) {
  * @param mode null where the toggles a box for all sets differ: a click passes them all
  * @param forAll a checkbox to a screen reader, as a switch has no mixed state
  */
-function ModeSwitch({label, mode, pass, forAll, disabled, onChange}: {
+function ModeSwitch({label, mode, pass, forAll, onChange}: {
     label: string;
     mode: PassMode | null;
     pass: PassMode;
     forAll?: boolean;
-    disabled?: boolean;
     onChange(mode: PassMode): void
 }) {
     const on = mode === pass;
     return (
         <button type="button" role={forAll ? 'checkbox' : 'switch'} className={`mode-switch cf${pass === 'PASS' ? '' : ' wide'}`}
-                aria-label={label} aria-checked={mode === null ? 'mixed' : on} disabled={disabled}
+                aria-label={label} aria-checked={mode === null ? 'mixed' : on}
                 onClick={() => onChange(on ? 'ASK' : pass)}>
             {mode === null ? '\u00a0' : MODE_LABELS[on ? pass : 'ASK']}
         </button>

@@ -63,7 +63,7 @@ export function useOwnSections(): Section[] {
             title: 'Interrupt cards',
             wide: playsCards,
             // a revealed Cylon settles the ties of his turn too
-            policy: own.length > 0 ? tiebreakToggle(!table.game?.options?.waitForInterrupts) : undefined,
+            policy: own.length > 0 ? tiebreakToggle() : undefined,
             toggles: playsCards ? cardToggles(INTERRUPT_CARDS) : [],
         },
         {title: 'Before a skill check', toggles: playsCards ? cardToggles(BEFORE_CHECK_CARDS) : []},

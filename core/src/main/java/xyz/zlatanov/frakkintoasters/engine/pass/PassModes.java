@@ -24,7 +24,7 @@ public record PassModes(Map<String, PassMode> modes) {
     // The "Recommended" of the settings and the table, every user's defaults at V19 and the rolls with toggles of their
     // own at V46: the rolls a raider's fight and the Cylon Fleet board make many of, and those of "Launch Scout", "Main
     // Batteries", "Pegasus CIC" and "Basestar Bridge", seldom deserve a card or an ability, and an "Evasive Manoeuvres"
-    // after a miss saves nothing. Tied interrupt cards seldom deserve a question either (V67).
+    // after a miss saves nothing. Tied cards seldom deserve a question either (V67).
     public static final PassModes RECOMMENDED = recommended();
 
     public PassModes {

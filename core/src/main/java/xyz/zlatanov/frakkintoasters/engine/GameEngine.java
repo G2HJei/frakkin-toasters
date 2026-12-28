@@ -695,7 +695,8 @@ public class GameEngine {
         if (modes.isEmpty()) {
             return Optional.empty();
         }
-        return AutoPass.offer(game, decision, answers, topic()).filter(offer -> AutoPass.skips(modes, offer));
+        return AutoPass.tiebreak(game, decision, answers, modes)
+                .or(() -> AutoPass.offer(game, decision, answers, topic()).filter(offer -> AutoPass.skips(modes, offer)));
     }
 
     // Of the decision each player answers now, as for the only answers.

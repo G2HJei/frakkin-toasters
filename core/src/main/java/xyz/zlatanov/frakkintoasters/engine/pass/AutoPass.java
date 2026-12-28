@@ -16,8 +16,10 @@ import xyz.zlatanov.frakkintoasters.event.interrupt.TiebreakInterruptCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.TiebreakCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
+import xyz.zlatanov.frakkintoasters.state.skill.PlayedCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.DieRollView;
@@ -32,6 +34,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static lombok.AccessLevel.PRIVATE;
@@ -122,13 +125,34 @@ public final class AutoPass {
         if (modes.modeOf(TIEBREAK_POLICY) != KEEP_FIRST || !options.stream().allMatch(AutoPass::keepsTiedCards)) {
             return Optional.empty();
         }
-        // There is an option for every way to keep one card per conflict, so the least sum keeps the closest player's of
-        // each.
         return options.stream()
-                .min(Comparator.comparingInt(option -> tiedCardsKept(option).stream()
-                        .mapToInt(card -> seatsAfter(game, chooser, card.playerNumber()))
-                        .sum()))
+                .min(Comparator.comparingInt(option -> seatsAfter(game, chooser,
+                        tiedCardsKept(option).stream().mapToInt(PlayedInterruptCard::playerNumber))))
                 .map(option -> new OptionPass(option, List.of(new Offer(TIEBREAK_POLICY, List.of()))));
+    }
+
+    /**
+     * The tie of the cards played before a skill check, settled as an interrupt window's where only copies of one card
+     * tie. Different cards (two Reckless ones, or one and "Restore Order") do different things, so he is asked, about
+     * every conflict of the check, as one answer settles them all.
+     *
+     * @return the answer that keeps the closest player's card of each conflict. Empty for any other decision, and where
+     * the player is asked
+     */
+    public static Optional<PassOffer> tiebreak(GameView game, PlayerDecisionEvent<?> decision, LegalAnswers answers,
+                                               PassModes modes) {
+        if (modes.modeOf(TIEBREAK_POLICY) != KEEP_FIRST || decision.action() != TiebreakCardsBeforeSkillCheckEvent.class
+                || !game.activeSkillCheck().playedBeforeConflicts().stream().allMatch(AutoPass::copiesOfOneCard)) {
+            return Optional.empty();
+        }
+        return answers.events().stream()
+                .min(Comparator.comparingInt(answer -> seatsAfter(game, decision.playerNumber(),
+                        ((TiebreakCardsBeforeSkillCheckEvent) answer).keptCards().stream().mapToInt(PlayedCard::playerNumber))))
+                .map(answer -> new AnswerPass(answer, List.of(new Offer(TIEBREAK_POLICY, List.of()))));
+    }
+
+    private static boolean copiesOfOneCard(List<PlayedCard> conflict) {
+        return conflict.stream().map(card -> card.skillCard().type()).distinct().count() == 1;
     }
 
     private static boolean keepsTiedCards(Followup option) {
@@ -139,9 +163,11 @@ public final class AutoPass {
         return option instanceof Single(TiebreakInterruptCardsEvent(var kept)) ? kept : List.of();
     }
 
-    // 0 for the player to the chooser's left, who is next in turn order (rule 8.1), and the most for the chooser
-    private static int seatsAfter(GameView game, int chooser, int player) {
-        return Math.floorMod(player - chooser - 1, game.allPlayers().size());
+    // Of each player 0 for the one to the chooser's left, who is next in turn order (rule 8.1), and the most for the
+    // chooser. There is an answer for every way to keep one card per conflict, so the least sum keeps the closest
+    // player's of each.
+    private static int seatsAfter(GameView game, int chooser, IntStream players) {
+        return players.map(player -> Math.floorMod(player - chooser - 1, game.allPlayers().size())).sum();
     }
 
     private static List<Move> moves(LegalAnswers answers, Followup option) {

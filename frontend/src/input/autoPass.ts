@@ -1,6 +1,6 @@
 // The viewer's toggles that pass for him: an interrupt card, a card played before a skill check, the cards put into
 // one, an optional character ability, a Quorum Card held in play, and narrower ones for some die rolls only (a kind of roll, an attack that
-// missed). One more settles the ties of interrupt cards for him (TIEBREAK_POLICY). The server keeps them per game and participant, copied from his settings' defaults when he joined, and its
+// missed). One more settles the ties of interrupt cards and of copies of a card before a check for him (TIEBREAK_POLICY). The server keeps them per game and participant, copied from his settings' defaults when he joined, and its
 // engine passes for them, without a click and whether the tab is open or not. This holds what the server last sent,
 // and sends it every change; nothing here judges what passes.
 import {create} from 'zustand';
@@ -43,11 +43,11 @@ export const QUORUM_CARDS: string[] = CATALOG.quorumCards;
 // in. Only "Don't play cards into this skill check" sets it (SkipCheckCards): the dialog and the settings don't show it
 export const CARDS_INTO_CHECK: string = CATALOG.cardsIntoCheck;
 
-// which of the tied interrupt cards stays in the player's turn: he is asked, or the engine keeps one for him
+// which of the tied interrupt cards, or copies of a card played before a skill check, stays in the player's turn: he is
+// asked, or the engine keeps one for him
 export const TIEBREAK_POLICY: string = CATALOG.tiebreakPolicy;
 export const TIEBREAK_TIP =
-    'Always keep the closest player\'s card in play in case of a tie. Use this setting to speed up play.';
-export const NO_TIES_TIP = 'In this game the first interrupt card played counts, so there are no ties to break.';
+    'Always keep the closest player\'s card in play in case of a tie, between interrupt cards or copies of the same card played before a skill check. You still choose between different cards. Use this setting to speed up play.';
 
 // what the settings' and the table's "Recommended" set, every other toggle asking
 export const RECOMMENDED: PassModes = CATALOG.recommended;

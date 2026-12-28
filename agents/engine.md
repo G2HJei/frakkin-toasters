@@ -134,12 +134,15 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   the engine stands without passing (the backend at a start and a restore, so a load writes no journal);
   `changePassModes(seat, modes)` sets them and passes the pause it stands at if they now skip it, as an `advance`
   that is no input. A rollback restores the toggles with the journal.
-- The tiebreak policy (`PassToggles.TIEBREAK_POLICY`, `ASK` or `KEEP_FIRST`, a mode of its own) sits among the
-  toggles, but passes nothing: where the current player would choose among `TiebreakInterruptCardsEvent` options (rule
-  13.3), `AutoPass.tiebreak` picks the one that keeps, of each conflict, the card of the closest other player in turn
-  order, his own last. The engine takes it as it does a pass (`AutoPassed` before the `ChoiceMade`, no input), by the
-  chooser's policy. A game that doesn't wait for interrupt cards never ties, so there it decides nothing. It is no `AutoPass.offer`, so the projection shows no pass for the choice.
-  The cards played before a check have their own tiebreak (`TiebreakCardsBeforeSkillCheckEvent`), which no toggle settles.
+- The tiebreak policy (`PassToggles.TIEBREAK_POLICY`, `ASK` or `KEEP_FIRST`, a mode of its own) sits among the toggles,
+  but passes nothing: where the current player would choose among `TiebreakInterruptCardsEvent` options or answer the
+  `TiebreakCardsBeforeSkillCheckEvent` of the cards played before a check (rule 13.3), `AutoPass.tiebreak` picks the one
+  that keeps, of each conflict, the card of the closest other player in turn order, his own last. The engine takes it as
+  it does a pass (`AutoPassed` before the `ChoiceMade` or the answer's scope, no input), by the chooser's policy. Before
+  a check it settles only ties between copies of one card: two different Reckless cards, or one and "Restore Order", are
+  a choice between effects, so he is asked, about every conflict of the check, as one answer settles them all. A game
+  that doesn't wait for interrupt cards has only the ties before a check. It is no `AutoPass.offer`, so the projection
+  shows no pass for either.
 - Cards ahead (`chooseCardsAhead(seat, cards)`, `cardsAhead(seat)`, `engine/pass/CardsAhead`): a seat whose decision on
   the cards into the skill check under way (`PlayCardsIntoSkillCheckEvent`) waits under another input
   (`Agenda.queued`) may choose them now, judged by the processor's `prepare` as his answer would be. The engine keeps

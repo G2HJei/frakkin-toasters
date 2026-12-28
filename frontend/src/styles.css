@@ -4716,10 +4716,6 @@ button.playable.picked .art {
     cursor: help;
 }
 
-.auto-pass-dialog .auto-pass-row.disabled > .auto-pass-name {
-    opacity: 0.5;
-}
-
 :is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch:not(.link),
 :is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch:not(.link):is(:hover, :focus-visible):not(:disabled) {
     --edge: var(--steel-500);
@@ -4757,10 +4753,6 @@ button.playable.picked .art {
 :is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch[aria-checked]:not(.link):is(:hover, :focus-visible):not(:disabled) {
     --edge: var(--dradis-glow);
     outline: none;
-}
-
-:is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch:not(.link):disabled {
-    cursor: default;
 }
 
 .auto-pass-dialog .auto-pass-columns {

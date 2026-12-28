@@ -318,7 +318,8 @@ humans; `ActionValues.byName` finds a card by its event's name (every card is te
   second, and both abilities resolve). A hidden Cylon plays only "Jury Rigged" or "At Any Cost", into a check that sends
   a player he takes for human to the "Brig" or the "Airlock" or lets a Cylon out of it; anything else would show. A
   tiebreak of conflicting cards keeps the cards of the players the seat trusts (a Cylon those of the players he takes
-  for Cylons).
+  for Cylons) where the bot is asked: the recommended toggles' "Keep first" settles a tie between copies of one card
+  before.
 - `CrisisPolicy`: a Crisis Card's section (its check by its prospective odds, the other by the table), a Super Crisis
   Card's section, the card "Religious Visions" resolves, the card "Caprica" resolves (a card by its check, or by the
   section its chooser picks, the better one weighed by the chooser's trust). A human takes the better one, but a Crisis

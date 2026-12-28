@@ -55,7 +55,7 @@ describe('the catalog', () => {
     expect(toggleLabel(CARDS_INTO_CHECK)).toBe('Cards into a skill check');
   });
 
-  it('settles the ties of interrupt cards with a mode of its own', () => {
+  it('settles the ties with a mode of its own', () => {
     expect(passModeOf(TIEBREAK_POLICY)).toBe('KEEP_FIRST');
     expect(toggleLabel(TIEBREAK_POLICY)).toBe('Tiebreak policy');
     expect(RECOMMENDED_TITLE.split('\n').slice(0, 2)).toEqual(['Tiebreak policy: Keep first', 'Pass, and ask about everything else:']);

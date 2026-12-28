@@ -56,6 +56,7 @@ import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterSkillCheckPassed;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
+import xyz.zlatanov.frakkintoasters.state.skill.PlayedCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
@@ -97,6 +98,15 @@ class LocationSkillCheckTest {
     private static final List<SkillCard> DESTINY = List.of(
             new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(1, LAUNCH_SCOUT),
             new SkillCard(2, CONSOLIDATE_POWER), new SkillCard(1, LAUNCH_SCOUT));
+
+    private static final PassModes KEEP_FIRST = new PassModes(Map.of(PassToggles.TIEBREAK_POLICY, PassMode.KEEP_FIRST));
+
+    private static final SkillCard GUTS_1          = new SkillCard(1, GUTS_AND_INITIATIVE);
+    private static final SkillCard GUTS_2          = new SkillCard(2, GUTS_AND_INITIATIVE);
+    private static final SkillCard JURY_RIGGED_1   = new SkillCard(1, JURY_RIGGED);
+    private static final SkillCard RESTORE_ORDER_3 = new SkillCard(3, RESTORE_ORDER);
+    private static final SkillCard COMMITTEE_3     = new SkillCard(3, INVESTIGATIVE_COMMITTEE);
+    private static final SkillCard COMMITTEE_4     = new SkillCard(4, INVESTIGATIVE_COMMITTEE);
 
     // "Action: Choose a character, then pass this skill check to send him to the "Brig.""
     @Test
@@ -534,6 +544,65 @@ class LocationSkillCheckTest {
                 .filter(AutoPassed.class::isInstance)
                 .findFirst()
                 .orElseThrow()) + 1);
+    }
+
+    // The current player's "Keep first" settles the ties between copies of a card played before the check too, in a game
+    // that doesn't wait for interrupt cards as well: of each the one of the closest other player in turn order stays,
+    // his own last, and the others go back to their hands (rule 13.3).
+    @Test
+    void theTiebreakPolicyKeepsTheClosestCopyOfEachCardBeforeTheCheck() {
+        playBefore(Map.of(1, KEEP_FIRST),
+                Map.of(1, List.of(GUTS_1), 2, List.of(COMMITTEE_3), 3, List.of(COMMITTEE_4, GUTS_2)));
+
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(2, PlayCardsIntoSkillCheckEvent.class)));
+        val kept = assertInstanceOf(TiebreakCardsBeforeSkillCheckEvent.class, autoAnswered().event()).keptCards();
+        assertEquals(Set.of(new PlayedCard(2, COMMITTEE_3), new PlayedCard(3, GUTS_2)), Set.copyOf(kept));
+        assertEquals(List.of(GUTS_1), engine.view().player(1).skillCards().cards());
+        assertFalse(engine.view().player(2).skillCards().cards().contains(COMMITTEE_3));
+        assertEquals(List.of(COMMITTEE_4), engine.view().player(3).skillCards().cards());
+    }
+
+    // A Reckless card against "Restore Order" or another Reckless one is a choice between two effects, which the policy
+    // leaves to the current player. One answer settles every conflict, so he is asked about the tied copies beside it too.
+    @Test
+    void theTiebreakPolicyAsksWhichOfDifferentCardsStays() {
+        val asked = new AwaitingDecision(new PlayerDecisionEvent<>(1, TiebreakCardsBeforeSkillCheckEvent.class));
+
+        playBefore(Map.of(1, KEEP_FIRST), Map.of(1, List.of(), 2, List.of(GUTS_1), 3, List.of(RESTORE_ORDER_3)));
+        assertWaitingFor(asked);
+        playBefore(Map.of(1, KEEP_FIRST), Map.of(1, List.of(), 2, List.of(GUTS_1), 3, List.of(JURY_RIGGED_1)));
+        assertWaitingFor(asked);
+        playBefore(Map.of(1, KEEP_FIRST),
+                Map.of(1, List.of(), 2, List.of(GUTS_1, COMMITTEE_3), 3, List.of(RESTORE_ORDER_3, COMMITTEE_4)));
+        assertWaitingFor(asked);
+    }
+
+    // Only the current player's policy counts, and one he sets while he is asked settles the tie at once.
+    @Test
+    void theTiebreakPolicyBeforeTheCheckIsTheCurrentPlayers() {
+        playBefore(Map.of(2, KEEP_FIRST, 3, KEEP_FIRST),
+                Map.of(1, List.of(), 2, List.of(COMMITTEE_3), 3, List.of(COMMITTEE_4)));
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, TiebreakCardsBeforeSkillCheckEvent.class)));
+
+        play(engine -> engine.changePassModes(1, KEEP_FIRST));
+
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(2, PlayCardsIntoSkillCheckEvent.class)));
+        assertEquals(KEEP_FIRST, engine.passModes(1)); // it isn't used up
+    }
+
+    // Each plays his cards before the check in player 1's turn.
+    private void playBefore(Map<Integer, PassModes> modes, Map<Integer, List<SkillCard>> cards) {
+        start(all(
+                setUp(),
+                give(cards),
+                single(new GiveSkillCardEvent(2, new SkillCard(2, EXECUTIVE_ORDER))),
+                single(new PlayerDecisionEvent<>(1, ActionEvent.class)),
+                CYLONS_WIN));
+        modes.forEach(engine::withPassModes);
+        play(engine -> engine.submit(1, new AdmiralsQuartersEvent(1, 3)));
+        for (val player : List.of(1, 2, 3)) {
+            play(engine -> engine.submit(player, new PlayCardsBeforeSkillCheckEvent(player, cards.get(player))));
+        }
     }
 
     // The players play before the check at once, so the check is the same whoever answers first.

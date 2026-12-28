@@ -472,8 +472,8 @@ public final class Playout {
         return false;
     }
 
-    // A third of the toggles pass, the cards into a skill check once at a sixth, the rest ask; the ties of interrupt
-    // cards are settled at half.
+    // A third of the toggles pass, the cards into a skill check once at a sixth, the rest ask; the ties are settled at
+    // half.
     private PassModes randomPassModes() {
         val modes = new LinkedHashMap<String, PassMode>();
         for (val toggle : PassToggles.all()) {

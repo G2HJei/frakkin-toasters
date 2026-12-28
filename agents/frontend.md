@@ -192,8 +192,8 @@ sent as the engine listed it.
     (`skippableAbilities`), where the abilities apply (`PlayerView.hasAbility`: not a revealed Cylon's, a Cylon Leader's
     always); and per Quorum Card in play that asks his players (`skippableQuorumCards`).
   - The "Tiebreak policy" (`TIEBREAK_POLICY`, its `modes` from the catalog) passes none of the cards. A revealed Cylon
-    has it too, for the ties of his turn; a game without the option "Wait for interrupt cards" has no ties, so it is
-    disabled there.
+    has it too, for the ties of his turn, and so has a game without the option "Wait for interrupt cards", for the ties
+    between copies of a card played before a skill check.
   - A card or an ability of the roll windows has narrower toggles (`contextsOf`), keyed `<toggle>|<context>`: per
     `RollKind`, per roll with toggles of its own (`PassToggles.OWN_ROLLS`), after an attack that missed (`MISSED`) and
     on any other roll (`OTHER_ROLL`).
