@@ -23,6 +23,9 @@ public class CreateLoyaltyDeckEventProcessor extends EventProcessor<CreateLoyalt
     public Followup process() {
         val withCylonLeader = withCylonLeader();
         creteLoyaltyDecks(withCylonLeader);
+        if (game.options().startingCylon() != null) {
+            stackForStartingCylon(game.options().startingCylon());
+        }
         dealLoyaltyCards();
         if (withCylonLeader) {
             dealMotiveCards();
@@ -39,12 +42,26 @@ public class CreateLoyaltyDeckEventProcessor extends EventProcessor<CreateLoyalt
 
     private void dealLoyaltyCards() {
         for (val player : game.players()) {
-            if (player.character().type() == CYLON_LEADER) {
-                continue;    // A Cylon Leader gets Motive Cards instead (rule A3.8.5).
+            if (cardsDealtTo(player) > 0) {
+                ops.player(player.number()).drawLoyaltyCards(cardsDealtTo(player));
             }
-            val cardsToDraw = player.hasAbility(COWARD) ? 2 : 1; // Gaius Baltar's "Coward"
-            ops.player(player.number()).drawLoyaltyCards(cardsToDraw);
         }
+    }
+
+    // He is dealt his cards with everyone else's: a card he got apart from them would tell the others who he is.
+    private void stackForStartingCylon(int startingCylon) {
+        val dealtBefore = game.players().stream()
+                .takeWhile(player -> player.number() != startingCylon)
+                .mapToInt(CreateLoyaltyDeckEventProcessor::cardsDealtTo)
+                .sum();
+        ops.loyaltyDeck().placeCylonCardAt(dealtBefore);
+    }
+
+    private static int cardsDealtTo(PlayerView player) {
+        if (player.character().type() == CYLON_LEADER) {
+            return 0;    // A Cylon Leader gets Motive Cards instead (rule A3.8.5).
+        }
+        return player.hasAbility(COWARD) ? 2 : 1; // Gaius Baltar's "Coward"
     }
 
     private void dealMotiveCards() {

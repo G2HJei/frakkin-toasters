@@ -117,6 +117,7 @@ const room = {
   mode: 'STANDARD',
   hostUserId: 'adama',
   objective: 'KOBOL',
+  startingCylon: null,
   closedSeats: 0,
   pace: 'PBEM',
   minutesPerPlayer: 60,

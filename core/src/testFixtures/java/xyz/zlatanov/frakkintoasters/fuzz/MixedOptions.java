@@ -34,7 +34,8 @@ public final class MixedOptions {
                 .finalFive(random.nextBoolean())
                 .build();
         val banned = random.nextBoolean() ? options : withBans(options, players, random);
-        return banned.toBuilder().waitForInterrupts(random.nextBoolean()).build();
+        return banned.toBuilder().waitForInterrupts(random.nextBoolean())
+                .startingCylon(random.nextBoolean() ? random.nextInt(players) + 1 : null).build();
     }
 
     private static int modifier(Random random, Resource resource) {

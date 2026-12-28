@@ -92,6 +92,7 @@ public class Lobby {
      * @param objective   the host's choice in the lobby, which the game starts with
      * @param options     the host's choices in the lobby too, whose problem says why a game of the players who sit there
      *                    (at least {@link #MIN_PLAYERS}) can't start with them, none when it can or did
+     * @param startingCylon the seat of a practice game's lobby whose player starts as a Cylon, none once the game started
      * @param closedSeats the lobby's seats the host closed, its highest free ones; none once the game started
      * @param pace        the host's choice in the lobby too, with the minutes each player of a live game has
      * @param outOfTime   the vacant seats of a live game with no time left, which only a bot takes: never one somebody
@@ -100,7 +101,7 @@ public class Lobby {
      * @param ranks        in the lobby, the rank of each person there by his id, without those who have none yet
      */
     public record Room(UUID id, String name, GameStatus status, GameMode mode, UUID hostUserId, ObjectiveCard objective,
-                       GameOptions options, String optionsProblem, int closedSeats, Pace pace, int minutesPerPlayer, boolean practice,
+                       GameOptions options, String optionsProblem, Integer startingCylon, int closedSeats, Pace pace, int minutesPerPlayer, boolean practice,
                        List<Participant> players, List<Participant> observers, Team winnerTeam,
                        boolean openable, String unavailableReason, Long seed, EndReason endReason,
                        Instant startedAt, Instant endedAt,
@@ -254,6 +255,7 @@ public class Lobby {
                 bundle.objective(), bundle.options(), bundle.status() == GameStatus.LOBBY
                 ? bundle.options().problem(Math.max(players.size(), MIN_PLAYERS)).orElse(null)
                 : null,
+                bundle.status() == GameStatus.LOBBY ? participants.startingCylon(gameBundleId).orElse(null) : null,
                 bundle.status() == GameStatus.LOBBY ? bundle.closedSeats() : 0,
                 bundle.pace(), bundle.minutesPerPlayer(), bundle.practice(), players, everyone.stream().filter(participant -> !participant.isPlayer()).toList(),
                 bundle.winnerTeam(), unavailable == null, unavailable, bundle.seed(), bundle.endReason(),
@@ -610,6 +612,7 @@ public class Lobby {
                     .filter(player -> !player.isPerson() || limit.hasRoom(player.userId()))
                     .toList();
             seated.forEach(player -> participants.add(created, player.userId(), player.playerNumber()));
+            participants.startingCylon(gameBundleId).ifPresent(seat -> participants.startingCylon(created, seat));
             if (find(seated, hostId).isEmpty()) {
                 participants.add(created, hostId, null);
             }
@@ -648,6 +651,10 @@ public class Lobby {
         if (options == null) {
             throw refused(HttpStatus.BAD_REQUEST, "Which options?");
         }
+        if (options.startingCylon() != null) {
+            // nobody would learn it, as the table doesn't tell
+            throw refused(HttpStatus.BAD_REQUEST, "Who starts as a Cylon is picked at his seat");
+        }
         options.problem(MIN_PLAYERS).ifPresent(problem -> {
             throw refused(HttpStatus.CONFLICT, problem);
         });
@@ -658,6 +665,32 @@ public class Lobby {
                 throw refused(HttpStatus.CONFLICT, "The game has started already");
             }
             bundles.options(gameBundleId, options);
+        });
+        return changed(gameBundleId);
+    }
+
+    /**
+     * The host picks in the lobby of a practice game who starts as a Cylon ({@code GameOptions.startingCylon}), a bot too:
+     * one player at most, in place of whom he picked before. Everyone in the lobby sees it, nobody at the table does. It
+     * is the player's, who takes it to another seat as the start closes them up, and drops it as he leaves his.
+     *
+     * @param playerNumber his seat, {@code null} for nobody
+     */
+    public Room startingCylon(UUID gameBundleId, UUID hostId, Integer playerNumber) {
+        transaction.executeWithoutResult(ignored -> {
+            val bundle = lock(gameBundleId);
+            requireHost(bundle, hostId, "Only the host picks who starts as a Cylon");
+            if (!bundle.practice()) {
+                throw refused(HttpStatus.CONFLICT, "Only in a practice game a player starts as a Cylon");
+            }
+            if (bundle.status() != GameStatus.LOBBY) {
+                throw refused(HttpStatus.CONFLICT, "The game has started already");
+            }
+            if (playerNumber != null && participants.of(gameBundleId).stream()
+                    .noneMatch(participant -> playerNumber.equals(participant.playerNumber()))) {
+                throw refused(HttpStatus.CONFLICT, "Nobody holds seat " + playerNumber);
+            }
+            participants.startingCylon(gameBundleId, playerNumber);
         });
         return changed(gameBundleId);
     }
@@ -750,7 +783,9 @@ public class Lobby {
                     .param("game", gameBundleId)
                     .update();
             bundles.playerCount(gameBundleId, players.size());
-            return new Start(players.size(), bundle.objective(), bundle.options());
+            val options = bundle.options().toBuilder()
+                    .startingCylon(participants.startingCylon(gameBundleId).orElse(null)).build();
+            return new Start(players.size(), bundle.objective(), options);
         });
         sessions.start(gameBundleId, started.playerCount(), started.objective(), started.options());
         // The lobby's connections have no game: each connects again, and the handshake gives it the viewer of its seat.

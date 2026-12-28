@@ -44,7 +44,30 @@ public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacte
 
     @Override
     public boolean isValid() {
-        return player.character() == null && canBeSelected(game, selectedCharacter);
+        return player.character() == null && canBeSelected(game, selectedCharacter)
+                && (game.turn().number() > 0 || suitsStartingCylon());
+    }
+
+    // The player who starts as a Cylon (GameOptions.startingCylon) is no Cylon Leader. So those who choose before him leave
+    // him a human, and the last of them is the Leader of a game that needs one, or he could find no character.
+    private boolean suitsStartingCylon() {
+        val startingCylon = game.options().startingCylon();
+        if (startingCylon == null) {
+            return true;
+        }
+        if (startingCylon == player.number()) {
+            return selectedCharacter.type() != CYLON_LEADER;
+        }
+        if (selectedCharacter.type() == CYLON_LEADER || game.player(startingCylon).character() != null) {
+            return true;
+        }
+        val leaderLeftToOthers = isCylonLeaderSelected(game) || game.players().stream()
+                .anyMatch(other -> other.character() == null && other.number() != player.number() && other.number() != startingCylon);
+        val humanLeft = Arrays.stream(Character.values())
+                .filter(character -> character.type() != CYLON_LEADER && !isBanned(game, character) && !isTaken(game, character))
+                .anyMatch(character -> character != selectedCharacter
+                        && selectedCharacter.otherVersion().filter(character::equals).isEmpty());
+        return humanLeft && (leaderLeftToOthers || !CharacterPool.needsCylonLeader(game.allPlayers().size()));
     }
 
     /**
@@ -146,15 +169,17 @@ public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacte
     // but Cylon Leaders may not be used in a three player game." (rule A3.7.2.2)
     private static boolean respectsCylonLeaderRule(GameView game, Character character) {
         val playerCount = game.allPlayers().size();
-        val cylonLeaderSelected = selectedCharacters(game).stream()
-                .map(Character::type)
-                .anyMatch(t -> t == CYLON_LEADER);
+        val cylonLeaderSelected = isCylonLeaderSelected(game);
         if (character.type() != CYLON_LEADER) {
             // The last player to choose in a 7 player game must be the Leader if nobody else is.
             val lastToChoose = selectedCharacters(game).size() == playerCount - 1;
             return !CharacterPool.needsCylonLeader(playerCount) || cylonLeaderSelected || !lastToChoose;
         }
         return CharacterPool.mayHaveCylonLeader(playerCount) && !cylonLeaderSelected;
+    }
+
+    private static boolean isCylonLeaderSelected(GameView game) {
+        return selectedCharacters(game).stream().anyMatch(character -> character.type() == CYLON_LEADER);
     }
 
     private static List<Character> selectedCharacters(GameView game) {

@@ -223,6 +223,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
             case "objective" -> command(connection, () -> lobby.objective(game, user, objective(message)));
             case "options" -> command(connection, () -> lobby.options(game, user, options(message)));
             case "pace" -> command(connection, () -> lobby.pace(game, user, pace(message), message.path("minutesPerPlayer").asInt(0)));
+            case "startingCylon" -> command(connection, () -> lobby.startingCylon(game, user, seat(message)));
             case "closeSeats" -> command(connection, () -> lobby.closeSeats(game, user, closedCount(message)));
             // the game's
             case "status" -> atTable(connection, viewer -> connection.send(messages.game(sessions.status(game, viewer))));

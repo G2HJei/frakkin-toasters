@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.operation;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.journal.FactRecorder;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsAddedOnTop;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.DeckShuffled;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.LOYALTY;
@@ -53,6 +55,18 @@ public class LoyaltyDeckOps extends AbstractOps {
             record(new CardsAddedOnTop(LOYALTY, List.of(MUTINEER)));
         }
         shuffle(LOYALTY);
+        return this;
+    }
+
+    /**
+     * A "You Are a Cylon" card of the shuffled deck trades places with the card at the position, from the top. Any of them:
+     * the top one would leave the others deeper in the deck than a shuffle does.
+     */
+    public LoyaltyDeckOps placeCylonCardAt(int position) {
+        val order = new ArrayList<>(game.decks().<LoyaltyCard>deck(LOYALTY).cards());
+        val cylonCards = IntStream.range(0, order.size()).filter(at -> order.get(at).isCylon()).boxed().toList();
+        Collections.swap(order, position, game.randomness().shuffled(cylonCards).getFirst());
+        record(new DeckShuffled(LOYALTY, order));
         return this;
     }
 

@@ -23,6 +23,7 @@ const room = (changes: Partial<Room> = {}): Room => ({
     objective: 'KOBOL',
     options: DEFAULT_OPTIONS,
     optionsProblem: null,
+    startingCylon: null,
     closedSeats: 0,
     pace: 'PBEM',
     minutesPerPlayer: 60,
@@ -196,6 +197,7 @@ describe("the game's options", () => {
             personalGoals: true,
             finalFive: true,
             waitForInterrupts: true,
+            startingCylon: null,
         };
         renderRoom('host', room({practice: true, objective, options: own}));
 
@@ -233,7 +235,7 @@ describe("the game's options", () => {
 
     it('are recommended only to the host of a practice game', async () => {
         renderRoom('host', room());
-        await screen.findByRole('button', {name: /^Start/});
+        await screen.findByRole('button', {name: /^Start with/});
         expect(screen.queryByRole('button', {name: 'Recommended practice settings'})).toBeNull();
         cleanup();
 
@@ -402,7 +404,7 @@ describe('the room', () => {
             useRoomStore.getState().setSender(sender);
             renderRoom('host', room({pace: 'LIVE', minutesPerPlayer: 30}));
 
-            await screen.findByRole('button', {name: /^Start/});
+            await screen.findByRole('button', {name: /^Start with/});
             for (const each of ['30 minutes', '1 hour', '2 hours', '3 hours']) {
                 expect(time(each)).toHaveTextContent(each);
                 fireEvent.click(time(each));
@@ -416,7 +418,7 @@ describe('the room', () => {
         it('goes back to the room when the server refuses it, and says why', async () => {
             useRoomStore.getState().setSender(() => true);
             renderRoom('host', room({pace: 'LIVE'}));
-            await screen.findByRole('button', {name: /^Start/});
+            await screen.findByRole('button', {name: /^Start with/});
             fireEvent.click(time('1 hour'));
             expect(time('2 hours')).toBeVisible();
 
@@ -443,7 +445,7 @@ describe('the room', () => {
         it('is not shown in a practice game, which is always by email', async () => {
             renderRoom('host', room({practice: true}));
 
-            await screen.findByRole('button', {name: /^Start/});
+            await screen.findByRole('button', {name: /^Start with/});
             expect(panel().queryByRole('heading', {name: 'Game type'})).toBeNull();
             expect(panel().queryByRole('radiogroup', {name: 'Game type'})).toBeNull();
             expect(panel().queryByText(/email/)).toBeNull();
@@ -460,17 +462,17 @@ describe('the room', () => {
             const observers: Participant[] = [{userId: 'dee', name: 'Dualla', playerNumber: null}];
             renderRoom('host', room({pace: 'LIVE', players, observers}));
 
-            expect(await screen.findByRole('button', {name: /^Start/})).toBeDisabled();
+            expect(await screen.findByRole('button', {name: /^Start with/})).toBeDisabled();
             expect(screen.getByText('A live game starts with everyone here. Away: Roslin')).toBeVisible();
 
             cleanup();
             renderRoom('host', room({pace: 'LIVE', players, observers, online: ['host', 'laura']}));
-            expect(await screen.findByRole('button', {name: /^Start/})).toBeEnabled();
+            expect(await screen.findByRole('button', {name: /^Start with/})).toBeEnabled();
             expect(screen.queryByText(/Away:/)).toBeNull();
 
             cleanup();
             renderRoom('host', room({players, observers}));
-            expect(await screen.findByRole('button', {name: /^Start/})).toBeEnabled();
+            expect(await screen.findByRole('button', {name: /^Start with/})).toBeEnabled();
         });
     });
 
@@ -650,6 +652,46 @@ describe('the room', () => {
 
         await screen.findByRole('button', {name: 'Leave'});
         expect(screen.queryByLabelText('Add a bot')).toBeNull();
+    });
+
+    describe('who starts as a Cylon', () => {
+        const players: Participant[] = [
+            host,
+            {userId: 'b2', name: 'Wary Bot 2', playerNumber: 2, bot: 'WARY'},
+            {userId: 'tigh', name: 'Tigh', playerNumber: 3},
+        ];
+        const start = (name: string) => screen.findByRole('button', {name: `Start Cylon: ${name}`});
+
+        it('is one player of a practice game, whom the host picks at any seat', async () => {
+            const sender = vi.fn(() => true);
+            useRoomStore.getState().setSender(sender);
+            renderRoom('host', room({practice: true, players, startingCylon: 2}));
+
+            expect(await start('Wary Bot 2')).toHaveAttribute('aria-pressed', 'true');
+            expect(await start('Adama')).toHaveAttribute('aria-pressed', 'false');
+            expect(screen.getAllByRole('button', {name: /^Start Cylon/})).toHaveLength(3);
+
+            fireEvent.click(await start('Adama'));
+            expect(sender).toHaveBeenLastCalledWith({type: 'startingCylon', playerNumber: 1});
+            fireEvent.click(await start('Wary Bot 2'));
+            expect(sender).toHaveBeenLastCalledWith({type: 'startingCylon', playerNumber: null});
+        });
+
+        it('is told to the others, who pick nobody', async () => {
+            renderRoom('tigh', room({practice: true, players, startingCylon: 2}));
+
+            await screen.findByRole('button', {name: 'Leave'});
+            const rows = within(screen.getByRole('region', {name: 'seats'})).getAllByRole('listitem');
+            expect(rows.map((row) => within(row).queryByText('Starts Cylon') !== null).slice(0, 3)).toEqual([false, true, false]);
+            expect(screen.queryByRole('button', {name: /^Start Cylon/})).toBeNull();
+        });
+
+        it('is nobody in any other game', async () => {
+            renderRoom('host', room({players}));
+
+            await screen.findByRole('button', {name: 'Start with 3 players (1 bot)'});
+            expect(screen.queryByRole('button', {name: /^Start Cylon/})).toBeNull();
+        });
     });
 
     it('lets the host close the last open seat and open the first closed one, the highest free seats', async () => {

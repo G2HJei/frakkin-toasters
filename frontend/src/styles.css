@@ -10001,6 +10001,27 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     margin-left: auto;
 }
 
+.room :is(.start-cylon, .starts-cylon) {
+    flex: none;
+    margin-left: auto;
+}
+
+.room :is(.start-cylon, .starts-cylon) + .host-tools {
+    margin-left: 0;
+}
+
+.site .start-cylon:not(.link) {
+    padding: 7px 10px;
+    font-size: 11px;
+}
+
+.site .start-cylon:not(.link)[aria-pressed='true'],
+.site .start-cylon:not(.link)[aria-pressed='true']:is(:hover, :focus-visible):not(:disabled) {
+    --edge: var(--alert);
+    --fill: #5a1712;
+    color: #fff;
+}
+
 .room .page-head {
     display: flex;
     flex-wrap: wrap;

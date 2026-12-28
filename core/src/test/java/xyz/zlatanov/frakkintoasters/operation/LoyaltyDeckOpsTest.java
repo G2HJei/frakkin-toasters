@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -52,6 +53,26 @@ class LoyaltyDeckOpsTest extends TestHarness {
         ops.loyaltyDeck().createNotACylon();
         assertEquals(23, notCylon().size());
         assertTrue(notCylon().stream().allMatch(card -> card.personalGoalResource() == null));
+    }
+
+    // The other "You Are a Cylon" card lies anywhere in the rest of the deck, as after a shuffle: with the top one placed
+    // the others would lie deeper, and too few players would be dealt one.
+    @Test
+    void aPlacedCylonCardLeavesTheOthersWhereAShuffleWould() {
+        val otherAt = new int[11];
+        for (int i = 0; i < 3000; i++) {
+            setUpGame();
+            ops.loyaltyDeck().createNotACylon().create(9, 2, false).placeCylonCardAt(3);
+
+            val cards = game.decks().<LoyaltyCard>deck(DeckId.LOYALTY).cards();
+            assertEquals(11, cards.size());
+            val cylonCards = IntStream.range(0, 11).filter(at -> cards.get(at).isCylon()).boxed().toList();
+            assertEquals(2, cylonCards.size());
+            assertTrue(cylonCards.contains(3));
+            otherAt[cylonCards.getFirst() == 3 ? cylonCards.getLast() : cylonCards.getFirst()]++;
+        }
+        IntStream.range(0, 11).filter(at -> at != 3)
+                .forEach(at -> assertEquals(300, otherAt[at], 100, Arrays.toString(otherAt)));
     }
 
     private List<LoyaltyCard> notCylon() {

@@ -19,6 +19,8 @@ const SEATS = [1, 2, 3, 4, 5, 6, 7];
 // the server's Lobby.MIN_PLAYERS: the host closes no seat past it
 const MIN_SEATS = 3;
 
+const STARTS_CYLON = 'Always dealt a "You Are a Cylon" card, and can\'t pick a Cylon Leader';
+
 export interface RoomPageProps {
     room: Room;
     connection: ConnectionState;
@@ -77,6 +79,21 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                     {rank && <span className="participant-rank">{rank}</span>}
                 </span>
             </span>
+        );
+    };
+
+    // one player at most: a click on another one's button moves it there, a click on his own takes it back
+    const startCylon = (player: Participant) => {
+        const picked = player.playerNumber === room.startingCylon;
+        if (!room.practice || !isHost) {
+            return picked && <span className="badge alert starts-cylon" title={STARTS_CYLON}>Starts Cylon</span>;
+        }
+        return (
+            <button type="button" className="start-cylon" aria-pressed={picked} aria-label={`Start Cylon: ${player.name}`}
+                    title={STARTS_CYLON}
+                    onClick={() => act({type: 'startingCylon', playerNumber: picked ? null : player.playerNumber})}>
+                Start Cylon
+            </button>
         );
     };
 
@@ -171,6 +188,7 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                                     {player && presence(player)} {player ? name(player) :
                                     <span className="muted">{isClosed ? 'closed' : 'free'}</span>}
                                     {player?.userId === room.hostUserId ? <span className="badge">host</span> : null}
+                                    {player && startCylon(player)}
                                     {player && hostTools(player)}
                                     {isHost && seat === closable && (
                                         <span className="host-tools">

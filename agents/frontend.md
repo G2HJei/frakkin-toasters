@@ -239,7 +239,8 @@ backdrop in the page, not in the top layer (`showModal`, a native popover), so t
     Someone else's sandbox is watched without joining, every card visible as to its user. A finished game anyone
     watches.
   - `RoomPage`: the lobby, on the game's socket. The game type, the objective and the options (`GameSettings`) are the
-    host's to pick, everyone else sees them disabled; a practice game is always by email. The host seats bots
+    host's to pick, everyone else sees them disabled; a practice game is always by email, and there the host picks with
+    "Start Cylon" at a seat the one player who starts as a Cylon, which the others are shown. The host seats bots
     (`table/session/BotMenu`), removes or bans users, closes seats (the highest free ones, 3 stay at least) and starts:
     never with bots alone, nor a live game while a seated player is away. Everyone there shows with his rank
     (`Room.ranks`), if he has one yet, and a person's name opens his personnel file in a popover

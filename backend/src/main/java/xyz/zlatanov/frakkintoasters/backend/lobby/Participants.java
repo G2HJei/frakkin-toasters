@@ -70,14 +70,34 @@ public class Participants {
     }
 
     public void seat(UUID gameBundleId, UUID userId, Integer playerNumber) {
-        // whoever takes the seat is told anew that the game waits for him
+        // whoever takes the seat is told anew that the game waits for him, and whoever leaves it starts as no Cylon
         jdbc.sql("""
-                        UPDATE participant SET player_number = :seat, notified_to_move = false, notified_ahead = false
+                        UPDATE participant SET player_number = :seat, notified_to_move = false, notified_ahead = false,
+                            starting_cylon = starting_cylon AND CAST(:seat AS integer) IS NOT NULL
                         WHERE game_bundle_id = :game AND user_id = :user""")
                 .param("game", gameBundleId)
                 .param("user", userId)
                 .param("seat", playerNumber)
                 .update();
+    }
+
+    /**
+     * @param playerNumber the seat whose player starts as a Cylon, the only one who does, or {@code null} for nobody
+     */
+    void startingCylon(UUID gameBundleId, Integer playerNumber) {
+        jdbc.sql("""
+                        UPDATE participant SET starting_cylon = COALESCE(player_number = CAST(:seat AS integer), false)
+                        WHERE game_bundle_id = :game""")
+                .param("game", gameBundleId)
+                .param("seat", playerNumber)
+                .update();
+    }
+
+    Optional<Integer> startingCylon(UUID gameBundleId) {
+        return jdbc.sql("SELECT player_number FROM participant WHERE game_bundle_id = :game AND starting_cylon")
+                .param("game", gameBundleId)
+                .query(Integer.class)
+                .optional();
     }
 
     // one of his tabs may close as silent after he opened another: the later time stays

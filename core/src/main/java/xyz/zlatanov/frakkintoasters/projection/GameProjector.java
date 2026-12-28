@@ -121,7 +121,7 @@ final class GameProjector {
         return new GameProjection(
                 viewer,
                 game.objective(),
-                game.options(),
+                game.options().withoutStartingCylon(),
                 game.playerBans(),
                 turn(),
                 game.allPlayers().stream().map(this::player).toList(),

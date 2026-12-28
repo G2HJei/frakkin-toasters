@@ -167,13 +167,14 @@ class LobbyTest extends BackendTest {
         lobby.join(game, createUser("Starbuck"), Role.PLAYER);
         assertEquals(GameOptions.DEFAULT, lobby.room(game).options());
         val options = new GameOptions(List.of(Character.SAUL_TIGH, Character.CAVIL), 2, new ResourceModifiers(-3, 3, 0, 3),
-                true, true, true, true, true, true);
+                true, true, true, true, true, true, null);
 
         assertEquals(options, lobby.options(game, host, options).options());
         assertConflict(() -> lobby.options(game, roslin, GameOptions.DEFAULT));
         assertConflict(() -> lobby.options(game, host, null));
         assertConflict(() -> lobby.options(game, host, GameOptions.builder().resources(new ResourceModifiers(4, 0, 0, 0)).build()));
         assertConflict(() -> lobby.options(game, host, GameOptions.builder().bansPerPlayer(6).build()));
+        assertConflict(() -> lobby.options(game, host, GameOptions.builder().startingCylon(1).build())); // a secret one
         assertEquals(options, lobby.room(game).options());
         lobby.start(game, host);
 
@@ -284,6 +285,59 @@ class LobbyTest extends BackendTest {
         assertEquals(own, lobby.options(practice.id(), host, own).options(), "they are the host's to change");
         lobby.start(practice.id(), host);
         assertEquals(new GameStarted(3, ObjectiveCard.KOBOL, own), sessions.journal(practice.id()).facts().getFirst());
+    }
+
+    // One at most, a bot too. The start closes the seats up, and the choice goes with the player.
+    @Test
+    void theHostPicksOnePlayerOfAPracticeGameWhoStartsAsACylon() {
+        val host = createUser("Kara");
+        val game = lobby.practice(host, "Toaster drill", null).id();
+        assertNull(lobby.room(game).startingCylon());
+        assertEquals(2, lobby.startingCylon(game, host, 2).startingCylon());
+        assertNull(lobby.startingCylon(game, host, null).startingCylon());
+        val roslin = createUser("Roslin");
+        lobby.join(game, roslin, Role.PLAYER);
+        assertConflict(() -> lobby.startingCylon(game, roslin, 4)); // not the host
+        assertConflict(() -> lobby.startingCylon(game, host, 5)); // nobody's seat
+
+        lobby.startingCylon(game, host, 2);
+        assertEquals(4, lobby.startingCylon(game, host, 4).startingCylon());
+        assertNull(lobby.room(game).options().startingCylon());
+        lobby.addBot(game, host, null, null);
+        lobby.removeBot(game, host, 2);
+        lobby.start(game, host);
+
+        assertEquals(new GameStarted(4, ObjectiveCard.KOBOL,
+                        PracticeOptions.of(ObjectiveCard.KOBOL).toBuilder().startingCylon(3).build()),
+                sessions.journal(game).facts().getFirst());
+        assertNull(lobby.room(game).startingCylon(), "the table doesn't tell");
+        assertConflict(() -> lobby.startingCylon(game, host, 1));
+        won(game);
+        assertEquals(3, lobby.rematch(game, host).startingCylon());
+    }
+
+    @Test
+    void whoeverLeavesHisSeatStartsAsNoCylon() {
+        val host = createUser("Kara");
+        val game = lobby.practice(host, "Toaster drill", null).id();
+        val roslin = createUser("Roslin");
+        lobby.join(game, roslin, Role.PLAYER);
+        lobby.startingCylon(game, host, 4);
+
+        assertNull(lobby.leave(game, roslin).startingCylon());
+        assertNull(lobby.join(game, roslin, Role.PLAYER).startingCylon());
+        lobby.startingCylon(game, host, 2);
+        lobby.removeBot(game, host, 2);
+        assertNull(lobby.addBot(game, host, null, 2).startingCylon());
+    }
+
+    @Test
+    void nobodyStartsAsACylonInAHostedGame() {
+        val host = createUser("Adama");
+        val game = lobby.host(host, "Practice round").id();
+
+        assertConflict(() -> lobby.startingCylon(game, host, 1));
+        assertNull(lobby.room(game).startingCylon());
     }
 
     @Test

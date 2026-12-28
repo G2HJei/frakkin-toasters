@@ -14,6 +14,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import xyz.zlatanov.frakkintoasters.backend.TestcontainersConfiguration;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -122,6 +123,29 @@ class LobbyLiveTest {
 
         roslin.send(JournalCodec.parse("{\"type\": \"options\", \"options\": {}}"));
         assertEquals("Only the host picks the options", roslin.next("refused").get("message").stringValue());
+    }
+
+    @Test
+    void whoStartsAsACylonReachesTheWholeLobbyButNoTable() {
+        val adama = client("Adama");
+        val roslin = client("Roslin");
+        val game = context.getBean(Lobby.class).practice(users.getFirst(), "Toaster drill", null).id();
+        adama.connect(game);
+        roslin.connect(game);
+
+        adama.send(JournalCodec.parse("{\"type\": \"startingCylon\", \"playerNumber\": 2}"));
+        roslin.awaitRoom(room -> room.path("startingCylon").asInt(0) == 2);
+        adama.send(JournalCodec.parse("{\"type\": \"startingCylon\", \"playerNumber\": null}"));
+        roslin.awaitRoom(room -> room.path("startingCylon").isNull());
+        roslin.send(JournalCodec.parse("{\"type\": \"startingCylon\", \"playerNumber\": 1}"));
+        assertEquals("Only the host picks who starts as a Cylon", roslin.next("refused").get("message").stringValue());
+
+        adama.send(JournalCodec.parse("{\"type\": \"startingCylon\", \"playerNumber\": 1}"));
+        adama.awaitRoom(room -> room.path("startingCylon").asInt(0) == 1);
+        TestClient.start(clients);
+        adama.connect(game);
+        assertFalse(adama.next("game").get("game").get("options").hasNonNull("startingCylon"));
+        assertFalse(adama.awaitRoom(room -> true).hasNonNull("startingCylon"));
     }
 
     @Test

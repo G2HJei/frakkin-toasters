@@ -202,6 +202,10 @@ public final class WireMessages {
     public record PaceMessage(Pace pace, int minutesPerPlayer) implements ClientMessage {
     }
 
+    // the host's pick of who starts as a Cylon, in the lobby of a practice game: null for nobody
+    public record StartingCylonMessage(Integer playerNumber) implements ClientMessage {
+    }
+
     // how many of the lobby's seats the host closes, its highest free ones: 0 opens them all
     public record CloseSeatsMessage(int count) implements ClientMessage {
     }
@@ -258,6 +262,7 @@ public final class WireMessages {
             java.util.Map.entry(ObjectiveMessage.class, "objective"),
             java.util.Map.entry(OptionsMessage.class, "options"),
             java.util.Map.entry(PaceMessage.class, "pace"),
+            java.util.Map.entry(StartingCylonMessage.class, "startingCylon"),
             java.util.Map.entry(CloseSeatsMessage.class, "closeSeats"),
             java.util.Map.entry(ReportProblemMessage.class, "reportProblem"),
             java.util.Map.entry(SaveNotesMessage.class, "saveNotes"));

@@ -173,6 +173,8 @@ final class LiveUpdateProjector {
         return switch (fact) {
             case BoardFact f -> shown(f);
             case DeckFact f -> deckFact(f);
+            case GameFact.GameStarted f ->
+                    shown(new GameFact.GameStarted(f.playerCount(), f.objective(), f.options().withoutStartingCylon()));
             case GameFact f -> shown(f);
             case InterruptFact f -> interruptFact(f);
             case MissionFact f -> missionFact(f);

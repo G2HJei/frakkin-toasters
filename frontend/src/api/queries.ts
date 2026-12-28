@@ -234,6 +234,8 @@ export interface Room {
   // the host's pick too, with why a game of whoever sits there can't start with them: none when it can or did
   options: GameOptions;
   optionsProblem: string | null;
+  // the seat of a practice game's lobby whose player starts as a Cylon; the table doesn't tell
+  startingCylon: number | null;
   // the lobby's seats the host closed, its highest free ones; none once the game started
   closedSeats: number;
   // the host's pick too, always PBEM for a practice game, with what each player of a live game has for the whole of it

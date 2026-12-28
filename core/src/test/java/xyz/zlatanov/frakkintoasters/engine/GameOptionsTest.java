@@ -15,18 +15,26 @@ import xyz.zlatanov.frakkintoasters.event.player.BanCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEventProcessor;
 import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
+import xyz.zlatanov.frakkintoasters.fuzz.MixedOptions;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
+import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.ResourceModifiers;
+import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterPool;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -115,6 +123,48 @@ class GameOptionsTest {
         }
     }
 
+    // From any seat, whoever chooses first, and with as few characters as the bans may leave.
+    @ParameterizedTest
+    @ValueSource(ints = {3, 4, 5, 6, 7})
+    void thePlayerWhoStartsAsACylonFindsACharacterAndIsDealtTheCard(int players) {
+        for (int seed = 0; seed < 40; seed++) {
+            val startingCylon = seed % players + 1;
+            engine = GameEngine.start(players, seed, ObjectiveCard.KOBOL,
+                    MixedOptions.of(players, seed).toBuilder().startingCylon(startingCylon).build());
+            answerWhile(seed, () -> engine.view().player(startingCylon).loyaltyCards().isEmpty());
+
+            val player = engine.view().player(startingCylon);
+            assertNotEquals(CharacterType.CYLON_LEADER, player.character().type());
+            // not the first any more once he is Baltar and drew another for the Mutineer card
+            assertTrue(player.loyaltyCards().cards().stream().anyMatch(LoyaltyCard::isCylon), "seed " + seed);
+            assertRestoresTheSameGame();
+        }
+    }
+
+    // Neither the options nor the deal tell: the same game with another starting Cylon looks the same to an observer.
+    @Test
+    void nobodyAtTheTableIsToldWhoStartsAsACylon() {
+        val logs = new HashSet<LiveUpdateProjection>();
+        for (int startingCylon = 1; startingCylon <= 3; startingCylon++) {
+            start(3, GameOptions.builder().startingCylon(startingCylon).build());
+            answerWhile(1, () -> engine.view().player(1).loyaltyCards().isEmpty());
+
+            logs.add(LiveUpdateProjection.of(engine.journal().entries(), 0, Viewer.observer()));
+            for (int viewer = 1; viewer <= 3; viewer++) {
+                assertNull(GameProjection.of(engine.view(), engine.pendingInput(), Viewer.player(viewer)).options().startingCylon());
+            }
+        }
+        assertEquals(1, logs.size());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 4})
+    void aStartingCylonWithoutASeatStartsNoGame(int startingCylon) {
+        val options = GameOptions.builder().startingCylon(startingCylon).build();
+
+        assertThrows(InvalidActionException.class, () -> start(3, options));
+    }
+
     private void start(int players, GameOptions options) {
         engine = GameEngine.start(players, 42, ObjectiveCard.KOBOL, options);
         assertRestoresTheSameGame();
@@ -130,8 +180,13 @@ class GameOptionsTest {
     }
 
     private void answerTo(Class<?> eventType) {
-        val random = new Random(1);
-        while (!(engine.pendingInput().orElseThrow() instanceof AwaitingDecision(var next) && next.action() == eventType)) {
+        answerWhile(1, () -> !(engine.pendingInput().orElseThrow() instanceof AwaitingDecision(var next)
+                && next.action() == eventType));
+    }
+
+    private void answerWhile(long seed, BooleanSupplier unfinished) {
+        val random = new Random(seed);
+        while (unfinished.getAsBoolean()) {
             switch (engine.pendingInput().orElseThrow()) {
                 case AwaitingChoice(int player, var options) -> engine.choose(player, List.copyOf(options).getFirst());
                 default -> engine.submit(decision().playerNumber(),

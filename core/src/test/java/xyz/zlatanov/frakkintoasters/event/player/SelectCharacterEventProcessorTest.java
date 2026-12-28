@@ -199,6 +199,73 @@ class SelectCharacterEventProcessorTest extends EventTestHarness<SelectCharacter
         execute(select(WILLIAM_ADAMA));
     }
 
+    @Test
+    void thePlayerWhoStartsAsACylonIsNoCylonLeader() {
+        setUpGame(withStartingCylon(4, 1));
+
+        assertInvalid(select(CAVIL));
+    }
+
+    @Test
+    void anotherPlayerMayBeTheCylonLeaderBesideHim() {
+        setUpGame(withStartingCylon(4, 2));
+
+        execute(select(CAVIL));
+    }
+
+    // Player 7 starts as a Cylon and chooses last, so the Leader the game needs is player 1.
+    @Test
+    void theLastPlayerBeforeHimIsTheCylonLeaderASevenPlayerGameNeeds() {
+        setUpGame(withStartingCylon(7, 7));
+        sixthSeatChooses();
+
+        assertInvalid(select(WILLIAM_ADAMA));
+    }
+
+    @Test
+    void theCylonLeaderSuitsThere() {
+        setUpGame(withStartingCylon(7, 7));
+        sixthSeatChooses();
+
+        execute(select(CAVIL));
+    }
+
+    private void sixthSeatChooses() {
+        player(2).character(CHIEF_GALEN_TYROL);
+        player(3).character(ANASTASIA_DEE_DUALLA);
+        player(4).character(CALLANDRA_CALLY_TYROL);
+        player(5).character(GAIUS_BALTAR_ALT);
+        player(6).character(SHERMAN_DOC_COTTLE);
+    }
+
+    // The bans left 3 humans and the Leaders to 4 players: whoever chooses before the starting Cylon leaves him one.
+    @Test
+    void theLastHumanIsLeftToHim() {
+        setUpGame(withStartingCylon(4, 2, allBut(WILLIAM_ADAMA, LAURA_ROSLIN, KARA_STARBUCK_THRACE, CAVIL)));
+        player(3).character(WILLIAM_ADAMA);
+        player(4).character(LAURA_ROSLIN);
+
+        assertInvalid(select(KARA_STARBUCK_THRACE));
+    }
+
+    @Test
+    void anExecutedCharacterIsReplacedWithoutRegardToHim() {
+        setUpGame(withStartingCylon(4, 2));
+        game.turn().number(5);
+        leaveOnly(WILLIAM_ADAMA);
+
+        execute(select(WILLIAM_ADAMA));
+    }
+
+    private static Game withStartingCylon(int players, int startingCylon, Character... banned) {
+        return Game.builder(players).options(GameOptions.builder().startingCylon(startingCylon)
+                .bannedCharacters(List.of(banned)).build()).build();
+    }
+
+    private static Character[] allBut(Character... left) {
+        return Arrays.stream(Character.values()).filter(c -> !List.of(left).contains(c)).toArray(Character[]::new);
+    }
+
     // Boomer and Athena aren't versions of one character: both may be in the same game (rule 6.2.4).
     @Test
     void shouldAllowBoomerAndAthenaInTheSameGame() {

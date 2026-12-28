@@ -27,6 +27,9 @@ import java.util.Optional;
  * @param waitForInterrupts an interrupt window waits for every player who can play a card or an ability for it (rule
  *                         13.3). Without it the first one played closes the window
  *                         ({@code PlayInterruptCardEventProcessor.isClosed}), so cards never tie
+ * @param startingCylon    the player who is always dealt a "You Are a Cylon" card at the setup, and can't choose a Cylon
+ *                         Leader for it, {@code null} without one. The host picks him by his seat in the lobby of a
+ *                         practice game, and no projection tells who he is
  */
 @Builder(toBuilder = true)
 public record GameOptions(
@@ -38,7 +41,8 @@ public record GameOptions(
         boolean balancedMotives,
         boolean personalGoals,
         boolean finalFive,
-        boolean waitForInterrupts) {
+        boolean waitForInterrupts,
+        Integer startingCylon) {
 
     public static final GameOptions DEFAULT               = builder().build();
     public static final int         MOST_BANS_PER_PLAYER = 5;
@@ -60,7 +64,14 @@ public record GameOptions(
         if (bansPerPlayer < 0 || bansPerPlayer > MOST_BANS_PER_PLAYER) {
             return Optional.of("The players ban at most " + MOST_BANS_PER_PLAYER + " characters each");
         }
+        if (startingCylon != null && (startingCylon < 1 || startingCylon > playerCount)) {
+            return Optional.of("Nobody holds seat " + startingCylon + ", which starts as a Cylon");
+        }
         val pool = CharacterPool.without(bannedCharacters, playerCount);
         return pool.problem();
+    }
+
+    public GameOptions withoutStartingCylon() {
+        return toBuilder().startingCylon(null).build();
     }
 }

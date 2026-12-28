@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 87,
+  "formatVersion" : 88,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -3490,7 +3490,7 @@
     "ClientMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "AddBotMessage", "AutoPassMessage", "BotAnswerMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "CloseSeatsMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "OptionsMessage", "PaceMessage", "PingMessage", "RematchMessage", "RemoveBotMessage", "ReportProblemMessage", "RevealWaitedForMessage", "SaveNotesMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
+      "members" : [ "AddBotMessage", "AutoPassMessage", "BotAnswerMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "CloseSeatsMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "OptionsMessage", "PaceMessage", "PingMessage", "RematchMessage", "RemoveBotMessage", "ReportProblemMessage", "RevealWaitedForMessage", "SaveNotesMessage", "SayMessage", "StartMessage", "StartingCylonMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
     },
     "ClippedWingsEvent" : {
       "kind" : "record",
@@ -8062,6 +8062,13 @@
         "type" : {
           "t" : "boolean",
           "nullable" : false
+        }
+      }, {
+        "name" : "startingCylon",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "player"
         }
       } ]
     },
@@ -16753,6 +16760,13 @@
           "nullable" : true
         }
       }, {
+        "name" : "startingCylon",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "player"
+        }
+      }, {
         "name" : "closedSeats",
         "type" : {
           "t" : "int",
@@ -19116,6 +19130,19 @@
       "interfaces" : [ "Event" ],
       "components" : [ ]
     },
+    "StartingCylonMessage" : {
+      "kind" : "record",
+      "type" : "startingCylon",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "player"
+        }
+      } ]
+    },
     "StateOfEmergencyEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -21146,6 +21173,7 @@
     "saveNotes" : "SaveNotesMessage",
     "say" : "SayMessage",
     "start" : "StartMessage",
+    "startingCylon" : "StartingCylonMessage",
     "status" : "StatusMessage",
     "submit" : "SubmitMessage",
     "takeSeat" : "TakeSeatMessage",

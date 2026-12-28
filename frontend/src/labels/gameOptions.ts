@@ -100,6 +100,8 @@ export const DEFAULT_OPTIONS: GameOptions = {
     personalGoals: false,
     finalFive: false,
     waitForInterrupts: false,
+    // no option of the form: the lobby picks him at his seat
+    startingCylon: null,
 };
 
 export function wholeOptions(options: WireOptions | null | undefined): GameOptions {
