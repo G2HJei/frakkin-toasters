@@ -319,7 +319,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `seat_holder` row, so the games from before `V4` count too), never a sandbox, the last first, each
   with its seat's `seat_result` (none for a game of an older format) and whether he held the seat to the end.
   `GET /api/users/{id}` (`ProfileController`, anyone logged in): the user's name, when he was created, his running games, his last 200
-  finished games, his `statistics`, his `achievements` (on his own page all of them, with what counts toward the next tier; on someone else's only the unlocked) and `averagePbemResponseSeconds` (`response_time` over the responses of his last 10 play-by-email games
+  finished games, his `statistics`, his `achievements` (on his own page all of them, with what counts toward the next tier; on someone else's only the unlocked), what he chose for the page (see `profile/`) and `averagePbemResponseSeconds` (`response_time` over the responses of his last 10 play-by-email games
   played to their end, none before the first), never his email. `SiteHistory.lastGame`: the site's last game won by a side, each seat with its holder at the end and its
   `seat_result`.
 - `statistics/` - What the games of a person add up to (`app_user.statistics`) and those of the site (`site_statistics`, one
@@ -356,6 +356,16 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     completes, and what a single game earns doesn't.
   - `Room.achievements` are the ones a finished game unlocked, by seat.
   - A constant renamed or taken out needs a migration of the column, as the statistics' do (the same format lock).
+- `profile/` - What a user chose for his page (`app_user.profile_customization`, `V77`, `ProfileCustomization`): a portrait,
+  achievements and statistics in the order he shows them, a time zone and a bio of 64 characters. `PUT /api/me/profile`
+  replaces all of it, and refuses (400, with the reason) what he hasn't unlocked:
+  - A portrait takes the character's achievement, whose first tier is one finished game with him.
+  - `Unlocks`: a slot for an achievement opens every 10 achievements and the tenth with all of them, a slot for a
+    statistic every 5 finished games, 3 at most. The time zone and the bio are always open. Only his own page tells him
+    what opens the next (`Profile.unlocks`).
+  - Only an achievement he has can be shown. Each comes with its tier of the moment, never stored here.
+  - `GET /api/users` (anyone logged in) lists every person with his rank, his portrait and the achievements he shows.
+  - A constant of `ProfileStatistic` renamed or taken out needs a migration of the column (the same format lock).
 - `chat/` - `Chat`: the public chat of a standard game, in `chat_message` (`V5__chat.sql`), apart from the journal.
   One chat for everyone at the table: the players and observers write and read it, whoever watches a finished game
   without being in it only reads. It starts in the lobby, where anyone with it open reads and its players and
@@ -502,7 +512,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   responses of a journal and `ResponseTimesTest` whose they are and their average on the page,
   `ResponseTimesMigrationTest` `V60` on a schema of its own, `StatisticsTest` whom a game's end counts for (a seat that
   changed hands, a bot, an abandon, a sandbox, practice games apart) and `StatisticsMigrationTest` `V74` and `V75`, `AchievementsTest` the rule of each
-  achievement and `AchievementStoreTest` whom a game's end awards and who sees what, `NotificationSettingsTest` the
+  achievement and `AchievementStoreTest` whom a game's end awards and who sees what, `ProfileCustomizationTest` what is
+  unlocked when and `ProfileStoreTest` what is saved, refused and listed, `NotificationSettingsTest` the
   notification settings, `NotifierTest` who is told of a move and when, `LockedPhoneTest` who is told once
   a silent connection is given up, `WebPushTest` the encryption (the RFC's example) and the signature,
   `WebPushSenderTest`, `PushSubscriptionsTest` and `NotificationMailTest` the rest of `notify/`, `PresenceLiveTest` who is

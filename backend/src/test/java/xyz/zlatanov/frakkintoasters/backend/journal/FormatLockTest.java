@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.backend.journal;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.backend.achievement.Achievements;
+import xyz.zlatanov.frakkintoasters.backend.profile.ProfileCustomization;
 import xyz.zlatanov.frakkintoasters.backend.statistics.Statistics;
 
 import java.io.IOException;
@@ -48,16 +49,16 @@ class FormatLockTest {
         assertEquals(locked, current);
     }
 
-    // The stored statistics and achievements are read strictly, so a count or a constant that goes would leave every
-    // user's unreadable.
+    // The stored statistics, achievements and profile customizations are read strictly, so a count or a constant that goes
+    // would leave a user's unreadable.
     @Test
     void theStoredStatisticsStayReadable() throws IOException {
-        val current = TypeWalker.fingerprint(TypeRegistry.journal(), List.of(Statistics.class, Achievements.class));
+        val current = TypeWalker.fingerprint(TypeRegistry.journal(), List.of(Statistics.class, Achievements.class, ProfileCustomization.class));
         if (Boolean.getBoolean("updateFormatLock")) {
             Files.write(STATISTICS_LOCK, current);
         }
         assertEquals(Files.exists(STATISTICS_LOCK) ? Files.readAllLines(STATISTICS_LOCK) : List.of(), current,
                 "What is new needs only -DupdateFormatLock=true. What was renamed or removed needs a migration of "
-                        + "app_user.statistics, app_user.achievements and site_statistics too");
+                        + "app_user.statistics, app_user.achievements, app_user.profile_customization and site_statistics too");
     }
 }

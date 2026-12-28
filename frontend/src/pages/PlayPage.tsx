@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
+import { Fragment, useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useGames, type AskedSeat, type GameSummary } from '../api/queries';
 import { CharacterToken } from '../art/Art';
@@ -12,13 +12,12 @@ import { LobbyChat } from './LobbyChat';
 import { NameTip } from './NameTip';
 import { usePageTitle } from './pageTitle';
 import { DISCORD_URL } from './Site';
-
-// the lists poll, but an unchanged list doesn't render again: "5 minutes ago" moves on by itself
-const TICK = 30_000;
+import { useNow } from './useNow';
 
 export function PlayPage() {
   usePageTitle('Play');
   const games = useGames();
+  // the lists poll, but an unchanged list doesn't render again: "5 minutes ago" moves on by itself
   const now = useNow();
   const lobbiesId = useId();
   const runningId = useId();
@@ -108,15 +107,6 @@ export function PlayPage() {
       <NameTip />
     </main>
   );
-}
-
-function useNow(): number {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), TICK);
-    return () => window.clearInterval(timer);
-  }, []);
-  return now;
 }
 
 function NewSandboxLink() {

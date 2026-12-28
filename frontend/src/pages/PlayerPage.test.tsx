@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { FinishedGame, Profile, Standing } from '../api/queries';
+import type { Customization, FinishedGame, Profile, Standing } from '../api/queries';
+import { NOTHING_CHOSEN } from '../test/profile';
 import { sentStatistics } from '../test/statistics';
 import { Achievement_VALUES, type Achievement } from '../wire/types';
 import { PlayerPage } from './PlayerPage';
@@ -26,6 +27,8 @@ const played = (id: string, overrides: Partial<FinishedGame>): FinishedGame => (
 const athena: Profile = {
   achievements: [],
   averagePbemResponseSeconds: null,
+  customization: NOTHING_CHOSEN,
+  unlocks: null,
   statistics: sentStatistics({
     KOBOL: {
       sandboxes: 2,
@@ -61,10 +64,17 @@ const athena: Profile = {
   ],
 };
 
+// what the page asked the server to keep
+const saved: Customization[] = [];
+
 function stubServer(me: string, profile: Partial<Profile> = {}) {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (path: string) => {
+    vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === '/api/me/profile' && init?.method === 'PUT') {
+        saved.push(JSON.parse(String(init.body)));
+        return new Response(String(init.body), { status: 200 });
+      }
       if (path === '/api/users/athena') {
         return new Response(JSON.stringify({ ...athena, ...profile }), { status: 200 });
       }
@@ -80,7 +90,10 @@ function stubServer(me: string, profile: Partial<Profile> = {}) {
   );
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  saved.length = 0;
+});
 
 function renderPage(tab = '') {
   render(
@@ -100,7 +113,7 @@ describe("a user's page", () => {
     renderPage();
 
     expect(await screen.findByRole('heading', { name: 'Athena' })).toBeVisible();
-    expect(screen.getByText(`Joined ${new Date('2026-11-02T10:00:00Z').toLocaleDateString()}`)).toBeVisible();
+    expect(screen.getByText('Joined').nextSibling).toHaveTextContent(new Date('2026-11-02T10:00:00Z').toLocaleDateString());
     expect(screen.queryByRole('link', { name: 'Change your name' })).toBeNull();
     const items = within(screen.getByRole('region', { name: 'Finished games' })).getAllByRole('listitem');
     expect(items.map((item) => item.querySelector('.outcome')?.textContent ?? null)).toEqual(['won', 'lost', 'left before the end', null]);
@@ -234,13 +247,96 @@ describe("a user's page", () => {
     stubServer('helo', { averagePbemResponseSeconds: 5 * 3600 + 12 * 60 + 30 });
     renderPage();
 
-    expect(await screen.findByText('Average PBEM response time: 5 hours 12 minutes')).toBeVisible();
+    expect((await screen.findByText('Response time')).nextSibling).toHaveTextContent('5 hours 12 minutes');
   });
 
   it('leads its own user to where he changes his name', async () => {
     stubServer('athena');
     renderPage();
 
-    expect(await screen.findByRole('link', { name: 'Change your name' })).toHaveAttribute('href', '/settings');
+    fireEvent.click(await screen.findByRole('button', { name: 'Customize' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'About you' }));
+    expect(screen.getByRole('link', { name: 'Change your name' })).toHaveAttribute('href', '/settings');
+  });
+
+  const earned = (achievement: Achievement, tier: number): Standing => ({ achievement, tier, at: '2026-12-20T18:00:00Z', count: tier });
+
+  it('shows what someone chose for his page, and neither what is empty nor what is locked', async () => {
+    stubServer('helo', { achievements: [earned('CHAIN_OF_COMMAND', 3), earned('FALLING_STARS', 2)], customization: { ...NOTHING_CHOSEN, achievements: ['FALLING_STARS'], bio: 'Night shifts only' } });
+    renderPage();
+
+    const file = within(await screen.findByRole('region', { name: 'Personnel file' }));
+    expect(file.getByText('Captain')).toBeVisible();
+    expect(file.getByText('Night shifts only')).toBeVisible();
+    expect(file.getByRole('img', { name: 'Falling Stars' })).toHaveAttribute('data-tip', expect.stringMatching(/^Falling Stars\n.+\nSilver/));
+    expect(file.queryByText('Record')).toBeNull();
+    expect(file.queryByText('Time zone')).toBeNull();
+    expect(file.queryByRole('img', { name: 'Locked slot' })).toBeNull();
+    expect(file.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Customize' })).toBeNull();
+  });
+
+  const unlocks = { achievements: { open: 2, nextAt: 30, have: 25 }, statistics: { open: 1, nextAt: 10, have: 7 } };
+
+  it('shows its own user his free slots, and what opens the next', async () => {
+    stubServer('athena', { achievements: [earned('FALLING_STARS', 2)], unlocks, customization: { ...NOTHING_CHOSEN, achievements: ['FALLING_STARS'] } });
+    renderPage();
+
+    const file = within(await screen.findByRole('region', { name: 'Personnel file' }));
+    expect(await file.findAllByRole('button', { name: 'Choose an achievement' })).toHaveLength(1);
+    expect(file.getByRole('img', { name: 'Locked slot' })).toHaveAttribute('data-tip', 'Slot 3 is locked\nIt opens at 30 achievements.\nYou have 25.');
+    expect(file.getByRole('button', { name: 'Choose a statistic' })).toBeVisible();
+    expect(file.getByText('Finish 10 games to show a second statistic')).toBeVisible();
+    expect(file.getByRole('button', { name: 'Add a short bio' })).toBeVisible();
+  });
+
+  it('shows what he chooses at once, up to his slots, and saves all of it together', async () => {
+    const achievements = [earned('FALLING_STARS', 2), earned('WILLIAM_ADAMA', 1), earned('SAUL_TIGH', 1), { ...earned('LAURA_ROSLIN', 0), at: null }];
+    stubServer('athena', { achievements, unlocks });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose your portrait' }));
+
+    const panel = within(screen.getByRole('region', { name: 'Customize' }));
+    fireEvent.click(panel.getByRole('button', { name: 'Laura Roslin' }));
+    expect(panel.getByRole('button', { name: 'Laura Roslin' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(panel.getByRole('button', { name: 'William Adama' }));
+
+    fireEvent.click(panel.getByRole('tab', { name: 'Achievements' }));
+    const [first, second, third] = panel.getAllByRole('button', { pressed: false });
+    fireEvent.click(second);
+    fireEvent.click(first);
+    fireEvent.click(third);
+    expect(third).toHaveAttribute('aria-disabled', 'true');
+    expect(panel.getByText('2 of 2 slots filled. The next slot opens at 30 achievements, you have 25.')).toBeVisible();
+
+    fireEvent.click(panel.getByRole('tab', { name: 'Statistics' }));
+    fireEvent.click(panel.getByRole('button', { name: /^Won as a human/ }));
+    fireEvent.click(panel.getByRole('tab', { name: 'About you' }));
+    fireEvent.change(panel.getByRole('textbox', { name: /Bio/ }), { target: { value: 'Night shifts only' } });
+    fireEvent.change(panel.getByRole('combobox', { name: /Time zone/ }), { target: { value: 'America/Toronto' } });
+    const file = within(screen.getByRole('region', { name: 'Personnel file' }));
+    expect(file.getByText('Night shifts only')).toBeVisible();
+    expect(file.getByText('Won as a human')).toBeVisible();
+    expect(file.getByText(/^\d\d:\d\d in Toronto$/)).toBeVisible();
+
+    fireEvent.click(panel.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Customize' })).toBeNull());
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ portrait: 'WILLIAM_ADAMA', statistics: ['WON_AS_HUMAN'], timeZone: 'America/Toronto', bio: 'Night shifts only' });
+    expect(new Set(saved[0].achievements).size).toBe(2);
+    expect(file.getByText('Night shifts only')).toBeVisible();
+  });
+
+  it('keeps the page as it was when he cancels', async () => {
+    stubServer('athena', { customization: { ...NOTHING_CHOSEN, bio: 'Night shifts only' } });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Customize' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'About you' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Bio/ }), { target: { value: 'Something else' } });
+    expect(screen.queryByText('Night shifts only')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.getByText('Night shifts only')).toBeVisible();
+    expect(saved).toEqual([]);
   });
 });

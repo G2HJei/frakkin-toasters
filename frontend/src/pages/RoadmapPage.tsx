@@ -107,6 +107,19 @@ const WAYPOINTS: Waypoint[] = [
         reached: true,
     },
     {
+        id: 'profile',
+        kicker: 'Your quarters',
+        title: 'Player profile customization',
+        text: 'Make your page your own: what the other players see when they look you up.',
+        details: [
+            {title: 'Portrait and rank', text: 'The portrait of a character you finished a game with, beside the rank you earned.'},
+            {title: 'Your showcase', text: 'The achievements and statistics you are proudest of, more of them the more you play.'},
+            {title: 'Bio and time zone', text: 'A few words about yourself, and your time zone, so a table knows when you are around.'},
+        ],
+        scene: ProfileScene,
+        reached: true,
+    },
+    {
         id: 'replays',
         kicker: 'The record',
         title: 'Replays of finished games',
@@ -166,19 +179,6 @@ const WAYPOINTS: Waypoint[] = [
             {title: "The host's choice", text: 'Which of them a game plays with, set before the start: nothing to upload, nothing to referee.'},
         ],
         scene: FanMadeScene,
-    },
-    {
-        id: 'profile',
-        kicker: 'Your quarters',
-        title: 'Player profile customization',
-        text: 'Make your page your own: what the other players see when they look you up.',
-        details: [
-            {title: 'Portraits', text: 'A portrait for your page, from the ones you unlock as you play.'},
-            {title: 'Titles', text: 'A title under your name, earned in your games.'},
-            {title: 'Achievement showcase', text: 'The achievements you are proudest of, up front on your page.'},
-            {title: 'Bio and time zone', text: 'A few words about yourself, and your time zone, so a table knows when you are around.'},
-        ],
-        scene: ProfileScene,
     },
 ];
 
@@ -614,7 +614,7 @@ function ProfileScene() {
             <rect className="profile-ink" x="158" y="50" width="118" height="9" rx="3"/>
             <g className="profile-title">
                 <rect x="158" y="68" width="120" height="20" rx="2"/>
-                <text x="218" y="82" textAnchor="middle">Fleet veteran</text>
+                <text x="218" y="82" textAnchor="middle">Captain</text>
             </g>
             <rect className="profile-ink dim" x="158" y="104" width="190" height="5" rx="2"/>
             <rect className="profile-ink dim" x="158" y="116" width="172" height="5" rx="2"/>

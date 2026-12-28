@@ -4,7 +4,7 @@ import type { PassModes } from '../input/autoPass';
 import type { GameOptions } from '../labels/gameOptions';
 import { dropPush } from '../notifications/push';
 import { withEmptyValues } from '../wire/restore';
-import type { Achievement, BotPreset, Character, ObjectiveCard, Pace, Statistics, Team } from '../wire/types';
+import type { Achievement, BotPreset, Character, ObjectiveCard, Pace, ProfileStatistic, Statistics, Team } from '../wire/types';
 
 export interface Me {
   id: string;
@@ -23,6 +23,14 @@ export interface UserSettings {
 export interface ListedUser {
   id: string;
   name: string;
+}
+
+/** A user on the users page, with what he shows of himself there. */
+export interface ListedProfile extends ListedUser {
+  // the tier of his CHAIN_OF_COMMAND, 0 before his first game
+  rank: number;
+  portrait: Character | null;
+  achievements: { achievement: Achievement; tier: number }[];
 }
 
 export interface Logins {
@@ -165,6 +173,28 @@ export interface Profile {
   statistics: Statistics;
   // each of them on the user's own page, only the ones he earned on someone else's
   achievements: Standing[];
+  customization: Customization;
+  // none on someone else's page
+  unlocks: { achievements: Slots; statistics: Slots } | null;
+}
+
+/** What a user chose for his page: the achievements and the statistics in the order he shows them. */
+export interface Customization {
+  portrait: Character | null;
+  achievements: Achievement[];
+  statistics: ProfileStatistic[];
+  // an IANA id
+  timeZone: string | null;
+  bio: string | null;
+}
+
+/** How many a user may show by now. */
+export interface Slots {
+  open: number;
+  // what opens the next one, none once all are open
+  nextAt: number | null;
+  // what he has of that
+  have: number;
 }
 
 /** How far a user is with an achievement. */
@@ -267,7 +297,7 @@ export function useMe() {
 }
 
 export function useUsers() {
-  return useQuery<ListedUser[]>({ queryKey: ['users'], queryFn: () => api<ListedUser[]>('GET', '/api/users') });
+  return useQuery<ListedProfile[]>({ queryKey: ['users'], queryFn: () => api<ListedProfile[]>('GET', '/api/users') });
 }
 
 export function useProfile(id: string) {
@@ -276,6 +306,18 @@ export function useProfile(id: string) {
     queryFn: async () => {
       const profile = await api<Profile>('GET', `/api/users/${id}`);
       return { ...profile, statistics: withEmptyValues(profile.statistics, 'Statistics') };
+    },
+  });
+}
+
+/** Saves the user's own page, all he chose for it at once. */
+export function useCustomize(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (chosen: Customization) => api<Customization>('PUT', '/api/me/profile', chosen),
+    onSuccess: (customization) => {
+      client.setQueryData<Profile>(['profile', id], (profile) => profile && { ...profile, customization });
+      return client.invalidateQueries({ queryKey: ['users'] });
     },
   });
 }

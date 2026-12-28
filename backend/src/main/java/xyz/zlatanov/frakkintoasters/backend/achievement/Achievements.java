@@ -9,8 +9,10 @@ import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -70,7 +72,16 @@ public record Achievements(List<Award> awards, Set<Resource> cylonWinsThrough) {
                 .toList();
     }
 
+    /**
+     * The last tier he earned of each, without the ones he didn't.
+     */
+    public Map<Achievement, Integer> tiers() {
+        val tiers = new EnumMap<Achievement, Integer>(Achievement.class);
+        awards.forEach(award -> tiers.merge(award.achievement(), award.tier(), Math::max));
+        return tiers;
+    }
+
     private int tier(Achievement achievement) {
-        return awards.stream().filter(award -> award.achievement() == achievement).mapToInt(Award::tier).max().orElse(0);
+        return tiers().getOrDefault(achievement, 0);
     }
 }

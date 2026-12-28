@@ -83,8 +83,8 @@ the log every 5 minutes (`ActivityLog`). Left:
     a running game without a move after seven, a sandbox that is done with after a day (`Cleanup`), every finished game
     is kept.
   - The final wording and the lawful basis need review by whoever acts as DPO or legal counsel.
-- **Moderation**: report a user, and an admin's tools to remove content, games or accounts, which the terms reserve but
-  nothing implements.
+- **Moderation**: report a user, and an admin's tools to remove content (a chat message, a bio), games or accounts, which
+  the terms reserve but nothing implements.
 
 *Exit:* a public staging environment where an invited group plays a full game, and a rollback or an error pages the
 author.
@@ -272,15 +272,12 @@ them stays the official game, and each needs its rules, its tests and its fuzzer
 - **The art and the rights**: each piece's images go into the assets repository ([assets.md](agents/assets.md)), and
   only with its maker's permission, credited on `/about`.
 
-### R. Player profile customization
+### R. Player profile customization ✓
 
-A player's page (`PlayerPage`) made his own. It comes after the achievements (M), which unlock some of it.
-
-- **Portraits**: a portrait for the page, from those the player has unlocked by playing.
-- **Titles**: a title under his name, earned in his games.
-- **A showcase of achievements**: the achievements he chooses, up front on his page.
-- **Bio and time zone**: a few words of his own, and his time zone, so a table knows when he is around. A bio is text
-  other users read, so it needs the moderation of F (report a user, an admin's tools).
+What a player chooses for his page, unlocked by playing: the portrait of a character he finished a game with, up to 10
+achievements and 3 statistics, beside his rank, a bio and his time zone ([backend.md](agents/backend.md), `profile/`;
+[frontend.md](agents/frontend.md#website)). The users page shows the portrait, the rank and the achievements too. A bio is
+text other users read, so it needs the moderation of F.
 
 ### O. Learning and the table's comfort
 
@@ -311,7 +308,7 @@ A player's page (`PlayerPage`) made his own. It comes after the achievements (M)
 G lobby options ✓ ──┬──► H variants ──► BSG Campaign
                     └──► Q fan-made characters, allies and more
 J bots that search ──► P balance numbers
-E replays + F launch ──► K statistics ✓ ──► L ranked, history, tournaments ──► M achievements ──► R profiles
+E replays + F launch ──► K statistics ✓ ──► L ranked, history, tournaments ──► M achievements ✓ ──► R profiles ✓
 ```
 
 I (play by email) and N (the mobile app) are done as they are; what they list as left is for later.

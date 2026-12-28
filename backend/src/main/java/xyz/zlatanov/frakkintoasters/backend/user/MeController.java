@@ -17,6 +17,8 @@ import xyz.zlatanov.frakkintoasters.backend.game.PassSettings;
 import xyz.zlatanov.frakkintoasters.backend.journal.CodecException;
 import xyz.zlatanov.frakkintoasters.backend.notify.NotificationSettings;
 import xyz.zlatanov.frakkintoasters.backend.notify.PushSubscriptions;
+import xyz.zlatanov.frakkintoasters.backend.profile.ProfileCustomization;
+import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore;
 import xyz.zlatanov.frakkintoasters.backend.user.AppUserAuthentication.AppUserPrincipal;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 
@@ -27,6 +29,7 @@ public class MeController {
 
     private final Users             users;
     private final PushSubscriptions apps;
+    private final ProfileStore      profiles;
 
     public record MeUpdate(String name, JsonNode settings) {
     }
@@ -78,6 +81,17 @@ public class MeController {
         }
         users.notifications(principal.id(), validated);
         return notifications(principal);
+    }
+
+    /**
+     * What he chooses for his page, all of it at once: {@code GET /api/users/{id}} shows it.
+     */
+    @PutMapping("/profile")
+    public ProfileCustomization profile(@AuthenticationPrincipal AppUserPrincipal principal, @RequestBody ProfileCustomization chosen) {
+        profiles.customize(principal.id(), chosen).ifPresent(problem -> {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, problem);
+        });
+        return profiles.of(principal.id());
     }
 
     @PutMapping

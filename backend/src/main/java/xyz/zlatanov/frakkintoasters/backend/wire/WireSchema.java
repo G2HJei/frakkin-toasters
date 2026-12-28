@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.PracticeOptions;
 import xyz.zlatanov.frakkintoasters.backend.achievement.Achievement;
 import xyz.zlatanov.frakkintoasters.backend.achievement.Achievements.Standing;
+import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStatistic;
 import xyz.zlatanov.frakkintoasters.backend.statistics.Statistics;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
@@ -86,6 +87,7 @@ public final class WireSchema {
         // no message: a user's page and the site's get it from the API
         roots.add(Statistics.class);
         roots.add(Standing.class);
+        roots.add(ProfileStatistic.class);
         val types = TypeWalker.reachable(roots).stream()
                 .filter(TypeWalker::isProduction)
                 .toList();

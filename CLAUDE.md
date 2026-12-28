@@ -39,7 +39,7 @@ Crisis Cards, Galactica's return, the order to leave, and the board on the table
 and the session around a game (played by email or live, against a clock per player, seats that change hands, votes, presence, chat, the notifications of a move
 by sound, email and push to the installed app, results and rematch, the
 auto-pass toggles the engine passes for, the cards a player chooses ahead for a skill check, a player's own notes in a game, and each player's page of
-statistics, achievements and finished games, beside the site's own statistics), the game options a host picks (bans by the host or by the players in turn, starting resources, the truly
+statistics, achievements and finished games with what he chooses to show there, beside the site's own statistics), the game options a host picks (bans by the host or by the players in turn, starting resources, the truly
 blind jump, the solo Cylon handicap, balanced Motives, the Personal Goals, the Final Five and the wait for everyone's interrupt cards, which are off by default),
 and the bots of roadmap J (seats a bot holds in a lobby or a running game, practice games, and the
 arena that plays bots against bots, `./gradlew :core:arena`). The bots look one move ahead: between "Steady" bots the

@@ -16,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.LeaveReason;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.SeatHolder;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
+import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore;
 import xyz.zlatanov.frakkintoasters.backend.user.Users;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
@@ -35,6 +36,8 @@ class BotSeatsTest extends BackendTest {
     GameBundles bundles;
     @Autowired
     Users        users;
+    @Autowired
+    ProfileStore profiles;
     @Autowired
     PassSettings passSettings;
 
@@ -204,7 +207,7 @@ class BotSeatsTest extends BackendTest {
 
     @Test
     void nobodyCanTakeABotsName() {
-        val listed = users.list().stream().map(Users.Listed::name).toList();
+        val listed = profiles.list().stream().map(ProfileStore.Listed::name).toList();
         assertTrue(listed.stream().noneMatch(name -> name.matches("(Steady|Bold|Wary|Rookie) Bot \\d")));
         val user = createUser("Gaeta");
 

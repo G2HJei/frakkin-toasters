@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.backend.statistics.GameTable.Finished;
 import xyz.zlatanov.frakkintoasters.backend.statistics.Statistics;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -74,6 +75,22 @@ public class AchievementStore {
                 return List.<Standing>of();
             }
         }).orElse(List.of());
+    }
+
+    /**
+     * What each person has, bots left out: the last tier of each achievement he earned.
+     */
+    public Map<UUID, Map<Achievement, Integer>> tiers() {
+        val tiers = new HashMap<UUID, Map<Achievement, Integer>>();
+        jdbc.sql("SELECT id, achievements::text FROM app_user WHERE bot IS NULL").query(row -> {
+            val user = row.getObject("id", UUID.class);
+            try {
+                tiers.put(user, read(row.getString("achievements")).tiers());
+            } catch (CodecException e) {
+                log.error("The achievements of user {} can't be read", user, e);
+            }
+        });
+        return tiers;
     }
 
     /**

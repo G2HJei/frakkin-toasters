@@ -26,7 +26,7 @@ class SchemaTest {
         // a bot's preset, none for a person
         assertEquals(List.of("id uuid NO", "name text NO", "settings jsonb NO", "email text YES", "auto_pass jsonb NO",
                 "created_at timestamp with time zone NO", "bot text YES", "notifications jsonb NO", "statistics jsonb NO",
-                "achievements jsonb NO"), columns("app_user"));
+                "achievements jsonb NO", "profile_customization jsonb NO"), columns("app_user"));
         assertEquals(List.of("only_row boolean NO", "statistics jsonb NO"), columns("site_statistics"));
         assertEquals(List.of("user_id uuid NO", "code_hash text NO", "created_at timestamp with time zone NO",
                 "expires_at timestamp with time zone NO", "attempts integer NO"), columns("login_code"));

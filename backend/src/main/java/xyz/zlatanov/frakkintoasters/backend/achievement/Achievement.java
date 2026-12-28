@@ -168,6 +168,13 @@ public enum Achievement {
         this.rule = rule;
     }
 
+    /**
+     * The one of the games a person completes with the character, which is under his name.
+     */
+    public static Achievement of(Character character) {
+        return valueOf(character.name());
+    }
+
     public List<Integer> tiers() {
         return rule.tiers();
     }
