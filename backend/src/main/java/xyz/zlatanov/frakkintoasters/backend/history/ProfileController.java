@@ -6,6 +6,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
@@ -15,7 +16,7 @@ import xyz.zlatanov.frakkintoasters.backend.history.PlayerHistory.FinishedGame;
 import xyz.zlatanov.frakkintoasters.backend.history.PlayerHistory.OngoingGame;
 import xyz.zlatanov.frakkintoasters.backend.profile.ProfileCustomization;
 import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore;
-import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore.Listed;
+import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore.ListPage;
 import xyz.zlatanov.frakkintoasters.backend.profile.Unlocks;
 import xyz.zlatanov.frakkintoasters.backend.statistics.StatisticsStore;
 import xyz.zlatanov.frakkintoasters.backend.user.AppUserAuthentication.AppUserPrincipal;
@@ -59,8 +60,8 @@ public class ProfileController {
     }
 
     @GetMapping
-    public List<Listed> list() {
-        return profiles.list();
+    public ListPage list(@RequestParam(defaultValue = "") String search, @RequestParam(defaultValue = "1") int page) {
+        return profiles.list(search, page);
     }
 
     @GetMapping("/{id}")

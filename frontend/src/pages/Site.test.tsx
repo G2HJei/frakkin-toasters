@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubPush, unstubPush } from '../test/phone';
 import { Site, SiteFrame } from './Site';
@@ -118,6 +118,35 @@ describe('Site', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(await screen.findByText('home')).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens a list's next page at its top, and stays where it is as the rest of the address changes", async () => {
+    stubServer(null, false);
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route element={<Site />}>
+              <Route
+                path="/"
+                element={
+                  <>
+                    <Link to="?page=2">Next</Link>
+                    <Link to="?page=2&tab=statistics">Tab</Link>
+                  </>
+                }
+              />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('link', { name: 'Next' }));
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0));
+    fireEvent.click(screen.getByRole('link', { name: 'Tab' }));
     expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 });

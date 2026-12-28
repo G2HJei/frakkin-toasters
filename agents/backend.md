@@ -133,7 +133,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   (`spring.session.timeout` and `server.servlet.session.cookie.max-age`; MockMvc's mock servlet context doesn't apply
   the cookie's settings, so `LoginCookieTest` checks them on a real server; a provider's login lands on `/play`),
   `GET`/`PUT /api/me`, `GET`/`PUT /api/me/auto-pass` (the defaults of the games joined from then on, only toggles of
-  `PassToggles`' catalog, each with a mode it takes, never `CARDS_INTO_CHECK` (`PassSettings.validatedDefaults`): `400` otherwise), `GET`/`PUT /api/me/notifications` (below), `GET /api/users` (every user's id and name, by name; one user's page is `history/`'s). CSRF through the
+  `PassToggles`' catalog, each with a mode it takes, never `CARDS_INTO_CHECK` (`PassSettings.validatedDefaults`): `400` otherwise), `GET`/`PUT /api/me/notifications` (below). CSRF through the
   `XSRF-TOKEN` cookie and the `X-XSRF-TOKEN` header.
 - `notify/` - `NotificationSettings {sound, push, email}`: what tells a user of his games, in `app_user.notifications`
   (`V38`, whose default, the sound and the email on and the push off, is every user's of before and a new one's), apart
@@ -369,7 +369,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     statistic every 5 finished games, 3 at most. The time zone and the bio are always open. Only his own page tells him
     what opens the next (`Profile.unlocks`).
   - Only an achievement he has can be shown. Each comes with its tier of the moment, never stored here.
-  - `GET /api/users` (anyone logged in) lists every person with his rank, his portrait and the achievements he shows.
+  - `GET /api/users?search=&page=` (anyone logged in, both optional) lists the people whose names have the search in them,
+    whatever its case, by name, each with his rank, his portrait and the achievements he shows: `ListPage`, 24 to a page,
+    with the `total` found and the number of `pages`. A page there isn't gives the nearest one.
   - A constant of `ProfileStatistic` renamed or taken out needs a migration of the column (the same format lock).
 - `chat/` - `Chat`: the public chat of a standard game, in `chat_message` (`V5__chat.sql`), apart from the journal.
   One chat for everyone at the table: the players and observers write and read it, whoever watches a finished game

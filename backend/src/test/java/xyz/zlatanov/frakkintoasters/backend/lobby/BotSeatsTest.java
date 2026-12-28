@@ -207,8 +207,9 @@ class BotSeatsTest extends BackendTest {
 
     @Test
     void nobodyCanTakeABotsName() {
-        val listed = profiles.list().stream().map(ProfileStore.Listed::name).toList();
-        assertTrue(listed.stream().noneMatch(name -> name.matches("(Steady|Bold|Wary|Rookie) Bot \\d")));
+        for (val preset : List.of("Steady", "Bold", "Wary", "Rookie")) {
+            assertEquals(0, profiles.list(preset + " Bot", 1).total());
+        }
         val user = createUser("Gaeta");
 
         assertThrows(DuplicateKeyException.class,

@@ -31,16 +31,18 @@ export function Site() {
     );
 }
 
-// The router keeps the window scrolled where the last page was: a page a link opens starts at its top instead. Back and
-// forward are the browser's to restore, and a page opened at an anchor scrolls to it itself (the About page).
+// The router keeps the window scrolled where the last page was: a page a link opens starts at its top instead, and so
+// does the next page of a list (`?page=`). Back and forward are the browser's to restore, and a page opened at an anchor
+// scrolls to it itself (the About page).
 function ScrollToTop() {
-    const {pathname, hash} = useLocation();
+    const {pathname, hash, search} = useLocation();
+    const page = new URLSearchParams(search).get('page');
     const navigation = useNavigationType();
     useEffect(() => {
         if (navigation !== 'POP' && !hash) {
             window.scrollTo(0, 0);
         }
-    }, [pathname, hash, navigation]);
+    }, [pathname, hash, page, navigation]);
     return null;
 }
 

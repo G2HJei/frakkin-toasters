@@ -200,17 +200,16 @@ class LoginTest extends BackendTest {
         val session = login("Zarek " + suffix);
         login("adama " + suffix);
 
-        val users = JournalCodec.parse(mvc.perform(get("/api/users").cookie(session))
+        val users = JournalCodec.parse(mvc.perform(get("/api/users").param("search", suffix).cookie(session))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString());
+                .andReturn().getResponse().getContentAsString()).get("users");
         val names = new ArrayList<String>();
         for (int i = 0; i < users.size(); i++) {
             names.add(users.get(i).get("name").stringValue());
         }
 
         // by bytes "Zarek" would come first
-        assertTrue(names.indexOf("adama " + suffix) >= 0);
-        assertTrue(names.indexOf("adama " + suffix) < names.indexOf("Zarek " + suffix));
+        assertEquals(List.of("adama " + suffix, "Zarek " + suffix), names);
     }
 
     @Test

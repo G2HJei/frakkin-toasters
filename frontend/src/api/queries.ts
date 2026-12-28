@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './http';
 import type { PassModes } from '../input/autoPass';
 import type { GameOptions } from '../labels/gameOptions';
@@ -31,6 +31,17 @@ export interface ListedProfile extends ListedUser {
   rank: number;
   portrait: Character | null;
   achievements: { achievement: Achievement; tier: number }[];
+}
+
+export interface UserListPage {
+  users: ListedProfile[];
+  // how many the search finds, on all its pages
+  total: number;
+  // from 1, the nearest one there is to the one asked for
+  page: number;
+  pages: number;
+  // the one these users were found by, which isn't the asked one while the page before still shows
+  search: string;
 }
 
 export interface Logins {
@@ -300,8 +311,16 @@ export function useMe() {
   });
 }
 
-export function useUsers() {
-  return useQuery<ListedProfile[]>({ queryKey: ['users'], queryFn: () => api<ListedProfile[]>('GET', '/api/users') });
+/** A page of the users whose names have the search in them. The page before shows until it comes. */
+export function useUsers(search: string, page: number) {
+  return useQuery<UserListPage>({
+    queryKey: ['users', search, page],
+    queryFn: async () => ({
+      ...(await api<Omit<UserListPage, 'search'>>('GET', `/api/users?${new URLSearchParams({ search, page: String(page) })}`)),
+      search,
+    }),
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useProfile(id: string) {

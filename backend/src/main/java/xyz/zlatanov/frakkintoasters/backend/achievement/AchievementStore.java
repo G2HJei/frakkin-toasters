@@ -79,10 +79,11 @@ public class AchievementStore {
     }
 
     /**
-     * What each person has, bots left out: the last tier of each achievement he earned.
+     * What each of these people has: the last tier of each achievement he earned.
      */
-    public Map<UUID, Map<Achievement, Integer>> tiers() {
-        return tiers(jdbc.sql("SELECT id, achievements::text FROM app_user WHERE bot IS NULL"));
+    public Map<UUID, Map<Achievement, Integer>> tiers(List<UUID> users) {
+        return users.isEmpty() ? Map.of() : tiers(jdbc.sql("SELECT id, achievements::text FROM app_user WHERE id IN (:users)")
+                .param("users", users));
     }
 
     /**

@@ -248,7 +248,8 @@ backdrop in the page, not in the top layer (`showModal`, a native popover), so t
     (`profile/useFilePopover`), so nobody leaves the lobby for it: on a touch screen the first tap opens it and the
     second one follows the link to his page, as does his name in the file, which can cover the link. Its chat is the table's and goes on there: what the viewer read in the lobby stays
     read.
-  - `LobbyChat` (everyone's, polled every 10 s while the tab shows) with who is online, `UsersPage`, `PlayerPage` (a
+  - `LobbyChat` (everyone's, polled every 10 s while the tab shows) with who is online, `UsersPage` (its address
+    names the page and the search, which the server does as he types), `PlayerPage` (a
     user's games and results, and his statistics and his achievements each in a tab, which the address names; a running game tells nothing its table hides), `StatisticsPage` (the site's), `SettingsPage` (the name, the
     [notifications](#notifications) at `#notifications`, which a mail links to, the auto-pass defaults),
     `NewSandboxPage` (players, objective, seed, options, or an exported journal to import).

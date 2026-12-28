@@ -24,6 +24,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProfileStore {
 
+    public static final int PAGE_SIZE = 24;
+
+    // a search is part of the name, whatever its case; an empty one is part of every name
+    private static final String FOUND = "FROM app_user WHERE bot IS NULL AND strpos(lower(name), lower(:search)) > 0";
+
     private final JdbcClient       jdbc;
     private final JournalCodec     codec;
     private final AchievementStore achievements;
@@ -38,6 +43,14 @@ public class ProfileStore {
     }
 
     public record Shown(Achievement achievement, int tier) {
+    }
+
+    /**
+     * @param total how many the search finds, on all its pages
+     * @param page  from 1
+     * @param pages 1 at least, also when nobody is found
+     */
+    public record ListPage(List<Listed> users, int total, int page, int pages) {
     }
 
     /**
@@ -66,17 +79,30 @@ public class ProfileStore {
         return problem;
     }
 
+    private record Person(UUID id, String name, String chosen) {
+    }
+
     /**
-     * Every person by his name, no bot.
+     * The people the search finds, by their names, no bot.
+     *
+     * @param page the nearest one there is where there is no such page
      */
-    public List<Listed> list() {
-        val tiers = achievements.tiers();
-        return jdbc.sql("SELECT id, name, profile_customization::text AS chosen FROM app_user WHERE bot IS NULL ORDER BY lower(name), id")
-                .query((row, ignored) -> {
-                    val id = row.getObject("id", UUID.class);
-                    return listed(id, row.getString("name"), read(id, row.getString("chosen")), tiers.getOrDefault(id, Map.of()));
-                })
+    public ListPage list(String search, int page) {
+        val name = search.strip();
+        val total = jdbc.sql("SELECT count(*) " + FOUND).param("search", name).query(Integer.class).single();
+        val pages = Math.max(1, Math.ceilDiv(total, PAGE_SIZE));
+        val shown = Math.clamp(page, 1, pages);
+        val people = jdbc.sql("SELECT id, name, profile_customization::text AS chosen " + FOUND
+                        + " ORDER BY lower(name), id LIMIT :size OFFSET :before")
+                .param("search", name)
+                .param("size", PAGE_SIZE)
+                .param("before", (shown - 1) * PAGE_SIZE)
+                .query(Person.class)
                 .list();
+        val tiers = achievements.tiers(people.stream().map(Person::id).toList());
+        return new ListPage(people.stream()
+                .map(one -> listed(one.id(), one.name(), read(one.id(), one.chosen()), tiers.getOrDefault(one.id(), Map.of())))
+                .toList(), total, shown, pages);
     }
 
     private static Listed listed(UUID id, String name, ProfileCustomization chosen, Map<Achievement, Integer> tiers) {

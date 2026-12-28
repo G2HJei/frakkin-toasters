@@ -15515,6 +15515,20 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     gap: 14px;
 }
 
+.site .user-search {
+    width: 280px;
+    margin-left: auto;
+}
+
+.pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 26px;
+    color: var(--steel-300);
+}
+
 .user-list > .user-file {
     display: flex;
     align-items: center;
@@ -15636,6 +15650,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
         column-gap: 8px;
     }
 
+    .site .user-search,
     .customize-about .field > input {
         width: 100%;
     }

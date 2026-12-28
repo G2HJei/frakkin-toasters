@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.backend.achievement.Achievement;
 import xyz.zlatanov.frakkintoasters.backend.achievement.Achievements;
 import xyz.zlatanov.frakkintoasters.backend.achievement.Achievements.Award;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
+import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore.ListPage;
 import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore.Listed;
 import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore.Shown;
 import xyz.zlatanov.frakkintoasters.backend.user.AppUserAuthentication;
@@ -22,6 +23,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
@@ -92,6 +94,42 @@ class ProfileStoreTest extends BackendTest {
     }
 
     @Test
+    void aSearchFindsPartOfANameWhateverItsCase() {
+        val tag = UUID.randomUUID().toString().substring(0, 8);
+        val gaeta = createUser("Gaeta %_" + tag);
+        createUser("Dualla " + tag);
+
+        // "%" and "_" are a name's characters like any other
+        assertEquals(List.of(gaeta), ids(profiles.list(" %_" + tag.toUpperCase() + " ", 1)));
+        assertEquals(new ListPage(List.of(), 0, 1, 1), profiles.list("nobody " + tag, 1));
+    }
+
+    @Test
+    void theListComesInPagesByName() throws Exception {
+        val tag = UUID.randomUUID().toString().substring(0, 8);
+        val pilots = IntStream.rangeClosed(1, ProfileStore.PAGE_SIZE + 1)
+                .mapToObj(number -> createUser((number % 2 == 0 ? "PILOT " : "pilot ") + tag + " %02d".formatted(number)))
+                .toList();
+
+        val first = profiles.list(tag, 1);
+        assertEquals(pilots.subList(0, ProfileStore.PAGE_SIZE), ids(first));
+        assertEquals(List.of(ProfileStore.PAGE_SIZE + 1, 1, 2), List.of(first.total(), first.page(), first.pages()));
+        val last = profiles.list(tag, 2);
+        assertEquals(List.of(pilots.getLast()), ids(last));
+
+        // a page there isn't
+        assertEquals(last, profiles.list(tag, Integer.MAX_VALUE));
+        assertEquals(first, profiles.list(tag, 0));
+        mvc.perform(get("/api/users").param("search", tag).param("page", "2")
+                        .with(authentication(new AppUserAuthentication(pilots.getFirst()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.users.length()").value(1))
+                .andExpect(jsonPath("$.total").value(ProfileStore.PAGE_SIZE + 1))
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.pages").value(2));
+    }
+
+    @Test
     void aProfileThatCantBeReadIsAnEmptyOne() {
         val adama = createUser("Adama");
         jdbc.sql("UPDATE app_user SET profile_customization = '{\"gone\": 1}' WHERE id = :id").param("id", adama).update();
@@ -105,7 +143,11 @@ class ProfileStoreTest extends BackendTest {
     }
 
     private Listed listed(UUID user) {
-        return profiles.list().stream().filter(one -> one.id().equals(user)).findFirst().orElseThrow();
+        return profiles.list(name(user), 1).users().getFirst();
+    }
+
+    private static List<UUID> ids(ListPage page) {
+        return page.users().stream().map(Listed::id).toList();
     }
 
     private ResultActions choose(UUID user, String chosen) throws Exception {
