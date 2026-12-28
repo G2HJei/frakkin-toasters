@@ -16909,6 +16909,21 @@
           }
         }
       }, {
+        "name" : "ranks",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "t" : "string",
+            "nullable" : false
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
         "name" : "rematchId",
         "type" : {
           "t" : "string",

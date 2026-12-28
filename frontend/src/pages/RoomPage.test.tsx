@@ -1,5 +1,5 @@
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {act, cleanup, fireEvent, render, screen, within} from '@testing-library/react';
+import {act, cleanup, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {Participant, Room} from '../api/queries';
@@ -7,6 +7,8 @@ import {DEFAULT_OPTIONS, type GameOptions} from '../labels/gameOptions';
 import {useChatStore} from '../live/chatStore';
 import type {ConnectionState} from '../live/GameSocket';
 import {useRoomStore} from '../live/roomStore';
+import {NOTHING_CHOSEN} from '../test/profile';
+import {sentStatistics} from '../test/statistics';
 import type {Character} from '../wire/types';
 import {RoomPage} from './RoomPage';
 
@@ -40,6 +42,7 @@ const room = (changes: Partial<Room> = {}): Room => ({
     votes: [],
     seatHistory: [],
     achievements: [],
+    ranks: {},
     rematchId: null,
     online: ['host'],
     ...changes,
@@ -493,6 +496,97 @@ describe('the room', () => {
 
         expect(onSay).toHaveBeenCalledWith('Good hunting');
         expect(useChatStore.getState().read).toBe(7);
+    });
+
+    it('shows the rank of each person who has one, seated or observing', async () => {
+        const players: Participant[] = [host, {userId: 'laura', name: 'Roslin', playerNumber: 2}];
+        renderRoom('dee', room({
+            players,
+            observers: [{userId: 'dee', name: 'Dualla', playerNumber: null}],
+            ranks: {host: 7, dee: 1},
+        }));
+
+        const row = async (name: string) => (await screen.findByRole('link', {name})).closest('li')!;
+        expect(await row('Adama')).toHaveTextContent('Commander');
+        expect(await row('Dualla')).toHaveTextContent('Ensign');
+        expect(await row('Roslin')).toHaveTextContent(/^Roslin$/);
+    });
+
+    describe('the personnel file beside a name', () => {
+        const laura: Participant = {userId: 'laura', name: 'Roslin', playerNumber: 2};
+        const players: Participant[] = [host, laura, {userId: 'b1', name: 'Steady Bot 1', playerNumber: 3, bot: 'STEADY'}];
+        const file = () => screen.findByRole('region', {name: 'Personnel file'});
+
+        function renderFiles() {
+            renderRoom('dee', room({players}));
+            vi.stubGlobal('fetch', vi.fn(async (path: string) => new Response(JSON.stringify(path === '/api/me'
+                ? {id: 'dee', name: 'Dualla', settings: {}}
+                : {
+                    id: path.split('/').at(-1), name: path.endsWith('laura') ? 'Roslin' : 'Adama', createdAt: '2026-11-02T10:00:00Z',
+                    ongoing: [], games: [], averagePbemResponseSeconds: null, statistics: sentStatistics({}), achievements: [],
+                    customization: {...NOTHING_CHOSEN, bio: 'So say we all'}, unlocks: null,
+                }), {status: 200})));
+        }
+
+        it('opens on hover, follows the pointer to another name and closes once it leaves both the name and the file', async () => {
+            renderFiles();
+            fireEvent.pointerEnter(screen.getByRole('link', {name: 'Roslin'}), {pointerType: 'mouse'});
+            expect(within(await file()).getByRole('heading', {name: 'Roslin'})).toBeVisible();
+            expect(within(await file()).getByText('So say we all')).toBeVisible();
+
+            const adama = screen.getByRole('link', {name: 'Adama'});
+            fireEvent.pointerEnter(adama, {pointerType: 'mouse'});
+            expect(await screen.findByRole('heading', {name: 'Adama'})).toBeVisible();
+            expect(screen.queryByRole('heading', {name: 'Roslin'})).toBeNull();
+
+            fireEvent.pointerLeave(adama, {pointerType: 'mouse'});
+            fireEvent.pointerEnter(await file(), {pointerType: 'mouse'});
+            await new Promise((done) => setTimeout(done, 250));
+            expect(await file()).toBeVisible();
+            fireEvent.pointerLeave(await file(), {pointerType: 'mouse'});
+            await waitFor(() => expect(screen.queryByRole('region', {name: 'Personnel file'})).toBeNull());
+        });
+
+        it('opens on the first tap, whose click leaves the lobby open, and lets the second one follow the link', async () => {
+            renderFiles();
+            const link = screen.getByRole('link', {name: 'Roslin'});
+            // whether the click is left to the link
+            const tap = () => {
+                for (const type of ['pointerdown', 'pointerup']) {
+                    // jsdom has no PointerEvent
+                    const event = new MouseEvent(type, {bubbles: true});
+                    Object.defineProperty(event, 'pointerType', {value: 'touch'});
+                    fireEvent(link, event);
+                }
+                const click = new MouseEvent('click', {bubbles: true, cancelable: true, detail: 1, clientX: 500, clientY: 500});
+                let left = true;
+                const read = (event: Event) => (left = !event.defaultPrevented);
+                link.addEventListener('click', read, {once: true});
+                fireEvent(link, click);
+                return left;
+            };
+
+            expect(tap()).toBe(false);
+            expect(await file()).toBeVisible();
+            expect(tap()).toBe(true);
+            expect(screen.queryByRole('region', {name: 'Personnel file'})).toBeNull();
+        });
+
+        it("leads to the person's page by the name in it, which a tap on the rest of the file only closes", async () => {
+            renderFiles();
+            fireEvent.pointerEnter(screen.getByRole('link', {name: 'Roslin'}), {pointerType: 'mouse'});
+            expect(within(await file()).getByRole('link', {name: 'Roslin'})).toHaveAttribute('href', '/users/laura');
+
+            fireEvent.pointerDown(screen.getByText('So say we all'));
+            fireEvent.click(screen.getByText('So say we all'), {detail: 1});
+            expect(screen.queryByRole('region', {name: 'Personnel file'})).toBeNull();
+        });
+
+        it('is not there for a bot', () => {
+            renderFiles();
+            fireEvent.pointerEnter(screen.getByRole('link', {name: 'Steady Bot 1'}), {pointerType: 'mouse'});
+            expect(vi.mocked(fetch).mock.calls.map(([path]) => path)).not.toContain('/api/users/b1');
+        });
     });
 
     it('offers an observer a seat', async () => {

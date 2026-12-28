@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Standing } from '../api/queries';
-import { militaryPinArt } from '../art/images';
+import { rankPinArt } from '../art/images';
 import {
   ACHIEVEMENT_GROUPS,
   achievementHow,
@@ -77,7 +77,7 @@ function Rank({ standing: { tier, count }, mine }: { standing: Standing; mine: b
   const needed = achievementTiers('CHAIN_OF_COMMAND');
   const rank = RANKS[tier - 1];
   const next = RANKS[tier];
-  const pin = militaryPinArt(rank ?? RANKS[0])?.url;
+  const pin = rankPinArt(rank ?? RANKS[0]).url;
   return (
     <section className={rank ? 'panel cf rank' : 'panel cf rank locked'} aria-label="Rank">
       <div className="rank-now">
@@ -93,7 +93,7 @@ function Rank({ standing: { tier, count }, mine }: { standing: Standing; mine: b
       <ol className="ranks">
         {RANKS.map((name, index) => (
           <li key={name} className={index + 1 === tier ? 'reached now' : index < tier ? 'reached' : undefined}>
-            <img src={militaryPinArt(name)?.url} alt="" />
+            <img src={rankPinArt(name).url} alt="" />
             {name}
             <span>{needed[index]}</span>
           </li>

@@ -5,6 +5,8 @@ import { constantLabel } from './describe';
 
 export const RANKS = ['Ensign', 'Lieutenant', 'Captain', 'Major', 'Lieutenant Colonel', 'Colonel', 'Commander', 'Rear Admiral', 'Admiral'] as const;
 
+export type Rank = (typeof RANKS)[number];
+
 export const TIERS = ['copper', 'silver', 'gold'] as const;
 
 /** The achievements that are neither the ranks nor a character's. */

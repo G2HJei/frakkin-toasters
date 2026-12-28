@@ -354,7 +354,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   - A practice game counts as any other. A sandbox never does.
   - The games that ended before `V76` were not read again: what the statistics count of them unlocks with the next game he
     completes, and what a single game earns doesn't.
-  - `Room.achievements` are the ones a finished game unlocked, by seat.
+  - `Room.achievements` are the ones a finished game unlocked, by seat, and `Room.ranks` in a lobby the rank (the tier of
+    `CHAIN_OF_COMMAND`) of each person there who has one.
   - A constant renamed or taken out needs a migration of the column, as the statistics' do (the same format lock).
 - `profile/` - What a user chose for his page (`app_user.profile_customization`, `V77`, `ProfileCustomization`): a portrait,
   achievements and statistics in the order he shows them, a time zone and a bio of 64 characters. `PUT /api/me/profile`

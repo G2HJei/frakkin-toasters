@@ -258,6 +258,8 @@ export interface Room {
   seatHistory: SeatHolder[];
   // none before the game ended
   achievements: Unlocked[];
+  // in the lobby, the rank of each person there by his id, without those who have none yet
+  ranks: Partial<Record<string, number>>;
   rematchId: string | null;
   online: string[];
 }

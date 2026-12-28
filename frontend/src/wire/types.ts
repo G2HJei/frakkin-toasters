@@ -4606,6 +4606,7 @@ export interface Room {
   votes: Array<Vote> | null;
   seatHistory: Array<SeatHolder> | null;
   achievements: Array<Unlocked> | null;
+  ranks: Partial<Record<string, number>> | null;
   rematchId: string | null;
   online: Array<string> | null;
 }

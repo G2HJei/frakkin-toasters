@@ -68,6 +68,15 @@ describe('closesOnClick', () => {
     target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }));
   }
 
+  it('leaves a tap on a link in the popover to the link', () => {
+    const { popover, close } = showingFor(() => document.body);
+    const link = popover.appendChild(document.createElement('a'));
+    expect(tap(link, 50, 50)).toBe(true);
+    expect(close).not.toHaveBeenCalled();
+    expect(tap(popover, 50, 50)).toBe(false);
+    expect(close).toHaveBeenCalledOnce();
+  });
+
   it('stays open when a tap shows it for another element, and closes on a tap on the element it shows for', () => {
     const [first, second] = [document.createElement('button'), document.createElement('button')];
     document.body.append(first, second);

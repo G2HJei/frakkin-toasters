@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import type { Customization, Profile } from '../api/queries';
 import { AchievementTile } from '../achievements/AchievementTile';
-import { militaryPinArt } from '../art/images';
+import { rankPinArt } from '../art/images';
 import { achievementName, isCharacterAchievement, RANKS } from '../labels/achievements';
 import { responseTime } from '../labels/clock';
 import { achievementTip, factsOf, localTime, nextAchievementSlot, nextStatistic, viewersTimeZone } from '../labels/profile';
@@ -18,10 +19,12 @@ interface Props {
   chosen: Customization;
   // none on someone else's page, which shows neither what is empty nor what is locked
   onEdit?: (part: Part) => void;
+  // whether his name leads to his page, for a file that isn't on it
+  linked?: boolean;
 }
 
-export function PersonnelFile({ profile, chosen, onEdit }: Props) {
-  const { name, createdAt, averagePbemResponseSeconds: response, achievements } = profile;
+export function PersonnelFile({ profile, chosen, onEdit, linked = false }: Props) {
+  const { id, name, createdAt, averagePbemResponseSeconds: response, achievements } = profile;
   const now = useNow();
   const tiers = new Map(achievements.map(({ achievement, tier }) => [achievement, tier]));
   const rank = RANKS[(tiers.get('CHAIN_OF_COMMAND') ?? 0) - 1];
@@ -39,11 +42,11 @@ export function PersonnelFile({ profile, chosen, onEdit }: Props) {
             photo
           )}
           <div className={rank ? 'file-rank' : 'file-rank none'}>
-            <img src={militaryPinArt(rank ?? RANKS[0])?.url} alt="" />
+            <img src={rankPinArt(rank ?? RANKS[0]).url} alt="" />
             {rank ?? 'No rank yet'}
           </div>
         </div>
-        <h1>{name}</h1>
+        <h1>{linked ? <Link to={`/users/${id}`}>{name}</Link> : name}</h1>
         {chosen.bio ? <p className="file-bio">{chosen.bio}</p> : onEdit && <Add part="about" onEdit={onEdit}>Add a short bio</Add>}
         <dl>
           {(chosen.timeZone || onEdit) && (

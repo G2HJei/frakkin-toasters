@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { AchievementTile } from '../achievements/AchievementTile';
 import { useMe, useUsers } from '../api/queries';
-import { militaryPinArt } from '../art/images';
+import { rankPinArt } from '../art/images';
 import { achievementName, RANKS } from '../labels/achievements';
 import { achievementTip } from '../labels/profile';
 import { Photo } from '../profile/Photo';
@@ -33,7 +33,7 @@ export function UsersPage() {
                 </Link>
                 {id === me.data?.id && <span className="badge">you</span>}
                 <p className="user-rank">
-                  {rank > 0 && <img src={militaryPinArt(RANKS[rank - 1])?.url} alt="" loading="lazy" />}
+                  {rank > 0 && <img src={rankPinArt(RANKS[rank - 1]).url} alt="" />}
                   {RANKS[rank - 1] ?? 'No rank yet'}
                 </p>
                 {achievements.length > 0 && (

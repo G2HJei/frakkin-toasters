@@ -97,6 +97,7 @@ public class Lobby {
      * @param outOfTime   the vacant seats of a live game with no time left, which only a bot takes: never one somebody
      *                    holds, which would tell whom a secret pause asks
      * @param achievements what the finished game earned who held its seats to the end
+     * @param ranks        in the lobby, the rank of each person there by his id, without those who have none yet
      */
     public record Room(UUID id, String name, GameStatus status, GameMode mode, UUID hostUserId, ObjectiveCard objective,
                        GameOptions options, String optionsProblem, int closedSeats, Pace pace, int minutesPerPlayer, boolean practice,
@@ -105,7 +106,7 @@ public class Lobby {
                        Instant startedAt, Instant endedAt,
                        Integer playerCount, List<Integer> vacantSeats, List<Integer> outOfTime, List<Vote> votes,
                        List<SeatHolder> seatHistory,
-                       List<Unlocked> achievements,
+                       List<Unlocked> achievements, Map<UUID, Integer> ranks,
                        UUID rematchId, List<UUID> online) {
     }
 
@@ -260,7 +261,8 @@ public class Lobby {
                 vacant.stream().filter(bundle::outOfTime).toList(),
                 bundle.status() == GameStatus.RUNNING ? votes(gameBundleId, players) : List.of(),
                 seats.history(gameBundleId),
-                bundle.status() == GameStatus.FINISHED ? achievements.ofGame(gameBundleId) : List.of(), bundle.rematchId(),
+                bundle.status() == GameStatus.FINISHED ? achievements.ofGame(gameBundleId) : List.of(),
+                bundle.status() == GameStatus.LOBBY ? achievements.ranks(gameBundleId) : Map.of(), bundle.rematchId(),
                 everyone.stream().map(Participant::userId).filter(here::contains).toList());
     }
 

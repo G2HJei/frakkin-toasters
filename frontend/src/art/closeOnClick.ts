@@ -1,6 +1,6 @@
 // The hover popovers (a card's preview and a target's hint, a pile's cards, a button's tip) close on a click anywhere, on
 // themselves too: on a touch screen a tap is the hover that opens one, and one as large as the window leaves nowhere
-// else to tap. A click on one does nothing else, as the popover lies over what is under it: the preview lets the
+// else to tap. A click on one does nothing else, but on a link in it, as the popover lies over what is under it: the preview lets the
 // pointer through, so the click would land on what it hides.
 
 /**
@@ -70,6 +70,11 @@ function click(event: MouseEvent) {
   pressed = null;
   // a key's click (detail 0) began with no press
   if (!before || event.detail === 0) {
+    return;
+  }
+  // a popover that takes the pointer can hold a link, which leads away from what it shows for
+  const link = event.target instanceof Element ? event.target.closest('a') : null;
+  if (link && before.some(({ layer }) => layer.shown()?.contains(link))) {
     return;
   }
   // a tap on a popover closes them all, also what it opened under the preview, which lets the pointer through

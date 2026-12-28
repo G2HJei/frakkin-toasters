@@ -5,8 +5,8 @@ import {
   deckBackArt,
   dieArt,
   locationArt,
-  militaryPinArt,
   mutineerIconArt,
+  rankPinArt,
   shipArt,
   skillCardArt,
   titleIconArt,
@@ -115,7 +115,7 @@ const PICTURES: Record<Deed, Shapes> = {
  */
 export function achievementPicture(achievement: Achievement, tier: number, shape: keyof Shapes): Picture {
   if (achievement === 'CHAIN_OF_COMMAND') {
-    return whole(militaryPinArt(RANKS[Math.max(0, tier - 1)]))[shape];
+    return whole(rankPinArt(RANKS[Math.max(0, tier - 1)]))[shape];
   }
   return isCharacterAchievement(achievement) ? { url: characterArt(achievement)?.url, cut: cut(0, 0, 1) } : PICTURES[achievement][shape];
 }

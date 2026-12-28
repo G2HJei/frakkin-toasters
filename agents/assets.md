@@ -29,7 +29,7 @@ The folders:
 What stays in the app: `frontend/public/` (the favicons, the logo, the installed app's icon and the link preview's image,
 which browsers and previews ask the site itself for, at fixed URLs; `scripts/app-icon.mjs` renders the icon,
 `scripts/og-image.mjs` the preview), the SVG the code draws
-(`table/board/icons/`, `table/starfield.svg`, `Glyph.tsx`, `StepIcon`) and the sound (`table/your-move.mp3`).
+(`table/board/icons/`, `table/starfield.svg`, `Glyph.tsx`, `rankPin.ts`, `StepIcon`) and the sound (`table/your-move.mp3`).
 
 ## How the pages load them
 

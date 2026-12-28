@@ -1,11 +1,13 @@
 // The images of the components, in the assets (./assets.ts): a folder per enum of the core, a file per constant, named
 // like it. A component that has no image falls back to its name.
+import type { Rank } from '../labels/achievements';
 import { constantLabel, skillCardLabel, type SkillCardLike } from '../labels/describe';
 import { abilityCharacter } from '../wire/schema';
 import { RESOURCE_NAMES, resourceIconUrl, resourceLabel, type ResourceName } from '../table/board/resources';
 import { stepIconSvg, type TurnStep } from '../table/turn/StepIcon';
 import { assetNames, assetUrl, findAssetUrl } from './assets';
 import { glyphSvg, type GlyphName } from './Glyph';
+import { rankPinSvg } from './rankPin';
 
 export type ArtShape = 'card' | 'token' | 'pilot' | 'location' | 'ship' | 'damage' | 'dial' | 'track' | 'back' | 'icon';
 
@@ -127,9 +129,8 @@ export function titleIconArt(title: TitleName): ArtRef | null {
   return icon && card ? { key: `TitleIcon/${title}`, url: icon, label: card.label, shape: 'icon', preview: card.preview } : card;
 }
 
-/** @param rank as it reads, e.g. "Rear Admiral" */
-export function militaryPinArt(rank: string): ArtRef | null {
-  return art(`MilitaryPin/PIN_${rank.toUpperCase().replace(/ /g, '_')}`, rank, 'icon', []);
+export function rankPinArt(rank: Rank): ArtRef {
+  return { key: `RankPin/${rank}`, url: `data:image/svg+xml,${encodeURIComponent(rankPinSvg(rank))}`, label: rank, shape: 'icon', preview: [] };
 }
 
 export function jumpIconArt(): ArtRef | null {

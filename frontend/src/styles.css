@@ -8575,7 +8575,7 @@ select:not([multiple]),
 
 .ranks > li {
     display: grid;
-    grid-template-columns: 26px minmax(0, 1fr) auto;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
     gap: 10px;
     align-items: center;
     padding: 3px 0;
@@ -8585,7 +8585,7 @@ select:not([multiple]),
 
 .ranks > li > img {
     height: 24px;
-    max-width: 26px;
+    max-width: 32px;
     margin: auto;
     object-fit: contain;
     opacity: 0.3;
@@ -9997,6 +9997,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 }
 
 .room .host-tools {
+    flex: none;
     margin-left: auto;
 }
 
@@ -10097,6 +10098,33 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 
 .site .seats li.taken {
     border-left-color: var(--dradis);
+}
+
+.participant-pin {
+    flex: none;
+    width: 36px;
+    height: 28px;
+    object-fit: contain;
+}
+
+.participant {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.participant > span {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.participant-rank {
+    color: var(--steel-300);
+    font-size: 12px;
+    line-height: 1.2;
 }
 
 .site .seats li.closed {
@@ -15106,6 +15134,18 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     filter: drop-shadow(0 8px 14px #000c);
 }
 
+.file-pop {
+    position: fixed;
+    z-index: 50;
+    width: min(380px, 100vw - 16px);
+}
+
+@media (max-height: 640px) {
+    .file-pop {
+        max-height: calc(100vh - 16px);
+        overflow-y: auto;
+    }
+}
 
 .file::before,
 .user-file::before {
@@ -15218,6 +15258,12 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     margin: 20px 0 0;
     font: 700 27px/1.1 var(--typewriter);
     overflow-wrap: anywhere;
+}
+
+.site .file h1 a {
+    color: inherit;
+    text-decoration: underline 1.5px;
+    text-underline-offset: 5px;
 }
 
 .site .file h2 {
@@ -15577,7 +15623,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 
 .user-rank > img {
     height: 22px;
-    filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #0009);
+    filter: drop-shadow(0 1px 1px #0009);
 }
 
 .stats .user-medals {

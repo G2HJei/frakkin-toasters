@@ -2,11 +2,14 @@ import {useState} from 'react';
 import {Link} from 'react-router';
 import {type Participant, type Room, useMe} from '../api/queries';
 import {ArtPreview} from '../art/Art';
+import {rankPinArt} from '../art/images';
+import {RANKS} from '../labels/achievements';
 import {sameOptions} from '../labels/gameOptions';
 import {useChatOnScreen} from '../live/chatStore';
 import {type ConnectionState, isDown} from '../live/GameSocket';
 import {useRoomStore} from '../live/roomStore';
 import {ChatPanel} from '../table/chat/ChatPanel';
+import {useFilePopover} from '../profile/useFilePopover';
 import {BotMenu, BotVisor} from '../table/session/BotMenu';
 import {ConnectionLost} from './ConnectionLost';
 import {GameSettings, type GameType} from './GameSettings';
@@ -34,6 +37,7 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
     const connected = connection === 'open';
     const type = useDraft<GameType>(room, sameType, refused, connected, ({pace, minutesPerPlayer}) => act({type: 'pace', pace, minutesPerPlayer}));
     const options = useDraft(room.options, sameOptions, refused, connected, (options) => act({type: 'options', options}));
+    const file = useFilePopover();
     const settingsRefusal = type.refusal ?? options.refusal;
     const myId = me.data?.id;
     const seated = room.players.some((player) => player.userId === myId);
@@ -61,11 +65,20 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                      aria-label={online ? 'here' : 'away'} title={online ? 'Here' : 'Away'}/>;
     };
 
-    const name = (participant: Participant) => (
-        <Link className="participant-name" to={`/users/${participant.userId}`}>
-            {participant.name}
-        </Link>
-    );
+    const name = (participant: Participant) => {
+        const rank = RANKS[(room.ranks[participant.userId] ?? 0) - 1];
+        return (
+            <span key={participant.userId} className="participant" {...(participant.bot ? {} : file.opens(participant.userId))}>
+                {rank && <img className="participant-pin" src={rankPinArt(rank).url} alt=""/>}
+                <span>
+                    <Link className="participant-name" to={`/users/${participant.userId}`}>
+                        {participant.name}
+                    </Link>
+                    {rank && <span className="participant-rank">{rank}</span>}
+                </span>
+            </span>
+        );
+    };
 
     const hostTools = (participant: Participant) =>
         isHost &&
@@ -212,6 +225,7 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                 </p>
             )}
             <ArtPreview/>
+            {file.popover}
             {isDown(connection) && <ConnectionLost connection={connection} onReconnect={onReconnect}/>}
         </main>
     );
