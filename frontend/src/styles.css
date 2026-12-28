@@ -7945,8 +7945,9 @@ button.playable.picked .art {
     color: #ff8a80;
 }
 
-.site [id] {
-    scroll-margin-top: 84px;
+/* clear of the header that stays on top */
+.site :is([id], .customize) {
+    scroll-margin-top: calc(var(--site-header-height) + 21px);
 }
 
 .site-header {
@@ -8016,11 +8017,30 @@ button.playable.picked .art {
     border-bottom-color: var(--amber);
 }
 
-.user-menu {
+.site-menu {
+    display: none;
     position: relative;
 }
 
+.site .site-menu-button {
+    padding: 0 12px;
+}
+
+.site-menu-button svg {
+    width: 18px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+}
+
+.user-menu {
+    position: relative;
+    min-width: 0;
+}
+
 .site .user-menu-button {
+    max-width: 100%;
     text-transform: none;
     letter-spacing: 0.02em;
     font-size: 14px;
@@ -8053,7 +8073,7 @@ button.playable.picked .art {
     transform: rotate(180deg);
 }
 
-.site .user-menu-list {
+.site .header-menu-list {
     --c: 10px;
     --edge: var(--steel-500);
     --fill: #141a20;
@@ -8066,7 +8086,7 @@ button.playable.picked .art {
     padding: 8px;
 }
 
-.site .user-menu-list :is(a, button):not(.link) {
+.site .header-menu-list :is(a, button):not(.link) {
     display: block;
     width: 100%;
     padding: 10px 12px;
@@ -8082,11 +8102,15 @@ button.playable.picked .art {
     text-transform: uppercase;
 }
 
-.site .user-menu-list :is(a, button):not(.link)::before {
+.site .header-menu-list :is(a, button):not(.link)::before {
     content: none;
 }
 
-.site .user-menu-list :is(a, button):not(.link):is(:hover, :focus-visible) {
+.site .header-menu-list a.active:not(.link) {
+    color: var(--amber);
+}
+
+.site .header-menu-list :is(a, button):not(.link):is(:hover, :focus-visible) {
     background: #16263a;
     color: var(--dradis-glow);
     outline: none;
@@ -11412,14 +11436,8 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
         width: calc(100% - 32px);
     }
 
-    /* the header scrolls away here */
     .home-page {
-        min-height: 100svh;
         padding: 40px 0;
-    }
-
-    .home-space > .home-page:first-child {
-        min-height: calc(100svh - var(--site-header-height));
     }
 
     .site :is(.move-panel, .cta) {
@@ -12786,31 +12804,50 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 }
 
-@media (max-width: 720px) {
-    .site-header {
-        position: static;
-    }
-
-    .site [id] {
-        scroll-margin-top: 16px;
-    }
-
+/* where the pages' names don't fit beside the longest user name */
+@media (max-width: 1000px) {
     .site-header-inner {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        grid-template-areas: 'brand account' 'nav nav';
-        align-items: center;
-        gap: 0 12px;
-        width: calc(100% - 32px);
-    }
-
-    .site-header-inner > .spacer {
-        display: none;
+        gap: 8px;
     }
 
     .site-header .brand {
-        grid-area: brand;
+        flex: none;
+    }
+
+    .site-nav {
+        display: none;
+    }
+
+    .site-menu {
+        display: block;
+        flex: none;
+        order: 1;
+    }
+
+    .site-header-inner :is(.site-menu-button, .user-menu-button, .button):not(.link) {
+        min-height: 38px;
+    }
+
+    .site .header-menu-list {
+        top: calc(100% + 14px);
+    }
+
+    .site .header-menu-list :is(a, button):not(.link) {
+        padding-block: 14px;
+    }
+}
+
+@media (max-width: 720px) {
+    .site {
+        --site-header-height: 55px;
+    }
+
+    .site-header-inner {
+        width: calc(100% - 32px);
         min-height: 54px;
+    }
+
+    .site-header .brand {
         gap: 8px;
         font-size: clamp(14px, 4vw, 18px);
         letter-spacing: 0.08em;
@@ -12819,40 +12856,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     .site-header .brand img {
         width: 32px;
         height: 32px;
-    }
-
-    .site-header-inner > :is(.user-menu, .button) {
-        grid-area: account;
-        justify-self: end;
-        max-width: 100%;
-    }
-
-    .site .user-menu-button {
-        max-width: 100%;
-    }
-
-    .site-nav {
-        grid-area: nav;
-        min-height: 40px;
-    }
-
-    .site-nav {
-        justify-content: space-between;
-        gap: 0;
-    }
-
-    .site-nav a {
-        padding: 0 5px;
-        font-size: 12px;
-        letter-spacing: 0.08em;
-    }
-
-    .site-nav a:first-child {
-        padding-left: 0;
-    }
-
-    .site-nav a:last-child {
-        padding-right: 0;
     }
 
     .site-footer {
@@ -12868,13 +12871,14 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     .site .page {
         padding: 8px 16px 40px;
     }
-
-    .site {
-        --site-header-height: 95px;
-    }
 }
 
 @media (max-width: 480px) {
+    /* leaves the user's name its room */
+    .site-header .brand span {
+        width: min-content;
+    }
+
     .user-menu-tab {
         display: none;
     }

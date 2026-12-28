@@ -9,6 +9,13 @@ export const REPOSITORY_URL = 'https://github.com/G2HJei/frakkin-toasters';
 // the footer's contact, and the play page's "Join Discord"
 export const DISCORD_URL = 'https://discord.gg/Uen76Q3rN';
 const FIRST_YEAR = 2026;
+const PAGES = [
+    {path: '/play', name: 'Play'},
+    {path: '/users', name: 'Users'},
+    {path: '/statistics', name: 'Statistics'},
+    {path: '/roadmap', name: 'Roadmap'},
+    {path: '/about', name: 'About'},
+];
 
 /** The website's pages: the header, the page and the footer. The table has none of them, a game's room has both. */
 export function SiteFrame({children}: { children: ReactNode }) {
@@ -55,13 +62,11 @@ export function SiteHeader() {
                     <img src="/logo.svg" alt=""/>
                     <span>Frakkin Toasters</span>
                 </Link>
+                {/* the window's width shows one of the two */}
                 <nav className="site-nav" aria-label="site">
-                    <NavLink to="/play">Play</NavLink>
-                    <NavLink to="/users">Users</NavLink>
-                    <NavLink to="/statistics">Statistics</NavLink>
-                    <NavLink to="/roadmap">Roadmap</NavLink>
-                    <NavLink to="/about">About</NavLink>
+                    <PageLinks/>
                 </nav>
+                <SiteMenu/>
                 <span className="spacer"/>
                 {me.data ? (
                     <UserMenu me={me.data}/>
@@ -77,14 +82,37 @@ export function SiteHeader() {
     );
 }
 
-function UserMenu({me}: { me: Me }) {
+function PageLinks({onClick}: { onClick?: () => void }) {
+    return PAGES.map(({path, name}) => (
+        <NavLink key={path} to={path} onClick={onClick}>
+            {name}
+        </NavLink>
+    ));
+}
+
+function SiteMenu() {
+    const {open, setOpen, root} = useHeaderMenu();
+    return (
+        <div className="site-menu" ref={root}>
+            <button type="button" className="site-menu-button" aria-label="Menu" aria-expanded={open}
+                    aria-controls="site-menu" onClick={() => setOpen(!open)}>
+                <svg viewBox="0 0 18 14" aria-hidden="true">
+                    <path d={open ? 'M3 1l12 12M15 1L3 13' : 'M0 1h18M0 7h18M0 13h18'}/>
+                </svg>
+            </button>
+            {open && (
+                <nav id="site-menu" className="header-menu-list cf" aria-label="site">
+                    <PageLinks onClick={() => setOpen(false)}/>
+                </nav>
+            )}
+        </div>
+    );
+}
+
+/** A menu that opens under its button in the header: a press outside `root` or Escape closes it. */
+function useHeaderMenu() {
     const [open, setOpen] = useState(false);
     const root = useRef<HTMLDivElement>(null);
-    const logout = useLogout();
-    const client = useQueryClient();
-    const logins = useLogins();
-    const navigate = useNavigate();
-    const ownUser = tabUser() !== null;
 
     useEffect(() => {
         if (!open) {
@@ -107,6 +135,16 @@ function UserMenu({me}: { me: Me }) {
             document.removeEventListener('keydown', escape);
         };
     }, [open]);
+    return {open, setOpen, root};
+}
+
+function UserMenu({me}: { me: Me }) {
+    const {open, setOpen, root} = useHeaderMenu();
+    const logout = useLogout();
+    const client = useQueryClient();
+    const logins = useLogins();
+    const navigate = useNavigate();
+    const ownUser = tabUser() !== null;
 
     return (
         <div className="user-menu" ref={root}>
@@ -119,7 +157,7 @@ function UserMenu({me}: { me: Me }) {
                 </svg>
             </button>
             {open && (
-                <div id="user-menu" className="user-menu-list cf">
+                <div id="user-menu" className="header-menu-list cf">
                     <Link to={`/users/${me.id}`} onClick={() => setOpen(false)}>
                         Profile
                     </Link>
