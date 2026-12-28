@@ -355,6 +355,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     who left it before earns nothing by it, though what he did there counts in his statistics. Achievements that can't be
     read or a rule that fails are logged and never keep a game from ending. Nothing undoes an ending, so nothing takes an
     award back.
+  - The tiers of a count go by how much of it a game brings a player, measured over the arena's games (all objectives, 3 to
+    7 players), so that gold takes dozens of games. A tier that takes more since stays with who has it.
   - A practice game counts as any other. A sandbox never does.
   - The games that ended before `V76` were not read again: what the statistics count of them unlocks with the next game he
     completes, and what a single game earns doesn't.

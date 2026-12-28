@@ -68,24 +68,25 @@ public enum Achievement {
     TORY_FOSTER(playing(Character.TORY_FOSTER)),
     WILLIAM_ADAMA(playing(Character.WILLIAM_ADAMA)),
 
-    // the career
+    // the career: the more of it a game brings, the more a tier takes, so that gold is dozens of games away (the arena's
+    // games tell how much a player gets of each)
     SO_SAY_WE_ALL(ladder(career -> career.won(HUMAN))),
     FRAKKIN_TOASTER(ladder(career -> career.won(CYLON))),
-    TALLIES_ON_THE_FUSELAGE(ladder(career -> career.destroyed(ShipType.RAIDER))),
+    TALLIES_ON_THE_FUSELAGE(oftenLadder(career -> career.destroyed(ShipType.RAIDER))),
     RETURN_TO_SENDER(ladder(career -> career.destroyed(ShipType.HEAVY_RAIDER))),
     FALLING_STARS(ladder(career -> career.destroyed(ShipType.BASESTAR))),
     CAN_OPENER(ladder(career -> career.all().play().centurionsDestroyed())),
-    SPACE_SHEPHERD(ladder(career -> career.all().play().civilianShipsEscorted())),
+    SPACE_SHEPHERD(oftenLadder(career -> career.all().play().civilianShipsEscorted())),
     PERCUSSIVE_MAINTENANCE(ladder(career -> career.played(SkillCardType.REPAIR))),
-    DELEGATION_IS_A_SKILL(ladder(career -> career.played(SkillCardType.EXECUTIVE_ORDER))),
+    DELEGATION_IS_A_SKILL(oftenLadder(career -> career.played(SkillCardType.EXECUTIVE_ORDER))),
     SCOUTS_HONOR(ladder(career -> career.played(SkillCardType.LAUNCH_SCOUT))),
     MY_OFFICE_NOW(ladder(career -> career.all().play().locationChecksPassed().getOrDefault(Location.ADMIRALS_QUARTERS, 0))),
     SHOVEL_MORE_TYLIUM(ladder(career -> career.all().play().locationsActivated().getOrDefault(Location.ENGINE_ROOM, 0))),
-    STARS_ON_THE_COLLAR(ladder(career -> career.turnsAs(Title.ADMIRAL))),
-    FORTY_THIRD_IN_LINE(ladder(career -> career.turnsAs(Title.PRESIDENT))),
-    FIRST_OUT_OF_THE_TUBE(ladder(career -> career.turnsAs(Title.CAG))),
-    BAD_INFLUENCE(ladder(career -> career.all().play().mutinyCardsPlayed())),
-    JUST_ANOTHER_TUESDAY(ladder(career -> career.all().play().crisisCards())),
+    STARS_ON_THE_COLLAR(everyGameLadder(career -> career.turnsAs(Title.ADMIRAL))),
+    FORTY_THIRD_IN_LINE(everyGameLadder(career -> career.turnsAs(Title.PRESIDENT))),
+    FIRST_OUT_OF_THE_TUBE(everyGameLadder(career -> career.turnsAs(Title.CAG))),
+    BAD_INFLUENCE(sometimesLadder(career -> career.all().play().mutinyCardsPlayed())),
+    JUST_ANOTHER_TUESDAY(everyGameLadder(career -> career.all().play().crisisCards())),
 
     // milestones
     FRESH_NUGGET(counted(List.of(1), Career::practiceGames)),
@@ -203,6 +204,21 @@ public enum Achievement {
 
     private static Rule ladder(ToIntFunction<Career> career) {
         return counted(List.of(1, 5, 10), career);
+    }
+
+    // about one in two games
+    private static Rule sometimesLadder(ToIntFunction<Career> career) {
+        return counted(List.of(1, 10, 25), career);
+    }
+
+    // about one a game
+    private static Rule oftenLadder(ToIntFunction<Career> career) {
+        return counted(List.of(1, 20, 50), career);
+    }
+
+    // several a game, just by playing
+    private static Rule everyGameLadder(ToIntFunction<Career> career) {
+        return counted(List.of(10, 100, 250), career);
     }
 
     private static Rule playing(Character character) {

@@ -151,7 +151,7 @@ const group = (name: string, labels: object, how?: string): AchievementGroup => 
 /** Every achievement but the ranks. */
 export const ACHIEVEMENT_GROUPS: AchievementGroup[] = [
   group('Crew', CHARACTERS, 'Finish a game with a character to unlock their copper portrait. Silver takes 5 games, gold 10.'),
-  group('Career', CAREER, 'Copper at the first, silver at 5, gold at 10.'),
+  group('Career', CAREER, 'Each comes in copper, silver and gold: the rarer the deed, the fewer it takes.'),
   group('Milestones', MILESTONES),
   group('Cylon', CYLON),
   group('Human wins', HUMAN_WINS),

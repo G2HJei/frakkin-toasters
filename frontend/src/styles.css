@@ -8691,6 +8691,10 @@ select:not([multiple]),
     background: var(--amber);
 }
 
+.achievement-progress.copper i {
+    background: #b9714b;
+}
+
 .achievement-progress.silver i {
     background: #aab6c4;
 }

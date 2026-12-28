@@ -115,7 +115,7 @@ function Row({ standing: { achievement, tier, at, count }, mine }: { standing: S
         <h3>{achievementName(achievement)}</h3>
         <p>{character ? constantLabel('Character', achievement) : achievementHow(achievement)}</p>
         {earned && <p className="earned">{earned}</p>}
-        {/* the first tier of a ladder is a single one, with nothing on the way to it */}
+        {/* a tier that takes a single one has nothing on the way to it */}
         {mine && needed > 1 && <Progress count={count} needed={needed} metal={tiers.length > 1 ? TIERS[tier] : undefined} label={progressLabel(Math.min(count, needed), needed, tier, tiers.length)} />}
       </div>
     </li>

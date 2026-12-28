@@ -25,6 +25,7 @@ import xyz.zlatanov.frakkintoasters.projection.PlayerStatistics.ExecutionMeans;
 import xyz.zlatanov.frakkintoasters.projection.PlayerStatistics.PlayerStatisticsBuilder;
 import xyz.zlatanov.frakkintoasters.projection.PlayerStatistics.Reveal;
 import xyz.zlatanov.frakkintoasters.state.Team;
+import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
@@ -77,13 +78,34 @@ class AchievementsTest {
 
     @Test
     void aGameCanEarnSeveralTiersAtOnce() {
-        val game = play(lost(play -> play.cylonShipsDestroyed(Map.of(ShipType.RAIDER, 6))));
+        val game = play(lost(play -> play.cylonShipsDestroyed(Map.of(ShipType.RAIDER, 21))));
         assertEquals(List.of(1, 2), awards(TALLIES_ON_THE_FUSELAGE).stream().map(Award::tier).toList());
         assertTrue(awards(TALLIES_ON_THE_FUSELAGE).stream().allMatch(award -> award.gameId().equals(game)));
 
-        play(lost(play -> play.cylonShipsDestroyed(Map.of(ShipType.RAIDER, 20))));
+        play(lost(play -> play.cylonShipsDestroyed(Map.of(ShipType.RAIDER, 30))));
         assertEquals(List.of(1, 2, 3), awards(TALLIES_ON_THE_FUSELAGE).stream().map(Award::tier).toList());
-        assertEquals(26, standing(TALLIES_ON_THE_FUSELAGE).count());
+        assertEquals(51, standing(TALLIES_ON_THE_FUSELAGE).count());
+    }
+
+    // the most of each a player got in the arena's games
+    @Test
+    void whatEveryGameBringsEarnsNoMoreThanCopperInOne() {
+        val titles = Map.of(Title.ADMIRAL, 51, Title.PRESIDENT, 61, Title.CAG, 53);
+        play(lost(play -> play.crisisCards(18).turnsWithTitle(titles)));
+
+        for (val achievement : List.of(JUST_ANOTHER_TUESDAY, STARS_ON_THE_COLLAR, FORTY_THIRD_IN_LINE, FIRST_OUT_OF_THE_TUBE)) {
+            assertEquals(1, standing(achievement).tier(), achievement.name());
+        }
+    }
+
+    @Test
+    void aTierStaysWhereItTakesMoreSince() {
+        val gold = new Award(JUST_ANOTHER_TUESDAY, 3, UUID.randomUUID(), ENDED);
+        earned = new Achievements(List.of(gold), Set.of());
+        play(lost(play -> play.crisisCards(12)));
+
+        assertEquals(List.of(gold), awards(JUST_ANOTHER_TUESDAY));
+        assertEquals(new Standing(JUST_ANOTHER_TUESDAY, 3, ENDED, 12), standing(JUST_ANOTHER_TUESDAY));
     }
 
     @Test
@@ -107,7 +129,7 @@ class AchievementsTest {
         practice(won, ObjectiveCard.EARTH);
         assertTrue(achieved().containsAll(Set.of(FRESH_NUGGET, PUT_DOWN_ROOTS, EJECT_EJECT_EJECT)));
         assertEquals(2, standing(CHAIN_OF_COMMAND).count());
-        assertEquals(2, standing(TALLIES_ON_THE_FUSELAGE).tier(), "3 raiders of each");
+        assertEquals(6, standing(TALLIES_ON_THE_FUSELAGE).count(), "3 raiders of each");
     }
 
     @Test

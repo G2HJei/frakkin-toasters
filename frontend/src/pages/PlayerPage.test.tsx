@@ -192,6 +192,7 @@ describe("a user's page", () => {
       CHAIN_OF_COMMAND: { tier: 3, count: 7 },
       WILLIAM_ADAMA: { tier: 1, count: 3 },
       FALLING_STARS: { tier: 3, count: 12 },
+      JUST_ANOTHER_TUESDAY: { count: 4 },
       THE_GRAND_TOUR: { count: 2 },
     };
     const at = '2026-12-20T18:00:00Z';
@@ -212,6 +213,7 @@ describe("a user's page", () => {
     fireEvent.click(within(panel).getByRole('tab', { name: 'Career' }));
     expect(panel).toHaveTextContent('1 of 17');
     expect(row('Falling Stars')).not.toHaveTextContent(' of ');
+    expect(row('Just Another Tuesday')).toHaveTextContent('4 of 10 for copper');
     fireEvent.click(within(panel).getByRole('tab', { name: 'Milestones' }));
     expect(row('The Grand Tour')).toHaveTextContent('2 of 4');
     expect(screen.queryByText(/Your earlier games count too/)).toBeNull();
