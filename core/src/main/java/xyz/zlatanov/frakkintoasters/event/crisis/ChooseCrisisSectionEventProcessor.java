@@ -14,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.TOP;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.AMORAL;
 
 public class ChooseCrisisSectionEventProcessor extends EventProcessor<ChooseCrisisSectionEvent> {
 
@@ -30,6 +31,9 @@ public class ChooseCrisisSectionEventProcessor extends EventProcessor<ChooseCris
     public Followup process() {
         val card = event.card();
         val other = event.section() == TOP ? BOTTOM : TOP;
+        if (CrisisCardFollowups.amoral(game, card)) {
+            ops.player(event.playerNumber()).useAbility(AMORAL); // she wasn't asked, and the log says why
+        }
         // "Moral Compass" may change the choice before it resolves.
         return MoralCompassEventProcessor.changer(game, event.playerNumber(), card, other)
                 .map(helo -> one(new MoralCompassEvent(helo, card, other), new ResolveCrisisSectionEvent(card, event.section())))

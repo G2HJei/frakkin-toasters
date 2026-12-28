@@ -444,6 +444,19 @@ describe('logStory', () => {
       expect(partsText(lines[1].check!.title)).toBe('Skill check: Earth in Ruins');
     });
 
+    it('names Amoral beside the option it took for Tory Foster, and nothing beside a choice of her own', () => {
+      const amoral = shown({ kind: 'PlayerFact.AbilityUsed', playerNumber: 1, ability: 'AMORAL' });
+      const choice = (...facts: FactProjection[]) =>
+        ({
+          ...scope(25, 'ChooseCrisisSectionEvent', null, ...facts, started('EARTH_IN_RUINS')),
+          details: { kind: 'ChooseCrisisSectionEvent', playerNumber: 1, card: 'EARTH_IN_RUINS', section: 'TOP' },
+        }) as LogEntry;
+      const told = (entry: LogEntry) => linesOf([entry]).map((line) => [lineText(line), line.source?.text ?? null]);
+
+      expect(told(choice(amoral))).toEqual([['chooses the top option of Earth in Ruins', 'Amoral']]);
+      expect(told(choice())).toEqual([['chooses the top option of Earth in Ruins', null]]);
+    });
+
     it('shows a Change of Plans played after its pass among its interrupt cards, not among what it did', () => {
       const lines = linesOf([
         scope(30, 'ResolveCrisisCardEvent', null, started('UNIDENTIFIED_SHIP')),

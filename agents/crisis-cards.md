@@ -31,8 +31,9 @@ instruction.
 - `ChooseCrisisSectionEventProcessor.resolve` starts the skill check on the top of a skill check crisis, and otherwise
   asks `followup(card, section)` for the effects of the section. When "Moral Compass" can change the choice, the
   processor offers `one(MoralCompassEvent, ResolveCrisisSectionEvent)` first, which resolve through the same method.
-- `choice(card)` applies "Amoral" (only the first section for Tory Foster as current player) and adds "Choose a
-  Different Path" (`ChooseADifferentPathEvent`, then `differentPath()`) for a chooser who can use it. Each builder
+- `choice(card)` applies "Amoral" (only the first section for Tory Foster as current player; the section's event
+  records it as used, which the log names beside her choice) and adds "Choose a Different Path"
+  (`ChooseADifferentPathEvent`, then `differentPath()`) for a chooser who can use it. Each builder
   serves one card, and gets Romo Lampkin's discards from `DeceitfulDiscards` ("Deceitful": his first is 1 card
   smaller, a `DeceitfulEvent`), as `SkillCheckResultFollowups` does for a Crisis Card's check. Every discard it gives
   is a forced one, which "For Love" may make smaller (`ForcedDiscards`, see [Character Abilities](character-abilities.md)).

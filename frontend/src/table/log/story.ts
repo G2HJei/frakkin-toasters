@@ -42,7 +42,7 @@ import {
   type SeenToken,
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
-import { isMiracle, negativeAbility, recordNamed, skillCardColor, type SourceRef } from '../../wire/schema';
+import { abilityKind, isMiracle, negativeAbility, recordNamed, skillCardColor, type SourceRef } from '../../wire/schema';
 import type { FactProjection, Followup, LogEntry, ScopeLog, ShownCards, SkillCard, TimeAddedLog, UndoLog, WaitRevealedLog } from '../../wire/types';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { resourceCause } from './resourceCause';
@@ -1456,7 +1456,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   const words = shownFaceUp ? [...told, { text: ' face up' }] : told;
   const line = actor !== null && !chosen ? (withoutSubject(words, context.playerName(actor)) ?? words) : words;
   const named = namedCards(details);
-  const source = unnamedSource(kind, details, words, context);
+  const source = unnamedSource(kind, details, words, context) ?? unnamedNegativeAbility(facts, actor, words, context);
   const said = (one: Sentence) => repeats(one, line, named, actor, context);
   const revealed = sentences.filter(revealsLoyaltyCards).flatMap((one) => one.given);
   const unnamedPlace = (one: Sentence) => {
@@ -1533,6 +1533,16 @@ function withCostSource(lines: StoryLine[], player: number, context: FactContext
   }
   const source = sourcePart({ enum: 'CharacterAbility', constant: ability }, context);
   return lines.map((line) => (line.actor === player && !line.source ? { ...line, source } : line));
+}
+
+// The actor's negative ability that made his event what it is, unless its words name it: "Amoral" picks Tory Foster's
+// option of a Crisis Card.
+function unnamedNegativeAbility(facts: FactProjection[], actor: number | null, words: Part[], context: FactContext): Part | null {
+  const used = facts
+    .map((fact) => (fact.kind === 'Shown' && factKind(fact) === 'PlayerFact.AbilityUsed' ? (fact.fact as unknown as { playerNumber: number; ability: string }) : null))
+    .find((use) => use?.playerNumber === actor && abilityKind(use?.ability) === 'NEGATIVE');
+  const part = used ? sourcePart({ enum: 'CharacterAbility', constant: used.ability }, context) : null;
+  return part && !partsText(words).includes(part.text) ? part : null;
 }
 
 function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic: boolean }, context: FactContext): StoryLine {

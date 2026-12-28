@@ -507,7 +507,7 @@ public class GameTallyTest {
     void theCountsAgreeWithTheJournal(ObjectiveCard objective) {
         var finished = 0;
         var reveals = 0;
-        for (long seed = 1; seed <= 6; seed++) {
+        for (long seed = 1; seed <= 8; seed++) {
             engine = GameEngine.start(5, seed, objective);
             val random = new Random(seed);
             for (int i = 0; i < INPUT_CAP && engine.view().outcome().isEmpty(); i++) {

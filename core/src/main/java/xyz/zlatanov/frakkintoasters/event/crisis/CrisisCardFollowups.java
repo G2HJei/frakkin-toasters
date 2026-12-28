@@ -95,15 +95,18 @@ public class CrisisCardFollowups {
     public Followup choice(CrisisCard card) {
         val chooser = chooser(card);
         val sections = Stream.of(TOP, BOTTOM).filter(section -> canChoose(game, card, section)).toList();
-        // "Amoral": Tory Foster as current player takes the first option a "current player chooses" card lists.
-        val amoral = card.chooser() == CURRENT_PLAYER && game.player(chooser).hasAbility(AMORAL);
-        val options = new ArrayList<Event>((amoral ? sections.subList(0, 1) : sections).stream()
+        val options = new ArrayList<Event>((amoral(game, card) ? sections.subList(0, 1) : sections).stream()
                 .map(section -> new ChooseCrisisSectionEvent(chooser, card, section))
                 .toList());
         if (CharacterAbilities.canUseMiracle(game, game.player(chooser), CHOOSE_A_DIFFERENT_PATH)) {
             options.add(new ChooseADifferentPathEvent(chooser, card));
         }
         return one(options.toArray(Event[]::new));
+    }
+
+    // "Amoral": Tory Foster as current player takes the first option a "current player chooses" card lists.
+    static boolean amoral(GameView game, CrisisCard card) {
+        return card.chooser() == CURRENT_PLAYER && game.currentPlayer().hasAbility(AMORAL);
     }
 
     /**
