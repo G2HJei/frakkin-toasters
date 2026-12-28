@@ -227,8 +227,9 @@ backdrop in the page, not in the top layer (`showModal`, a native popover), so t
   `reached`), `LoginPage` (a provider, or the email and the code mailed to it; `?error=unverified-email` says why a
   provider's login came back).
 - **Logged in** (a 401 goes to the login page):
-  - `PlayPage` (`/play`): my games (the ones I hold a seat of and my sandboxes, not one I only observe) and all games
-    (open lobbies, running games, active sandboxes). A running game says whom it waits for, but nobody while it asks in
+  - `PlayPage` (`/play`): my games (the ones I hold a seat of and my sandboxes, not one I only observe), the site's last
+    game played to its end, once there is one, and all games
+    (open lobbies and active sandboxes, each only while there are any, and running games). A running game says whom it waits for, but nobody while it asks in
     secret (`GameSummary.waitingFor`), as its table doesn't. The practice games among all games show only while no other
     game is open or running, until the user sets it.
   - "Host a game" and "Practice vs bots" (`POST /api/practice`: a lobby of the user and two bots) ask for a name of 8
@@ -288,6 +289,8 @@ isn't offered.
   - In a phone's browser: the steps to the app. "Install" opens the browser's own dialog, `navigator.install()` or the
     `beforeinstallprompt` event that `main.tsx` waits for before React starts (good for one prompt); without either, the
     way through the browser's menus (`labels/install.ts`). `appinstalled` or `getInstalledRelatedApps()` ticks it off.
+    The play page's "Install the mobile app" (`InstallButton`) does the same, points a computer to the phone, and is
+    gone in the app and in a phone's browser that knows the app is there.
   - On a computer: a pointer to the phone. Outside the app the switch shows too once an app receives them (`pushApps`),
     with a note that another device gets them and not this one.
   - `syncPush` (`App`, once logged in): the app posts its subscription again, anew when the browser lost it or the

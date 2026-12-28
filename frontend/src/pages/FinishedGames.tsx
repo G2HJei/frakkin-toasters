@@ -68,19 +68,24 @@ export function FinishedGameItem({ game }: { game: FinishedGame }) {
   );
 }
 
-/** The site's last game played to its end, announced to everyone. */
-export function LastGameAnnouncement({ game }: { game: LastGame }) {
+/** The site's last game played to its end, the same for everyone: its row and who played it. */
+export function LastGameItem({ game }: { game: LastGame }) {
   return (
     <>
-      <div className="announcement-head">
-        <span className="notice-kicker">Last game</span>
-        <Link className="announcement-name" to={`/games/${game.id}`}>
-          {game.name}
-        </Link>
-        <span className="status-chip finished">{endingLine(game.winnerTeam)}</span>
-        <span className="muted">{gameFacts(game, game.endedAt)}</span>
-      </div>
-      <ul className="announcement-seats">
+      <ul className="games">
+        <li className="game-row">
+          <div className="game-name">
+            <Link className="game-link" to={`/games/${game.id}`}>
+              {game.name}
+            </Link>
+          </div>
+          <div className="game-facts muted">{gameFacts(game, game.endedAt)}</div>
+          <div className="game-actions">
+            <span className="status-chip finished">{endingLine(game.winnerTeam)}</span>
+          </div>
+        </li>
+      </ul>
+      <ul className="outcome-seats" aria-label="Players">
         {game.seats.map((seat) => (
           <SeatOfLastGame key={seat.playerNumber} seat={seat} />
         ))}
@@ -95,8 +100,8 @@ function SeatOfLastGame({ seat }: { seat: LastGameSeat }) {
   return (
     <li className={seat.won ? 'won' : undefined} title={[character, side, seat.won ? 'won' : null].filter(Boolean).join(', ')}>
       <CharacterToken character={seat.character} cylon={seat.cylon} />
-      <span className="announcement-seat">
-        <span className="announcement-player">
+      <span className="outcome-seat">
+        <span className="outcome-player">
           {seat.userId ? <Link to={`/users/${seat.userId}`}>{seat.name}</Link> : <span className="muted">Seat {seat.playerNumber}</span>}
           {seat.won && <WinnerMark />}
         </span>

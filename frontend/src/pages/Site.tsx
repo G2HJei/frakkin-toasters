@@ -6,7 +6,7 @@ import {type Me, useLogins, useLogout, useMe} from '../api/queries';
 import {useReloadOnNewBuild} from '../live/newBuild';
 
 export const REPOSITORY_URL = 'https://github.com/G2HJei/frakkin-toasters';
-// the footer's contact, and where the play page sends players to find a game or help test
+// the footer's contact, and the play page's "Join Discord"
 export const DISCORD_URL = 'https://discord.gg/Uen76Q3rN';
 const FIRST_YEAR = 2026;
 

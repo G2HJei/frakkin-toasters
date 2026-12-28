@@ -41,7 +41,7 @@ export function place(): Place {
 // Before React starts: the event may come as the page loads, and comes once.
 export function watchInstall(): void {
   window.addEventListener('beforeinstallprompt', (event) => {
-    event.preventDefault(); // the settings page opens it, not the browser by itself
+    event.preventDefault(); // a page's button opens it, not the browser by itself
     useInstall.setState({ prompt: event as InstallPromptEvent });
   });
   window.addEventListener('appinstalled', () => useInstall.setState({ prompt: null, installed: true }));

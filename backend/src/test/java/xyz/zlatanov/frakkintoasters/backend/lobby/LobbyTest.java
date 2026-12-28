@@ -574,7 +574,7 @@ class LobbyTest extends BackendTest {
     }
 
     @Test
-    void theListLeavesOutFinishedGamesAndAnnouncesTheSitesLastGamePlayedToItsEnd() {
+    void theListLeavesOutFinishedGamesButTheSitesLastGamePlayedToItsEnd() {
         val me = createUser("Gaeta");
         val cain = createUser("Cain");
         val won = started(cain, "Won", cain, me);

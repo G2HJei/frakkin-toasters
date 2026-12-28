@@ -2,10 +2,12 @@ import { Fragment, useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useGames, type AskedSeat, type GameSummary } from '../api/queries';
 import { CharacterToken } from '../art/Art';
+import { DiscordMark } from '../art/DiscordMark';
 import { Glyph } from '../art/Glyph';
 import { timeAgo } from '../labels/clock';
 import { constantLabel } from '../labels/describe';
-import { LastGameAnnouncement } from './FinishedGames';
+import { InstallButton } from '../notifications/InstallButton';
+import { LastGameItem } from './FinishedGames';
 import { HostButton, PracticeButton } from './HostButtons';
 import { useInfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
@@ -29,35 +31,22 @@ export function PlayPage() {
   const [practiceChosen, setPracticeChosen] = useState<boolean | null>(null);
   const showPractice = practiceChosen ?? [...open, ...running].every((game) => game.practice);
   const shown = (list: GameSummary[]) => (showPractice ? list : list.filter((game) => !game.practice));
+  const lobbies = shown(open);
+  const sandboxes = games.data?.sandboxes ?? [];
 
   return (
     <main className="page wide play">
       <header className="page-head">
         <h1 className="label">Play</h1>
         <p className="flavor">The Cylons were created by man. They rebelled. They evolved. … And they have a plan.</p>
+        <div className="play-links">
+          <a className="button" href={DISCORD_URL} target="_blank" rel="noreferrer">
+            <DiscordMark />
+            Join Discord
+          </a>
+          <InstallButton />
+        </div>
       </header>
-      <div className="notice-boxes">
-        <section className="notices" aria-label="Announcements">
-          <div className="notice beta">
-            <span className="notice-kicker">Beta</span>
-            <p>Frakkin Toasters is in beta: occasionally a game may need to be deleted, even if it is unfinished.</p>
-          </div>
-          <div className="notice discord">
-            <span className="notice-kicker">Discord</span>
-            <p>Join us on Discord to look for players and games, or to take part in testing Frakkin Toasters.</p>
-            <a className="button" href={DISCORD_URL} target="_blank" rel="noreferrer">
-              Join the Discord
-            </a>
-          </div>
-        </section>
-        {games.data?.lastGame && (
-          <section className="notices" aria-label="Last game">
-            <div className="notice announcement">
-              <LastGameAnnouncement game={games.data.lastGame} />
-            </div>
-          </section>
-        )}
-      </div>
       <div className="play-grid">
         <div className="play-column">
           <LobbyChat online={games.data?.online ?? []} />
@@ -74,6 +63,11 @@ export function PlayPage() {
           </GamePanel>
         </div>
         <div className="play-column">
+          {games.data?.lastGame && (
+            <GamePanel title="Last game">
+              <LastGameItem game={games.data.lastGame} />
+            </GamePanel>
+          )}
           <GamePanel
             title="All games"
             filter={
@@ -83,24 +77,28 @@ export function PlayPage() {
             }
             tools={<HostButton />}
           >
-            <section aria-labelledby={lobbiesId}>
-              <h3 className="games-divider" id={lobbiesId}>
-                Open lobbies
-              </h3>
-              <GameRows games={shown(open)} now={now} empty="No lobby is open right now." />
-            </section>
+            {lobbies.length > 0 && (
+              <section aria-labelledby={lobbiesId}>
+                <h3 className="games-divider" id={lobbiesId}>
+                  Open lobbies
+                </h3>
+                <GameRows games={lobbies} now={now} />
+              </section>
+            )}
             <section aria-labelledby={runningId}>
               <h3 className="games-divider" id={runningId}>
                 Running games
               </h3>
               <GameRows games={shown(running)} now={now} empty="No game is running right now." />
             </section>
-            <section aria-labelledby={sandboxesId}>
-              <h3 className="games-divider" id={sandboxesId}>
-                Active sandboxes
-              </h3>
-              <GameRows games={games.data?.sandboxes ?? []} now={now} empty="No sandbox is active right now." />
-            </section>
+            {sandboxes.length > 0 && (
+              <section aria-labelledby={sandboxesId}>
+                <h3 className="games-divider" id={sandboxesId}>
+                  Active sandboxes
+                </h3>
+                <GameRows games={sandboxes} now={now} />
+              </section>
+            )}
           </GamePanel>
         </div>
       </div>
@@ -149,7 +147,7 @@ function GamePanel({ title, filter, tools, children }: GamePanelProps) {
 
 // A game's name opens it, which makes a visitor its observer over its socket (TablePage's useJoinOnOpen). Someone
 // else's sandbox he watches without joining it.
-function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; now: number; empty: string; mine?: boolean }) {
+function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; now: number; empty?: string; mine?: boolean }) {
   if (games.length === 0) {
     return <p className="muted empty">{empty}</p>;
   }

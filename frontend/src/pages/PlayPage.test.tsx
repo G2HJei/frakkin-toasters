@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameSummary, Games, LastGame } from '../api/queries';
 import { PlayPage } from './PlayPage';
+import { DISCORD_URL } from './Site';
 
 const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participant: boolean, changes: Partial<GameSummary> = {}): GameSummary => ({
   id,
@@ -51,7 +52,7 @@ const lastGame: LastGame = {
 };
 
 // refusal: the server's answer to hosting
-function stubServer(games: Omit<Games, 'online'> & Partial<Games>, name = 'Starbuck', refusal?: string) {
+function stubServer(games: Omit<Games, 'online' | 'lastGame'> & Partial<Games>, name = 'Starbuck', refusal?: string) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string, init?: RequestInit) => {
@@ -59,7 +60,7 @@ function stubServer(games: Omit<Games, 'online'> & Partial<Games>, name = 'Starb
         return new Response(JSON.stringify({ message: refusal }), { status: 400 });
       }
       if (path === '/api/games') {
-        return new Response(JSON.stringify({ online: [], ...games }), { status: 200 });
+        return new Response(JSON.stringify({ online: [], lastGame: null, ...games }), { status: 200 });
       }
       if (path === '/api/me') {
         return new Response(JSON.stringify({ id: 'u1', name, settings: {} }), { status: 200 });
@@ -94,7 +95,7 @@ function renderPage() {
 
 describe('the play page', () => {
   it('asks a user still named "Pilot …", in any case, to change his name in the settings', async () => {
-    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null }, 'pILOT 4821');
+    stubServer({ mine: [], open: [], running: [], sandboxes: [] }, 'pILOT 4821');
     renderPage();
 
     const tip = await screen.findByRole('dialog', { name: 'Choose your name' });
@@ -107,7 +108,7 @@ describe('the play page', () => {
   });
 
   it('gives no tip to a user who has a name of his own', async () => {
-    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null }, 'Starbuck the pilot');
+    stubServer({ mine: [], open: [], running: [], sandboxes: [] }, 'Starbuck the pilot');
     renderPage();
     await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([path]) => path === '/api/me')).toBe(true));
     await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
@@ -116,7 +117,7 @@ describe('the play page', () => {
   });
 
   it('asks for the name of a game to host, and hosts it only by a name of 8 characters, the spaces around it not counted', async () => {
-    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
+    stubServer({ mine: [], open: [], running: [], sandboxes: [] });
     renderPage();
 
     fireEvent.click(screen.getByRole('button', { name: 'Host a game' }));
@@ -138,7 +139,7 @@ describe('the play page', () => {
   });
 
   it('closes the name of a game to host by its ✕ or a click outside, but not by a press in its field let go outside, and hosts nothing', () => {
-    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
+    stubServer({ mine: [], open: [], running: [], sandboxes: [] });
     renderPage();
     const host = screen.getByRole('button', { name: 'Host a game' });
 
@@ -158,7 +159,7 @@ describe('the play page', () => {
   });
 
   it("shows the server's refusal to host in the modal, and not once it opens again", async () => {
-    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null }, 'Starbuck', 'A name has at most 60 characters');
+    stubServer({ mine: [], open: [], running: [], sandboxes: [] }, 'Starbuck', 'A name has at most 60 characters');
     renderPage();
     const host = screen.getByRole('button', { name: 'Host a game' });
 
@@ -174,7 +175,7 @@ describe('the play page', () => {
   });
 
   it('asks for the name of a practice game, suggesting none, and opens its lobby only by a name of 8 characters', async () => {
-    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
+    stubServer({ mine: [], open: [], running: [], sandboxes: [] });
     renderPage();
     const myGames = within(screen.getByRole('region', { name: 'My games' }));
     await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([path]) => path === '/api/me')).toBe(true));
@@ -198,7 +199,7 @@ describe('the play page', () => {
 
   it('lists who is online, each name a link to his page, the user himself among them', async () => {
     const online = [{ id: 'adama', name: 'Adama' }, { id: 'u1', name: 'Starbuck' }];
-    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null, online });
+    stubServer({ mine: [], open: [], running: [], sandboxes: [], online });
     renderPage();
 
     const chat = within(screen.getByRole('region', { name: 'Chat' }));
@@ -213,7 +214,7 @@ describe('the play page', () => {
   it('marks my games whose chat has something new, among my games alone', async () => {
     const galactica = game('g1', 'Galactica', 'STANDARD', true, { newChat: true });
     const pegasus = game('g2', 'Pegasus', 'STANDARD', true);
-    stubServer({ open: [], mine: [galactica, pegasus], running: [galactica, pegasus], sandboxes: [], lastGame: null });
+    stubServer({ open: [], mine: [galactica, pegasus], running: [galactica, pegasus], sandboxes: [] });
     renderPage();
 
     const myGames = within(await screen.findByRole('region', { name: 'My games' }));
@@ -224,7 +225,7 @@ describe('the play page', () => {
 
   it('lists my sandboxes among my games, each marked as one', async () => {
     const scenario = game('s1', 'Scenario', 'SANDBOX', true);
-    stubServer({ mine: [scenario, game('g1', 'Galactica', 'STANDARD', true)], open: [], running: [], sandboxes: [scenario], lastGame: null });
+    stubServer({ mine: [scenario, game('g1', 'Galactica', 'STANDARD', true)], open: [], running: [], sandboxes: [scenario] });
     renderPage();
     const myGames = within(screen.getByRole('region', { name: 'My games' }));
 
@@ -232,13 +233,13 @@ describe('the play page', () => {
     expect(within(await row('Scenario')).getByText('sandbox')).toBeVisible();
     expect(within(await row('Galactica')).queryByText('sandbox')).toBeNull();
     // the active sandboxes are all sandboxes
-    const active = within(screen.getByRole('region', { name: 'Active sandboxes' }));
+    const active = within(await screen.findByRole('region', { name: 'Active sandboxes' }));
     expect(within((await active.findByRole('link', { name: 'Scenario' })).closest('li')!).queryByText('sandbox')).toBeNull();
   });
 
   it('shows the practice games among all games while no other game is open or running, each marked as one', async () => {
     const drill = game('p1', 'Toaster drill', 'STANDARD', true, { practice: true });
-    stubServer({ mine: [drill], open: [{ ...lobby('p2', 'Bot lobby', '2026-11-26T14:00:00Z'), practice: true }], running: [drill], sandboxes: [], lastGame: null });
+    stubServer({ mine: [drill], open: [{ ...lobby('p2', 'Bot lobby', '2026-11-26T14:00:00Z'), practice: true }], running: [drill], sandboxes: [] });
     renderPage();
     const all = within(screen.getByRole('region', { name: 'All games' }));
 
@@ -260,7 +261,6 @@ describe('the play page', () => {
       open: [lobby('l1', 'Caprica', '2026-11-26T14:00:00Z', { pace: 'LIVE' })],
       running: [live, byEmail],
       sandboxes: [sandbox],
-      lastGame: null,
     });
     renderPage();
     const mine = within(screen.getByRole('region', { name: 'My games' }));
@@ -281,7 +281,7 @@ describe('the play page', () => {
   it('hides the practice games among all games while another game is open or running, never among mine, until asked', async () => {
     const drill = game('p1', 'Toaster drill', 'STANDARD', true, { practice: true });
     for (const others of [{ open: [lobby('l1', 'Caprica', '2026-11-26T14:00:00Z')], running: [drill] }, { open: [], running: [drill, game('g2', 'Pegasus', 'STANDARD', false)] }]) {
-      stubServer({ mine: [drill], ...others, sandboxes: [], lastGame: null });
+      stubServer({ mine: [drill], ...others, sandboxes: [] });
       renderPage();
       const all = within(screen.getByRole('region', { name: 'All games' }));
       const mine = within(screen.getByRole('region', { name: 'My games' }));
@@ -310,7 +310,6 @@ describe('the play page', () => {
       open: [lobby('l1', 'Caprica', '2026-11-26T14:00:00Z')],
       running: [galactica, game('g2', 'Pegasus', 'STANDARD', false)],
       sandboxes: [scenario],
-      lastGame: null,
     });
     renderPage();
 
@@ -323,22 +322,20 @@ describe('the play page', () => {
       ['Running games', 'Pegasus', '/games/g2'],
       ['Active sandboxes', 'Scenario', '/games/s1'],
     ]) {
-      const link = await within(screen.getByRole('region', { name: list })).findByRole('link', { name });
+      const link = await within(await screen.findByRole('region', { name: list })).findByRole('link', { name });
       expect(link).toHaveAttribute('href', href);
       expect(link).not.toHaveAttribute('target');
     }
     expect(screen.queryByRole('link', { name: /^(Open|Join|Observe|Watch)$/ })).toBeNull();
     const caprica = within(screen.getByRole('region', { name: 'Open lobbies' })).getByRole('link', { name: 'Caprica' }).closest('li')!;
     expect(within(caprica).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
-    // no box for a last game when there is none
-    expect(screen.queryByRole('region', { name: 'Last game' })).toBeNull();
   });
 
   it("lists everyone's sandboxes, and links someone else's to watch it", async () => {
-    stubServer({ mine: [], open: [], running: [], sandboxes: [game('s2', 'Their scenario', 'SANDBOX', false)], lastGame: null });
+    stubServer({ mine: [], open: [], running: [], sandboxes: [game('s2', 'Their scenario', 'SANDBOX', false)] });
     renderPage();
 
-    const sandboxes = screen.getByRole('region', { name: 'Active sandboxes' });
+    const sandboxes = await screen.findByRole('region', { name: 'Active sandboxes' });
     const link = await within(sandboxes).findByRole('link', { name: 'Their scenario' });
     expect(link).toHaveAttribute('href', '/games/s2');
     expect(within(link.closest('li')!).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
@@ -353,7 +350,6 @@ describe('the play page', () => {
       ],
       running: [game('g2', 'Pegasus', 'STANDARD', false)],
       sandboxes: [],
-      lastGame: null,
     });
     renderPage();
 
@@ -374,12 +370,11 @@ describe('the play page', () => {
       open: [lobby('l1', 'Caprica', '2026-11-26T14:55:00Z', { objective: 'EARTH' })],
       running: [pegasus],
       sandboxes: [game('s1', 'Scenario', 'SANDBOX', false)],
-      lastGame: null,
     });
     renderPage();
 
     const facts = async (list: string, name: string) =>
-      (await within(screen.getByRole('region', { name: list })).findByRole('link', { name })).closest('li')!.querySelector('.game-facts');
+      (await within(await screen.findByRole('region', { name: list })).findByRole('link', { name })).closest('li')!.querySelector('.game-facts');
     expect(await facts('Open lobbies', 'Caprica')).toHaveTextContent(/^Earth · .* · host Adama/);
     expect(await facts('Active sandboxes', 'Scenario')).toHaveTextContent(/^Kobol · .* · host Adama/);
     for (const list of ['My games', 'Running games']) {
@@ -400,7 +395,6 @@ describe('the play page', () => {
         game('g5', 'Picks', 'STANDARD', false, { waitingForCount: 3 }),
       ],
       sandboxes: [game('s1', 'Scenario', 'SANDBOX', false)],
-      lastGame: null,
     });
     renderPage();
 
@@ -416,17 +410,50 @@ describe('the play page', () => {
     expect(await facts('Scenario')).not.toHaveTextContent('waiting');
   });
 
-  it("announces the site's last game with its winners", async () => {
+  it('leaves out the open lobbies and the active sandboxes while there are none, a lobby its filter hides too, never the running games', async () => {
+    const drill = lobby('p1', 'Toaster drill', '2026-11-26T14:00:00Z', { practice: true });
+    stubServer({ mine: [], open: [drill], running: [game('g1', 'Galactica', 'STANDARD', false)], sandboxes: [] });
+    renderPage();
+
+    const all = within(screen.getByRole('region', { name: 'All games' }));
+    expect(await all.findByRole('link', { name: 'Galactica' })).toBeVisible();
+    expect(all.queryByRole('region', { name: 'Open lobbies' })).toBeNull();
+    expect(all.queryByRole('region', { name: 'Active sandboxes' })).toBeNull();
+
+    fireEvent.click(all.getByRole('button', { name: 'Show practice games' }));
+
+    expect(within(all.getByRole('region', { name: 'Open lobbies' })).getByRole('link', { name: 'Toaster drill' })).toBeVisible();
+    cleanup();
+    stubServer({ mine: [], open: [], running: [], sandboxes: [] });
+    renderPage();
+    expect(within(screen.getByRole('region', { name: 'Running games' })).getByText('No game is running right now.')).toBeVisible();
+  });
+
+  it("shows the site's last game with its winners above all games, once there is one", async () => {
     stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame });
     renderPage();
 
     const last = await screen.findByRole('region', { name: 'Last game' });
+    expect(last.compareDocumentPosition(screen.getByRole('region', { name: 'All games' }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(within(last).getByRole('link', { name: 'Kobol' })).toHaveAttribute('href', '/games/g0');
     expect(within(last).getByText('The Cylons won')).toBeVisible();
-    const seats = within(last).getAllByRole('listitem');
+    const seats = within(within(last).getByRole('list', { name: 'Players' })).getAllByRole('listitem');
     expect(within(seats[1]).getByRole('link', { name: 'Tigh' })).toHaveAttribute('href', '/users/tigh');
     expect(seats.map((seat) => within(seat).queryByRole('img', { name: 'Winner' }) !== null)).toEqual([false, true, false]);
     // left vacant at the end
     expect(within(seats[2]).getByText('Seat 3')).toBeVisible();
+    cleanup();
+    stubServer({ mine: [], open: [], running: [game('g1', 'Galactica', 'STANDARD', false)], sandboxes: [] });
+    renderPage();
+    await screen.findByRole('link', { name: 'Galactica' });
+    expect(screen.queryByRole('region', { name: 'Last game' })).toBeNull();
+  });
+
+  it('links to Discord and offers the mobile app', () => {
+    stubServer({ mine: [], open: [], running: [], sandboxes: [] });
+    renderPage();
+
+    expect(screen.getByRole('link', { name: 'Join Discord' })).toHaveAttribute('href', DISCORD_URL);
+    expect(screen.getByRole('button', { name: 'Install the mobile app' })).toBeVisible();
   });
 });

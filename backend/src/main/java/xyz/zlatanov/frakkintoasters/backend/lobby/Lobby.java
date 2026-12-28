@@ -146,7 +146,7 @@ public class Lobby {
      * others and each by their last move, and everyone's sandboxes by their last change, each the user's own too; and
      * the user's own, the games he holds a seat of and his sandboxes, by their last change. A game he only observes
      * isn't his own: having it open makes him its observer. Of the finished ones, only the site's last game played to
-     * its end, announced to everyone: a user's own are in his history.
+     * its end, the same for everyone: a user's own are in his history.
      *
      * @param online who is on the site, the same for everyone ({@link OnlineUsers})
      */

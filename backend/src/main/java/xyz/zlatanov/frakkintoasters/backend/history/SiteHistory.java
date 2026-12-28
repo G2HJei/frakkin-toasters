@@ -15,7 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The games of the whole site: the last one played to its end, which the play page announces to everyone.
+ * The games of the whole site: the last one played to its end, which the play page shows everyone.
  */
 @Repository
 @RequiredArgsConstructor

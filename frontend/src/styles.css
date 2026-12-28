@@ -4540,7 +4540,7 @@ button.playable.picked .art {
     gap: 12px;
 }
 
-.input-panel .game-over .announcement-seats {
+.input-panel .game-over .outcome-seats {
     margin: 0;
     padding: 2px;
 }
@@ -4561,12 +4561,12 @@ button.playable.picked .art {
     height: 22px;
 }
 
-.input-panel .game-over .announcement-player {
+.input-panel .game-over .outcome-player {
     color: var(--amber);
     font: 600 14px/1.2 var(--display);
 }
 
-.input-panel .game-over .announcement-seat .muted {
+.input-panel .game-over .outcome-seat .muted {
     font-size: 12px;
 }
 
@@ -8213,7 +8213,7 @@ select:not([multiple]),
     color: var(--steel-300);
 }
 
-.site :is(.badge, .status-chip, .notice-kicker, .notices, h1.label) {
+.site :is(.badge, .status-chip, h1.label) {
     position: relative;
     isolation: isolate;
     border: 0;
@@ -8222,7 +8222,7 @@ select:not([multiple]),
     clip-path: var(--notch);
 }
 
-.site :is(.badge, .status-chip, .notice-kicker, .notices, h1.label)::before {
+.site :is(.badge, .status-chip, h1.label)::before {
     content: '';
     position: absolute;
     inset: var(--bw);
@@ -8717,6 +8717,26 @@ select:not([multiple]),
     gap: 8px;
 }
 
+.play .page-head .flavor {
+    flex: 1 1 320px;
+}
+
+.play-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.site .play-links :is(button, .button) {
+    min-height: 44px;
+}
+
+.play-links svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
+
 .play-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -9182,33 +9202,7 @@ a.lobby-chat-name {
     color: var(--muted);
 }
 
-.site .notice.announcement {
-    display: block;
-    padding-bottom: 14px;
-}
-
-.announcement-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 14px;
-}
-
-.site .notice.announcement .status-chip {
-    --edge: var(--amber);
-}
-
-a.announcement-name {
-    color: var(--steel-100);
-    text-decoration: none;
-    font: 600 17px/1.2 var(--display);
-}
-
-a.announcement-name:hover {
-    color: var(--dradis-glow);
-}
-
-.announcement-seats {
+.outcome-seats {
     display: flex;
     flex-wrap: wrap;
     gap: 10px 22px;
@@ -9217,95 +9211,40 @@ a.announcement-name:hover {
     list-style: none;
 }
 
-.announcement-seats li {
+.games + .outcome-seats {
+    margin-top: 4px;
+}
+
+.outcome-seats li {
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
-.announcement-seat {
+.outcome-seat {
     display: flex;
     flex-direction: column;
     gap: 2px;
 }
 
-.announcement-player {
+.outcome-player {
     display: flex;
     align-items: center;
     gap: 5px;
 }
 
-.announcement-seat a {
+.outcome-seat a {
     color: var(--steel-100);
     text-decoration: none;
     font: 600 14px/1.2 var(--display);
 }
 
-.announcement-seats li.won .announcement-seat a {
+.outcome-seats li.won .outcome-seat a {
     color: var(--amber);
 }
 
-.announcement-seat a:hover {
+.outcome-seat a:hover {
     color: var(--dradis-glow);
-}
-
-.site .notice-boxes {
-    display: grid;
-    gap: 10px;
-    margin: 0 0 16px;
-}
-
-.site .notices {
-    --c: 12px;
-    --edge: #5d6773;
-    --fill: #0b1423;
-    --bw: 1.5px;
-}
-
-.site .notice {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 14px;
-    padding: 10px 16px;
-    color: var(--steel-100);
-}
-
-.site .notice + .notice {
-    border-top: 1px solid #ffffff14;
-}
-
-.notice p {
-    flex: 1 1 32ch;
-    margin: 0;
-}
-
-.site .notice-kicker {
-    --c: 5px;
-    --bw: 1px;
-    flex: none;
-    min-width: 92px;
-    padding: 4px 8px;
-    text-align: center;
-    font: 600 10px/1 var(--display);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.site .notice.beta .notice-kicker {
-    --edge: var(--alert);
-    color: #ff8a80;
-}
-
-.site .notice.discord .notice-kicker {
-    --edge: var(--dradis);
-    color: var(--dradis-glow);
-}
-
-.site .notice.announcement .notice-kicker {
-    --edge: var(--amber);
-    color: var(--amber);
 }
 
 .site :is(.game-settings, .game-options) h3,
@@ -12779,6 +12718,10 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
         grid-template-columns: minmax(0, 1fr);
     }
 
+    .play-column > .lobby-chat {
+        order: 1;
+    }
+
     .room .chat {
         height: 26rem;
     }
@@ -12930,6 +12873,11 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 @media (max-width: 480px) {
     .user-menu-tab {
         display: none;
+    }
+
+    .play-links,
+    .play-links > :is(button, .button) {
+        width: 100%;
     }
 
     .site-header-inner .user-menu-button:not(.link) {

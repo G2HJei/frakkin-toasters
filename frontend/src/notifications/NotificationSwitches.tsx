@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useMe, useNotificationChannels, useNotificationSettings, useUpdateNotificationSettings } from '../api/queries';
 import { isIos, thisDevice } from '../device';
-import { allowSteps, installSteps, type InstallPart } from '../labels/install';
+import { allowSteps, installSteps } from '../labels/install';
 import { playYourMove } from '../table/sound';
 import { install, lookForApp, opensInstall, place, useInstall } from './install';
+import { InstallParts, MenuPath } from './MenuPath';
 import { lookHere, pushSupported, subscribe, usePushHere } from './push';
 
 /**
@@ -112,7 +113,7 @@ function PushInTheApp({ on, apps, pushKey, onChange }: PushProps) {
       <Row name={PUSH}>
         <span className="notification-state">Blocked</span>
         <Note>
-          Allow them again in the phone's <Path steps={allowSteps(isIos(navigator.userAgent, navigator.maxTouchPoints ?? 0))} />, then open the app anew.
+          Allow them again in the phone's <MenuPath steps={allowSteps(isIos(navigator.userAgent, navigator.maxTouchPoints ?? 0))} />, then open the app anew.
         </Note>
       </Row>
     );
@@ -164,7 +165,7 @@ function InstallSteps() {
             ) : (
               <>
                 {': '}
-                <Parts parts={installSteps(thisDevice())} />
+                <InstallParts parts={installSteps(thisDevice())} />
               </>
             ))}
         </li>
@@ -173,15 +174,6 @@ function InstallSteps() {
       </ol>
     </>
   );
-}
-
-function Parts({ parts }: { parts: InstallPart[] }) {
-  return parts.map((part, index) => (typeof part === 'string' ? <span key={index}>{part}</span> : <Path key={index} steps={part} />));
-}
-
-// a way through menus, as one name
-function Path({ steps }: { steps: string[] }) {
-  return <strong className="menu-path">{steps.join(' › ')}</strong>;
 }
 
 interface RowProps {

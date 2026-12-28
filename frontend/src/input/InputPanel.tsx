@@ -101,7 +101,7 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
         {outcome && (
           <div className="game-over">
             {(outcome.winners ?? []).length > 0 && (
-              <ul className="announcement-seats">
+              <ul className="outcome-seats">
                 {(outcome.winners ?? []).map((player) => (
                   <Winner key={player} player={player} cylon={outcome.winner === 'CYLONS'} />
                 ))}
@@ -168,8 +168,8 @@ function Winner({ player, cylon }: { player: number; cylon: boolean }) {
   return (
     <li className="won">
       <CharacterToken character={character} cylon={cylon} />
-      <span className="announcement-seat">
-        <span className="announcement-player">
+      <span className="outcome-seat">
+        <span className="outcome-player">
           {table.userName(player) ?? `Player ${player}`}
           <WinnerMark />
         </span>
