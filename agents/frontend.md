@@ -220,9 +220,11 @@ Every page but the table is in `SiteFrame` (`src/pages/Site.tsx`), and every pag
 modal with something to hover (the decks, the results, the settings, the auto-pass toggles: `table/TableDialog`) is a
 backdrop in the page, not in the top layer (`showModal`, a native popover), so the hover popovers lie over it.
 
-- **Anyone**: `HomePage`, `AboutPage` (`#terms`, `#privacy`, `#credits`; registering confirms that the user owns the
-  game), `RoadmapPage` (`WAYPOINTS`: the plans after Kobol, the built ones `reached`), `LoginPage` (a provider, or the
-  email and the code mailed to it; `?error=unverified-email` says why a provider's login came back).
+- **Anyone**: `HomePage` (its sections are in `src/home/`; it asks nothing of a third party until the trailer is
+  played, so its fonts come with the build, from `@fontsource`), `AboutPage` (`#terms`, `#privacy`, `#credits`;
+  registering confirms that the user owns the game), `RoadmapPage` (`WAYPOINTS`: the plans after Kobol, the built ones
+  `reached`), `LoginPage` (a provider, or the email and the code mailed to it; `?error=unverified-email` says why a
+  provider's login came back).
 - **Logged in** (a 401 goes to the login page):
   - `PlayPage` (`/play`): my games (the ones I hold a seat of and my sandboxes, not one I only observe) and all games
     (open lobbies, running games, active sandboxes). A running game says whom it waits for, but nobody while it asks in

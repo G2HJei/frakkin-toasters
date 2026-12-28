@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { useGames, useHostGame, usePractice, type AskedSeat, type GameSummary } from '../api/queries';
+import { Link } from 'react-router';
+import { useGames, type AskedSeat, type GameSummary } from '../api/queries';
 import { CharacterToken } from '../art/Art';
 import { Glyph } from '../art/Glyph';
 import { timeAgo } from '../labels/clock';
 import { constantLabel } from '../labels/describe';
 import { LastGameAnnouncement } from './FinishedGames';
-import { GameNameDialog } from './GameNameDialog';
+import { HostButton, PracticeButton } from './HostButtons';
 import { useInfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
 import { NameTip } from './NameTip';
@@ -119,45 +119,6 @@ function useNow(): number {
   return now;
 }
 
-// a lobby of the user and two bots, of the name he gives it: the host adds bots and picks the objective there
-function PracticeButton() {
-  const navigate = useNavigate();
-  const practice = usePractice();
-  const [open, setOpen] = useState(false);
-  const { anchor, tip } = useInfoTip<HTMLButtonElement>(
-    <>
-      A lobby of yours with two bots: add more bots or pick the objective there, and start it. It is a game like any
-      other, so leaving your seat abandons and deletes it.
-    </>,
-  );
-  return (
-    <>
-      <button
-        type="button"
-        className="primary"
-        {...anchor}
-        onClick={() => {
-          practice.reset();
-          setOpen(true);
-        }}
-      >
-        Practice vs bots
-      </button>
-      {tip}
-      {open && (
-        <GameNameDialog
-          title="Practice vs bots"
-          action="Practice"
-          pending={practice.isPending}
-          error={practice.error}
-          onSubmit={(name) => practice.mutate({ name }, { onSuccess: (room) => navigate(`/games/${room.id}`) })}
-          onClose={() => setOpen(false)}
-        />
-      )}
-    </>
-  );
-}
-
 function NewSandboxLink() {
   const { anchor, tip } = useInfoTip<HTMLAnchorElement>(
     <>
@@ -172,36 +133,6 @@ function NewSandboxLink() {
         New sandbox
       </Link>
       {tip}
-    </>
-  );
-}
-
-function HostButton() {
-  const navigate = useNavigate();
-  const host = useHostGame();
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        type="button"
-        className="primary"
-        onClick={() => {
-          host.reset();
-          setOpen(true);
-        }}
-      >
-        Host a game
-      </button>
-      {open && (
-        <GameNameDialog
-          title="Host a game"
-          action="Host"
-          pending={host.isPending}
-          error={host.error}
-          onSubmit={(name) => host.mutate({ name }, { onSuccess: (room) => navigate(`/games/${room.id}`) })}
-          onClose={() => setOpen(false)}
-        />
-      )}
     </>
   );
 }
