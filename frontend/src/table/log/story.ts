@@ -8,6 +8,7 @@ import {
   constantLabel,
   disasterDrawnParts,
   eventParts,
+  fillTemplate,
   hiddenEventParts,
   HOST_NAME,
   isPlayerEvent,
@@ -941,6 +942,15 @@ const DAMAGE_CHOSEN = new Set(['ChooseGalacticaDamageEvent', 'ChooseGalacticaDam
 // A draw of allies names each ally that joins the board: not the Ally deck it draws from, nor the allies set aside on
 // the way (rule 8.3.6.1).
 const ALLY_DRAWS = new Set(['DrawAllyEvent', 'DealStartingAlliesEvent']);
+const ALLY_PLACED = 'AllyFact.AllyPlaced';
+
+// ": Saul Tigh at Command", after the words of a draw of allies
+function alliesPlaced(facts: FactProjection[], context: FactContext): Part[] {
+  const placed = facts.flatMap((fact) =>
+    fact.kind === 'Shown' && factKind(fact) === ALLY_PLACED ? [fillTemplate('{card} at {location}', fact.fact as unknown as Record<string, unknown>, ALLY_PLACED, context)] : [],
+  );
+  return placed.length > 0 ? [{ text: ': ' }, ...joinParts(placed)] : [];
+}
 
 // Events whose line takes the words of one of their facts, which say more than the event can: an encounter the token it
 // reveals and who placed it, which the ally holds and the event doesn't name.
@@ -1516,7 +1526,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
     (details ? eventParts({ ...details, $location: repairedLocation(facts) }, context) : hiddenEventParts(kind, actor, context, { count: cardsIntoSkillCheck(facts), ...cardsPutBack(facts) }));
   // an "Investigative Committee" shows the cards a player puts in
   const shownFaceUp = kind === 'PlayCardsIntoSkillCheckEvent' && facts.some((fact) => factKind(fact) === 'SkillCheckFact.CardsShown');
-  const words = shownFaceUp ? [...told, { text: ' face up' }] : told;
+  const words = shownFaceUp ? [...told, { text: ' face up' }] : ALLY_DRAWS.has(kind) ? [...told, ...alliesPlaced(facts, context)] : told;
   const line = actor !== null && !chosen ? (withoutSubject(words, context.playerName(actor)) ?? words) : words;
   const named = namedCards(details);
   const source = unnamedSource(kind, details, words, context) ?? unnamedAbility(facts, actor, words, context);
@@ -1534,7 +1544,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   const loyaltyBack = ownLines.some(revealsLoyaltyCards) ? deckBackArt('LOYALTY') : null;
   const apartArt = new Set([...ownLines.flatMap((one) => one.facts.flatMap(lineArt)), ...(loyaltyBack ? [loyaltyBack] : [])].map((ref) => ref.key));
   const kept = facts.filter((fact) => !apart.has(fact));
-  const pictured = ALLY_DRAWS.has(kind) ? kept.filter((fact) => factKind(fact) === 'AllyFact.AllyPlaced') : kept;
+  const pictured = ALLY_DRAWS.has(kind) ? kept.filter((fact) => factKind(fact) === ALLY_PLACED) : kept;
   const keptArt = unique([...recordArt(details, undefined, LOG_VALUE_ART), ...pictured.flatMap(lineArt).filter((ref) => !apartArt.has(ref.key))]).filter((ref) => !(DAMAGE_CHOSEN.has(kind) && ref.key.startsWith('GalacticaDamage/')));
   return [
     {
@@ -1644,7 +1654,7 @@ function lineArt(fact: FactProjection): ArtRef[] {
     return [];
   }
   const art = factArt(fact, LOG_VALUE_ART);
-  return kind === 'AllyFact.AllyPlaced' ? art.filter((ref) => !ref.key.startsWith('Location/')) : art;
+  return kind === ALLY_PLACED ? art.filter((ref) => !ref.key.startsWith('Location/')) : art;
 }
 
 function cardsAddedOnTop(facts: FactProjection[]): number {

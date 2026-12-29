@@ -80,6 +80,7 @@ public record GameSnapshot(Map<String, Object> values) {
             val prefix = "player" + player.number() + ".";
             s.put(prefix + "character", player.character());
             s.put(prefix + "eliminated", player.eliminated());
+            s.put(prefix + "eliminatedCharacter", player.eliminatedCharacter());
             for (val pile : PlayerPile.values()) {
                 s.put(prefix + pile, deck(player.pile(pile)));
             }

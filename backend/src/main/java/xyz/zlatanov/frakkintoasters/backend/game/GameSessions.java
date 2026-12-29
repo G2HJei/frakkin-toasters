@@ -1052,7 +1052,7 @@ public class GameSessions {
     }
 
     private void recordCharacters(GameSession session) {
-        val characters = session.view().players().stream().map(player -> player.character()).toList();
+        val characters = session.view().allPlayers().stream().map(player -> player.character()).toList();
         if (!characters.equals(session.recordedCharacters())) {
             results.characters(session.gameBundleId(), session.view());
             session.recordedCharacters(characters);

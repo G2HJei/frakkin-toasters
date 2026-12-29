@@ -3,6 +3,7 @@
 // shows them as a live table does, but the asked player's own, on hover).
 import type { CrossroadsCard, CrossroadsProjection, CrossroadsSeat, CrossroadsStep, GameProjection, InputProjection, PlayerProjection, TraumaToken } from '../../wire/types';
 import type { LogLine, TurnStory } from '../log/story';
+import { shownCharacter } from '../tableContext';
 
 export type Side = 'upper' | 'lower';
 export type SeatState = 'deciding' | 'ready' | 'resolving' | 'done';
@@ -92,7 +93,7 @@ export function crossroadsView(game: GameProjection, sandbox: boolean, askedPlay
         : { count, faces: cards !== null && sees(number) ? sortKinds(cards) : null, secret: cards !== null && !sees(number) ? sortKinds(cards) : null };
     return {
       playerNumber: number,
-      character: player.character ?? null,
+      character: shownCharacter(player),
       you: viewer === number,
       current: current === number,
       president: !!player.character && game.titles?.president === player.character,

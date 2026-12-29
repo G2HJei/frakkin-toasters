@@ -126,6 +126,7 @@ public class Lobby {
      * @param newChat     its chat has a line of someone else's, or of the site's, since the user, who holds a seat, last
      *                    had the game open; never while he has
      * @param character   the one the user's seat plays, none before it picked one, nor without a seat
+     * @param eliminated  whether the Trial eliminated the user, whose last character it then is
      * @param waitingFor  whom a running standard game waits for, as its table tells everyone: none while it asks in
      *                    secret, or several at once
      * @param waitingForCount how many players it waits for in the open: 0 while it asks in secret
@@ -134,7 +135,8 @@ public class Lobby {
                               String hostName, int players, int seats, boolean participant, Integer myPlayerNumber,
                               boolean waitingForMe, Instant updatedAt, boolean openable, int vacantSeats,
                               Instant createdAt, boolean practice, Pace pace, boolean newChat,
-                              ObjectiveCard objective, Character character, WaitingFor waitingFor, int waitingForCount) {
+                              ObjectiveCard objective, Character character, boolean eliminated, WaitingFor waitingFor,
+                              int waitingForCount) {
     }
 
     /**
@@ -805,7 +807,8 @@ public class Lobby {
                                me.player_number IS NOT NULL AND EXISTS (
                                    SELECT 1 FROM chat_message c WHERE c.game_bundle_id = g.id
                                    AND c.user_id IS DISTINCT FROM me.user_id AND c.created_at > me.last_seen_at) AS new_chat,
-                               mine.character AS my_character, asked.player_number AS asked_player_number,
+                               mine.character AS my_character, mine.eliminated AS my_eliminated,
+                               asked.player_number AS asked_player_number,
                                asked.count AS asked_count, holder.id AS asked_user_id, holder.name AS asked_name, theirs.character AS asked_character
                         FROM game_bundle g
                         JOIN app_user h ON h.id = g.host_user_id
@@ -842,7 +845,7 @@ public class Lobby {
                             bundle.updatedAt(), bundle.openable(), vacant,
                             bundle.createdAt(), bundle.practice(), bundle.pace(),
                             row.getBoolean("new_chat") && !presence.online(bundle.id()).contains(userId),
-                            bundle.objective(), character(row, "my_character"), waitingFor(row),
+                            bundle.objective(), character(row, "my_character"), row.getBoolean("my_eliminated"), waitingFor(row),
                             row.getInt("asked_count"));
                 })
                 .list();

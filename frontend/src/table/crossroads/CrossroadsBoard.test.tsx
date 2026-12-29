@@ -104,13 +104,17 @@ describe('CrossroadsBoard', () => {
     expect(onTarget).toHaveBeenCalledWith({ type: 'player', playerNumber: 4 }, expect.anything());
   });
 
-  it('names the eliminated after the phase', () => {
+  it('names the eliminated after the phase by the last character he played', () => {
     const over = game(
       'OVER',
       [seat(1, { card: 'SCANNED', revealed: true, result: 'ANTAGONISTIC', shown: ['ANTAGONISTIC', 'ANTAGONISTIC', 'ANTAGONISTIC'] }), seat(2), seat(3), seat(4)],
-      [player(1, [], 0, true), player(2, []), player(3, []), player(4, [])],
+      [{ ...player(1, [], 0, true), character: null, eliminatedCharacter: 'WILLIAM_ADAMA' }, player(2, []), player(3, []), player(4, [])],
     );
     renderBoard(over);
+
+    const out = document.querySelector<HTMLElement>('[data-player="1"]')!;
+    expect(within(out).getByText('William Adama')).toBeTruthy();
+    expect(out.querySelector('.cr-avatar')).toHaveAttribute('alt', 'William Adama');
 
     expect(screen.getByText('Eliminated: William Adama.')).toBeTruthy();
   });

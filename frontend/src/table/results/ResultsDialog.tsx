@@ -172,7 +172,7 @@ function Player({ player, users, won }: { player: PlayerReport; users: string; w
   const motives = player.motiveCards ?? [];
   return (
     <li className={won ? 'won' : undefined}>
-      <Portrait character={character} cylon={player.cylon} />
+      <Portrait character={character} cylon={player.cylon} eliminated={player.eliminated} />
       <span className="results-player">
         <strong>
           <Words parts={[namedPart('Character', character, words)]} />
@@ -225,7 +225,7 @@ function PlayerStatisticsTable({ report, achievements, endedAt }: { report: Game
             </td>
             {players.map((player) => (
               <th key={player.number} scope="col" aria-label={constantLabel('Character', characterOf(player))}>
-                <Portrait character={characterOf(player)} cylon={player.cylon} />
+                <Portrait character={characterOf(player)} cylon={player.cylon} eliminated={player.eliminated} />
               </th>
             ))}
           </tr>
@@ -348,9 +348,9 @@ function GameFigures({ statistics, length }: { statistics: GameStatistics; lengt
   );
 }
 
-function Portrait({ character, cylon }: { character: string | null; cylon: boolean }) {
+function Portrait({ character, cylon, eliminated = false }: { character: string | null; cylon: boolean; eliminated?: boolean }) {
   const art = characterArt(character);
-  return <span className={cylon ? 'results-portrait cylon' : 'results-portrait'}>{art ? <ArtImg art={art} /> : null}</span>;
+  return <span className={['results-portrait', cylon ? 'cylon' : '', eliminated ? 'crossed-out' : ''].filter(Boolean).join(' ')}>{art ? <ArtImg art={art} /> : null}</span>;
 }
 
 function Actions({ room, myId }: { room: Room | null; myId: string | undefined }) {
@@ -399,6 +399,9 @@ function Actions({ room, myId }: { room: Room | null; myId: string | undefined }
       )}
       {standard && !room?.rematchId && !isHost && <span className="muted">The host can open a rematch.</span>}
       {refused && <span className="error">{refused}</span>}
+      <Link className="button" to="/play">
+        Return to games
+      </Link>
     </footer>
   );
 }

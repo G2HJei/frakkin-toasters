@@ -1581,7 +1581,7 @@ describe('logStory', () => {
       expect(words(shown({ kind: 'PlayerFact.Eliminated', playerNumber: 4 }))).toEqual(['Player 4 is out of the game']);
     });
 
-    it('names only the ally a draw places, and pictures neither its location, the deck nor the allies set aside', () => {
+    it('names only the ally a draw places and its location, and pictures neither the location, the deck nor the allies set aside', () => {
       const drawn = hidden('DeckFact.CardsDrawn', { deck: 'ALLY' });
       const entry = {
         ...scope(
@@ -1596,7 +1596,15 @@ describe('logStory', () => {
         details: { kind: 'DrawAllyEvent', playerNumber: 1, ownToken: true },
       } as unknown as LogEntry;
       const lines = logStory([entry], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
-      expect(lines.map((line) => [lineText(line), line.art.map((art) => art.key)])).toEqual([['draws a new ally: Saul Tigh', []]]);
+      expect(lines.map((line) => [lineText(line), line.art.map((art) => art.key)])).toEqual([['draws a new ally: Saul Tigh at Command', []]]);
+    });
+
+    it('tells where each of the first allies joins the board', () => {
+      const placed = (card: string, location: string) => shown({ kind: 'AllyFact.AllyPlaced', card, location, drawnBy: null });
+      const deal = scope(1, 'DealStartingAlliesEvent', null, placed('SAUL_TIGH', 'COMMAND'), placed('TOM_ZAREK', 'ADMINISTRATION'), placed('ELLEN_TIGH', 'ARMORY'));
+      const entry = { ...deal, details: { kind: 'DealStartingAlliesEvent' } } as unknown as LogEntry;
+      const lines = logStory([entry], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+      expect(lines.map(lineText)).toEqual(['The first allies join the board: Saul Tigh at Command, Tom Zarek at the Administration and Ellen Tigh at the Armory']);
     });
 
     // each line with its pictures in brackets, as the log shows them

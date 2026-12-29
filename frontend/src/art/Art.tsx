@@ -207,10 +207,10 @@ export function ArtPreview() {
   );
 }
 
-export function CharacterToken({ character, cylon }: { character: string | null; cylon: boolean | null }) {
+export function CharacterToken({ character, cylon, eliminated = false }: { character: string | null; cylon: boolean | null; eliminated?: boolean }) {
   const art = characterArt(character);
   return (
-    <span className={`history-portrait${cylon ? ' cylon' : ''}`} aria-hidden="true">
+    <span className={`history-portrait${cylon ? ' cylon' : ''}${eliminated ? ' crossed-out' : ''}`} aria-hidden="true">
       {art && <ArtImg art={art} preview={false} />}
     </span>
   );

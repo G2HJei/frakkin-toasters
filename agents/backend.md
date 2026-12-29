@@ -83,7 +83,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   once), for the times of the log's steps (`ScopeLog.at`). An imported sandbox's entries take the time of the import.
   `SeatResults` (`seat_result`, `V11`): each seat's character, written with the summary whenever one changes while the
   game runs (the session keeps the last written, so a move that changes none writes nothing; only the characters: a
-  running game hides who is a Cylon), and how each seat ended,
+  running game hides who is a Cylon; an eliminated player's row keeps his last character and says `eliminated`, which
+  `V81` filled for the older games from their journals), and how each seat ended,
   written in the transaction of the command that ends it (from the `GameReport`: the character at the end, whether the
   seat won, whether it was a Cylon: an unrevealed one and a Cylon Leader too), so a history never replays a game. Nothing records them afterwards: a game from
   before `V11` has no character, and `V12` gave the seats of the games then running a row with nothing in it.
@@ -522,7 +523,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   each sees only its own connections), `ProfileControllerTest` a user's page, `ResponseTest` the
   responses of a journal and `ResponseTimesTest` whose they are and their average on the page,
   `ResponseTimesMigrationTest` `V60` on a schema of its own, `StatisticsTest` whom a game's end counts for (a seat that
-  changed hands, a bot, an abandon, a sandbox, practice games apart) and `StatisticsMigrationTest` `V74` and `V75`, `AchievementsTest` the rule of each
+  changed hands, a bot, an abandon, a sandbox, practice games apart) and `StatisticsMigrationTest` `V74` and `V75`, `EliminatedSeatsTest` the last character of an eliminated seat in the lists and `EliminatedSeatsMigrationTest` `V81`, `AchievementsTest` the rule of each
   achievement and `AchievementStoreTest` whom a game's end awards and who sees what, `ProfileCustomizationTest` what is
   unlocked when and `ProfileStoreTest` what is saved, refused and listed, `NotificationSettingsTest` the
   notification settings, `NotifierTest` who is told of a move and when, `LockedPhoneTest` who is told once

@@ -3839,6 +3839,7 @@ export interface PlayerProjection {
   human: boolean | null;
   revealedCylon: boolean;
   eliminated: boolean;
+  eliminatedCharacter: Character | null;
   mutineer: boolean;
   turns: number;
   handLimit: number;

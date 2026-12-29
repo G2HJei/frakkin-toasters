@@ -92,7 +92,7 @@ describe('the players', () => {
       ...game,
       players: [
         { ...game.players![0], trauma: { count: 2, revealed: [], cards: ['BENEVOLENT', 'ANTAGONISTIC'] } },
-        { ...game.players![1], trauma: { count: 3, revealed: [], cards: null }, eliminated: true },
+        { ...game.players![1], character: null, trauma: { count: 3, revealed: [], cards: null }, eliminated: true, eliminatedCharacter: 'GAIUS_BALTAR' },
       ],
     } as unknown as GameProjection;
     const { container } = render(
@@ -107,6 +107,8 @@ describe('the players', () => {
     expect(other.querySelector('.trauma-back')?.textContent).toBe('×3');
     expect(container.querySelector('[data-player="2"]')?.classList).toContain('eliminated');
     expect(container.querySelector('[data-player="2"] .badge.eliminated')?.textContent).toBe('Eliminated');
+    expect(container.querySelector('[data-player="2"] .avatar')).toHaveAttribute('alt', 'Gaius Baltar');
+    expect(container.querySelector('[data-player="2"] .who strong')?.textContent).toBe('Gaius Baltar');
   });
 
   describe('in a live game', () => {

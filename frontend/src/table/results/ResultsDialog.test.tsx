@@ -173,6 +173,7 @@ describe('ResultsDialog', () => {
     expect(rows.map((row) => within(row).queryByRole('img', { name: 'Winner' }) !== null)).toEqual([false, true]);
     expect(within(rows[1]).getByText('Cylon from the start, revealed on turn 6')).toBeVisible();
     expect(within(dialog).getByRole('button', { name: 'Rematch with the same seats' })).toBeVisible();
+    expect(within(dialog).getByRole('link', { name: 'Return to games' })).toHaveAttribute('href', '/play');
   });
 
   it('marks a player the Trial eliminated, among the losers', () => {

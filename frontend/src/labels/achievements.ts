@@ -192,10 +192,6 @@ export function progressLabel(count: number, needed: number, tier: number, tiers
   return `${count} of ${needed}${tiers > 1 ? ` for ${TIERS[tier]}` : ''}`;
 }
 
-export function nextRank(rank: string): string {
-  return `${achievementHow('CHAIN_OF_COMMAND')} Next rank: ${rank}.`;
-}
-
 export const dateLabel = (at: string): string => new Date(at).toLocaleDateString();
 
 function tierName(tier: number): string {

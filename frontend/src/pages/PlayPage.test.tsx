@@ -28,6 +28,7 @@ const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participan
   newChat: false,
   objective: 'KOBOL',
   character: null,
+  eliminated: false,
   waitingFor: null,
   waitingForCount: 0,
   ...changes,
@@ -45,9 +46,9 @@ const lastGame: LastGame = {
   playerCount: 3,
   endedAt: '2026-11-25T20:00:00Z',
   seats: [
-    { playerNumber: 1, userId: 'adama', name: 'Adama', character: 'WILLIAM_ADAMA', won: false, cylon: false },
-    { playerNumber: 2, userId: 'tigh', name: 'Tigh', character: 'SAUL_TIGH', won: true, cylon: true },
-    { playerNumber: 3, userId: null, name: null, character: 'LAURA_ROSLIN', won: false, cylon: false },
+    { playerNumber: 1, userId: 'adama', name: 'Adama', character: 'WILLIAM_ADAMA', eliminated: false, won: false, cylon: false },
+    { playerNumber: 2, userId: 'tigh', name: 'Tigh', character: 'SAUL_TIGH', eliminated: false, won: true, cylon: true },
+    { playerNumber: 3, userId: null, name: null, character: 'LAURA_ROSLIN', eliminated: false, won: false, cylon: false },
   ],
 };
 
@@ -447,6 +448,21 @@ describe('the play page', () => {
     renderPage();
     await screen.findByRole('link', { name: 'Galactica' });
     expect(screen.queryByRole('region', { name: 'Last game' })).toBeNull();
+  });
+
+  it("shows an eliminated player's last character, with what became of him in the name's place", async () => {
+    const [adama, ...others] = lastGame.seats;
+    const mine = game('g1', 'Galactica', 'STANDARD', true, { objective: 'IONIAN_NEBULA', character: 'KARA_STARBUCK_THRACE', eliminated: true });
+    stubServer({ mine: [mine], open: [], running: [mine], sandboxes: [], lastGame: { ...lastGame, seats: [{ ...adama, eliminated: true }, ...others] } });
+    renderPage();
+
+    const last = within(await screen.findByRole('region', { name: 'Last game' }));
+    const [seat, other] = within(last.getByRole('list', { name: 'Players' })).getAllByRole('listitem');
+    expect(seat).toHaveTextContent(/^AdamaEliminated$/);
+    expect(seat.querySelector('img')).toHaveAttribute('alt', 'William Adama');
+    expect(other).toHaveTextContent('Saul Tigh');
+    const row = within(screen.getByRole('region', { name: 'My games' })).getByRole('link', { name: 'Galactica' }).closest('li')!;
+    expect(row.querySelector('img')).toHaveAttribute('alt', 'Kara "Starbuck" Thrace');
   });
 
   it('links to Discord and offers the mobile app', () => {

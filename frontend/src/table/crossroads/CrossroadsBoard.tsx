@@ -103,7 +103,7 @@ function Seat({ seat, view, index, style }: { seat: SeatView; view: CrossroadsVi
   return (
     <li className={classes} style={style} data-player={seat.playerNumber} data-seat={index} data-motion-in={`seat-${seat.playerNumber}`} aria-label={name}>
       <div className="cr-who">
-        <span className="cr-portrait">{portrait ? <ArtImg art={portrait} className="cr-avatar" /> : <span className="cr-avatar empty" />}</span>
+        <span className={seat.eliminated ? 'cr-portrait crossed-out' : 'cr-portrait'}>{portrait ? <ArtImg art={portrait} className="cr-avatar" /> : <span className="cr-avatar empty" />}</span>
         <span className="cr-names">
           <strong>{name}</strong>
           <span className="cr-badges">

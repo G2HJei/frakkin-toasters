@@ -105,7 +105,7 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `CrossroadsCardsTest` | both results of each of the 7 Crossroads Cards as `CrossroadsCardFollowups` builds them |
 | `CrossroadsInterruptsTheTurnTest` | the phase as nobody's turn: the deciding player, "ECO Officer", "Memento" off and "Escort" on, "Preventative Policy" and "Negotiation" waiting for the turn, "For Love" off |
 | `TrialTest` | the Trial's steps, the most tokens eliminated with the current player's turn passing on, the President's pick among tied humans, tied Cylons, a mixed tie, an unrevealed Cylon judged as a human, the Leaders' sides, nobody without tokens, no human left, the decision a setup began the phase ahead of skipped |
-| `EliminationTest` | an eliminated player left out of the views, the turn, the deal and the titles' succession; his seat kept and marked; his queued events and decisions skipped |
+| `EliminationTest` | an eliminated player left out of the views, the turn, the deal and the titles' succession; his seat kept and marked, with his last character; his queued events and decisions skipped |
 | `IonianEndGameTest` | the Ionian Nebula's jump after 8 distance (and the phase) is the end game; an eliminated player is not among the winners |
 | `DemetriusTest` | Demetrius in play only under Earth, the move there with a discard, a failed "Bridge" mission (no Crisis Card that turn, nobody plays before the check) and a passed distance one counting at once, "Tactical Plot", "Captain's Cabin" |
 | `MissionTest` | the jump's step 3 for a failed distance mission (shuffled back), a failed one without distance (discarded) and a passed distance one (reached) |

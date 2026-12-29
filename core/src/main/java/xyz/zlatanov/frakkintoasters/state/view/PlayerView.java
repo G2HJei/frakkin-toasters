@@ -83,6 +83,11 @@ public interface PlayerView {
      */
     boolean eliminated();
 
+    /**
+     * @return the last character an eliminated player played, which his seat still shows; null for a player in the game
+     */
+    Character eliminatedCharacter();
+
     boolean isHuman();
 
     boolean isRevealedCylon();

@@ -18,7 +18,8 @@ the frontend owns the wording.
   each player's `trauma` is a
   `HiddenCards<TraumaToken>`; and `crossroads` (`CrossroadsProjection`, `null` until the phase): its step, the
   Leaders' sides and a `CrossroadsSeat` per seat, whose card and token show to their player and to everyone once
-  revealed. `PlayerProjection.eliminated` marks an eliminated seat, which stays in `players`, and
+  revealed. `PlayerProjection.eliminated` marks an eliminated seat, which stays in `players` without a `character`:
+  `eliminatedCharacter` is the one he left with.
   `GameReport.PlayerReport.eliminated` marks him in the results. The Ally and Crossroads
   decks are in `decks` only in an Ionian game, as the Mission deck only in Earth's and the set-aside New Caprica Crisis
   deck (`NEW_CAPRICA_CRISIS`) only in New Caprica's. Under New Caprica `newCaprica`

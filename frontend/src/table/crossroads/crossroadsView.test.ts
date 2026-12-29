@@ -142,7 +142,7 @@ describe('crossroadsView', () => {
     const view = crossroadsView(
       game({
         step: 'OVER',
-        players: [player(1, [], 0, true), player(2, []), player(3, []), { ...player(4, []), revealedCylon: true }],
+        players: [{ ...player(1, [], 0, true), character: null, eliminatedCharacter: 'WILLIAM_ADAMA' }, player(2, []), player(3, []), { ...player(4, []), revealedCylon: true }],
         seats: [
           seat(1, { card: 'SCANNED', revealed: true, playedToken: true, token: 'ANTAGONISTIC', result: 'ANTAGONISTIC', shown: ['ANTAGONISTIC', 'ANTAGONISTIC', 'ANTAGONISTIC'] }),
           seat(2, { card: 'TESTIMONY', revealed: true, result: 'BENEVOLENT' }),
@@ -157,7 +157,7 @@ describe('crossroadsView', () => {
 
     expect(view.stage).toEqual({ kind: 'over', eliminated: [1] });
     const eliminated = view.seats.find((one) => one.playerNumber === 1)!;
-    expect(eliminated).toMatchObject({ eliminated: true, state: null, trial: { count: 3, highest: true }, card: { face: 'SCANNED', result: 'lower' } });
+    expect(eliminated).toMatchObject({ character: 'WILLIAM_ADAMA', eliminated: true, state: null, trial: { count: 3, highest: true }, card: { face: 'SCANNED', result: 'lower' } });
     expect(view.seats.find((one) => one.playerNumber === 3)!.judged).toBe('human');
     expect(view.seats.filter((one) => one.cylon).map((one) => one.playerNumber)).toEqual([4]);
   });

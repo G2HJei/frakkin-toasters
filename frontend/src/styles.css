@@ -9160,6 +9160,37 @@ a.lobby-chat-name {
     border-radius: 50%;
 }
 
+.crossed-out {
+    --stroke: 1.5px;
+    position: relative;
+}
+
+.crossed-out img {
+    filter: grayscale(1) brightness(0.65);
+}
+
+.crossed-out::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top right, transparent calc(50% - var(--stroke)), var(--alert) calc(50% - var(--stroke) + 0.5px) calc(50% + var(--stroke) - 0.5px), transparent calc(50% + var(--stroke))),
+        linear-gradient(to bottom right, transparent calc(50% - var(--stroke)), var(--alert) calc(50% - var(--stroke) + 0.5px) calc(50% + var(--stroke) - 0.5px), transparent calc(50% + var(--stroke)));
+    pointer-events: none;
+}
+
+.crossed-out:is(.history-portrait, .results-portrait, .cr-portrait)::after {
+    border-radius: 50%;
+}
+
+.table-page .mat .avatar-frame.crossed-out {
+    --stroke: 2.5px;
+}
+
+:is(.game-facts, .outcome-seat) .eliminated {
+    text-transform: uppercase;
+    letter-spacing: 0.3em;
+}
+
 .game-waiting {
     white-space: nowrap;
 }
@@ -13108,7 +13139,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     --pop-glow: drop-shadow(0 0 8px rgba(242, 180, 65, 0.5));
 }
 
-.crossroads-board .cr-seat.out :is(.cr-portrait, .cr-badges > :not(.eliminated), .cr-slots, .cr-state) {
+.crossroads-board .cr-seat.out :is(.cr-badges > :not(.eliminated), .cr-slots, .cr-state) {
     filter: grayscale(1) brightness(0.55);
 }
 

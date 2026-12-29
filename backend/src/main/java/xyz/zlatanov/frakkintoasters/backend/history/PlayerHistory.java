@@ -26,23 +26,26 @@ public class PlayerHistory {
     /**
      * @param heldToTheEnd whether he still held the seat when the game ended, rather than leaving it to someone else
      * @param character    the seat's at the end, none where it isn't known (a game of an older format), like the next two
+     * @param eliminated   whether the Trial eliminated the seat's player, whose last character it then is
      * @param won          whether the seat was among the winners
      * @param cylon        whether the seat was a Cylon at the end
      */
     public record FinishedGame(UUID id, String name, ObjectiveCard objective, Team winnerTeam, int turn, Integer playerCount,
-                               Instant endedAt, int playerNumber, boolean heldToTheEnd, Character character, Boolean won,
-                               Boolean cylon) {
+                               Instant endedAt, int playerNumber, boolean heldToTheEnd, Character character,
+                               boolean eliminated, Boolean won, Boolean cylon) {
     }
 
     /**
-     * @param character the one his seat plays now, none before it picked one
+     * @param character  the one his seat plays now, none before it picked one
+     * @param eliminated whether the Trial eliminated him, whose last character it then is
      */
     public record OngoingGame(UUID id, String name, ObjectiveCard objective, int turn, Integer playerCount,
-                              Instant startedAt, int playerNumber, Character character) {
+                              Instant startedAt, int playerNumber, Character character, boolean eliminated) {
     }
 
     private static final String ONGOING = """
-            SELECT g.id, g.name, g.objective, g.turn, g.player_count, g.started_at, p.player_number, r.character
+            SELECT g.id, g.name, g.objective, g.turn, g.player_count, g.started_at, p.player_number, r.character,
+                   r.eliminated
             FROM participant p
             JOIN game_bundle g ON g.id = p.game_bundle_id
             LEFT JOIN seat_result r ON r.game_bundle_id = g.id AND r.player_number = p.player_number
@@ -53,7 +56,7 @@ public class PlayerHistory {
     // row of seat_holder: a user takes back only the seat he held.
     private static final String FINISHED = """
             SELECT g.id, g.name, g.objective, g.winner_team, g.turn, g.player_count, g.ended_at,
-                   held.player_number, held.to_the_end, r.character, r.won, r.cylon
+                   held.player_number, held.to_the_end, r.character, r.eliminated, r.won, r.cylon
             FROM (SELECT DISTINCT ON (game_bundle_id) game_bundle_id, player_number, to_the_end
                   FROM (SELECT game_bundle_id, player_number, true AS to_the_end,
                                CAST('infinity' AS timestamptz) AS since
@@ -96,7 +99,8 @@ public class PlayerHistory {
                             (Integer) row.getObject("player_count"),
                             instant(row.getTimestamp("started_at")),
                             row.getInt("player_number"),
-                            character == null ? null : Character.valueOf(character));
+                            character == null ? null : Character.valueOf(character),
+                            row.getBoolean("eliminated"));
                 })
                 .list();
     }
@@ -122,6 +126,7 @@ public class PlayerHistory {
                             row.getInt("player_number"),
                             row.getBoolean("to_the_end"),
                             character == null ? null : Character.valueOf(character),
+                            row.getBoolean("eliminated"),
                             (Boolean) row.getObject("won"),
                             (Boolean) row.getObject("cylon"));
                 })

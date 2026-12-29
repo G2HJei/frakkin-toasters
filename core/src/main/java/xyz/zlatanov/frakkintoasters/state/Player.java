@@ -51,6 +51,8 @@ public class Player implements PlayerView {
     private final Set<CharacterAbility> lostAbilities           = EnumSet.noneOf(CharacterAbility.class);
     private       boolean               eliminated              = false;
     @Getter(AccessLevel.NONE)
+    private       Character             removedCharacter;
+    @Getter(AccessLevel.NONE)
     private final List<SeenLoyaltyCard>  seenLoyaltyCards       = new ArrayList<>();
     @Getter(AccessLevel.NONE)
     private final List<TraumaToken>     trauma                  = new ArrayList<>();
@@ -78,6 +80,7 @@ public class Player implements PlayerView {
     @Mutates
     public void removeCharacter() {
         assert character != null;
+        removedCharacter = character;
         character = null;
         turns = 0;
     }
@@ -96,6 +99,11 @@ public class Player implements PlayerView {
     @Mutates
     public void eliminate() {
         eliminated = true;
+    }
+
+    @Override
+    public Character eliminatedCharacter() {
+        return eliminated ? removedCharacter : null;
     }
 
     @Mutates

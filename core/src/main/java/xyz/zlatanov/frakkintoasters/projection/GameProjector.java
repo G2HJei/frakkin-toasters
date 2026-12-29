@@ -223,6 +223,7 @@ final class GameProjector {
                 character == null ? null : player.isHuman(),
                 character != null && player.isRevealedCylon(),
                 player.eliminated(),
+                player.eliminatedCharacter(),
                 player.isMutineer(),
                 player.turns(),
                 player.handLimit(),

@@ -32,8 +32,10 @@ public class SiteHistory {
     /**
      * @param userId    none for a seat that was vacant at the end
      * @param character none for a game of an older format, which has no {@code seat_result}
+     * @param eliminated whether the Trial eliminated its player, whose last character it then is
      */
-    public record Seat(int playerNumber, UUID userId, String name, Character character, Boolean won, Boolean cylon) {
+    public record Seat(int playerNumber, UUID userId, String name, Character character, boolean eliminated, Boolean won,
+                       Boolean cylon) {
     }
 
     private final JdbcClient jdbc;
@@ -57,8 +59,8 @@ public class SiteHistory {
     // a seat's result and its holder at the end: either may be missing (an older format; a seat left vacant)
     private List<Seat> seats(UUID gameBundleId) {
         return jdbc.sql("""
-                        SELECT coalesce(r.player_number, p.player_number) AS seat, p.user_id, u.name, r.character, r.won,
-                               r.cylon
+                        SELECT coalesce(r.player_number, p.player_number) AS seat, p.user_id, u.name, r.character,
+                               r.eliminated, r.won, r.cylon
                         FROM (SELECT * FROM seat_result WHERE game_bundle_id = :game) r
                         FULL JOIN (SELECT * FROM participant WHERE game_bundle_id = :game AND player_number IS NOT NULL) p
                              ON p.player_number = r.player_number
@@ -68,8 +70,8 @@ public class SiteHistory {
                 .query((row, ignored) -> {
                     val character = row.getString("character");
                     return new Seat(row.getInt("seat"), row.getObject("user_id", UUID.class), row.getString("name"),
-                            character == null ? null : Character.valueOf(character), (Boolean) row.getObject("won"),
-                            (Boolean) row.getObject("cylon"));
+                            character == null ? null : Character.valueOf(character), row.getBoolean("eliminated"),
+                            (Boolean) row.getObject("won"), (Boolean) row.getObject("cylon"));
                 })
                 .list();
     }

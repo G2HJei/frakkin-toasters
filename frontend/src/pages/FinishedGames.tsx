@@ -16,6 +16,18 @@ function gameFacts(game: { objective: string; playerCount: number | null; turn: 
     .join(' · ');
 }
 
+// An eliminated player's last character is on his portrait, crossed out: the words in the name's place say why.
+function SeatCharacter({ game }: { game: Pick<OngoingGame, 'character' | 'eliminated' | 'playerNumber'> }) {
+  if (game.eliminated) {
+    return <Eliminated />;
+  }
+  return game.character ? constantLabel('Character', game.character) : `Seat ${game.playerNumber}`;
+}
+
+function Eliminated() {
+  return <span className="eliminated">Eliminated</span>;
+}
+
 /**
  * A running game a player holds a seat of, with the character his seat plays and nothing its table hides: who is a
  * Cylon shows once the game is over. Its name opens the table.
@@ -23,7 +35,7 @@ function gameFacts(game: { objective: string; playerCount: number | null; turn: 
 export function OngoingGameItem({ game }: { game: OngoingGame }) {
   return (
     <li className="finished-game">
-      <CharacterToken character={game.character} cylon={null} />
+      <CharacterToken character={game.character} cylon={null} eliminated={game.eliminated} />
       <div className="game-name">
         <Link to={`/games/${game.id}`}>
           {game.name}
@@ -31,7 +43,7 @@ export function OngoingGameItem({ game }: { game: OngoingGame }) {
         <span className="status-chip running">running</span>
       </div>
       <div className="game-facts muted">
-        {game.character ? constantLabel('Character', game.character) : `Seat ${game.playerNumber}`}
+        <SeatCharacter game={game} />
         {` · ${gameFacts(game, game.startedAt)}`}
       </div>
     </li>
@@ -43,7 +55,7 @@ export function FinishedGameItem({ game }: { game: FinishedGame }) {
   const outcome = seatOutcome(game.heldToTheEnd, game.won);
   return (
     <li className="finished-game">
-      <CharacterToken character={game.character} cylon={game.cylon} />
+      <CharacterToken character={game.character} cylon={game.cylon} eliminated={game.eliminated} />
       <div className="game-name">
         <Link to={`/games/${game.id}`}>
           {game.name}
@@ -51,7 +63,7 @@ export function FinishedGameItem({ game }: { game: FinishedGame }) {
         <span className="status-chip finished">{endingLine(game.winnerTeam)}</span>
       </div>
       <div className="game-facts muted">
-        {game.character ? constantLabel('Character', game.character) : `Seat ${game.playerNumber}`}
+        <SeatCharacter game={game} />
         {game.cylon && <span className="team cylon"> · Cylon</span>}
         {game.cylon === false && <span className="team human"> · Human</span>}
         {` · ${gameFacts(game, game.endedAt)}`}
@@ -98,14 +110,14 @@ function SeatOfLastGame({ seat }: { seat: LastGameSeat }) {
   const character = seat.character ? constantLabel('Character', seat.character) : null;
   const side = seat.cylon === true ? 'Cylon' : seat.cylon === false ? 'Human' : null;
   return (
-    <li className={seat.won ? 'won' : undefined} title={[character, side, seat.won ? 'won' : null].filter(Boolean).join(', ')}>
-      <CharacterToken character={seat.character} cylon={seat.cylon} />
+    <li className={seat.won ? 'won' : undefined} title={[character, side, seat.eliminated ? 'eliminated' : null, seat.won ? 'won' : null].filter(Boolean).join(', ')}>
+      <CharacterToken character={seat.character} cylon={seat.cylon} eliminated={seat.eliminated} />
       <span className="outcome-seat">
         <span className="outcome-player">
           {seat.userId ? <Link to={`/users/${seat.userId}`}>{seat.name}</Link> : <span className="muted">Seat {seat.playerNumber}</span>}
           {seat.won && <WinnerMark />}
         </span>
-        {character && <span className="muted small">{character}</span>}
+        {character && <span className="muted small">{seat.eliminated ? <Eliminated /> : character}</span>}
       </span>
     </li>
   );

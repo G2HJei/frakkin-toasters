@@ -155,6 +155,10 @@ public record GameProjection(
                                     Integer outcome, Boolean changedByOne) {
     }
 
+    /**
+     * @param eliminatedCharacter the last one an eliminated player played, who has no {@code character} any more; null
+     *                            for a player in the game
+     */
     public record PlayerProjection(int number,
                                    Character character,
                                    Location location,
@@ -170,6 +174,7 @@ public record GameProjection(
                                    Boolean human,
                                    boolean revealedCylon,
                                    boolean eliminated,
+                                   Character eliminatedCharacter,
                                    boolean mutineer,
                                    int turns,
                                    int handLimit,

@@ -112,7 +112,10 @@ class EliminationTest {
         val seats = GameProjection.of(engine.view(), engine.pendingInput(), Viewer.player(1)).players();
         assertEquals(4, seats.size());
         assertTrue(seats.get(1).eliminated());
+        assertNull(seats.get(1).character());
+        assertEquals(WILLIAM_ADAMA, seats.get(1).eliminatedCharacter());
         assertFalse(seats.get(0).eliminated());
+        assertNull(seats.get(0).eliminatedCharacter());
     }
 
     // He loses whatever his side, and the results mark him (rule 16.4).

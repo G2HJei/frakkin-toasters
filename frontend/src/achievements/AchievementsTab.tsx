@@ -7,7 +7,6 @@ import {
   achievementName,
   dateLabel,
   isCharacterAchievement,
-  nextRank,
   progressLabel,
   RANKS,
   tierLabel,
@@ -76,7 +75,6 @@ function isDue({ achievement, tier, count }: Standing): boolean {
 function Rank({ standing: { tier, count }, mine }: { standing: Standing; mine: boolean }) {
   const needed = achievementTiers('CHAIN_OF_COMMAND');
   const rank = RANKS[tier - 1];
-  const next = RANKS[tier];
   const pin = rankPinArt(rank ?? RANKS[0]).url;
   return (
     <section className={rank ? 'panel cf rank' : 'panel cf rank locked'} aria-label="Rank">
@@ -84,10 +82,11 @@ function Rank({ standing: { tier, count }, mine }: { standing: Standing; mine: b
         <img src={pin} alt="" />
         <h2>{rank ?? 'No rank yet'}</h2>
       </div>
-      {mine && next && (
+      {mine && tier < RANKS.length && (
         <>
-          <p>{nextRank(next)}</p>
-          <Progress count={count} needed={needed[tier]} label={`${Math.min(count, needed[tier])}/${needed[tier]}`} />
+          <p>{achievementHow('CHAIN_OF_COMMAND')}</p>
+          {/* the first rank takes a single game, so there is nothing on the way to it */}
+          {rank && <Progress count={count} needed={needed[tier]} label={`${Math.min(count, needed[tier])}/${needed[tier]}`} />}
         </>
       )}
       <ol className="ranks">

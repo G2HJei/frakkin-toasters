@@ -174,5 +174,5 @@ Nebula").
   begin the phase there, so the rest of that effect may hold events of a player the Trial eliminated: queued, they do
   nothing (`EventProcessor.prepareQueued`), and his decisions are skipped ([engine.md](engine.md)), e.g. the one a
   sandbox's `AddReachedDestinationEvent` began the phase ahead of. `AbilityTriggers` offers no ability of his, e.g.
-  Dee's "Emotionally Fragile" for the morale her own elimination cost. `PlayerProjection.eliminated` marks his seat. He
-  has no character, so `EndGame.winners()` leaves him out: he has lost (16.4).
+  Dee's "Emotionally Fragile" for the morale her own elimination cost. `PlayerProjection.eliminated` marks his seat, and
+  `Player.eliminatedCharacter()` keeps the character he left with, only to show him by. He has no `character()`, so `EndGame.winners()` leaves him out: he has lost (16.4).

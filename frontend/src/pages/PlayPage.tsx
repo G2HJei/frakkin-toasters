@@ -155,7 +155,7 @@ function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; n
     <ul className="games">
       {games.map((game) => (
         <li key={game.id} className={`game-row${mine ? ' my-game' : ''}`}>
-          {mine && <CharacterToken character={game.character} cylon={null} />}
+          {mine && <CharacterToken character={game.character} cylon={null} eliminated={game.eliminated} />}
           <div className="game-name">
             <Link className="game-link" to={`/games/${game.id}`}>
               {game.name}

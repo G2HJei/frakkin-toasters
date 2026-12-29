@@ -86,6 +86,8 @@ export interface GameSummary {
   objective: ObjectiveCard;
   // the one the user's seat plays, none before it picked one, nor without a seat
   character: Character | null;
+  // the Trial put the user out of the game: his last character
+  eliminated: boolean;
   // whom a running standard game waits for, as its table tells everyone: none while it asks in secret
   waitingFor: AskedSeat | null;
   // how many players the game waits for in the open, 0 while it asks in secret
@@ -133,6 +135,8 @@ export interface LastGameSeat {
   name: string | null;
   // none for a game of an older version
   character: Character | null;
+  // the Trial put the seat's player out of the game: his last character
+  eliminated: boolean;
   won: boolean | null;
   cylon: boolean | null;
 }
@@ -151,6 +155,7 @@ export interface FinishedGame {
   heldToTheEnd: boolean;
   // none where it isn't known: a game of an older version
   character: Character | null;
+  eliminated: boolean;
   // the seat's, none where it isn't known
   won: boolean | null;
   cylon: boolean | null;
@@ -167,6 +172,7 @@ export interface OngoingGame {
   playerNumber: number;
   // none before the seat picked one
   character: Character | null;
+  eliminated: boolean;
 }
 
 export interface Profile {

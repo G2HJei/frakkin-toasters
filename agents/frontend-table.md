@@ -28,7 +28,7 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
   another Cylon may have moved one since (`stackSections`); a sandbox sees every ship, top first.
 - **A secret wait** names nobody and runs everyone's time ([Labels](frontend.md#labels), `clockStore`), so `SeatTimer`
   says beside another player's time that it is only about right.
-- **Names**: a player is his character everywhere (`playerName`), "Player n" before he has one. The user in the seat
+- **Names**: a player is his character everywhere (`playerName`), an eliminated one his last, "Player n" before he has one. The user in the seat
   shows only on his mat (`userName`), with whether he is connected, away, a bot or the seat vacant (`seatState`), and in
   the input panel while the game waits for him.
 
@@ -44,7 +44,7 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
   cards went in face up: then their strength). The Crisis Cards kept in play and the cards that count as distance lie on
   the board only (`table/distance.ts`).
 - **The mats** (`players/PlayersPanel.tsx`): the viewer's own first, then the others in turn order. A seat the Trial
-  eliminated stays.
+  eliminated stays, with the character its player left with.
 - **The settings** (`settings/SettingsDialog.tsx`) hold what changes the game for everyone, which a sandbox's watcher
   doesn't have, and what only this browser shows (the layout, the playback's speed, the chat's place).
   - The host's tools in a standard game (`session/HostToolbar.tsx`): the undo, and the reveal of who the game waits for,

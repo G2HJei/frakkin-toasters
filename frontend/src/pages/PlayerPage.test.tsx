@@ -19,6 +19,7 @@ const played = (id: string, overrides: Partial<FinishedGame>): FinishedGame => (
   playerNumber: 1,
   heldToTheEnd: true,
   character: 'WILLIAM_ADAMA',
+  eliminated: false,
   won: true,
   cylon: false,
   ...overrides,
@@ -54,6 +55,7 @@ const athena: Profile = {
       startedAt: '2026-12-05T19:00:00Z',
       playerNumber: 2,
       character: 'SHARON_BOOMER_VALERII',
+      eliminated: false,
     },
   ],
   games: [
@@ -201,7 +203,7 @@ describe("a user's page", () => {
 
     const rank = within(await screen.findByRole('region', { name: 'Rank' }));
     expect(rank.getByRole('heading', { name: 'Captain' })).toBeVisible();
-    expect(rank.getByText('Finish games to climb the military ladder. Next rank: Major.')).toBeVisible();
+    expect(rank.getByText('Finish games to climb the military ladder.')).toBeVisible();
     expect(rank.getByText('7/10')).toBeVisible();
 
     const panel = screen.getByRole('region', { name: 'Achievements' });
@@ -224,8 +226,9 @@ describe("a user's page", () => {
     renderPage('achievements');
 
     expect(await screen.findByText(/Your earlier games count too/)).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'No rank yet' })).toBeVisible();
-    expect(screen.getByText('1/1')).toBeVisible();
+    const rank = within(screen.getByRole('region', { name: 'Rank' }));
+    expect(rank.getByRole('heading', { name: 'No rank yet' })).toBeVisible();
+    expect(rank.queryByText(/^\d+\/\d+$/)).toBeNull();
   });
 
   it("shows only the unlocked achievements on someone else's page, without how far he is", async () => {
@@ -235,7 +238,7 @@ describe("a user's page", () => {
     const panel = await screen.findByRole('region', { name: 'Achievements' });
     expect(within(panel).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Career']);
     expect(panel).not.toHaveTextContent(' of ');
-    expect(screen.queryByText(/Next rank/)).toBeNull();
+    expect(screen.queryByText(/climb the military ladder/)).toBeNull();
   });
 
   it('has no achievements to show before the first', async () => {

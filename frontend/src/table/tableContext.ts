@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import { constantLabel, NO_CONTEXT, playerLabel, shortName, type LabelContext } from '../labels/describe';
-import type { GameProjection, PlayerProjection, ShipProjection, SkillCard } from '../wire/types';
+import type { Character, GameProjection, PlayerProjection, ShipProjection, SkillCard } from '../wire/types';
 
 // whether the user who holds a seat is there, a bot holds it, or nobody; unknown in a sandbox
 export type SeatState = 'online' | 'away' | 'vacant' | 'bot';
@@ -32,6 +32,11 @@ export interface TableContext extends LabelContext {
   deckSkillCards(): SkillCard[];
 }
 
+/** Who a player is at the table: one the Trial eliminated stays the last character he played. */
+export function shownCharacter(player: PlayerProjection | undefined): Character | null {
+  return player?.character ?? player?.eliminatedCharacter ?? null;
+}
+
 export function tableContext(
   game: GameProjection | null,
   sandbox: boolean,
@@ -41,7 +46,7 @@ export function tableContext(
   hostSeat: number | null = null,
 ): TableContext {
   const players = game?.players ?? [];
-  const playerName = (playerNumber: number) => playerLabel(playerNumber, players.find((candidate) => candidate.number === playerNumber)?.character);
+  const playerName = (playerNumber: number) => playerLabel(playerNumber, shownCharacter(players.find((candidate) => candidate.number === playerNumber)));
   const allShips = [
     ...(game?.galactica?.ships ?? []),
     ...(game?.galactica?.reserves ?? []),

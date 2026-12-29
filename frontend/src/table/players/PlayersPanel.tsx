@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { cardArt, characterArt, MUTINEER_ICON, skillCardArt, tokenArt, traumaArt, type CardEnum, type TokenName } from '../../art/images';
 import { ArtImg, CardBack, CardTile, SkillCardBack, TargetHint } from '../../art/Art';
 import { Glyph } from '../../art/Glyph';
-import { constantLabel, skillCardLabel } from '../../labels/describe';
+import { constantLabel, playerLabel, skillCardLabel } from '../../labels/describe';
 import type { HiddenCards, PlayerProjection, QuorumCardInPlay, SkillHand } from '../../wire/types';
 import { faceDown, Revealing, useRevealHandlers, type RevealSection } from '../reveal';
-import { knowingPlayer, placedCivilian, useTable, type SeatState } from '../tableContext';
+import { knowingPlayer, placedCivilian, shownCharacter, useTable, type SeatState } from '../tableContext';
 import { sortSkillCards } from '../skillCards';
 import { CargoIcons } from '../board/resources';
 import { signed, useChanges } from '../changes';
@@ -68,7 +68,8 @@ function PlayerMat({ player, preview = false }: { player: PlayerProjection; prev
   const turn = game?.turn;
   const holds = (character: string | null | undefined) => !!character && character === player.character;
   const president = holds(titles?.president);
-  const portrait = characterArt(player.character);
+  const pictured = shownCharacter(player);
+  const portrait = characterArt(pictured);
   const user = table.userName(player.number);
   const acting = turn?.actingPlayer === player.number;
   const where = player.eliminated ? 'out of the game' : player.location ? constantLabel('Location', player.location) : player.character ? 'off the board' : 'no character yet';
@@ -94,7 +95,7 @@ function PlayerMat({ player, preview = false }: { player: PlayerProjection; prev
     >
       <div className="mat-side">
         <div className="portrait">
-          <span className="avatar-frame" data-motion={`portrait:${player.character ?? ''}`}>{portrait ? <ArtImg art={portrait} className="avatar" /> : <span className="avatar empty" />}</span>
+          <span className={player.eliminated ? 'avatar-frame crossed-out' : 'avatar-frame'} data-motion={`portrait:${pictured ?? ''}${player.eliminated ? ':out' : ''}`}>{portrait ? <ArtImg art={portrait} className="avatar" /> : <span className="avatar empty" />}</span>
           {/* a revealed Cylon draws 2 cards of any colors instead (rule 8.2.2.3), a Cylon Leader his skill set, infiltrating or not (rule 8.2.2.4) */}
           {(!player.revealedCylon || characterType(player.character) === 'CYLON_LEADER') && <SkillStrip character={player.character} />}
         </div>
@@ -116,7 +117,7 @@ function PlayerMat({ player, preview = false }: { player: PlayerProjection; prev
       </div>
       <div className="mat-body">
         <header className="who">
-          <strong data-motion={`name:${player.character ?? ''}`}>{player.character ? constantLabel('Character', player.character) : `Player ${player.number}`}</strong>
+          <strong data-motion={`name:${pictured ?? ''}`}>{playerLabel(player.number, pictured)}</strong>
           {user && <span className="user">{user}</span>}
           <SeatPresence state={table.seatState(player.number)} />
           {table.hostSeat === player.number && <span className="presence-chip host">host</span>}
