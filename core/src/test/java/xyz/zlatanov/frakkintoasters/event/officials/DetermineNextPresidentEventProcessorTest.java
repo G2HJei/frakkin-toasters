@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.EventTestHarness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_REDUCE_MORALE;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.GAIUS_BALTAR;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLIN;
 
@@ -37,11 +38,24 @@ class DetermineNextPresidentEventProcessorTest extends EventTestHarness<Determin
         assertEquals(GAIUS_BALTAR, president());
     }
 
-    // Every other human left behind on New Caprica and executed (rule 14.6): the title stays vacant.
+    // The others eliminated or revealed: with nobody to give it to, the last human keeps the title.
     @Test
-    void theTitleStaysVacantWithNobodyInLine() {
+    void theLastHumanKeepsTheTitle() {
+        president(LAURA_ROSLIN);
+        revealCylon();
+
+        execute(new DetermineNextPresidentEvent(2));
+
+        assertEquals(LAURA_ROSLIN, president());
+    }
+
+    // Every other human left behind on New Caprica and executed (rule 14.6), and the President a revealed Cylon: the title
+    // stays vacant.
+    @Test
+    void theTitleStaysVacantWithNoHumanLeft() {
         president(LAURA_ROSLIN);
         ops.player(1).removeCharacter();
+        player(2).loyaltyCards().addOnTop(CYLON_REDUCE_MORALE).reveal(CYLON_REDUCE_MORALE);
 
         execute(new DetermineNextPresidentEvent(2));
 

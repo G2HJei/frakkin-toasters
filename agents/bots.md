@@ -823,8 +823,8 @@ pilots' launches below):
   53% and 49%), there are 84,943 of them instead of 92,402, and those of 3 to 10 take 5.3 cards instead of 5.6. A
   human reveals a Personal Goal 0.57 times a game instead of 0.99 (Earth 0.64 and 1.05, Ionian Nebula 0.44 and 0.93),
   and a resource at 0 after the Personal Goals ends 2,393 Kobol games instead of 2,358; the population at 0 ends 3,101
-  instead of 3,459. No fallback; the Ionian Nebula runs stop in 3 and 5 three-player games on
-  `LineOfSuccessionSelector.noNextInLine`, a finding before the change as well.
+  instead of 3,459. No fallback; the Ionian Nebula runs stop in 3 and 5 three-player games on a title with nobody in
+  line, a finding before the change as well.
 - The Engine Room, the cards of strength 0 for their abilities, the Destiny cards at 6 for a check of four colors,
   the Cylons kept out of hopeless checks and the abilities judged by the pile a card lies on (2026-12-22, together, at
   5,000 games per player count on the seeds from 5001, 25,000 games per objective): the humans won 7,670 of 100,000

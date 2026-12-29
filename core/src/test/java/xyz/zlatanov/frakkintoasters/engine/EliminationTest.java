@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.CrossroadsFact;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.FollowupUtils;
+import xyz.zlatanov.frakkintoasters.event.action.mutiny.ViolentProtestEvent;
 import xyz.zlatanov.frakkintoasters.event.board.LoseResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.CrossroadsPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.EliminatePlayerEvent;
@@ -17,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
+import xyz.zlatanov.frakkintoasters.event.officials.GiveTitlesToNextInLineEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
@@ -37,11 +39,14 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
+import static xyz.zlatanov.frakkintoasters.state.card.MutinyCard.VIOLENT_PROTEST;
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.IONIAN_NEBULA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard.*;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.CROSSROADS;
+import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.MUTINY;
 
 /**
  * An eliminated player (rule 15.4.1.1) is skipped by every kind of loop over the players: the views, the turn's
@@ -118,6 +123,19 @@ class EliminationTest {
         val report = GameReport.of(engine.journal().entries()).orElseThrow();
         assertFalse(report.winners().contains(2));
         assertEquals(List.of(false, true, false, false), report.players().stream().map(GameReport.PlayerReport::eliminated).toList());
+    }
+
+    // The last human gives his titles to nobody, and the cards that name the President still find him.
+    @Test
+    void theLastHumanStaysPresident() {
+        start(eliminate(1), eliminate(2), eliminate(4), single(new GiveTitlesToNextInLineEvent(3)),
+                single(new StackDeckEvent(MUTINY, List.of(VIOLENT_PROTEST))), single(new DrawMutinyCardEvent(3)),
+                single(new ViolentProtestEvent(3)), CYLONS_WIN);
+
+        assertEquals(LAURA_ROSLIN, game().president());
+        assertEquals(LAURA_ROSLIN, game().admiral());
+        assertEquals(LAURA_ROSLIN, game().cag());
+        assertEquals(Optional.of(SICKBAY), game().locate(LAURA_ROSLIN));
     }
 
     // The Trial can come in the middle of an effect, whose events for him are left (rule 15.4.1.1).

@@ -62,4 +62,15 @@ class DetermineNextAdmiralEventProcessorTest extends EventTestHarness<DetermineN
         assertEquals(WILLIAM_ADAMA, admiral());
     }
 
+    // With nobody to give it to, the last human keeps the title.
+    @Test
+    void theLastHumanKeepsTheTitle() {
+        admiral(HELENA_CAIN);
+        revealCylon();
+
+        execute(new DetermineNextAdmiralEvent(2));
+
+        assertEquals(HELENA_CAIN, admiral());
+    }
+
 }

@@ -96,6 +96,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
 
 ## Titles and Mutiny Cards
 
+- A title given to the next in line ("Suspicious Election Results", "Haunted by the Past", the Mutineer card) stays with
+  its holder when he is the last human, the others eliminated or revealed: the rules name nobody else, and the cards go
+  on naming the title's holder. It is vacant only with nobody left who can hold it.
 - The nuke follows rule 11.6.1 and Exodus' Admiral Title Card, the one the table shows (a space area; the token is
   discarded), not the base game's card. A 7 with no basestar in the area still destroys up to 3 raiders.
 - The CAG's first action needs an unmanned viper to activate: the card says "activate, then give". The title passes

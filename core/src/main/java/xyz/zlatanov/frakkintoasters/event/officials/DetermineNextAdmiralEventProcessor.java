@@ -53,13 +53,8 @@ public class DetermineNextAdmiralEventProcessor extends EventProcessor<Determine
         // The highest in line outside the "Brig". When every human is in it, the highest in line there, until one of
         // them leaves it (rules 4.4.2.3 and 4.4.3.2).
         val next = Optional.ofNullable(nextInLine(game, event.excludedPlayerNumber(), character -> !brig.contains(character)))
-                .orElseGet(() -> nextInLine(game, event.excludedPlayerNumber(), character -> true));
+                .orElseGet(() -> calcNextInLine(game, event.excludedPlayerNumber()));
         ops.titles().assignAdmiral(next);
         return Followup.NONE;
-    }
-
-    @Override
-    public Character noNextInLine() {
-        return null;
     }
 }

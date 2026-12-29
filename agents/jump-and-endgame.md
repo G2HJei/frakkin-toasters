@@ -91,7 +91,8 @@ another ship takes the discard. Its locations (`location/demetrius/`) are never 
   `CylonsWinEvent`.
 - Titles in the "Brig" (rules 4.4.2.3 and 4.4.3.2; "Detention" takes none, rule 9.8.2): `DetermineNextAdmiralEvent` and `DetermineNextCagEvent` pick the
   highest in line outside the "Brig", and when every human is in it, the highest in line there.
-  `LineOfSuccessionSelector.nextInLine` skips revealed Cylons. Each processor's `LINE_OF_SUCCESSION` is the line,
+  `LineOfSuccessionSelector.nextInLine` skips revealed Cylons, and `calcNextInLine` leaves a title given away with the
+  last human who holds it: it is vacant only with nobody left who can hold it. Each processor's `LINE_OF_SUCCESSION` is the line,
   highest first, which the wire schema exports for the reference's Titles tab. Leaving the "Brig" (`LeaveBrigEvent`,
   `MoveFromBrigEvent`) queues them again while the Admiral or the CAG is still inside (`BrigTitles.afterLeaving`), so
   the one who left takes the title.

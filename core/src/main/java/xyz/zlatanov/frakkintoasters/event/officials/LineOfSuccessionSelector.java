@@ -2,7 +2,6 @@ package xyz.zlatanov.frakkintoasters.event.officials;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
-import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.List;
@@ -14,9 +13,13 @@ public interface LineOfSuccessionSelector {
 
     List<Character> lineOfSuccession();
 
+    // The excluded player gives the title away, but keeps it when he is the last human (choices.md): cards name the
+    // title's holder as long as a human plays. Null only once nobody can hold it, e.g. Galactica left them all on New
+    // Caprica, and a hidden Cylon President revealed by the last execution gives the title to nobody before the End Game
+    // (rule 14.6).
     default Character calcNextInLine(GameView game, Integer excludedPlayerNumber) {
         return Optional.ofNullable(nextInLine(game, excludedPlayerNumber, character -> true))
-                .orElseGet(this::noNextInLine);
+                .orElseGet(() -> nextInLine(game, null, character -> true));
     }
 
     default Character nextInLine(GameView game, Integer excludedPlayerNumber, Predicate<Character> eligible) {
@@ -36,9 +39,5 @@ public interface LineOfSuccessionSelector {
             }
         }
         return nextInLine;
-    }
-
-    default Character noNextInLine() {
-        throw new FrakCallTheAdmiralException();
     }
 }

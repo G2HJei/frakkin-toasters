@@ -46,4 +46,15 @@ class DetermineNextCagEventProcessorTest extends EventTestHarness<DetermineNextC
         assertEquals(LEE_APOLLO_ADAMA, cag()); // until one of them leaves the "Brig" (rule 4.4.3.2)
     }
 
+    // With nobody to give it to, the last human keeps the title.
+    @Test
+    void theLastHumanKeepsTheTitle() {
+        cag(LEE_APOLLO_ADAMA);
+        revealCylon();
+
+        execute(new DetermineNextCagEvent(2));
+
+        assertEquals(LEE_APOLLO_ADAMA, cag());
+    }
+
 }
