@@ -23,7 +23,7 @@ class BoardTest extends PolicyHarness {
 
         assertEquals(1, open.endangeredCivilians());
         assertEquals(0, shielded.endangeredCivilians());
-        assertTrue(open.arrival(GALACTICA_SPACE_1) > 0, String.valueOf(open.arrival(GALACTICA_SPACE_1)));
+        assertTrue(open.danger(GALACTICA_SPACE_1, 0, 0) > shielded.danger(GALACTICA_SPACE_1, 0, 0));
         assertTrue(shielded.kill(shielded.ship(raider.id()).orElseThrow()) < exposed);
     }
 
@@ -36,7 +36,7 @@ class BoardTest extends PolicyHarness {
     }
 
     // A raider next to a civilian ship moves in on one activation and destroys it on the next: an escort is worth less
-    // than with the raider beside it, more than with no Cylon ship in space.
+    // than with the raider beside it, more than with no Cylon ship in space, where the next ones may still come for it.
     @Test
     void anEscortIsWorthTheDangerTheCivilianShipIsIn() {
         val ship = civilianShipAt(GALACTICA_SPACE_1);
@@ -46,8 +46,7 @@ class BoardTest extends PolicyHarness {
         raiderAt(GALACTICA_SPACE_1);
         val beside = escort(ship.id());
 
-        assertEquals(0, alone);
-        assertTrue(near > 0 && beside > near, alone + ", " + near + ", " + beside);
+        assertTrue(alone > 0 && near > alone && beside > near, alone + ", " + near + ", " + beside);
     }
 
     @Test

@@ -50,6 +50,8 @@ public final class Suspicion {
      * @param holdBack     helping the checks before the Sleeper Agent phase and holding back after it
      * @param withheld     keeping out of a failed check that counts a color drawn just before
      * @param sleeperDecay how much what a player did before the Sleeper Agent phase still counts after it
+     * @param sleeperPress how much what speaks against a player since the Sleeper Agent phase counts: every Cylon is dealt
+     *                     by then, and little time is left to find him
      * @param before       per card played before a check, which a Cylon only plays to send a human to the "Brig" or the
      *                     "Airlock"
      * @param committee    playing "Investigative Committee", which would show a Cylon's own cards
@@ -64,15 +66,17 @@ public final class Suspicion {
                           double holdBack,
                           double withheld,
                           double sleeperDecay,
+                          double sleeperPress,
                           double before,
                           double committee,
                           Deeds deeds) {
 
         public static final Weights DEFAULT =
-                new Weights(0.8, 0.02, 1.2, 0.05, 0.05, 1.2, 0.7, 0.4, 0.25, 1.3, 2, Deeds.DEFAULT);
+                new Weights(0.8, 0.02, 1.2, 0.05, 0.05, 1.2, 0.7, 0.4, 0.25, 1.5, 1.3, 2, Deeds.DEFAULT);
     }
 
     /**
+     * @param cabin naming a color at "Captain's Cabin", where everyone draws
      * @param roll "Strategic Planning" or "Calculations" for the humans on a die roll, and as much more suspect against
      *             them
      */
@@ -83,9 +87,10 @@ public final class Suspicion {
                         double cylonShip,
                         double resource,
                         double repair,
+                        double cabin,
                         double roll) {
 
-        public static final Deeds DEFAULT = new Deeds(1.3, 1, 0.4, 0.4, 0.4, 0.4, 0.8, 1.2);
+        public static final Deeds DEFAULT = new Deeds(1.3, 1, 0.4, 0.4, 0.4, 0.4, 0.8, 0.3, 1.2);
 
         double of(DeedType type) {
             return switch (type) {
@@ -96,6 +101,7 @@ public final class Suspicion {
                 case CYLON_SHIP -> cylonShip;
                 case RESOURCE -> resource;
                 case REPAIR -> repair;
+                case CABIN -> cabin;
             };
         }
     }
@@ -470,26 +476,31 @@ public final class Suspicion {
         private double evidence(int player, boolean exposure) {
             double sum = 0;
             for (val check : memory.checks()) {
-                sum += decayed(check.turn(), checkEvidence(check, player, exposure));
+                sum += weighed(check.turn(), checkEvidence(check, player, exposure));
             }
             for (val choice : memory.sectionChoices()) {
                 if (choice.chooser() == player) {
-                    sum += decayed(choice.turn(), choiceEvidence(choice));
+                    sum += weighed(choice.turn(), choiceEvidence(choice));
                 }
             }
             sum += accusations(player);
             for (val deed : memory.deeds()) {
                 if (deed.player() == player) {
-                    sum -= decayed(deed.turn(), weights.deeds().of(deed.type()));
+                    sum += weighed(deed.turn(), -weights.deeds().of(deed.type()));
                 }
             }
-            sum += holdBack(player) + withheld(player) - before(player) - rolls(player);
+            sum += holdBack(player) + withheld(player) + before(player) + rolls(player);
             return Math.clamp(sum, -MOST_EVIDENCE * 2, MOST_EVIDENCE * 2);
         }
 
-        private double decayed(int turn, double evidence) {
+        // before the Sleeper Agent phase it says less, and since then what speaks against him says more
+        private double weighed(int turn, double evidence) {
             val sleeper = memory.sleeperAgentTurn();
-            return sleeper != null && turn < sleeper ? evidence * weights.sleeperDecay() : evidence;
+            if (sleeper == null) {
+                return evidence;
+            }
+            return turn < sleeper ? evidence * weights.sleeperDecay()
+                    : evidence > 0 ? evidence * weights.sleeperPress() : evidence;
         }
 
         // The cards against a check beyond those its Destiny cards explain, shared among those who put cards in and can
@@ -594,7 +605,7 @@ public final class Suspicion {
                 }
                 val others = accusation.others() == null ? null : accusation.others().stream()
                         .mapToDouble(other -> accused.getOrDefault(other, 0.0)).max().orElse(0);
-                sum += decayed(accusation.turn(), accusationEvidence(weights.accusation(),
+                sum += weighed(accusation.turn(), accusationEvidence(weights.accusation(),
                         accused.getOrDefault(accusation.target(), 0.0), others));
             }
             return sum;
@@ -605,7 +616,7 @@ public final class Suspicion {
             double sum = 0;
             for (val card : memory.rollCards()) {
                 if (card.player() == player) {
-                    sum += decayed(card.turn(), weights.deeds().roll() * Math.signum(card.modifier() * higher(card.roll())));
+                    sum += weighed(card.turn(), -weights.deeds().roll() * Math.signum(card.modifier() * higher(card.roll())));
                 }
             }
             return sum;
@@ -636,7 +647,7 @@ public final class Suspicion {
             }
             val helpedBefore = before.stream().mapToInt(check -> check.cardsIn(player)).average().orElse(0);
             val helpedAfter = after.stream().mapToInt(check -> check.cardsIn(player)).average().orElse(0);
-            return helpedBefore >= 1 && helpedAfter < 0.4 * helpedBefore ? weights.holdBack() : 0;
+            return helpedBefore >= 1 && helpedAfter < 0.4 * helpedBefore ? weighed(sleeper, weights.holdBack()) : 0;
         }
 
         // The cards he played before a check, which help the humans: a Cylon plays only "Jury Rigged" or "At Any Cost",
@@ -651,8 +662,8 @@ public final class Suspicion {
                             && (card.type() == SkillCardType.JURY_RIGGED || card.type() == SkillCardType.AT_ANY_COST)) {
                         continue;
                     }
-                    sum += decayed(check.turn(), card.type() == SkillCardType.INVESTIGATIVE_COMMITTEE
-                            ? weights.committee() : weights.before());
+                    sum += weighed(check.turn(), card.type() == SkillCardType.INVESTIGATIVE_COMMITTEE
+                            ? -weights.committee() : -weights.before());
                 }
             }
             return sum;
@@ -673,7 +684,7 @@ public final class Suspicion {
                         .mapToInt(BotMemory.Draw::count)
                         .sum();
                 if (drawn >= 2) {
-                    sum += decayed(check.turn(), weights.withheld());
+                    sum += weighed(check.turn(), weights.withheld());
                 }
             }
             return sum;

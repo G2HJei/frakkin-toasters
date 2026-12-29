@@ -231,12 +231,38 @@ class SkillCheckPolicyTest extends PolicyHarness {
     // a stealth at which a hidden Cylon always covers
     private static final BotTuning COVERING = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 4.0, 0.6, 0.65);
 
+    @Test
+    void aHiddenCylonHelpsNoCheckThatDoesntPassYet() {
+        tuning = COVERING;
+        hiddenCylon(1);
+        waterSabotaged(8, 6);
+        hand(1, new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(3, EXECUTIVE_ORDER), new SkillCard(5, LAUNCH_SCOUT),
+                new SkillCard(0, QUICK_THINKING));
+
+        val cards = cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class));
+
+        assertTrue(cards.stream().allMatch(card -> card.value() == 0), cards.toString());
+    }
+
+    @Test
+    void aHiddenCylonPutsInTwoCardsAgainstACheckAtMostAndNoneForItBesides() {
+        hiddenCylon(1);
+        waterSabotaged(2, 8);
+        hand(1, new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(1, REPAIR), new SkillCard(2, REPAIR),
+                new SkillCard(1, MAXIMUM_FIREPOWER), new SkillCard(2, MAXIMUM_FIREPOWER));
+
+        val cards = cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class));
+
+        assertEquals(2, cards.size(), cards.toString());
+        assertTrue(cards.stream().noneMatch(card -> WATER_SABOTAGED_COLORS.contains(card.type().color())), cards.toString());
+    }
+
     // Face down, one card, his weakest: a stronger one would help the check more.
     @Test
     void aHiddenCylonHelpsACheckForCover() {
         tuning = COVERING;
         hiddenCylon(1);
-        waterSabotaged(8, 6);
+        waterSabotaged(8, 16);
         hand(1, new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(3, EXECUTIVE_ORDER));
 
         val cards = cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class));
@@ -262,7 +288,7 @@ class SkillCheckPolicyTest extends PolicyHarness {
     void aHiddenCylonHelpsACheckThatCostsLittleWithAHumansShare() {
         tuning = COVERING;
         hiddenCylon(1);
-        waterSabotaged(12, 6);
+        waterSabotaged(12, 16);
         hand(1, new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(1, EXECUTIVE_ORDER), new SkillCard(1, LAUNCH_SCOUT),
                 new SkillCard(5, REPAIR), new SkillCard(5, MAXIMUM_FIREPOWER));
 
@@ -277,9 +303,10 @@ class SkillCheckPolicyTest extends PolicyHarness {
     void aHiddenCylonHelpsWithAHumansShareInSightOfEveryone() {
         tuning = COVERING;
         hiddenCylon(1);
-        waterSabotaged(8, 6);
+        waterSabotaged(8, 2);
         game.activeSkillCheck().playedBefore(2, List.of(new SkillCard(1, INVESTIGATIVE_COMMITTEE)))
                 .revealPlayedBefore();
+        shownBy(2, new SkillCard(5, CONSOLIDATE_POWER), new SkillCard(5, EXECUTIVE_ORDER), new SkillCard(5, LAUNCH_SCOUT));
         hand(1, new SkillCard(2, CONSOLIDATE_POWER), new SkillCard(3, EXECUTIVE_ORDER), new SkillCard(1, LAUNCH_SCOUT),
                 new SkillCard(5, REPAIR), new SkillCard(5, MAXIMUM_FIREPOWER));
 
@@ -478,6 +505,30 @@ class SkillCheckPolicyTest extends PolicyHarness {
         assertTrue(putsIn(1, SkillCardType.RED_TAPE));
     }
 
+    // It takes the 5s and 6s out, which are the check's own cards where it counts most colors.
+    @Test
+    void redTapeIsForChecksOfThreeColorsOrMore() {
+        hiddenCylon(1);
+        waterSabotaged(2, 6);
+        assertTrue(sabotage(SkillCardType.RED_TAPE) > 0);
+
+        game.endSkillCheck();
+        val check = game.startSkillCheck(SkillCheckType.ADMIRALS_QUARTERS).targetPlayerNumber(2);
+        for (int i = 0; i < 6; i++) {
+            check.cards().addOnTop(new SkillCard(3, EXECUTIVE_ORDER));
+        }
+        assertEquals(0, sabotage(SkillCardType.RED_TAPE));
+    }
+
+    private double sabotage(SkillCardType type) {
+        val situation = decide(1, PlayCardsIntoSkillCheckEvent.class);
+        val outcomes = new Outcomes(situation);
+        val odds = CheckOdds.of(situation.projection(), situation.memory(), 1, situation.tuning(), outcomes::cylon)
+                .orElseThrow();
+        return CheckAbilities.sabotage(situation, outcomes, odds, situation.projection().skillCheck(),
+                List.of(new SkillCard(0, type)));
+    }
+
     // "Water Sabotaged" counts three colors: Engineering added to them helps it less than the card is worth kept.
     @Test
     void scientificResearchIsKeptForAChecksOfTwoColors() {
@@ -488,5 +539,20 @@ class SkillCheckPolicyTest extends PolicyHarness {
         }
 
         assertEquals(List.of(), before(1));
+    }
+
+    // Two colors, and everybody holds Engineering: the player who plays it needs some of his own to follow it.
+    @Test
+    void scientificResearchIsForThePlayerWithEngineeringToFollow() {
+        val research = new SkillCard(1, SkillCardType.SCIENTIFIC_RESEARCH);
+        game.startSkillCheck(SkillCheckType.CENTURION_ASSAULT);
+        hand(1, research);
+        for (int player = 2; player <= 4; player++) {
+            hand(player, new SkillCard(3, REPAIR), new SkillCard(3, REPAIR));
+        }
+        assertEquals(List.of(), before(1));
+
+        hand(1, new SkillCard(4, REPAIR), new SkillCard(4, REPAIR));
+        assertEquals(List.of(research), before(1));
     }
 }

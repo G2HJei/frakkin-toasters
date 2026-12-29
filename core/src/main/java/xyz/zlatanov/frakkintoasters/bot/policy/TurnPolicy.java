@@ -73,6 +73,9 @@ public final class TurnPolicy implements Policy {
     // A bot takes an action, an extra one too, rather than let it go: an action that spends no card counts this much
     // more than the pass. One that spends a card doesn't, so a card is kept rather than spent on little.
     private static final double ACT          = 0.25;
+    // A viper's activation is taken rather than let go when it does anything: a move toward its target alone is worth
+    // little of what it will do there
+    private static final double ON_ITS_WAY   = 0.01;
     // a Piloting card that attacks counts this much more than the fighter's plain attack it replaces
     private static final double PILOTING_FIRST = 0.05;
     // a hidden Cylon's neutral actions: the draws, the looks and the cards whose good for the humans isn't sure (a
@@ -226,14 +229,26 @@ public final class TurnPolicy implements Policy {
         val letGo = options.stream().anyMatch(option -> option instanceof Followup.Single(NoOpEvent ignored))
                 && options.stream().anyMatch(option -> option instanceof Followup.Single(PlayerDecisionEvent<?> d)
                 && d.action() == ActionEvent.class);
+        val activation = !letGo && !movement
+                && options.stream().anyMatch(option -> option instanceof Followup.Single(NoOpEvent ignored))
+                && options.stream().anyMatch(option -> option instanceof Followup.Single(PlayerDecisionEvent<?> d)
+                && (d.action() == ActivateViperEvent.class || d.action() == ActivateUnmannedViperEvent.class));
         val outcomes = new Outcomes(situation);
         val values = new ActionValues(situation, outcomes);
         val here = values.location(situation.me().location());
-        val twice = options.stream().anyMatch(TurnPolicy::twoActions) && values.actsHere();
+        val leaves = ActionValues.sickbay(situation.me().location()) && !situation.me().revealedCylon()
+                && situation.projection().turn().currentPlayer() != situation.seat()
+                && (movement || options.stream().anyMatch(TurnPolicy::moves));
+        val twice = !leaves && options.stream().anyMatch(TurnPolicy::twoActions) && values.actsHere();
         val scored = new ArrayList<Scored>();
         for (int at = 0; at < options.size(); at++) {
             // two actions are always better than a move and one, but for him who has none where he stands
             if (situation.dead(at) || twice && !twoActions(options.get(at))) {
+                continue;
+            }
+            // ordered out of "Sickbay" he moves, whatever he could do there: he draws his cards at his turn
+            if (leaves && (twoActions(options.get(at))
+                    || movement && options.get(at) instanceof Followup.Single(NoOpEvent ignored))) {
                 continue;
             }
             switch (options.get(at)) {
@@ -251,7 +266,8 @@ public final class TurnPolicy implements Policy {
                             // a movement ability takes the place of the move: the action is then where he stands
                             scored.add(new Scored(at, event, (event instanceof MovementAbilityEvent ? value + here : value)
                                     + (letGo && spendsNoCard(event) ? ACT : 0), values.own(event), false,
-                                    planned(situation, values, event), letGo && free(outcomes, event)));
+                                    planned(situation, values, event),
+                                    (letGo || activation && value > ON_ITS_WAY) && free(outcomes, event)));
                         }
                     }
                 }
@@ -274,6 +290,13 @@ public final class TurnPolicy implements Policy {
         return option instanceof Followup.AllOf(List<Followup> each) && each.size() == 2 && each.stream()
                 .allMatch(single -> single instanceof Followup.Single(GrantEvent grant)
                         && grant.grant() == GrantEvent.Grant.ACTION);
+    }
+
+    // the movement and the action of an "Executive Order"
+    private static boolean moves(Followup option) {
+        return option instanceof Followup.AllOf(List<Followup> each) && each.stream()
+                .anyMatch(single -> single instanceof Followup.Single(GrantEvent grant)
+                        && grant.grant() == GrantEvent.Grant.MOVE);
     }
 
     /**

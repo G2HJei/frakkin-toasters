@@ -29,7 +29,6 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.REPAIR;
 class CheckOddsTest extends TestHarness {
 
     private static final List<SkillCardColor> COLORS = List.of(POLITICS, LEADERSHIP);
-    // a check of three colors, to which the Destiny cards count nothing
     private static final List<SkillCardColor> THREE_COLORS = List.of(POLITICS, LEADERSHIP, TACTICS);
 
     // Three cards of about 2.2 each and two Destiny cards rarely reach 10.
@@ -122,17 +121,21 @@ class CheckOddsTest extends TestHarness {
         assertTrue(CheckOdds.of(projection, new BotMemory(1), 1, BotPreset.STEADY.tuning(), player -> 0).isEmpty());
     }
 
-    // The Destiny cards count nothing to a check of three colors, 6 against one of fewer and 6 for one of more.
+    // Two cards of each color: with none in the check but them, what is in is the deck's average.
     @Test
-    void theDestinyCardsCountByTheCheckColors() {
-        assertEquals(-6, CheckOdds.destiny(List.of(POLITICS)));
-        assertEquals(-6, CheckOdds.destiny(COLORS));
-        assertEquals(0, CheckOdds.destiny(THREE_COLORS));
-        assertEquals(6, CheckOdds.destiny(List.of(POLITICS, LEADERSHIP, TACTICS, SkillCardColor.ENGINEERING)));
+    void theDestinyCardsCountAsTheirDeckHoldsThem() {
+        val five = Arrays.stream(SkillCardColor.values()).filter(color -> color != SkillCardColor.TREACHERY).toList();
+        for (val colors : List.of(List.of(POLITICS), COLORS, THREE_COLORS, five)) {
+            val average = Arrays.stream(SkillCardColor.values())
+                    .mapToDouble(color -> (colors.contains(color) ? 1 : -1) * DeckStats.mean(color)).average().orElseThrow();
+            val odds = CheckOdds.of(new Check(10, null, colors, null, List.of(), List.of(), null));
+
+            assertEquals(2 * average, odds.committed(), 1e-9);
+        }
     }
 
-    // What is in already: the seat's own cards, the others' at their expected strength and the Destiny cards' 6
-    // against a check of two colors; the players still to play count only in the odds.
+    // What is in already: the seat's own cards, the others' at their expected strength and the Destiny cards at their
+    // deck's; the players still to play count only in the odds.
     @Test
     void theCommittedStrengthLeavesOutThePlayersStillToPlay() {
         val strong = new SkillCard(5, CONSOLIDATE_POWER);
@@ -141,7 +144,7 @@ class CheckOddsTest extends TestHarness {
                 List.of(new Cards(2, 0), new Cards(3, 0, true)), null));
 
         val card = (DeckStats.mean(POLITICS) + DeckStats.mean(LEADERSHIP)) / 2;
-        assertEquals(5 + 2 * card - 6, human.committed(), 1e-9);
+        assertEquals(5 + 2 * card + 2 * CheckOdds.destinyCardMean(COLORS), human.committed(), 1e-9);
         assertEquals(human.committed(), later.committed(), 1e-9);
         assertTrue(later.mean() > human.mean());
         assertTrue(human.chance(14, List.of(strong)) > human.chance(14, List.of()));
@@ -166,7 +169,7 @@ class CheckOddsTest extends TestHarness {
 
         val odds = CheckOdds.of(projection, new BotMemory(1), 1, BotPreset.STEADY.tuning(), player -> 0).orElseThrow();
 
-        assertEquals(9, odds.committed(), 1e-9);
+        assertEquals(9 + 2 * CheckOdds.destinyCardMean(THREE_COLORS), odds.committed(), 1e-9);
         assertTrue(odds.odds(List.of(new SkillCard(5, CONSOLIDATE_POWER))).pass() > odds.odds().pass());
     }
 

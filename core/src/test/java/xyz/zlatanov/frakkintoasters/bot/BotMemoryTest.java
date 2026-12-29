@@ -54,7 +54,7 @@ class BotMemoryTest {
 
     @BeforeAll
     static void playAGameToItsEnd() {
-        play = new BotPlay(PLAYERS, 5, Bot.standard());
+        play = new BotPlay(PLAYERS, 6, Bot.standard());
         assertTrue(play.playUntil(game -> game.engine.journal().entries().size() > MIDGAME, 50_000),
                 () -> "the game ended at " + play.engine.journal().entries().size() + " entries");
         val entries = play.engine.journal().entries();

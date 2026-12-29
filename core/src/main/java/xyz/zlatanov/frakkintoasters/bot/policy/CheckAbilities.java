@@ -52,6 +52,7 @@ final class CheckAbilities {
     private static final double FORCED_SUSPECT     = 0.5;
     // "Red Tape" takes the cards of strength 5 and 6 out: about this much of the strength of each card others put in
     private static final double RED_TAPE           = 0.3;
+    private static final int    RED_TAPE_COLORS    = 3;
     // "Dradis Contact" brings raiders, which hold the pursuit track back while there are none
     private static final int    RAIDERS_PLACED     = 2;
     private static final double PURSUIT_DELAYED    = 0.3;
@@ -95,9 +96,19 @@ final class CheckAbilities {
                 .mapToDouble(type -> sabotage(situation, outcomes, odds, active, type)).sum();
     }
 
+    /**
+     * "Red Tape" takes the strength of the cards that help a check: with 3 of its colors or more those are most of them.
+     */
+    static boolean redTapeHurts(List<SkillCardColor> counted) {
+        return counted.size() >= RED_TAPE_COLORS;
+    }
+
     // odds null: whether it is worth weighing at all
     private static double sabotage(Situation situation, Outcomes outcomes, CheckOdds odds, SkillCheckProjection active,
                                    SkillCardType type) {
+        if (type == SkillCardType.RED_TAPE && !redTapeHurts(CheckOdds.counted(active))) {
+            return 0;
+        }
         val board = Board.of(situation.projection(), situation.tuning().value());
         return switch (type) {
             case RED_TAPE -> {

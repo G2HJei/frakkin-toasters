@@ -89,7 +89,6 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -154,7 +153,6 @@ final class ActionValues {
     private static final double SCOUTS           = 6 / 8.0;
     private static final double MIRACLE          = 0.6;
     private static final double INFILTRATE       = 0.8;
-    private static final double MISSION          = 1;
     // A Personal Goal kept to the end costs its resource (rule 16.1), which ended more games at Kobol than the humans
     // won there, and its condition may not hold again: a human reveals it before almost any other action
     private static final double PERSONAL_GOAL    = 2.5;
@@ -240,15 +238,17 @@ final class ActionValues {
     // to one for them.
     private static final List<CharacterAbility> TOGETHER = List.of(CharacterAbility.CULT_LEADER,
             CharacterAbility.DISCHARGE_OF_A_FIREARM);
-    // "Captain's Cabin": a human names the color the table draws least of (its share of the draws by CABIN_SUPPLY),
-    // and in general Politics before Leadership, Tactics, Engineering and Piloting (cabinPreference), never Treachery;
-    // not the color named there lately. Piloting counts more with raiders on the fighters in space, Engineering with
-    // the locations damaged.
-    private static final double CABIN_SUPPLY     = 1.5;
-    private static final double CABIN_RECENT     = 0.5;
-    private static final double CABIN_RAIDER     = 0.1;
-    private static final double CABIN_DAMAGE     = 0.1;
-    private static final double CABIN_MOST_PRESS = 0.5;
+    // "Captain's Cabin": the colors in the order they are named, and what a card there is worth to a player with an
+    // empty hand, less with each card he holds
+    private static final List<SkillCardColor> CABIN_ORDER = List.of(SkillCardColor.POLITICS, SkillCardColor.LEADERSHIP,
+            SkillCardColor.TACTICS, SkillCardColor.ENGINEERING, SkillCardColor.PILOTING);
+    private static final double CABIN_EMPTY      = 1.6;
+    private static final double CABIN_PER_CARD   = 0.12;
+    private static final double CABIN_LEAST      = 0.3;
+    // Out of "Sickbay" before his turn a player draws his cards then and not 1 (rule 9.3), and leaves the trauma token
+    // there to nobody.
+    private static final double SICKBAY_CARDS    = 4;
+    private static final double TRAUMA_TAKEN     = 0.5;
     // A Treachery card in a human's hand: it fills the hand and counts against nearly every check
     private static final double TREACHERY_HELD   = DRAW * 0.5;
     // the share of its jump space the "Engine Room" is worth in a calm game (engineRoomJump)
@@ -260,6 +260,8 @@ final class ActionValues {
     private final Outcomes  outcomes;
     private final Board     board;
     private final CardPlays plays;
+    private final Missions  missions;
+    private final Flights   flights;
     private       SkillCardColor cabinColor;
 
     ActionValues(Situation situation, Outcomes outcomes) {
@@ -267,6 +269,8 @@ final class ActionValues {
         this.outcomes = outcomes;
         this.board = Board.of(situation.projection(), situation.tuning().value());
         this.plays = new CardPlays(situation, outcomes, this);
+        this.missions = new Missions(situation, outcomes);
+        this.flights = new Flights(board, situation.projection().galactica().ships());
     }
 
     Board board() {
@@ -329,7 +333,7 @@ final class ActionValues {
             case ProtectTheFleetEvent viper -> activation(viper.activation());
             case GrantedViperActivationEvent viper -> activation(viper.activation());
             case LaunchViperEvent launch -> launch.pilot() == null
-                    ? LAUNCH + board.arrival(launch.location()) + unmanned(launch.shipType()) : pilotLaunch(launch);
+                    ? LAUNCH + flights.launch(launch.location(), false) + unmanned(launch.shipType()) : pilotLaunch(launch);
             case GrantEvent grant -> grant(grant.grant());
             case SkillCardEvent card -> skillCard(card) - cost(card.card());
             case QuorumCardEvent card -> quorum(card);
@@ -374,8 +378,8 @@ final class ActionValues {
             case MainBatteriesEvent batteries -> mainBatteries(batteries.spaceLocation());
             case PegasusCicEvent cic -> board.ship(cic.basestarId())
                     .map(ship -> GALACTICA_BASESTAR_HIT * BASESTAR_DAMAGE * board.kill(ship)).orElse(0.0);
-            case BridgeEvent ignored -> MISSION;
-            case TacticalPlotEvent ignored -> LOOK;
+            case BridgeEvent ignored -> missions.held() ? Double.NaN : missions.bridge();
+            case TacticalPlotEvent ignored -> missions.tacticalPlot();
             case CaptainsCabinEvent cabin -> cabin.color() == cabinColor() ? captainsCabin(cabin.color()) : Double.NaN;
             case HybridTankEvent tank -> LOOK - rebelCost(tank.superCrisisCard() == null);
             case DatastreamEvent stream -> 3 * DRAW - rebelCost(stream.superCrisisCard() == null);
@@ -533,8 +537,8 @@ final class ActionValues {
             return 0;
         }
         return board.piloted(situation.me().character())
-                .map(fighter -> (destination.isSpaceLocation() ? board.arrival(destination) : 0)
-                        - board.departure(fighter.location()))
+                .map(fighter -> destination.isSpaceLocation() ? flights.move(fighter.id(), destination)
+                        : flights.land(fighter.id()))
                 .orElse(0.0);
     }
 
@@ -549,7 +553,8 @@ final class ActionValues {
         val area = launch.location();
         val heavyRaider = cylonShips().filter(ship -> ship.location() == area && ship.type() == ShipType.HEAVY_RAIDER)
                 .mapToDouble(ship -> hit(launch.shipType(), ship) * board.kill(ship)).max().orElse(0);
-        return LAUNCH + board.arrival(area) + piloted(launch) + heavyRaider + board.nearCivilians(area);
+        return LAUNCH + flights.launch(area, true) + piloted(launch) + heavyRaider + board.nearCivilians(area)
+                + actionIn(launch.shipType(), area, null);
     }
 
     // the fighter a pilot launches in
@@ -629,8 +634,8 @@ final class ActionValues {
             case MAIN_BATTERIES -> board.areas().stream().mapToDouble(this::mainBatteries).max().orElse(0);
             case PEGASUS_CIC -> cylonShips().filter(ship -> ship.type() == ShipType.BASESTAR)
                     .mapToDouble(ship -> GALACTICA_BASESTAR_HIT * BASESTAR_DAMAGE * board.kill(ship)).max().orElse(0);
-            case BRIDGE -> MISSION;
-            case TACTICAL_PLOT -> LOOK;
+            case BRIDGE -> missions.bridge();
+            case TACTICAL_PLOT -> missions.tacticalPlot();
             case CAPTAINS_CABIN -> cabinColor() == null ? 0 : captainsCabin(cabinColor());
             case HYBRID_TANK, DATASTREAM, RAIDER_BAY -> 0;
             case MEDICAL_CENTER -> 0;
@@ -649,8 +654,33 @@ final class ActionValues {
         };
     }
 
+    // The best a pilot's fighter does with an action in the area, from which it may go on toward its target; `fighter`
+    // null for one he is about to launch.
+    private double actionIn(ShipType type, Location area, ShipProjection fighter) {
+        val attack = cylonShips().filter(ship -> ship.location() == area)
+                .mapToDouble(ship -> hit(type, ship) * board.kill(ship)).max().orElse(0);
+        val escort = board.civilians().stream().filter(civilian -> civilian.location() == area)
+                .mapToDouble(this::pilotsEscort).max().orElse(0);
+        val here = pilotIn(area, fighter);
+        val onward = Board.nextTo(area).stream().filter(to -> fighter == null || to != fighter.location())
+                .mapToDouble(to -> pilotIn(to, fighter) - here).max().orElse(0);
+        return Math.max(Math.max(attack, escort), onward);
+    }
+
+    private double pilotIn(Location area, ShipProjection fighter) {
+        return fighter == null ? flights.launch(area, true) : flights.move(fighter.id(), area);
+    }
+
+    private double pilotsEscort(ShipProjection civilian) {
+        return board.escort(civilian) * (board.mostEndangered(civilian.id()) ? Flights.PILOT : 1);
+    }
+
     // A pilot's fighter in the area: its best attack there, by its type, or its escort of a civilian ship there.
     private double spaceArea(Location area, PlayerProjection me) {
+        val own = board.piloted(me.character());
+        if (own.isPresent()) {
+            return actionIn(own.get().type(), area, own.get());
+        }
         val type = board.piloted(me.character()).map(ShipProjection::type).orElse(ShipType.VIPER);
         val attack = cylonShips().filter(ship -> ship.location() == area)
                 .mapToDouble(ship -> hit(type, ship) * board.kill(ship)).max().orElse(0);
@@ -677,12 +707,15 @@ final class ActionValues {
             return unmannedLaunch(activation.launchLocation(), activation.launchShipType());
         }
         if (activation.moveLocation() != null) {
-            val from = activation.humanFighterId() == null ? null
-                    : board.ship(activation.humanFighterId()).map(ShipProjection::location).orElse(null);
-            return board.arrival(activation.moveLocation()) - board.departure(from);
+            return activation.humanFighterId() == null ? 0
+                    : flights.move(activation.humanFighterId(), activation.moveLocation());
         }
         if (activation.escortCivilianShipId() != null) {
-            return board.ship(activation.escortCivilianShipId()).map(board::escort).map(this::guarding).orElse(0.0);
+            val piloted = activation.humanFighterId() != null
+                    && board.ship(activation.humanFighterId()).filter(fighter -> fighter.pilot() != null).isPresent();
+            return board.ship(activation.escortCivilianShipId())
+                    .map(civilian -> piloted ? pilotsEscort(civilian) : board.escort(civilian))
+                    .map(this::guarding).orElse(0.0);
         }
         return 0;
     }
@@ -694,7 +727,7 @@ final class ActionValues {
 
     // An unmanned viper launched where it has work in space (Board.vipersNeeded); with none it stays in the "Reserves".
     private double unmannedLaunch(Location area, ShipType type) {
-        return (board.vipersNeeded() ? LAUNCH + board.arrival(area) : -LAUNCH) + unmanned(type);
+        return (board.vipersNeeded() ? LAUNCH + flights.launch(area, false) : -LAUNCH) + unmanned(type);
     }
 
     // The CAG's action while piloting, an unmanned viper's activation and then another action: the other action is
@@ -712,27 +745,15 @@ final class ActionValues {
         val escort = board.civilians().stream().filter(civilian -> civilian.location() == area)
                 .mapToDouble(board::escort).max().orElse(0);
         val move = Board.nextTo(area).stream()
-                .mapToDouble(to -> board.arrival(to) - board.departure(area)).max().orElse(0);
+                .mapToDouble(to -> flights.move(fighter.id(), to)).max().orElse(0);
         return Math.max(Math.max(attack, escort), move);
     }
 
-    // "Hangar Deck": the pilot launches and takes 1 more action, and from then on his viper's activation is an action
-    // too: his best attack on a raider or escort of a civilian ship, wherever it is, or what his viper does now in an
-    // area of the launch tubes, and he keeps his fighter in space.
+    // "Hangar Deck": the pilot launches where his viper does the most with the action that follows and the ones after it,
+    // and he keeps his fighter in space.
     private double hangarDeck() {
-        val now = Board.LAUNCH_AREAS.stream().mapToDouble(area -> board.arrival(area) + Math.max(
-                cylonShips().filter(ship -> ship.location() == area)
-                        .mapToDouble(ship -> hit(ShipType.VIPER, ship) * board.kill(ship)).max().orElse(0),
-                board.civilians().stream().filter(civilian -> civilian.location() == area)
-                        .mapToDouble(board::escort).max().orElse(0))).max().orElse(0);
-        val later = Math.max(bestAttack(), board.civilians().stream().mapToDouble(board::escort).max().orElse(0));
-        return LAUNCH + EXTRA_ACTION + Math.max(now, later) + IN_FIGHTER;
-    }
-
-    // The best attack a launched viper could make: on the most dangerous raider.
-    private double bestAttack() {
-        return cylonShips().filter(ship -> ship.type() == ShipType.RAIDER)
-                .mapToDouble(ship -> RAIDER_HIT * board.kill(ship)).max().orElse(0);
+        return LAUNCH + EXTRA_ACTION + IN_FIGHTER + Board.LAUNCH_AREAS.stream()
+                .mapToDouble(area -> flights.launch(area, true) + actionIn(ShipType.VIPER, area, null)).max().orElse(0);
     }
 
     private static double hit(ShipProjection fighter, ShipProjection target) {
@@ -740,7 +761,7 @@ final class ActionValues {
     }
 
     // by a fighter of the type, or by Galactica without one
-    private static double hit(ShipType fighter, ShipProjection target) {
+    static double hit(ShipType fighter, ShipProjection target) {
         return switch (target.type()) {
             case RAIDER -> RAIDER_HIT;
             case HEAVY_RAIDER -> HEAVY_RAIDER_HIT;
@@ -789,7 +810,8 @@ final class ActionValues {
         }
         val reserves = !board.vipersNeeded() ? 0 : situation.projection().galactica().reserves().stream()
                 .filter(ship -> ship.type() == ShipType.VIPER || ship.type() == ShipType.VIPER_MARK_VII).count();
-        val launch = LAUNCH + Math.max(0, board.areas().stream().mapToDouble(board::arrival).max().orElse(0));
+        val launch = LAUNCH + Math.max(0, Board.LAUNCH_AREAS.stream().mapToDouble(area -> flights.launch(area, false))
+                .max().orElse(0));
         for (int i = 0; i < Math.min(most, reserves); i++) {
             // the ones after the first two find less left to do
             values.add(launch * Math.pow(LATER_LAUNCH, Math.max(0, i - 1)));
@@ -1102,117 +1124,32 @@ final class ActionValues {
         return cylon * MUTINY_ON_CYLON - (1 - cylon) * MUTINY_ON_HUMAN;
     }
 
-    // "Captain's Cabin": a card of the color to everyone, the revealed Cylons' against the humans.
+    // "Captain's Cabin": a card of the color to everyone, more the fewer he holds, the revealed Cylons' against the
+    // humans.
     private double captainsCabin(SkillCardColor color) {
         val human = color == SkillCardColor.TREACHERY ? -TREACHERY_HELD : draw(color);
         double value = 0;
         for (val player : situation.projection().players()) {
             val cylon = player.revealedCylon() ? 1 : outcomes.cylon(player.number());
-            value += (1 - cylon) * human - cylon * DRAW * (1 - CardWorth.need(color));
+            val needed = Math.max(CABIN_LEAST, CABIN_EMPTY - CABIN_PER_CARD * player.skillCards().count());
+            value += needed * ((1 - cylon) * human - cylon * DRAW * (1 - CardWorth.need(color)));
         }
         return value;
     }
 
     /**
-     * The color the seat names at "Captain's Cabin", {@code null} with no card left of any it would name. A hidden
-     * Cylon names Piloting, then Engineering, which the checks count least, and Treachery once he means to reveal; a
-     * revealed one Treachery.
+     * The color the seat names at "Captain's Cabin", {@code null} with no card left of any it would name. Treachery is
+     * for a Cylon who has revealed or means to.
      */
     SkillCardColor cabinColor() {
         if (cabinColor == null) {
             val side = situation.playing();
-            final List<SkillCardColor> order;
-            if (side.cylon() && side != Side.HIDDEN_CYLON) {
-                order = List.of(SkillCardColor.TREACHERY, SkillCardColor.PILOTING, SkillCardColor.ENGINEERING);
-            } else if (side == Side.HIDDEN_CYLON) {
-                order = RevealPolicy.revealsSoon(situation, outcomes)
-                        ? List.of(SkillCardColor.TREACHERY, SkillCardColor.PILOTING, SkillCardColor.ENGINEERING)
-                        : List.of(SkillCardColor.PILOTING, SkillCardColor.ENGINEERING);
-            } else {
-                order = List.of();
-            }
-            cabinColor = order.stream().filter(this::cardsLeft).findFirst().orElseGet(this::humanCabinColor);
+            val treachery = side.cylon()
+                    && (side != Side.HIDDEN_CYLON || RevealPolicy.revealsSoon(situation, outcomes));
+            cabinColor = Stream.concat(treachery ? Stream.of(SkillCardColor.TREACHERY) : Stream.empty(), CABIN_ORDER.stream())
+                    .filter(this::cardsLeft).findFirst().orElse(null);
         }
         return cabinColor;
-    }
-
-    private SkillCardColor humanCabinColor() {
-        val supply = cabinSupply();
-        val recent = recentCabins();
-        SkillCardColor best = null;
-        double most = Double.NEGATIVE_INFINITY;
-        for (val color : SkillCardColor.values()) {
-            if (color == SkillCardColor.TREACHERY || !cardsLeft(color)) {
-                continue;
-            }
-            val score = cabinPreference(color) - CABIN_SUPPLY * supply.getOrDefault(color, 0.0)
-                    - CABIN_RECENT * recent.getOrDefault(color, 0.0) + cabinPress(color);
-            if (score > most) {
-                most = score;
-                best = color;
-            }
-        }
-        return best;
-    }
-
-    private static double cabinPreference(SkillCardColor color) {
-        return switch (color) {
-            case POLITICS -> 0.4;
-            case LEADERSHIP -> 0.3;
-            case TACTICS -> 0.2;
-            case ENGINEERING -> 0.1;
-            case PILOTING, TREACHERY -> 0;
-        };
-    }
-
-    // The share of each color in what the characters at the table draw each turn, an option of several colors split
-    // among them.
-    private Map<SkillCardColor, Double> cabinSupply() {
-        val counts = new EnumMap<SkillCardColor, Double>(SkillCardColor.class);
-        double total = 0;
-        for (val player : situation.projection().players()) {
-            if (player.character() == null || player.revealedCylon()) {
-                continue;
-            }
-            for (val option : player.character().skillSet()) {
-                for (val color : option.colors()) {
-                    counts.merge(color, option.count() / (double) option.colors().size(), Double::sum);
-                }
-                total += option.count();
-            }
-        }
-        val shares = new EnumMap<SkillCardColor, Double>(SkillCardColor.class);
-        for (val entry : counts.entrySet()) {
-            shares.put(entry.getKey(), total == 0 ? 0 : entry.getValue() / total);
-        }
-        return shares;
-    }
-
-    // The colors named at "Captain's Cabin" in the last two rounds: the latest in full, each earlier one half as much.
-    private Map<SkillCardColor, Double> recentCabins() {
-        val since = situation.memory().turn() - 2 * situation.projection().players().size();
-        val recent = new EnumMap<SkillCardColor, Double>(SkillCardColor.class);
-        double weight = 1;
-        for (val cabin : situation.memory().cabins().reversed()) {
-            if (cabin.turn() <= since) {
-                break;
-            }
-            recent.merge(cabin.color(), weight, Double::sum);
-            weight /= 2;
-        }
-        return recent;
-    }
-
-    // Piloting with raiders where the fighters are, which they attack first; Engineering with the locations damaged.
-    private double cabinPress(SkillCardColor color) {
-        return switch (color) {
-            case PILOTING -> Math.min(CABIN_MOST_PRESS, CABIN_RAIDER * board.areas().stream()
-                    .filter(area -> board.fighters(area) > 0)
-                    .mapToInt(area -> board.count(area, ShipType.RAIDER)).sum());
-            case ENGINEERING -> Math.min(CABIN_MOST_PRESS, CABIN_DAMAGE
-                    * (outcomes.position().level(Measure.GALACTICA_DAMAGE) + outcomes.position().level(Measure.PEGASUS_DAMAGE)));
-            default -> 0;
-        };
     }
 
     // "President's Office": 2 Politics Skill Cards for anyone there, not only the President; those left if fewer (rule
@@ -1373,7 +1310,8 @@ final class ActionValues {
 
     // "Executive Order": two actions for a trusted player where he stands, as he would take them, a gift to a Cylon. At
     // "Communications" or "Command" they move or escort the civilian ships, more of them the more there are in space.
-    // With a battle in space, or civilian ships in danger there, it goes to one who flies.
+    // With a battle in space, or civilian ships in danger there, it goes to one who flies. It takes one in "Sickbay" out
+    // of it.
     private double executiveOrder(int target) {
         val cylon = outcomes.cylon(target);
         val player = situation.player(target);
@@ -1385,7 +1323,21 @@ final class ActionValues {
         if (flies(player)) {
             there += ORDER_BATTLE * board.battle();
         }
-        return (1 - cylon) * EXECUTIVE_ORDER * there - cylon * EXECUTIVE_ORDER * there;
+        return (1 - 2 * cylon) * (EXECUTIVE_ORDER * there + (sickbay(player.location()) ? rescued(player.location()) : 0));
+    }
+
+    /**
+     * Where a player draws 1 card at his turn (rules 9.3 and 9.8.3).
+     */
+    static boolean sickbay(Location location) {
+        return location == Location.SICKBAY || location == Location.MEDICAL_CENTER;
+    }
+
+    private double rescued(Location from) {
+        val nebula = situation.projection().ionianNebula();
+        val trauma = nebula != null && nebula.locationTrauma() != null && nebula.locationTrauma().stream()
+                .anyMatch(token -> token.location() == from);
+        return SICKBAY_CARDS * DRAW + (trauma ? TRAUMA_TAKEN : 0);
     }
 
     // a human who does something for the ships in space where he stands: in his fighter, a pilot in the "Hangar Deck",

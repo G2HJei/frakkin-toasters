@@ -281,8 +281,7 @@ final class CardPlays {
                     : outcomes.spares(ruined.targetPlayerNumber()) ? Double.NaN
                     : 2 * DRAW * trust(ruined.targetPlayerNumber()) + 4 / 8.0 * sent(ruined.targetPlayerNumber(), Kind.BRIG);
             case SCAVENGING_FOR_PARTS -> gain(Measure.GALACTICA_DAMAGE, 1)
-                    + (event instanceof ScavengingForPartsEvent parts && parts.civilianShipId() != null
-                    ? board.ship(parts.civilianShipId()).map(board::escort).orElse(0.0) : 0);
+                    + (event instanceof ScavengingForPartsEvent parts ? evacuated(parts.civilianShipId()) : 0);
             case SELFISH_ACT -> 2 * DRAW * trust(situation.seat());
             // the centurion destroyed on a 7 or more with 2 added
             case SEND_A_MESSAGE -> gain(Measure.GALACTICA_DAMAGE, 1) + 4 / 8.0 * galactica.boardingParty().stream()
@@ -478,6 +477,15 @@ final class CardPlays {
     // a Mutiny Card for the player: bad for one the seat trusts
     private double mutinyCard(int player) {
         return outcomes.mutinyCardConfines(player) ? outcomes.mutinyCardOn(player) : -MIRACLE / 2 * trust(player);
+    }
+
+    // "Scavenging for Parts" takes a civilian ship out of space: a human names the one in most danger.
+    private double evacuated(Integer shipId) {
+        if (shipId == null) {
+            return 0;
+        }
+        return situation.playing() == Side.HUMAN && !board.mostEndangered(shipId) ? Double.NaN
+                : board.ship(shipId).map(board::escort).orElse(0.0);
     }
 
     private double sent(Integer player, Kind kind) {

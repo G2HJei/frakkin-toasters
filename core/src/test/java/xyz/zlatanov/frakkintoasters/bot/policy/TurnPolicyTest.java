@@ -22,7 +22,6 @@ import xyz.zlatanov.frakkintoasters.event.action.skillcard.ExecutiveOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.FullThrottleEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.MaximumFirepowerEvent;
 import xyz.zlatanov.frakkintoasters.event.location.colonialone.AdministrationEvent;
-import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.ArmoryEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.BrigEvent;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
@@ -43,6 +42,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.ViperMarkVII;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+import xyz.zlatanov.frakkintoasters.event.action.mutiny.ScavengingForPartsEvent;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.MUST_LAUNCH_IN_VIPER;
@@ -300,6 +300,41 @@ class TurnPolicyTest extends PolicyHarness {
         moveTo(RESEARCH_LAB, LEE_APOLLO_ADAMA);
 
         assertTrue(pilot > value(ROSLIN, order), pilot + " against " + value(ROSLIN, order));
+    }
+
+    // He draws his cards and not 1 at his turn once he is out of "Sickbay".
+    @Test
+    void anExecutiveOrderTakesATrustedPlayerOutOfSickbay() {
+        val order = new ExecutiveOrderEvent(ROSLIN, new SkillCard(1, SkillCardType.EXECUTIVE_ORDER), APOLLO);
+        moveTo(ADMINISTRATION, LEE_APOLLO_ADAMA);
+        val idle = value(ROSLIN, order);
+        moveTo(SICKBAY, LEE_APOLLO_ADAMA);
+        assertTrue(value(ROSLIN, order) > idle + 0.5, value(ROSLIN, order) + " against " + idle);
+
+        hiddenCylon(APOLLO);
+        looksAt(ROSLIN, APOLLO);
+        assertTrue(value(ROSLIN, order) < 0, "" + value(ROSLIN, order));
+    }
+
+    @Test
+    void whoIsOrderedOutOfSickbayMovesThoughHeCouldActThere() {
+        hand(APOLLO, new SkillCard(1, SkillCardType.CONSOLIDATE_POWER));
+
+        assertEquals(1, orderedOption(LEE_APOLLO_ADAMA, ARMORY));
+        assertEquals(0, orderedOption(LEE_APOLLO_ADAMA, SICKBAY));
+    }
+
+    // "Scavenging for Parts" takes a civilian ship back to its deck.
+    @Test
+    void aHumanScavengesTheCivilianShipInMostDanger() {
+        val safe = civilianShipAt(GALACTICA_SPACE_4);
+        val threatened = civilianShipAt(GALACTICA_SPACE_1);
+        for (int raider = 0; raider < 3; raider++) {
+            raiderAt(GALACTICA_SPACE_1);
+        }
+
+        assertTrue(Double.isNaN(value(GAETA, new ScavengingForPartsEvent(GAETA, safe.id()))));
+        assertFalse(Double.isNaN(value(GAETA, new ScavengingForPartsEvent(GAETA, threatened.id()))));
     }
 
     // On another player's turn he acts on an "Executive Order", for the civilian ships before anything else.
@@ -648,8 +683,8 @@ class TurnPolicyTest extends PolicyHarness {
     // Power" worth a little more.
     @Test
     void theBotTakesTheActionItMovedFor() {
-        raiderAt(GALACTICA_SPACE_1);
-        civilianShipAt(GALACTICA_SPACE_2);
+        raiderAt(GALACTICA_SPACE_5_6);
+        civilianShipAt(GALACTICA_SPACE_3);
         // a hand over the limit: the card costs him nothing
         for (int card = 0; card < 12; card++) {
             hand(GAETA, new SkillCard(1, SkillCardType.CONSOLIDATE_POWER));
@@ -702,38 +737,13 @@ class TurnPolicyTest extends PolicyHarness {
         assertEquals(near, value(GAETA, new MoveEvent(GAETA, ARMORY, null)), 1e-9);
     }
 
-    // At the "Captain's Cabin" a human names a color the table draws little of, never Treachery, and not the one
-    // named there last.
+    // At the "Captain's Cabin" everyone names Politics, a hidden Cylon too until he means to reveal: morale at 3, his
+    // "Reduce Morale" nearly pays for it.
     @Test
-    void aHumanNamesAnotherColorAtTheCaptainsCabinThanLastTime() {
-        val first = cabinColor(GAETA);
-        assertNotEquals(SkillCardColor.TREACHERY, first);
-
-        cabin(ROSLIN, first);
-        val second = cabinColor(GAETA);
-        assertNotEquals(SkillCardColor.TREACHERY, second);
-        assertNotEquals(first, second);
-    }
-
-    @Test
-    void aHumanNamesPilotingWithRaidersOnTheFightersAndEngineeringWithGalacticaDamaged() {
-        viperAt(GALACTICA_SPACE_1);
-        for (int raider = 0; raider < 5; raider++) {
-            raiderAt(GALACTICA_SPACE_1);
-        }
-        assertEquals(SkillCardColor.PILOTING, cabinColor(GAETA));
-
-        galacticaBoard.damage(ARMORY).damage(RESEARCH_LAB).damage(COMMUNICATIONS).damage(HANGAR_DECK)
-                .damage(WEAPONS_CONTROL);
-        assertEquals(SkillCardColor.ENGINEERING, cabinColor(GAETA));
-    }
-
-    // A hidden Cylon names Piloting, which the checks count least, and Treachery once he means to reveal: morale at 3,
-    // his "Reduce Morale" nearly pays for it.
-    @Test
-    void aHiddenCylonNamesPilotingAndTreacheryOnceHeMeansToReveal() {
+    void onlyACylonWhoMeansToRevealNamesTreacheryAtTheCaptainsCabin() {
+        assertEquals(SkillCardColor.POLITICS, cabinColor(GAETA));
         hiddenCylon(GAETA);
-        assertEquals(SkillCardColor.PILOTING, cabinColor(GAETA));
+        assertEquals(SkillCardColor.POLITICS, cabinColor(GAETA));
 
         galacticaBoard.decreaseMorale(galacticaBoard.morale() - 3);
         assertEquals(SkillCardColor.TREACHERY, cabinColor(GAETA));
@@ -742,15 +752,6 @@ class TurnPolicyTest extends PolicyHarness {
     private SkillCardColor cabinColor(int seat) {
         val situation = decide(seat, ActionEvent.class);
         return new ActionValues(situation, new Outcomes(situation)).cabinColor();
-    }
-
-    // A "Captain's Cabin" as the log shows it: everyone draws a card of the color.
-    private void cabin(int seat, SkillCardColor color) {
-        journal.openScope(new CaptainsCabinEvent(seat, color), seat, Journal.ROOT_SCOPE);
-        for (int player = 1; player <= 4; player++) {
-            ops.player(player).drawSkillCards(color);
-        }
-        journal.closeScope(Followup.NONE);
     }
 
     private int centurionOnSpace(int space) {

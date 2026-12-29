@@ -52,6 +52,8 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
+import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.SleeperAgentPhaseEvent;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -114,6 +116,40 @@ class SuspicionTest extends TestHarness {
         assertTrue(suspicion.evidence(2) > suspicion.evidence(3), suspicion.all().toString());
         assertTrue(suspicion.evidence(3) > 0, suspicion.all().toString());
         assertEquals(0, suspicion.evidence(4), 1e-9);
+    }
+
+    // The same check before and after it, and a deed for the fleet, which says no more than before.
+    @Test
+    void sinceTheSleeperAgentPhaseWhatSpeaksAgainstAPlayerCountsMore() {
+        sabotagedCheck();
+        val against = suspicion().evidence(2);
+        log.clear();
+        played(PREVENTIVE_POLICY);
+        val deed = suspicion().evidence(2);
+        assertTrue(against > 0 && deed < 0, against + " and " + deed);
+
+        log.clear();
+        scope(SEAT, 0, SleeperAgentPhaseEvent.class);
+        played(PREVENTIVE_POLICY);
+        assertEquals(deed, suspicion().evidence(2), 1e-9);
+        sabotagedCheck();
+        assertEquals(deed + against * Suspicion.Weights.DEFAULT.sleeperPress(), suspicion().evidence(2), 1e-9);
+    }
+
+    // Player 2 has everyone draw at the "Captain's Cabin".
+    @Test
+    void drawingForEveryoneSpeaksForAPlayerAndTreacheryDoesnt() {
+        cabin(DeckId.POLITICS);
+        assertEquals(-Suspicion.Deeds.DEFAULT.cabin(), suspicion().evidence(2), 1e-9);
+
+        log.clear();
+        cabin(DeckId.TREACHERY);
+        assertEquals(0, suspicion().evidence(2), 1e-9);
+    }
+
+    private void cabin(DeckId deck) {
+        scope(2, 0, CaptainsCabinEvent.class, new Hidden(DeckFact.CardsDrawn.class, null, null, deck, null, null, 1),
+                new Hidden(PlayerFact.CardsGained.class, 2, null, null, PlayerPile.SKILL, null, 1));
     }
 
     // Player 2 draws Engineering and player 4 doesn't: the Engineering Cards against the check are player 2's, unless

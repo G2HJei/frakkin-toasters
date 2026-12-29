@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.InterruptFact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.MissionFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
@@ -50,6 +51,7 @@ import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
@@ -122,8 +124,24 @@ public final class BotMemory {
     private final List<Look>                    looksAtMe      = new ArrayList<>();
     private final List<SectionChoice>           sectionChoices = new ArrayList<>();
     private final List<Draw>                    draws          = new ArrayList<>();
-    private final List<Cabin>                   cabins         = new ArrayList<>();
     private final List<Deed>                    deeds          = new ArrayList<>();
+    // the Mission Card the seat looked at last
+    private       MissionCard                   missionSeen;
+    /**
+     * The Mission Card the seat knows on top of its deck, {@code null} for none.
+     */
+    @Getter
+    private       MissionCard                   missionOnTop;
+    /**
+     * Who looked at the top Mission Card last and left it there, {@code null} for nobody.
+     */
+    @Getter
+    private       Integer                       missionKeptBy;
+    /**
+     * How many Mission Cards went under their deck since it was last shuffled.
+     */
+    @Getter
+    private       int                           missionsUnder;
     // what the die roll under way decides
     private       RollFor                       roll;
     private final List<RollCard>                rollCards      = new ArrayList<>();
@@ -181,12 +199,6 @@ public final class BotMemory {
     }
 
     /**
-     * The color a player named at "Captain's Cabin", which everyone drew.
-     */
-    public record Cabin(SkillCardColor color, int turn) {
-    }
-
-    /**
      * What a player did for the fleet where everyone sees it.
      */
     public enum DeedType {
@@ -196,7 +208,8 @@ public final class BotMemory {
         CHANGE_OF_PLANS,
         CYLON_SHIP, // destroyed one, or a centurion
         RESOURCE,   // played a card or an ability that raised one
-        REPAIR      // repaired a location or fighters
+        REPAIR,     // repaired a location or fighters
+        CABIN       // had everyone draw a card at "Captain's Cabin", no Treachery
     }
 
     public record Deed(int player, DeedType type, int turn) {
@@ -439,10 +452,6 @@ public final class BotMemory {
         return Collections.unmodifiableList(draws);
     }
 
-    public List<Cabin> cabins() {
-        return Collections.unmodifiableList(cabins);
-    }
-
     public List<Deed> deeds() {
         return Collections.unmodifiableList(deeds);
     }
@@ -515,7 +524,12 @@ public final class BotMemory {
                     source = shown(scope, shown.fact(), source);
                     revealedBefore(shown);
                 }
-                case Hidden hidden -> source = hidden(hidden, source);
+                case Hidden hidden -> {
+                    if (hidden.deck() == DeckId.MISSION) {
+                        missionDeck(scope, hidden.fact());
+                    }
+                    source = hidden(hidden, source);
+                }
             }
         }
         if (scope.event() == MoveEvent.class && scope.actor() == seat) {
@@ -523,8 +537,9 @@ public final class BotMemory {
         }
         accused(scope);
         // everyone draws the color named, from the deck everyone sees
-        if (scope.event() == CaptainsCabinEvent.class && draws.size() > drawn) {
-            cabins.add(new Cabin(draws.get(drawn).color(), turn));
+        if (scope.event() == CaptainsCabinEvent.class && draws.size() > drawn
+                && draws.get(drawn).color() != SkillCardColor.TREACHERY) {
+            deeds.add(new Deed(scope.actor(), DeedType.CABIN, turn));
         }
     }
 
@@ -689,8 +704,28 @@ public final class BotMemory {
         }
     }
 
+    private void missionDeck(ScopeLog scope, Class<? extends Fact> fact) {
+        if (fact == DeckFact.CardsAddedToBottom.class) {
+            missionsUnder++;
+            return;
+        }
+        val shuffled = fact == DeckFact.DeckShuffled.class || fact == MissionFact.ShuffledBack.class;
+        val kept = fact == DeckFact.CardsAddedOnTop.class;
+        if (shuffled) {
+            missionsUnder = 0;
+        }
+        if (shuffled || kept || fact == DeckFact.CardsDrawn.class) {
+            missionKeptBy = kept ? scope.actor() : null;
+            missionOnTop = kept && scope.actor() == seat ? missionSeen : null;
+        }
+    }
+
     private From shown(ScopeLog scope, Fact fact, From source) {
         switch (fact) {
+            case PlayerFact.CardsSeen f when f.playerNumber() == seat && f.deck() == DeckId.MISSION ->
+                    missionSeen = (MissionCard) f.cards().getFirst();
+            case DeckFact.CardsDrawn f when f.deck() == DeckId.MISSION -> missionDeck(scope, DeckFact.CardsDrawn.class);
+            case MissionFact.ShuffledBack ignored -> missionDeck(scope, MissionFact.ShuffledBack.class);
             case GameFact.TurnStarted f -> {
                 turn = f.turn();
                 spaceMoves.clear();

@@ -16,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 import xyz.zlatanov.frakkintoasters.state.track.Pursuit;
 
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -67,6 +68,7 @@ final class Board {
     private static final double HELD_DANGER     = 0.2;
     private static final double ADJACENT_DANGER = 0.3;
     private static final double DISTANT_DANGER  = 0.08;
+    private static final double CALM_DANGER     = 0.05;
     private static final double MOST_DANGER     = 0.8;
     // the battle goes badly with this many raiders in space and a civilian ship in their reach, or with Galactica this
     // damaged: the weapons that clear many raiders at once count more, and more again with the population low
@@ -260,7 +262,7 @@ final class Board {
         val held = count(area, ShipType.RAIDER) - loose;
         val danger = ACTIVATES * Math.min(1, loose / civilians) + HELD_DANGER * Math.min(1, held / civilians)
                 + ADJACENT_DANGER * Math.min(1, raidersNextTo(area) / civilians);
-        val distant = areas.keySet().stream().anyMatch(at -> cylonShips(at) > 0) ? DISTANT_DANGER : 0;
+        val distant = areas.keySet().stream().anyMatch(at -> cylonShips(at) > 0) ? DISTANT_DANGER : CALM_DANGER;
         return Math.min(MOST_DANGER, Math.max(distant, danger));
     }
 
@@ -269,6 +271,16 @@ final class Board {
      */
     double escort(ShipProjection civilian) {
         return civilian == null ? 0 : civilianLoss * civilianDanger(civilian.location(), 0);
+    }
+
+    /**
+     * Whether no other civilian ship is in more danger: by its chance to be lost, then by how far the raiders reach it.
+     */
+    boolean mostEndangered(int shipId) {
+        val order = Comparator.comparingDouble(this::escort)
+                .thenComparingDouble((ShipProjection civilian) -> raiderReach(civilian.location()));
+        return ship(shipId).filter(ship -> civilians().stream().noneMatch(other -> order.compare(other, ship) > 0))
+                .isPresent();
     }
 
     /**
@@ -440,7 +452,7 @@ final class Board {
     }
 
     // with that many more fighters and raiders there
-    private double danger(Location area, int moreFighters, int moreRaiders) {
+    double danger(Location area, int moreFighters, int moreRaiders) {
         val raiders = Math.max(0, count(area, ShipType.RAIDER) + moreRaiders);
         val held = Math.min(raiders, HELD_OFF * Math.max(0, fighters(area) + moreFighters));
         val civilians = count(area, ShipType.CIVILIAN);
@@ -450,15 +462,8 @@ final class Board {
     }
 
     /**
-     * What one more fighter in the area is worth to the humans: the civilian ships it shields from the raiders there,
-     * less the attacks it draws, and its later attack on the best target there or escort of a civilian ship there.
-     */
-    double arrival(Location area) {
-        return area == null ? 0 : danger(area) - danger(area, 1, 0) + LATER * bestTarget(area);
-    }
-
-    /**
-     * What the area loses when one of its fighters leaves.
+     * What the area loses when one of its fighters leaves: the civilian ships it shields from the raiders there, less
+     * the attacks it draws, and its later attack on the best target there or escort of a civilian ship there.
      */
     double departure(Location area) {
         return area == null ? 0 : danger(area, -1, 0) - danger(area) + LATER * bestTarget(area);
@@ -498,7 +503,7 @@ final class Board {
     }
 
     // the areas from one to another around Galactica
-    private static int distance(Location from, Location to) {
+    static int distance(Location from, Location to) {
         if (from == to) {
             return 0;
         }

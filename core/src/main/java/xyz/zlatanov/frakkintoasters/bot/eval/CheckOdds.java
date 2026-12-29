@@ -35,11 +35,6 @@ public final class CheckOdds {
     public static final int DESTINY_CARDS = 2;
     // the Destiny deck: two cards of each of these
     private static final List<SkillCardColor> DESTINY_COLORS = List.of(SkillCardColor.values());
-    // The Destiny cards' total as the bots count it: even in a check of three colors, 6 against one of fewer and 6 for
-    // one of more, which leaves the matching cards a margin either way
-    private static final int    EVEN_COLORS     = 3;
-    private static final double DESTINY_AGAINST = -6;
-    private static final double DESTINY_FOR     = 6;
     // who accuses a player at the "Admiral's Quarters" holds the cards for it: this many times his share go in
     private static final double ACCUSER         = 2;
 
@@ -126,7 +121,7 @@ public final class CheckOdds {
             destinyMean += strength / DESTINY_COLORS.size();
             destinySquare += (strength * strength + DeckStats.variance(color)) / DESTINY_COLORS.size();
         }
-        val destinyStrength = destiny * destiny(check.colors()) / DESTINY_CARDS;
+        val destinyStrength = destiny * destinyCardMean(check.colors());
         this.mean = mean + destinyStrength;
         this.variance = variance + destiny * (destinySquare - destinyMean * destinyMean);
         this.committed = committed + destinyStrength;
@@ -134,15 +129,6 @@ public final class CheckOdds {
 
     public static CheckOdds of(Check check) {
         return new CheckOdds(check);
-    }
-
-    /**
-     * What the two Destiny cards add to a check of these colors: nothing to one of three, 6 less to one of fewer and 6
-     * more to one of more. Their spread stays the decks'.
-     */
-    static double destiny(List<SkillCardColor> colors) {
-        val counted = (int) colors.stream().filter(color -> color != SkillCardColor.TREACHERY).count();
-        return counted < EVEN_COLORS ? DESTINY_AGAINST : counted == EVEN_COLORS ? 0 : DESTINY_FOR;
     }
 
     /**

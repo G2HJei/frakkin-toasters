@@ -100,6 +100,11 @@ public final class SkillCheckPolicy implements Policy {
     // "At Any Cost": a human puts every Treachery card that adds strength into a check he wants passed; it has no
     // other use in his hand. This much off a set for each one it leaves out.
     private static final double ALL_IN       = 10;
+    // A Cylon who stays hidden puts in cards that help a check only once what is in passes it: until then cards of
+    // strength 0, which give nothing away, or up to this many against it, each worth this much to him beyond what it
+    // does to the check, where nobody sees whose it is.
+    private static final int    MOST_HURTING = 2;
+    private static final double HURT         = 0.4;
     // A Cylon puts nothing into a check whose fail is this sure without him: his cards would only show.
     private static final double HOPELESS     = 0.05;
 
@@ -183,7 +188,7 @@ public final class SkillCheckPolicy implements Policy {
             case HUMAN -> card -> odds.strength(card) > 0 || CheckAbilities.usable(situation, outcomes, active, card);
             // a Treachery card says who played it, unless the check decides the game; one of strength 0 for its ability
             // may be anybody's
-            case HIDDEN_CYLON -> card -> CheckAbilities.usable(situation, outcomes, active, card)
+            case HIDDEN_CYLON -> card -> CheckAbilities.usable(situation, outcomes, active, card) || harmless(card)
                     || odds.strength(card) != 0 && (card.type().color() != SkillCardColor.TREACHERY
                     || Math.abs(stakes) >= DECISIVE || revealing);
             default -> card -> odds.strength(card) != 0 || CheckAbilities.usable(situation, outcomes, active, card);
@@ -206,12 +211,18 @@ public final class SkillCheckPolicy implements Policy {
         val target = miracleFrom != null && miracle > 0 ? Math.max(active.difficulty(), miracleFrom)
                 : active.difficulty();
         val committed = odds.committed();
+        val discreet = situation.playing() == Side.HIDDEN_CYLON && !revealing;
         val scored = new ArrayList<Candidate>();
         val share = situation.tuning().helpRate() * situation.me().skillCards().count();
         for (val candidate : candidates(answers, odds, usable, allTreachery)) {
             val chances = odds.odds(candidate.cards());
             val expected = Outcomes.expected(chances, results) + miracle(odds, miracleFrom, miracle, candidate.cards());
             val cost = revealing ? outcomes.cost(candidate.cards(), KEPT_ON_REVEAL) : outcomes.cost(candidate.cards());
+            val hurting = hurting(odds, candidate.cards());
+            if (discreet && (hurting > MOST_HURTING
+                    || helps(odds, candidate.cards()) && (hurting > 0 || committed < active.difficulty()))) {
+                continue;
+            }
             final double score;
             final String reason;
             boolean surplus = false;
@@ -248,15 +259,20 @@ public final class SkillCheckPolicy implements Policy {
                             .map(card -> card.type().color())
                             .filter(color -> !colors.contains(color) && canHold(situation, situation.me(), color))
                             .toList();
-                    val evidence = Suspicion.expectedEvidence(situation.tuning().suspicion(),
+                    val evidence = pressed(situation, Suspicion.expectedEvidence(situation.tuning().suspicion(),
                             new Suspicion.Contribution(colors, against, helping, candidate.cards().size(), blamable.size(),
                                     odds.otherCards() * alsoHolding(situation, blamable), destinyCards(situation),
-                                    chances.pass(), stakes, active.investigated(), drewTheColor));
-                    val covered = candidate.cards().stream().allMatch(card -> odds.strength(card) > 0)
+                                    chances.pass(), stakes, active.investigated(), drewTheColor)));
+                    val covered = candidate.cards().stream()
+                            .allMatch(card -> odds.strength(card) > 0 || discreet && harmless(card))
                             ? Math.min(cover, candidate.cards().size()) : 0;
-                    val abilities = CheckAbilities.sabotage(situation, outcomes, odds, active, candidate.cards());
+                    // what the abilities of his cards do for the humans counts against them
+                    val abilities = CheckAbilities.sabotage(situation, outcomes, odds, active, candidate.cards())
+                            - (discreet ? CheckAbilities.worth(situation, outcomes, odds, results, active, candidate.cards())
+                            : 0);
                     score = -expected * situation.tuning().sabotageBoldness()
-                            - outcomes.exposureCost(evidence, stakes, hidden) - cost + COVER * covered + abilities;
+                            - outcomes.exposureCost(evidence, stakes, hidden) - cost + COVER * covered + abilities
+                            + (discreet && stakes > 0 && !active.investigated() ? HURT * hurting : 0);
                     reason = String.format(Locale.ROOT, "%d against, %d for, pass %.0f%%%s%s", against, helping,
                             100 * chances.pass(), covered > 0 ? ", cover" : "", revealing ? ", reveals next" : "");
                 }
@@ -276,6 +292,26 @@ public final class SkillCheckPolicy implements Policy {
                 .collect(Collectors.toList());
         val proposals = best(situation, answers, needed);
         return proposals.isEmpty() ? best(situation, answers, scored) : proposals;
+    }
+
+    private static boolean harmless(SkillCard card) {
+        return card.value() == 0 && !isTreachery(card);
+    }
+
+    private static boolean helps(CheckOdds odds, List<SkillCard> cards) {
+        return cards.stream().anyMatch(card -> odds.strength(card) > 0);
+    }
+
+    // the cards against the check, "Red Tape" among them where it hurts
+    private static long hurting(CheckOdds odds, List<SkillCard> cards) {
+        return cards.stream().filter(card -> odds.strength(card) < 0
+                || card.type() == SkillCardType.RED_TAPE && CheckAbilities.redTapeHurts(odds.colors())).count();
+    }
+
+    // since the Sleeper Agent phase the others read more into what speaks against him
+    private static double pressed(Situation situation, double evidence) {
+        return evidence > 0 && situation.memory().sleeperAgentPhase()
+                ? evidence * situation.tuning().suspicion().sleeperPress() : evidence;
     }
 
     // the least strength that doesn't fail the check: its partial pass or its difficulty
@@ -488,7 +524,8 @@ public final class SkillCheckPolicy implements Policy {
                 case JURY_RIGGED -> Outcomes.expected(odds.odds(List.of(), JURY_RIGGED_REDUCTION), results) - now
                         + (human() && fewColors() ? FEW_COLORS : 0);
                 // the color counts for the check: the Destiny cards and a Cylon's cards of it, and the seat's own
-                case SCIENTIFIC_RESEARCH -> fewColors() ? counting(card, SkillCardColor.ENGINEERING) - now : 0;
+                case SCIENTIFIC_RESEARCH -> fewColors() && holdsMore(card)
+                        ? counting(card, SkillCardColor.ENGINEERING) - now : 0;
                 case AT_ANY_COST -> counting(card, SkillCardColor.TREACHERY) - now
                         + (human() ? TREACHERY_DRAWN * Math.min(MOST_TREACHERY_DRAWN, treacheryDrawn()) : 0);
                 case GUTS_AND_INITIATIVE -> Outcomes.expected(odds.withoutDestiny().odds(), results) - now;
@@ -507,6 +544,13 @@ public final class SkillCheckPolicy implements Policy {
         private double inSight() {
             return (odds.colors().contains(SkillCardColor.POLITICS) ? IN_SIGHT : IN_SIGHT_OFF_COLOR)
                     * (1 - outcomes.playedByTrusted(SkillCardType.INVESTIGATIVE_COMMITTEE, COMMITTEE_PLAYED));
+        }
+
+        // whether the hand has another Engineering card to put in once they count
+        private boolean holdsMore(SkillCard played) {
+            return situation.me().skillCards().cards().stream()
+                    .filter(card -> card.type().color() == SkillCardColor.ENGINEERING && card.value() > 0)
+                    .count() > (played.value() > 0 ? 1 : 0);
         }
 
         private boolean fewColors() {

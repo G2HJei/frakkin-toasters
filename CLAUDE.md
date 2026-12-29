@@ -43,7 +43,7 @@ statistics, achievements and finished games with what he chooses to show there, 
 blind jump, the solo Cylon handicap, balanced Motives, the Personal Goals, the Final Five and the wait for everyone's interrupt cards, which are off by default, and in a practice game the player who starts as a Cylon),
 and the bots of roadmap J (seats a bot holds in a lobby or a running game, practice games, and the
 arena that plays bots against bots, `./gradlew :core:arena`). The bots look one move ahead: between "Steady" bots the
-humans win about 21% at Kobol, and playing well (search) is what is left of J.
+humans win about 19% at Kobol, and playing well (search) is what is left of J.
 Milestones A to D of the roadmap are done (`roadmap.md` lists only what is left): games play to an ending
 (`./gradlew :core:fuzz`, also `-Pobjective=EARTH`, `IONIAN_NEBULA` and `NEW_CAPRICA`: bots play, and every answer of
 every pause is tried on a copy; random answers at 10,000 seeds per player count left only `NO_END` games, a valid stall

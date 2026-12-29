@@ -10,12 +10,14 @@ import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.LookAtTopCardEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.PlaceCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.PlaceDestinationCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.deck.PlaceMissionCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.GasGiantEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.RagnarAnchorageEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ReturnAssaultRaptorEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.RiskShipsEvent;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
@@ -44,7 +46,7 @@ public final class JumpPolicy implements Policy {
 
     private static final Set<Class<? extends Event>> CHOICES = Set.of(ChooseDestinationEvent.class, GasGiantEvent.class,
             RiskShipsEvent.class, RagnarAnchorageEvent.class, ReturnAssaultRaptorEvent.class, LookAtTopCardEvent.class,
-            PlaceCrisisCardsEvent.class, PlaceDestinationCardsEvent.class);
+            PlaceCrisisCardsEvent.class, PlaceDestinationCardsEvent.class, PlaceMissionCardsEvent.class);
 
     // what a look at the top card is worth, by the deck: a crisis to prepare for or to put under, a destination for the
     // Admiral once the next jump draws none
@@ -109,7 +111,8 @@ public final class JumpPolicy implements Policy {
         }
         // nobody sees the cards a look puts back, nor the one it looked at
         val unseen = events.values().stream().anyMatch(event -> event instanceof LookAtTopCardEvent
-                || event instanceof PlaceCrisisCardsEvent || event instanceof PlaceDestinationCardsEvent);
+                || event instanceof PlaceCrisisCardsEvent || event instanceof PlaceDestinationCardsEvent
+                || event instanceof PlaceMissionCardsEvent);
         final Function<Scored, String> reason =
                 each -> events.get(each.option()).getClass().getSimpleName().replace("Event", "");
         return unseen ? Scored.unseen(situation, scored, reason) : Scored.proposals(situation, scored, reason);
@@ -130,6 +133,7 @@ public final class JumpPolicy implements Policy {
             case LookAtTopCardEvent look -> looks.look(look.deck());
             case PlaceCrisisCardsEvent place -> ordered(place.top(), looks::crisis);
             case PlaceDestinationCardsEvent place -> ordered(place.top(), looks::destination);
+            case PlaceMissionCardsEvent place -> ordered(place.top(), looks::mission);
             default -> Double.NaN;
         };
     }
@@ -252,6 +256,15 @@ public final class JumpPolicy implements Policy {
             val average = deck.stream().mapToDouble(this::value).average().orElse(value(card));
             val against = value(card) - average;
             return keeps(card) ? Math.max(against, MARGIN) : Math.min(against, -MARGIN);
+        }
+
+        // "The Search for Home" alone stays on top until the fleet has its 2 distance
+        double mission(MissionCard card) {
+            if (Missions.searching(situation)) {
+                return card == MissionCard.THE_SEARCH_FOR_HOME ? DISTANCE_KEPT : -DISTANCE_KEPT;
+            }
+            return outcomes.prospective(card.skillCheckType(), situation.projection().turn().currentPlayer())
+                    - outcomes.value();
         }
 
         /**
