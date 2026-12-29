@@ -197,12 +197,12 @@ class BotSeatsTest extends BackendTest {
         assertTrue(games.stream().allMatch(game -> seat(lobby.room(game), 2).userId().equals(bot)));
 
         val host = createUser("Host");
-        val game = lobby.practice(host, "Practice", null);
+        val game = lobby.practice(host, "Practice");
         won(game.id());
         val rematch = lobby.rematch(game.id(), host);
 
-        assertEquals(3, rematch.players().size());
-        assertEquals(2, rematch.players().stream().filter(player -> player.bot() != null).count());
+        assertEquals(4, rematch.players().size());
+        assertEquals(3, rematch.players().stream().filter(player -> player.bot() != null).count());
     }
 
     @Test

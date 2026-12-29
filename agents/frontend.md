@@ -232,7 +232,7 @@ backdrop in the page, not in the top layer (`showModal`, a native popover), so t
     (open lobbies and active sandboxes, each only while there are any, and running games). A running game says whom it waits for, but nobody while it asks in
     secret (`GameSummary.waitingFor`), as its table doesn't. The practice games among all games show only while no other
     game is open or running, until the user sets it.
-  - "Host a game" and "Practice vs bots" (`POST /api/practice`: a lobby of the user and two bots) ask for a name of 8
+  - "Host a game" and "Practice vs bots" (`POST /api/practice`: a lobby of the user and three bots) ask for a name of 8
     characters at least, which only the dialog asks (`GameNameDialog`); the server takes any. A user still named "Pilot
     …" (`SecurityConfiguration.defaultName`) is asked to change it (`NameTip`).
   - Opening a game that isn't over makes a visitor its observer, a lobby until he takes a seat: the tab joins over its

@@ -64,6 +64,9 @@ public class Lobby {
     public static final int MAX_PLAYERS = 7;
     static final int        MAX_NAME    = 60;
 
+    // the bots a practice game's lobby opens with, from seat 2 on
+    private static final List<BotPreset> PRACTICE_BOTS = List.of(BotPreset.STEADY, BotPreset.BOLD, BotPreset.WARY);
+
     // what a player of a live game may have for the whole of it
     static final Set<Integer> MINUTES_PER_PLAYER = Set.of(30, 60, 120, 180);
 
@@ -228,16 +231,15 @@ public class Lobby {
     }
 
     /**
-     * A practice game: the user hosts a lobby of the name he gives it, as hosting takes it, with bots of the preset (the
-     * default one when none) in the next seats, enough for the 3 players a game needs, and the options recommended for
-     * Kobol ({@link PracticeOptions}). He adds more bots and picks the objective there, and starts it. A game like any
-     * other: it counts toward his games, and the table's tools work on it. Only the play page's all games tell it apart,
-     * which hide it unless asked.
+     * A practice game: the user hosts a lobby of the name he gives it, as hosting takes it, with the
+     * {@link #PRACTICE_BOTS} in the next seats and the options recommended for Kobol ({@link PracticeOptions}). He adds
+     * or removes bots and picks the objective there, and starts it. A game like any other: it counts toward his games,
+     * and the table's tools work on it. Only the play page's all games tell it apart, which hide it unless asked.
      */
-    public Room practice(UUID userId, String name, BotPreset preset) {
+    public Room practice(UUID userId, String name) {
         val id = host(userId, name, true);
-        for (int seat = 2; seat <= MIN_PLAYERS; seat++) {
-            addBot(id, userId, preset, seat);
+        for (int i = 0; i < PRACTICE_BOTS.size(); i++) {
+            addBot(id, userId, PRACTICE_BOTS.get(i), i + 2);
         }
         return room(id);
     }

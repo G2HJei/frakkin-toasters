@@ -261,7 +261,7 @@ class LobbyTest extends BackendTest {
     @Test
     void aPracticeGameAndASandboxAreNeverLive() {
         val host = createUser("Kara");
-        val practice = lobby.practice(host, "Toaster drill", null);
+        val practice = lobby.practice(host, "Toaster drill");
         assertTrue(practice.practice());
 
         assertConflict(() -> lobby.pace(practice.id(), host, Pace.LIVE, 60));
@@ -274,7 +274,7 @@ class LobbyTest extends BackendTest {
     void aPracticeGameStartsWithTheOptionsRecommendedForKobol() {
         val host = createUser("Kara");
 
-        val practice = lobby.practice(host, "Toaster drill", null);
+        val practice = lobby.practice(host, "Toaster drill");
 
         assertEquals(ObjectiveCard.KOBOL, practice.objective());
         assertEquals(PracticeOptions.of(ObjectiveCard.KOBOL), practice.options());
@@ -284,45 +284,45 @@ class LobbyTest extends BackendTest {
         val own = GameOptions.builder().finalFive(true).build();
         assertEquals(own, lobby.options(practice.id(), host, own).options(), "they are the host's to change");
         lobby.start(practice.id(), host);
-        assertEquals(new GameStarted(3, ObjectiveCard.KOBOL, own), sessions.journal(practice.id()).facts().getFirst());
+        assertEquals(new GameStarted(4, ObjectiveCard.KOBOL, own), sessions.journal(practice.id()).facts().getFirst());
     }
 
     // One at most, a bot too. The start closes the seats up, and the choice goes with the player.
     @Test
     void theHostPicksOnePlayerOfAPracticeGameWhoStartsAsACylon() {
         val host = createUser("Kara");
-        val game = lobby.practice(host, "Toaster drill", null).id();
+        val game = lobby.practice(host, "Toaster drill").id();
         assertNull(lobby.room(game).startingCylon());
         assertEquals(2, lobby.startingCylon(game, host, 2).startingCylon());
         assertNull(lobby.startingCylon(game, host, null).startingCylon());
         val roslin = createUser("Roslin");
         lobby.join(game, roslin, Role.PLAYER);
-        assertConflict(() -> lobby.startingCylon(game, roslin, 4)); // not the host
-        assertConflict(() -> lobby.startingCylon(game, host, 5)); // nobody's seat
+        assertConflict(() -> lobby.startingCylon(game, roslin, 5)); // not the host
+        assertConflict(() -> lobby.startingCylon(game, host, 6)); // nobody's seat
 
         lobby.startingCylon(game, host, 2);
-        assertEquals(4, lobby.startingCylon(game, host, 4).startingCylon());
+        assertEquals(5, lobby.startingCylon(game, host, 5).startingCylon());
         assertNull(lobby.room(game).options().startingCylon());
         lobby.addBot(game, host, null, null);
         lobby.removeBot(game, host, 2);
         lobby.start(game, host);
 
-        assertEquals(new GameStarted(4, ObjectiveCard.KOBOL,
-                        PracticeOptions.of(ObjectiveCard.KOBOL).toBuilder().startingCylon(3).build()),
+        assertEquals(new GameStarted(5, ObjectiveCard.KOBOL,
+                        PracticeOptions.of(ObjectiveCard.KOBOL).toBuilder().startingCylon(4).build()),
                 sessions.journal(game).facts().getFirst());
         assertNull(lobby.room(game).startingCylon(), "the table doesn't tell");
         assertConflict(() -> lobby.startingCylon(game, host, 1));
         won(game);
-        assertEquals(3, lobby.rematch(game, host).startingCylon());
+        assertEquals(4, lobby.rematch(game, host).startingCylon());
     }
 
     @Test
     void whoeverLeavesHisSeatStartsAsNoCylon() {
         val host = createUser("Kara");
-        val game = lobby.practice(host, "Toaster drill", null).id();
+        val game = lobby.practice(host, "Toaster drill").id();
         val roslin = createUser("Roslin");
         lobby.join(game, roslin, Role.PLAYER);
-        lobby.startingCylon(game, host, 4);
+        lobby.startingCylon(game, host, 5);
 
         assertNull(lobby.leave(game, roslin).startingCylon());
         assertNull(lobby.join(game, roslin, Role.PLAYER).startingCylon());
@@ -612,7 +612,7 @@ class LobbyTest extends BackendTest {
     @Test
     void aPracticeGameIsListedAsOneAndSoIsItsRematch() {
         val me = createUser("Kara");
-        val practice = lobby.practice(me, "Toaster drill", null).id();
+        val practice = lobby.practice(me, "Toaster drill").id();
         val hosted = lobby.host(me, "Practice round").id();
 
         val games = lobby.games(me);

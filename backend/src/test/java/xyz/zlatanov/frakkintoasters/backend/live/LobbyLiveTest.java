@@ -129,7 +129,7 @@ class LobbyLiveTest {
     void whoStartsAsACylonReachesTheWholeLobbyButNoTable() {
         val adama = client("Adama");
         val roslin = client("Roslin");
-        val game = context.getBean(Lobby.class).practice(users.getFirst(), "Toaster drill", null).id();
+        val game = context.getBean(Lobby.class).practice(users.getFirst(), "Toaster drill").id();
         adama.connect(game);
         roslin.connect(game);
 

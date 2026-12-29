@@ -542,7 +542,7 @@ export function useHostGame() {
   });
 }
 
-// A lobby of the user and two bots: the lobby's page opens on it.
+// A lobby of the user and three bots: the lobby's page opens on it.
 export function usePractice() {
   const client = useQueryClient();
   return useMutation({

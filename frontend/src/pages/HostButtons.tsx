@@ -34,15 +34,15 @@ export function HostButton() {
   );
 }
 
-// a lobby of the user and two bots, of the name he gives it: the host adds bots and picks the objective there
+// a lobby of the user and three bots, of the name he gives it: the host adds or removes bots and picks the objective there
 export function PracticeButton({ primary = true }: { primary?: boolean }) {
   const navigate = useNavigate();
   const practice = usePractice();
   const [open, setOpen] = useState(false);
   const { anchor, tip } = useInfoTip<HTMLButtonElement>(
     <>
-      A lobby of yours with two bots: add more bots or pick the objective there, and start it. It is a game like any
-      other, so leaving your seat abandons and deletes it.
+      A lobby of yours with three bots: add or remove bots, pick the objective there, and start it. It is a game like
+      any other, so leaving your seat abandons and deletes it.
     </>,
   );
   return (

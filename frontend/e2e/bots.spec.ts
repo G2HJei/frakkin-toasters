@@ -44,10 +44,10 @@ test('a practice game: the bots answer by themselves, and its last person who le
   await expect(name).toHaveValue('');
   await name.fill(`Practice ${suffix}`);
   kara.page = await openGame(kara.page, () => practice.getByRole('button', { name: 'Practice', exact: true }).click());
-  // a lobby of hers and two bots, which she starts
+  // a lobby of hers and three bots, which she starts
   await expect(kara.page.getByRole('heading', { level: 1 })).toHaveText(`Practice ${suffix}`);
-  await kara.page.getByRole('button', { name: 'Start with 3 players (2 bots)' }).click();
-  await expect(kara.page.getByRole('region', { name: 'players' }).getByRole('img', { name: 'bot' })).toHaveCount(2);
+  await kara.page.getByRole('button', { name: 'Start with 4 players (3 bots)' }).click();
+  await expect(kara.page.getByRole('region', { name: 'players' }).getByRole('img', { name: 'bot' })).toHaveCount(3);
 
   // she picks her character when the game asks her, and the bots theirs, until the game asks her again
   const input = kara.page.getByRole('region', { name: 'input' });

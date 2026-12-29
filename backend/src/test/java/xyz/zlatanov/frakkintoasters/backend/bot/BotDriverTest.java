@@ -232,17 +232,18 @@ class BotDriverTest extends BackendTest {
         assertTrue(driver.memory(game, 1).isEmpty() && driver.memory(game, 3).isEmpty(), "and no person's seat");
     }
 
-    // A practice game is a lobby of the user in the first seat and two bots, which the user starts, and the bots play.
+    // A practice game is a lobby of the user in the first seat and three bots, each of another preset, which the user
+    // starts, and the bots play.
     @Test
-    void aPracticeGameIsALobbyWithTwoBots() {
+    void aPracticeGameIsALobbyWithThreeBots() {
         val user = createUser("Kara");
 
-        val practice = lobby.practice(user, "Toaster drill", BotPreset.ROOKIE);
+        val practice = lobby.practice(user, "Toaster drill");
 
         assertEquals(GameStatus.LOBBY, practice.status());
         assertEquals("Toaster drill", practice.name());
         assertEquals(user, practice.players().getFirst().userId());
-        assertEquals(List.of(BotPreset.ROOKIE, BotPreset.ROOKIE),
+        assertEquals(List.of(BotPreset.STEADY, BotPreset.BOLD, BotPreset.WARY),
                 practice.players().stream().skip(1).map(player -> player.bot()).toList());
 
         lobby.objective(practice.id(), user, ObjectiveCard.EARTH);
