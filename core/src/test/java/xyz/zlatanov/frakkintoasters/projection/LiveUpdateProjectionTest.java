@@ -30,6 +30,7 @@ import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ShuffleAndDivideCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
@@ -63,6 +64,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -439,6 +441,46 @@ class LiveUpdateProjectionTest {
             assertEquals(new UndoLog(2, null), LiveUpdateProjection.of(journal, viewer).entries().getLast(), viewer.toString());
         }
         assertEquals(List.of(new UndoLog(2, null)), LiveUpdateProjection.of(journal, 2, OTHER).entries());
+    }
+
+    // The place of what was said in the chat: the journal's own size would tell how many entries a viewer isn't shown.
+    @Test
+    void eachPointOfTheJournalHasItsPlaceInTheViewersLog() {
+        val secret = new PlayCardsBeforeSkillCheckEvent(1, List.of());
+        val journal = new ArrayList<JournalEntry>(List.of(
+                new ScopeOpened(1, 0, new NoOpEvent(1), 1),
+                new ScopeClosed(1, single(new PlayerDecisionEvent<>(1, NoOpEvent.class))),
+                new JournalEntry.ChoiceMade(1, 2, single(new NoOpEvent(2))),
+                new ScopeOpened(2, 1, new PlayerDecisionEvent<>(1, NoOpEvent.class), 1),
+                new ScopeClosed(2, Followup.NONE),
+                new JournalEntry.AutoPassed(2),
+                new ScopeOpened(3, 1, secret, 1),
+                new FactRecorded(3, new GameFact.TurnStarted(1)),
+                new ScopeClosed(3, Followup.NONE),
+                new JournalEntry.OnlyAnswerTaken(1),
+                new ScopeOpened(4, 1, new NoOpEvent(2), 2),
+                new ScopeClosed(4, Followup.NONE),
+                new JournalEntry.WaitRevealed(2, List.of(1, 3)),
+                new JournalEntry.TimeAdded(2, false, 30),
+                new JournalEntry.Undone(2)));
+        assertPlaces(journal, List.of(0, 2, 3, 5, 9, 12, 13, 14, 15));
+        assertEquals(List.of(2, 3), LiveUpdateProjection.entriesBefore(journal, List.of(9, 12), OTHER));
+        assertEquals(List.of(3, 4), LiveUpdateProjection.entriesBefore(journal, List.of(9, 12), HOLDER));
+
+        journal.add(new ScopeOpened(5, 1, new NoOpEvent(1), 1));
+        journal.add(new FactRecorded(5, new GameFact.GameEnded(Team.HUMANS, List.of(1))));
+        journal.add(new ScopeClosed(5, Followup.NONE));
+        assertEquals(List.of(3, 4), LiveUpdateProjection.entriesBefore(journal, List.of(9, 12), OTHER), "everything shows");
+        assertEquals(LiveUpdateProjection.of(journal, OTHER).entries().size(),
+                LiveUpdateProjection.entriesBefore(journal, List.of(journal.size()), OTHER).getFirst());
+    }
+
+    private static void assertPlaces(List<JournalEntry> journal, List<Integer> points) {
+        for (val viewer : List.of(HOLDER, OTHER, OBSERVER, Viewer.sandbox())) {
+            assertEquals(points.stream()
+                            .map(point -> LiveUpdateProjection.of(journal.subList(0, point), viewer).entries().size()).toList(),
+                    LiveUpdateProjection.entriesBefore(journal, points, viewer), viewer.toString());
+        }
     }
 
     @Test

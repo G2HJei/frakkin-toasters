@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.bot;
 
+import lombok.With;
 import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
 
@@ -27,6 +28,7 @@ import java.util.Random;
  *                         weights above change how a bot plays more than how often it wins
  * @param value            how much each part of the humans' position counts ({@link PositionValue})
  * @param suspicion        how much each piece of evidence counts ({@link Suspicion})
+ * @param talk             how much it says and believes
  */
 public record BotTuning(double temperature,
                         double helpRate,
@@ -39,7 +41,8 @@ public record BotTuning(double temperature,
                         double distrust,
                         double slips,
                         PositionValue.Weights value,
-                        Suspicion.Weights suspicion) {
+                        Suspicion.Weights suspicion,
+                        @With TalkTuning talk) {
 
     private static final double JITTER   = 0.1;
     private static final double DISTRUST = 0.6;
@@ -58,18 +61,18 @@ public record BotTuning(double temperature,
     public BotTuning(double temperature, double helpRate, double thrift, double riskAppetite, double sabotageBoldness,
                      double stealth, double revealPatience, double accuse, double distrust, double slips) {
         this(temperature, helpRate, thrift, riskAppetite, sabotageBoldness, stealth, revealPatience, accuse, distrust,
-                slips, PositionValue.Weights.DEFAULT, Suspicion.Weights.DEFAULT);
+                slips, PositionValue.Weights.DEFAULT, Suspicion.Weights.DEFAULT, TalkTuning.DEFAULT);
     }
 
     /**
-     * The same tuning with each of the first weights moved by up to 10% either way; the slips and the weights of the
-     * position and the evidence stay.
+     * The same tuning with each of the first weights moved by up to 10% either way; the slips, the weights of the
+     * position and the evidence, and the talk stay.
      */
     public BotTuning jittered(Random random) {
         return new BotTuning(jitter(temperature, random), jitter(helpRate, random), jitter(thrift, random),
                 jitter(riskAppetite, random), jitter(sabotageBoldness, random), jitter(stealth, random),
                 jitter(revealPatience, random), Math.min(Suspicion.CERTAIN, jitter(accuse, random)),
-                jitter(distrust, random), slips, value, suspicion);
+                jitter(distrust, random), slips, value, suspicion, talk);
     }
 
     private static double jitter(double value, Random random) {

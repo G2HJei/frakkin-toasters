@@ -46,12 +46,16 @@ import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.ProtectTheFleetEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.ToIntFunction;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * The turn's movement and action (agents/bots.md, "Policies"): every listed answer scored by {@link ActionValues}, the
@@ -109,12 +113,46 @@ public final class TurnPolicy implements Policy {
         for (val event : candidates(answers, outcomes::discardStrength)) {
             val value = values.of(event);
             if (!Double.isNaN(value)) {
-                scored.add(new Scored(-1, event, value, values.own(event), event instanceof NoOpEvent,
-                        planned(situation, values, event), free(outcomes, event)));
+                scored.add(new Scored(-1, event, value + word(situation, values, event, value), values.own(event),
+                        event instanceof NoOpEvent, planned(situation, values, event), free(outcomes, event)));
             }
         }
-        return Scored.proposals(situation, neutralFirst(situation, values, preferred(values, scored, List.of()),
+        return tricks(situation, outcomes) ? Scored.unseen(situation, scored, TurnPolicy::reason)
+                : Scored.proposals(situation, neutralFirst(situation, values, preferred(values, scored, List.of()),
                 List.of(), false), TurnPolicy::reason);
+    }
+
+    // Asked for with a promise, the order is the human's to keep it with, as long as that does the humans any good.
+    private static double word(Situation situation, ActionValues values, Event event, double value) {
+        return value > 0 && promised(situation, values, event) ? situation.tuning().talk().orders().word() : 0;
+    }
+
+    private static boolean promised(Situation situation, ActionValues values, Event event) {
+        val order = situation.memory().order();
+        return order != null && order.target() == situation.seat() && order.promise() != null && !order.kept()
+                && situation.playing() == Side.HUMAN && OrderUse.keeps(order.promise(), event, situation, values);
+    }
+
+    /**
+     * Whether the seat is a hidden Cylon with the order he asked for right before the turn he reveals in: he uses it
+     * against the humans.
+     */
+    static boolean tricks(Situation situation, Outcomes outcomes) {
+        val order = situation.memory().order();
+        return order != null && order.target() == situation.seat() && situation.memory().request(situation.seat()) != null
+                && OrderTalk.trick(situation, outcomes);
+    }
+
+    /**
+     * The most harm to the humans an action asked now does.
+     */
+    static double harm(Situation situation, Outcomes outcomes) {
+        val values = new ActionValues(situation, outcomes);
+        final Stream<LegalAnswers> answers = situation.decide() != null ? Stream.of(situation.decide().answers())
+                : IntStream.range(0, situation.choose() == null ? 0 : situation.choose().options().size())
+                .mapToObj(situation::optionAnswers).flatMap(Optional::stream);
+        return answers.flatMap(each -> candidates(each, outcomes::discardStrength).stream())
+                .mapToDouble(event -> -values.of(event)).filter(harm -> !Double.isNaN(harm)).max().orElse(0);
     }
 
     /**
@@ -173,7 +211,12 @@ public final class TurnPolicy implements Policy {
 
     // The action the bot moved for: the one of the location it moved to in this turn and stands at, or its repair with a
     // "Repair" in hand where it is damaged; none where it went without an action worth it there (ActionValues.LOW).
+    // Also what he promised for an "Executive Order", and the roll he asked "Strategic Planning" for and gets it.
     private static boolean planned(Situation situation, ActionValues values, Event event) {
+        if (promised(situation, values, event) || Boolean.TRUE.equals(values.offered(SkillCardType.STRATEGIC_PLANNING))
+                && values.lift(event) >= situation.tuning().talk().orders().lift()) {
+            return true;
+        }
         val here = situation.me().location();
         if (here == null || !movedTo(situation, here) || values.location(here) < ActionValues.LOW) {
             return false;
@@ -239,7 +282,8 @@ public final class TurnPolicy implements Policy {
         val leaves = ActionValues.sickbay(situation.me().location()) && !situation.me().revealedCylon()
                 && situation.projection().turn().currentPlayer() != situation.seat()
                 && (movement || options.stream().anyMatch(TurnPolicy::moves));
-        val twice = !leaves && options.stream().anyMatch(TurnPolicy::twoActions) && values.actsHere();
+        val tricks = tricks(situation, outcomes);
+        val twice = !leaves && options.stream().anyMatch(TurnPolicy::twoActions) && (values.actsHere() || tricks);
         val scored = new ArrayList<Scored>();
         for (int at = 0; at < options.size(); at++) {
             // two actions are always better than a move and one, but for him who has none where he stands
@@ -265,8 +309,8 @@ public final class TurnPolicy implements Policy {
                         if (!Double.isNaN(value)) {
                             // a movement ability takes the place of the move: the action is then where he stands
                             scored.add(new Scored(at, event, (event instanceof MovementAbilityEvent ? value + here : value)
-                                    + (letGo && spendsNoCard(event) ? ACT : 0), values.own(event), false,
-                                    planned(situation, values, event),
+                                    + word(situation, values, event, value) + (letGo && spendsNoCard(event) ? ACT : 0),
+                                    values.own(event), false, planned(situation, values, event),
                                     (letGo || activation && value > ON_ITS_WAY) && free(outcomes, event)));
                         }
                     }
@@ -279,6 +323,9 @@ public final class TurnPolicy implements Policy {
                 default -> {
                 }
             }
+        }
+        if (tricks) {
+            return Scored.unseen(situation, scored, TurnPolicy::reason);
         }
         val answers = movement ? unplanned(situation, values, scored) : scored;
         return Scored.proposals(situation, neutralFirst(situation, values, preferred(values, answers, options), options,

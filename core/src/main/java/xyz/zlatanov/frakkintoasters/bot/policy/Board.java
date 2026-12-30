@@ -378,6 +378,14 @@ final class Board {
         return FIGHTERS.stream().mapToInt(type -> count(area, type)).sum();
     }
 
+    /**
+     * The fighters in space without a pilot, which "Command" activates.
+     */
+    List<ShipProjection> unmanned() {
+        return ships.stream().filter(ship -> FIGHTERS.contains(ship.type()) && ship.pilot() == null
+                && ship.location() != null && ship.location().isSpaceLocation()).toList();
+    }
+
     int cylonShips(Location area) {
         return count(area, ShipType.RAIDER) + count(area, ShipType.HEAVY_RAIDER) + count(area, ShipType.BASESTAR);
     }

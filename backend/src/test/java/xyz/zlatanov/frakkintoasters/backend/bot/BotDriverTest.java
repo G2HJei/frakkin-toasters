@@ -77,9 +77,11 @@ class BotDriverTest extends BackendTest {
     @Autowired
     Sandboxes    sandboxes;
 
+    // The bots play on until the person is asked: the next test's bots would play in this game too.
     @AfterEach
     void standardBots() {
         driver.bots(preset -> Bot.standard());
+        await(driver::idle, Instant.now().plus(GAME_TIME), "the bots to finish");
     }
 
     @Test
@@ -122,6 +124,25 @@ class BotDriverTest extends BackendTest {
         assertTrue(undone, "the host undid");
         assertTrue(restarted, "the server restarted while the game waited for a bot, in " + answers + " answers");
         assertEquals(before.refused(), driver.activity().refused(), "the game refused no bot's answer");
+        assertTheBotsTalked(game);
+    }
+
+    // What an undo took back has no place any more, and may come again. At one point of the game nobody repeats himself,
+    // also not after a restart, but for the cards he adds against the advice to save them.
+    private void assertTheBotsTalked(UUID game) {
+        val said = jdbc.sql("""
+                        SELECT c.sequence || ' ' || c.player_number || ' ' || c.text
+                        FROM chat_message c JOIN app_user u ON u.id = c.user_id
+                        WHERE c.game_bundle_id = :game AND u.bot IS NOT NULL AND c.seat_change IS NULL
+                          AND c.sequence IS NOT NULL
+                        ORDER BY c.id""")
+                .param("game", game).query(String.class).list();
+        assertFalse(said.isEmpty());
+        for (int line = 0; line < said.size(); line++) {
+            val before = said.subList(0, line).lastIndexOf(said.get(line));
+            assertTrue(before < 0 || said.subList(before, line).stream().anyMatch(between -> between.contains("Let's save")),
+                    said.get(line));
+        }
     }
 
     @Test
@@ -293,8 +314,8 @@ class BotDriverTest extends BackendTest {
         val thinking = new AtomicInteger();
         driver.bots(preset -> thinkUntilTheServerStops(thinking));
         assertInstanceOf(Accepted.class, answer(game, asked, random));
-        // a task stopped before it thinks would take the standard bot and be interrupted as it stores the answer
-        await(() -> thinking.get() == driver.activity().tasks(), deadline, "the bots to think");
+        // the bots of a table think one at a time: while one does, the others' tasks wait for him
+        await(() -> thinking.get() > 0 || driver.idle(), deadline, "the bots to think");
         val waiting = bundles.find(game).orElseThrow().waitingForPlayerNumbers();
         if (waiting.isEmpty() || !BOTS.containsAll(waiting)) {
             driver.bots(preset -> Bot.standard());
@@ -321,7 +342,11 @@ class BotDriverTest extends BackendTest {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        throw new IllegalStateException("The server stopped while the bot thought");
+        throw new ServerStopped();
+    }
+
+    // no exception the driver would go on after: the task is gone with the server
+    private static final class ServerStopped extends Error {
     }
 
     // Seat 1's turn, or none once the game is over.

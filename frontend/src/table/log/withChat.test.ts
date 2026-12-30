@@ -9,11 +9,11 @@ function line(key: string, at: string | null): LogLine {
 }
 
 function message(id: number, at: string | null): ChatLine {
-  return { id, userId: 'u2', playerNumber: 2, text: `message ${id}`, at, admin: false, seatChange: null };
+  return { id, userId: 'u2', playerNumber: 2, text: `message ${id}`, at, admin: false, bot: false, seatChange: null, after: null };
 }
 
-function places(lines: LogLine[], messages: ChatLine[]) {
-  const { leading, after } = placeChat(lines, messages);
+function places(lines: LogLine[], messages: ChatLine[], log: LogEntry[] = lines.map((one) => one.entry)) {
+  const { leading, after } = placeChat(lines, messages, log);
   return { leading: leading.map((said) => said.id), after: Object.fromEntries([...after].map(([key, said]) => [key, said.map((one) => one.id)])) };
 }
 
@@ -29,6 +29,17 @@ describe('placeChat', () => {
     ];
 
     expect(places(lines, messages)).toEqual({ leading: [1], after: { a: [2], c: [3, 4], d: [5] } });
+  });
+
+  it('goes by the entries the server says came before a message, whatever the times say', () => {
+    const lines = [line('a', '2026-12-07T13:45:00Z'), line('b', '2026-12-07T13:47:00Z'), line('c', '2026-12-07T13:47:00Z')];
+    // the second entry has no line of its own, the third two
+    const silent = line('silent', '2026-12-07T13:46:00Z').entry;
+    lines.splice(1, 1, { ...line('b', null), entry: lines[1].entry }, { ...line('b2', null), entry: lines[1].entry });
+    const log = [lines[0].entry, silent, lines[1].entry, lines[3].entry];
+    const after = (id: number, entries: number) => ({ ...message(id, '2026-12-07T13:47:00Z'), after: entries });
+
+    expect(places(lines, [after(1, 0), after(2, 1), after(3, 2), after(4, 3), after(5, 4)], log)).toEqual({ leading: [1], after: { a: [2, 3], b2: [4], c: [5] } });
   });
 
   it('counts a line without a time, from before the times were kept, as before every message', () => {
@@ -78,6 +89,13 @@ describe('charactersSaid', () => {
     expect(at(null)).toBe('SAUL_TIGH');
     expect(characterOf({ ...message(2, '2026-12-07T13:50:00Z'), playerNumber: 1 })).toBe('WILLIAM_ADAMA');
     expect(characterOf({ ...message(3, '2026-12-07T13:50:00Z'), playerNumber: null })).toBeNull();
+  });
+
+  it('goes by the entries the server says came before a message', () => {
+    const at = '2026-12-07T13:45:00Z';
+    const characterOf = charactersSaid([selected(at, 2, 'SHARON_VALERII'), removed(at, 2, 'SHARON_VALERII'), selected(at, 2, 'SAUL_TIGH')]);
+
+    expect([0, 1, 2, 3].map((after) => characterOf({ ...message(1, at), after }))).toEqual([null, 'SHARON_VALERII', null, 'SAUL_TIGH']);
   });
 
   it('counts a choice without a time, from before the times were kept, as before every message', () => {

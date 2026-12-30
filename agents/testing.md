@@ -114,6 +114,16 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `HubDestroyedTest` | the overlay's flip (whoever is on the "Resurrection Ship" goes to "Hub Destroyed"), a reveal and a return after it, the Receive Skills step and the action there, "Heretic", an Infiltrating Athena with "Resolute" |
 | `InterimProjectionTest` | the games between the lines of an update: each is the game replayed to there, over seeded games of the three objectives, ships for two areas come apart, a ship is gone before what it costs, a secret entry makes none for the others |
 
+The bots' talk ([bots.md](bots.md#talk)):
+
+| Test | What it covers |
+|---|---|
+| `LineTextTest` | every line of every card, location and character read back as itself, the lenient forms, and what isn't a line (a question, a negation, a quotation, a name two characters have) |
+| `CueTest`, `TalkRoundTest` | what there is to talk about at a pause, none in an interrupt window; who speaks when, one round of reactions, no word where the opener says nothing, a round held again when the game moved on |
+| `BotMemoryTest` | a line heard where it was said, a memory folded at once and step by step, a seat that changes hands, the orders, looks and claims |
+| `CheckTalkTest`, `OrderTalkTest`, `LoyaltyTalkTest` | the bots of a set-up game talk and then do what they said, or don't (`TalkTable`): a promise kept or replaced, the cards named as they go in, truly or not, a solo with another's card, keeping out and stepping in, the Reckless card that stays, a check not worth the cards, an order used as promised, the trick, "Strategic Planning" on a roll, an accusation and a denial |
+| `SuspicionTest` | what a word is worth: a missing card, one named that isn't there, a broken solo, cards nobody asked for, an order misused, a claim against the deals of the Loyalty deck |
+
 One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `MutinyCardEventsTest`,
 `CharacterActionEventsTest`, `CharacterMovementEventsTest`.
 
@@ -146,7 +156,8 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
   `NEW_CAPRICA_CYLONS` when what stays behind or a Personal Goal empties a resource). A New Caprica game that never
   reaches the order ends as any other, by a resource or Galactica (`EndingsTest`, `FuzzRunTest`).
 - A game's options are drawn from its seed and player count (`MixedOptions`), so a run plays them in every combination;
-  `-Poptions=default` plays the lobby's defaults, and a repro command says so. The arena plays the defaults.
+  `-Poptions=default` plays the lobby's defaults, and a repro command says so. The arena plays the defaults, or with
+  `-Poptions=practice` those recommended for a practice game.
 - `-PautoPass` gives every seat random auto-pass toggles at the start and changes a random seat's at 1 in 40 pauses
   (`changePassModes`), from a `Random` of their own, so a run without them plays as before. The twins get the seats'
   toggles, as the backend gives them to a restored game. A game with them ends later: more of them reach the round cap
@@ -181,7 +192,7 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
   does wrong.
 - `Playout` takes an `Answerer` per seat (`play(players, seed, options, answerers, atEnd)`): a seat whose answerer
   answers plays its answer, the others the fuzzer's; without answerers it plays as before, draw for draw. The arena
-  ([bots.md](bots.md#arena)) plays its bots through it, and the fuzzer the same seats.
+  ([bots.md](bots.md#arena)) plays its bots through it, and the fuzzer the same seats, which don't talk.
 - `AnswerFinder` plays whole games outside the fuzzer too: `GameReportTest` (seeded games to their end, for the report)
   and the backend's `SessionExitTest`, milestone D's exit: a seeded four-player game through `GameSessions`, restored
   from the rows every 40 inputs, its second seat voted over to an observer mid-game, to the ending with the right

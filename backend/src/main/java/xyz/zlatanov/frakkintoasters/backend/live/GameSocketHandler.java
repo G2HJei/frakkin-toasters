@@ -43,6 +43,7 @@ import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -137,7 +138,8 @@ public class GameSocketHandler extends TextWebSocketHandler {
             // read once the connection is in the pool, so a message that comes meanwhile is in both: the client keeps
             // each once
             connection.send(messages.chatLog(
-                    readsChat(connection) ? chat.history(connection.gameBundleId()) : Chat.ChatLog.EMPTY, lastSeen));
+                    readsChat(connection) ? chat.history(connection.gameBundleId(), connection.viewer()) : Chat.ChatLog.EMPTY,
+                    lastSeen));
             rooms.connected(connection, arrived.get());
         } catch (GameNotAvailableException e) {
             connection.send(messages.rejected("UNAVAILABLE", e.getMessage()));
@@ -290,16 +292,21 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
     private void say(LiveConnection connection, JsonNode message) {
         try {
-            val line = chat.post(connection.gameBundleId(), connection.userId(), message.path("text").asString(""));
-            pool.broadcast(connection.gameBundleId(), GameSocketHandler::readsChat, messages.chat(line));
+            chat.post(connection.gameBundleId(), connection.userId(), message.path("text").asString(""));
         } catch (Chat.Refused e) {
             connection.send(messages.chatRejected(e.getMessage()));
         }
     }
 
+    // A line said while the game runs comes here under the game's lock, so it goes out between the moves it was said
+    // between.
     @EventListener
     void posted(Chat.Posted posted) {
-        pool.broadcast(posted.gameBundleId(), GameSocketHandler::readsChat, messages.chat(posted.line()));
+        val seen = new HashMap<Viewer, String>();
+        pool.of(posted.gameBundleId()).stream()
+                .filter(GameSocketHandler::readsChat)
+                .forEach(connection -> connection.send(seen.computeIfAbsent(connection.viewer(),
+                        viewer -> messages.chat(chat.seenBy(posted, viewer)))));
     }
 
     // Everyone with the lobby open reads its chat; then whoever is at the table, but in a sandbox. A user who isn't in a

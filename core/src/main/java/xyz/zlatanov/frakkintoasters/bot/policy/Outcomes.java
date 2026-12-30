@@ -4,6 +4,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
+import xyz.zlatanov.frakkintoasters.bot.eval.Deal;
 import xyz.zlatanov.frakkintoasters.bot.eval.DeckStats;
 import xyz.zlatanov.frakkintoasters.bot.eval.Effect;
 import xyz.zlatanov.frakkintoasters.bot.eval.EffectKey;
@@ -30,12 +31,15 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.IntPredicate;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -105,6 +109,7 @@ final class Outcomes {
     private final Position    position;
     private final EffectTable table = EffectTable.standard();
     private       Suspicion   suspicion;
+    private       Optional<Deal> deal;
 
     Outcomes(Situation situation) {
         this.situation = situation;
@@ -126,6 +131,39 @@ final class Outcomes {
             return situation.playing().cylon() ? 1 : 0;
         }
         return suspicion().of(player);
+    }
+
+    /**
+     * Whether the player's word counts: a human goes by his own suspicion, a Cylon by what the table makes of it.
+     */
+    boolean believes(int player) {
+        return (situation.playing().cylon() ? tableCylon(player) : cylon(player)) < situation.tuning().talk().trusted();
+    }
+
+    /**
+     * Who passes the active check alone, empty where nobody whose word counts says so.
+     */
+    Optional<Deal> deal() {
+        if (deal == null) {
+            deal = Deal.of(situation.projection(), situation.memory(), situation.tuning().talk(), this::believes);
+        }
+        return deal;
+    }
+
+    /**
+     * The odds of the active check, empty without one.
+     */
+    Optional<CheckOdds> odds() {
+        return CheckOdds.of(situation.projection(), situation.memory(), situation.seat(), situation.tuning(), this::cylon,
+                this::believes);
+    }
+
+    /**
+     * The strength those of the players still to put cards into the active check who may be human are expected to add.
+     */
+    double help(IntPredicate who) {
+        return CheckOdds.help(situation.projection(), situation.memory(), situation.seat(), situation.tuning(), this::cylon,
+                this::believes, who);
     }
 
     /**
@@ -570,7 +608,7 @@ final class Outcomes {
     /**
      * What spending these cards costs: their strength and worth by the thrift, more early in the game than late, and
      * nothing for the cards the hand limit takes anyway, his next draw's included: a full hand spends its weakest cards
-     * for free.
+     * for free, and a strong one for what it is worth above the weak one he keeps in its place.
      */
     double cost(List<SkillCard> cards) {
         return cost(cards, Integer.MAX_VALUE);
@@ -588,13 +626,28 @@ final class Outcomes {
         val me = situation.me();
         val free = Math.max(0, Math.max(me.skillCards().count() + nextDraw(me) - me.handLimit(),
                 me.skillCards().count() - kept));
-        val sorted = cards.stream().mapToInt(strength).sorted().toArray();
+        val spent = cards.stream().map(strength::applyAsInt).collect(Collectors.toCollection(ArrayList::new));
+        val held = (me.skillCards().cards() == null ? cards : me.skillCards().cards()).stream()
+                .map(strength::applyAsInt).sorted(Comparator.reverseOrder()).toList();
         double cost = 0;
-        for (int i = free; i < sorted.length; i++) {
-            cost += sorted[i] < 0 ? 0 : CARD_WORTH * (1 + sorted[i] / STRENGTH_UNIT);
+        int replaced = 0;
+        for (int i = 0; i < held.size(); i++) {
+            val gone = spent.remove(held.get(i));
+            if (i < held.size() - free && gone) {
+                cost += worth(held.get(i));
+                replaced++;
+            } else if (i >= held.size() - free && !gone && replaced > 0) {
+                // he keeps this one now, which the limit would have taken
+                cost -= worth(held.get(i));
+                replaced--;
+            }
         }
         val thrift = situation.tuning().thrift() * (1 - LATE_THRIFT * progress());
         return cost * thrift * (situation.playing().cylon() ? CYLON_CARDS : 1);
+    }
+
+    private static double worth(int strength) {
+        return strength < 0 ? 0 : CARD_WORTH * (1 + strength / STRENGTH_UNIT);
     }
 
     /**

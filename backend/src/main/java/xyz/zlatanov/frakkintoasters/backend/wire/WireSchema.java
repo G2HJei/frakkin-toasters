@@ -8,7 +8,6 @@ import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.journal.TypeRegistry;
 import xyz.zlatanov.frakkintoasters.backend.journal.TypeWalker;
 import xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec;
-import xyz.zlatanov.frakkintoasters.backend.lobby.PracticeOptions;
 import xyz.zlatanov.frakkintoasters.backend.achievement.Achievement;
 import xyz.zlatanov.frakkintoasters.backend.achievement.Achievements.Standing;
 import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStatistic;
@@ -31,6 +30,7 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEventProcess
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
 import xyz.zlatanov.frakkintoasters.state.GameOptions;
+import xyz.zlatanov.frakkintoasters.state.PracticeOptions;
 import xyz.zlatanov.frakkintoasters.state.ResourceModifiers;
 import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.Title;
@@ -167,6 +167,7 @@ public final class WireSchema {
                 .forEach(toggle -> PassToggles.contextsOf(toggle).forEach(context -> contexts.withArray(toggle).add(context)));
         val recommended = autoPass.putObject("recommended");
         new TreeMap<>(PassModes.RECOMMENDED.modes()).forEach((toggle, mode) -> recommended.put(toggle, mode.name()));
+        schema.set("talk", TalkSchema.json());
         val messages = schema.putObject("messages");
         WireMessages.TYPES.entrySet().stream()
                 .sorted(Map.Entry.comparingByValue())

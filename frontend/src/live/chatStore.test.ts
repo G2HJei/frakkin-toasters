@@ -1,9 +1,9 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ChatLine } from '../wire/types';
-import { isNewTo, useChatOnScreen, useChatStore } from './chatStore';
+import { isNewTo, lastOfPeople, useChatOnScreen, useChatStore } from './chatStore';
 
-const line = (id: number, at: string, userId = 'u2'): ChatLine => ({ id, userId, playerNumber: 2, text: `message ${id}`, at, admin: false, seatChange: null });
+const line = (id: number, at: string, userId = 'u2'): ChatLine => ({ id, userId, playerNumber: 2, text: `message ${id}`, at, admin: false, bot: false, seatChange: null, after: null });
 
 const EARLY = line(1, '2026-12-17T12:00:00Z');
 const LATER = line(2, '2026-12-17T12:10:00Z');
@@ -76,5 +76,7 @@ describe('isNewTo', () => {
     expect(isNewTo(LATER, 1, 'u1')).toBe(true);
     expect(isNewTo(LATER, 2, 'u1')).toBe(false);
     expect(isNewTo(LATER, 1, 'u2')).toBe(false);
+    expect(isNewTo({ ...LATER, bot: true }, 1, 'u1')).toBe(false);
+    expect(lastOfPeople([line(1, '2026-12-07T10:00:00Z'), { ...LATER, bot: true }])).toBe(1);
   });
 });

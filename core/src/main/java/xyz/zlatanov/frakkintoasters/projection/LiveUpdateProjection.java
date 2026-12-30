@@ -39,6 +39,16 @@ public record LiveUpdateProjection(List<LogEntry> entries) {
         return of(journal, List.of(), 0, viewer);
     }
 
+    /**
+     * How many entries of the viewer's log come before each of these points of the journal: the points themselves would
+     * tell him how many entries he isn't shown.
+     *
+     * @param points how many of the journal's entries come before each
+     */
+    public static List<Integer> entriesBefore(List<JournalEntry> journal, List<Integer> points, Viewer viewer) {
+        return new LiveUpdateProjector(journal, List.of(), viewer).entriesBefore(points);
+    }
+
     public boolean isEmpty() {
         return entries.isEmpty();
     }

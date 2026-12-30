@@ -28,7 +28,7 @@ class ActivityLog {
                 sessions.cachedGames(), connections.connections(), connections.users(), connections.games(),
                 connections.atTable());
         val bots = this.bots.activity();
-        log.info("Bots: {} seats in {} games, {} of them with a task; {} stale answers, {} refused", bots.seats(),
-                bots.games(), bots.tasks(), bots.stale(), bots.refused());
+        log.info("Bots: {} seats in {} games, {} tasks; {} stale answers, {} refused", bots.seats(), bots.games(),
+                bots.tasks(), bots.stale(), bots.refused());
     }
 }

@@ -4,9 +4,13 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
+import xyz.zlatanov.frakkintoasters.bot.eval.CheckLimit;
 import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
+import xyz.zlatanov.frakkintoasters.bot.eval.Deal;
 import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
 import xyz.zlatanov.frakkintoasters.bot.policy.Score.Weighed;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Pledge;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.answer.Pick;
 import xyz.zlatanov.frakkintoasters.engine.answer.ShapedAnswer;
@@ -27,9 +31,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -51,8 +55,6 @@ public final class SkillCheckPolicy implements Policy {
     private static final int    MOST_CARDS   = 10;
     // the stakes from which a hidden Cylon gives himself away with a Treachery card
     private static final double DECISIVE     = 10;
-    // "Jury Rigged": the difficulty drops by 4
-    private static final int    JURY_RIGGED_REDUCTION = 4;
     // "Support the People": 2 cards to each human with 4 or less in hand, each worth a Research Lab's draw
     private static final int    SUPPORT_HAND = 4;
     private static final int    SUPPORT_DRAW = 2;
@@ -107,6 +109,8 @@ public final class SkillCheckPolicy implements Policy {
     private static final double HURT         = 0.4;
     // A Cylon puts nothing into a check whose fail is this sure without him: his cards would only show.
     private static final double HOPELESS     = 0.05;
+    // the worth of keeping to what was said about a check, which leaves nothing else to weigh
+    private static final double AGREED       = 5;
 
     @Override
     public String name() {
@@ -141,7 +145,7 @@ public final class SkillCheckPolicy implements Policy {
         }
     }
 
-    private static boolean canHold(Situation situation, PlayerProjection player, SkillCardColor color) {
+    static boolean canHold(Situation situation, PlayerProjection player, SkillCardColor color) {
         return Suspicion.canHold(situation.projection(), situation.memory(), player, color,
                 situation.projection().turn().number());
     }
@@ -158,11 +162,6 @@ public final class SkillCheckPolicy implements Policy {
                 .orElse(1);
     }
 
-    private static int destinyCards(Situation situation) {
-        val check = situation.memory().check();
-        return check != null ? check.destinyCards() : CheckOdds.DESTINY_CARDS;
-    }
-
     private List<Proposal> intoCheck(Situation situation, LegalAnswers answers) {
         val game = situation.projection();
         val active = game.skillCheck();
@@ -170,10 +169,98 @@ public final class SkillCheckPolicy implements Policy {
             return List.of();
         }
         val outcomes = new Outcomes(situation);
-        val odds = CheckOdds.of(game, situation.memory(), situation.seat(), situation.tuning(), outcomes::cylon)
-                .orElseThrow();
-        val hit = active.targetPlayer() != null ? active.targetPlayer() : game.turn().currentPlayer();
-        val results = outcomes.results(active.type(), hit);
+        val odds = outcomes.odds().orElseThrow();
+        val results = outcomes.results(active.type(), SoloPlan.hit(situation));
+        val deal = outcomes.deal();
+        if (deal.isPresent() && situation.playing() == Side.HUMAN) {
+            // cards nobody asked for may have cost him the check: then the others weigh theirs as ever
+            val agreed = deal.get().soloist() == situation.seat() ? alone(situation, answers, odds, outcomes, results)
+                    : Deal.stranger(situation.memory().check(), situation.tuning().talk()).isEmpty()
+                    ? keepOut(situation, answers, odds, deal.get().soloist()) : List.<Proposal>of();
+            if (!agreed.isEmpty()) {
+                return agreed;
+            }
+        }
+        val scored = scored(situation, outcomes, odds, results,
+                (usable, treacheryFirst) -> candidates(answers, odds, usable, treacheryFirst));
+        val proposals = best(situation, answers, scored.needed());
+        return proposals.isEmpty() ? best(situation, answers, scored.all()) : proposals;
+    }
+
+    /**
+     * The cards a human means to put into the active check, weighed as he plays them: what he can promise. None where he
+     * keeps them.
+     */
+    static List<SkillCard> plan(Situation situation, Outcomes outcomes) {
+        val hand = situation.me().skillCards().cards();
+        val odds = outcomes.odds();
+        if (hand == null || odds.isEmpty()) {
+            return List.of();
+        }
+        val limit = limit(situation);
+        val results = outcomes.results(situation.projection().skillCheck().type(), SoloPlan.hit(situation));
+        val sets = scored(situation, outcomes, odds.get(), results, (usable, treacheryFirst) ->
+                sets(hand, 0, limit.most(), odds.get(), usable, treacheryFirst).stream()
+                        .filter(chosen -> limit.allows(chosen.size()))
+                        .map(chosen -> new Candidate(null, null, chosen, chosen.stream().map(hand::get).toList(), 0, null))
+                        .toList());
+        return (sets.needed().isEmpty() ? sets.all() : sets.needed()).stream()
+                .max(Comparator.comparingDouble(Candidate::score).thenComparing(set -> -set.cards().size()))
+                .map(Candidate::cards)
+                .orElse(List.of());
+    }
+
+    /**
+     * All the cards the seat can help the active check with.
+     */
+    static List<SkillCard> helping(Situation situation, Outcomes outcomes) {
+        val hand = situation.me().skillCards().cards();
+        val odds = outcomes.odds();
+        if (hand == null || odds.isEmpty()) {
+            return List.of();
+        }
+        val limit = limit(situation);
+        val helping = hand.stream().filter(card -> odds.get().strength(card) > 0)
+                .sorted(Comparator.comparingInt((SkillCard card) -> -card.value()))
+                .limit(limit.most()).toList();
+        return limit.allows(helping.size()) ? helping : List.of();
+    }
+
+    // how many cards the seat may put into the active check
+    private static CheckLimit limit(Situation situation) {
+        return CheckLimit.of(situation.projection(), situation.projection().skillCheck().type(), situation.me());
+    }
+
+    /**
+     * The chance that the active check doesn't fail with these cards of the seat's in, and the others following its lead:
+     * none where it has no cards to give one with.
+     */
+    static double chance(Situation situation, Outcomes outcomes, List<SkillCard> cards) {
+        return outcomes.odds()
+                .map(odds -> 1 - odds.following(cards.isEmpty() ? 1 : lead(situation, cards.size())).odds(cards).fail())
+                .orElse(0.0);
+    }
+
+    // How far the humans still to play follow him: they put in about as much of their hands as he did.
+    private static double lead(Situation situation, long cards) {
+        val share = situation.tuning().helpRate() * situation.me().skillCards().count();
+        return Math.clamp(cards / Math.max(1, share), LEAST_LEAD, MOST_LEAD);
+    }
+
+    // the sets of cards to weigh, out of the usable ones
+    private interface Sets {
+        List<Candidate> of(Predicate<SkillCard> usable, boolean treacheryFirst);
+    }
+
+    /**
+     * @param needed those without a card more than the check needs, or that only show who put them in
+     */
+    private record Scored(List<Candidate> all, List<Candidate> needed) {
+    }
+
+    private static Scored scored(Situation situation, Outcomes outcomes, CheckOdds odds, double[] results, Sets sets) {
+        val game = situation.projection();
+        val active = game.skillCheck();
         val stakes = results[0] - results[2];
         // A hidden Cylon who plays right after the current player can reveal at his Action step before anyone acts on
         // what he did here: the exposure costs him only what staying hidden would still bring. Where he would reveal
@@ -195,7 +282,8 @@ public final class SkillCheckPolicy implements Policy {
         };
         // "Scientific Research" and "At Any Cost" make a color count
         val colors = CheckOdds.counted(active);
-        val drewTheColor = drewTheColor(situation, colors);
+        // keeping out for who passes the check alone says nothing
+        val drewTheColor = outcomes.deal().isEmpty() && drewTheColor(situation, colors);
         val cover = situation.playing() == Side.HIDDEN_CYLON && !revealing
                 ? cover(situation, active.investigated(), stakes) : 0;
         val allTreachery = situation.playing() == Side.HUMAN && stakes > 0
@@ -212,10 +300,16 @@ public final class SkillCheckPolicy implements Policy {
                 : active.difficulty();
         val committed = odds.committed();
         val discreet = situation.playing() == Side.HIDDEN_CYLON && !revealing;
+        // what a human said that he adds, and what a hidden Cylon said
+        val pledged = situation.playing() != Side.HUMAN || situation.memory().check() == null ? null
+                : situation.memory().check().pledge(situation.seat(), outcomes::believes);
+        // a human who said that the cards are better saved
+        val saving = situation.playing() == Side.HUMAN && pledged == null && situation.memory().check() != null
+                && situation.memory().check().saved(speaker -> speaker == situation.seat());
+        val word = situation.playing() == Side.HIDDEN_CYLON ? new CheckWord(situation, outcomes) : null;
         val scored = new ArrayList<Candidate>();
-        val share = situation.tuning().helpRate() * situation.me().skillCards().count();
-        for (val candidate : candidates(answers, odds, usable, allTreachery)) {
-            val chances = odds.odds(candidate.cards());
+        for (val candidate : sets.of(usable, allTreachery)) {
+            val chances = odds.odds(candidate.cards(), word == null ? 0 : word.steppingIn(candidate.cards()));
             val expected = Outcomes.expected(chances, results) + miracle(odds, miracleFrom, miracle, candidate.cards());
             val cost = revealing ? outcomes.cost(candidate.cards(), KEPT_ON_REVEAL) : outcomes.cost(candidate.cards());
             val hurting = hurting(odds, candidate.cards());
@@ -228,22 +322,24 @@ public final class SkillCheckPolicy implements Policy {
             boolean surplus = false;
             switch (situation.playing()) {
                 case HUMAN -> {
-                    // The humans still to play follow his lead: they put in about as much of their hands as he did.
-                    // Each weighs his own cards' cost as he puts them in, so the lead doesn't count it again: counted
-                    // here too, the first players held back and the table passed fewer checks.
-                    // the cards of strength 0 go in for their abilities: the others follow his strength
-                    val strong = candidate.cards().stream().filter(card -> card.value() > 0).count();
-                    val lead = Math.clamp(strong / Math.max(1, share), LEAST_LEAD, MOST_LEAD);
-                    val following = odds.following(lead);
+                    // Each of those who follow his lead weighs his own cards' cost as he puts them in, so the lead
+                    // doesn't count it again: counted here too, the first players held back and the table passed fewer
+                    // checks. The cards of strength 0 go in for their abilities: the others follow his strength.
+                    val strong = candidate.cards().stream().filter(card -> card.value() > 0).toList();
+                    val following = odds.following(lead(situation, strong.size()));
                     val followed = following.odds(candidate.cards());
                     val left = treachery - candidate.cards().stream().filter(goesIn).count();
-                    val abilities = strong < candidate.cards().size()
+                    val abilities = strong.size() < candidate.cards().size()
                             ? CheckAbilities.worth(situation, outcomes, following, results, active, candidate.cards())
                             : 0;
                     score = Outcomes.expected(followed, results)
                             + miracle(following, miracleFrom, miracle, candidate.cards()) + abilities - cost
-                            - ALL_IN * left;
-                    surplus = surplus(odds, committed, target, candidate.cards());
+                            - ALL_IN * left
+                            - (pledged == null ? 0 : situation.tuning().talk().word() * pledged.missing(strong));
+                    surplus = surplus(odds, committed, target, candidate.cards())
+                            && (pledged == null
+                            || spared(odds, candidate.cards(), pledged, situation.tuning().talk().spare()))
+                            || saving && !strong.isEmpty() && 1 - followed.fail() < situation.tuning().talk().enough();
                     reason = String.format(Locale.ROOT, "%d in, pass %.0f%%%s%s", candidate.cards().size(),
                             100 * followed.pass(), committed >= target ? ", enough in" : "",
                             abilities != 0 ? String.format(Locale.ROOT, ", abilities %.1f", abilities) : "");
@@ -261,8 +357,10 @@ public final class SkillCheckPolicy implements Policy {
                             .toList();
                     val evidence = pressed(situation, Suspicion.expectedEvidence(situation.tuning().suspicion(),
                             new Suspicion.Contribution(colors, against, helping, candidate.cards().size(), blamable.size(),
-                                    odds.otherCards() * alsoHolding(situation, blamable), destinyCards(situation),
-                                    chances.pass(), stakes, active.investigated(), drewTheColor)));
+                                    word.blamed(candidate.cards(), odds),
+                                    word.othersBlamed(odds) * alsoHolding(situation, blamable),
+                                    CheckOdds.destinyCards(situation.memory()), chances.pass(), stakes, active.investigated(), drewTheColor,
+                                    word.unkept(candidate.cards(), odds))));
                     val covered = candidate.cards().stream()
                             .allMatch(card -> odds.strength(card) > 0 || discreet && harmless(card))
                             ? Math.min(cover, candidate.cards().size()) : 0;
@@ -286,12 +384,43 @@ public final class SkillCheckPolicy implements Policy {
         }
         // A Cylon keeps out of a check that fails without him: what he put in would only show.
         val hopeless = situation.playing().cylon() && odds.chance(lowest(active), List.of()) < HOPELESS;
-        val needed = scored.stream()
+        return new Scored(scored, scored.stream()
                 .filter(candidate -> !candidate.surplus() && (!hopeless
                         || candidate.cards().stream().allMatch(card -> card.value() == 0)))
-                .collect(Collectors.toList());
-        val proposals = best(situation, answers, needed);
-        return proposals.isEmpty() ? best(situation, answers, scored) : proposals;
+                .toList());
+    }
+
+    // The seat said that it passes the check alone: the cheapest of its cards that do. None where they no longer can, by
+    // what the others put in: then it weighs them as ever.
+    private static List<Proposal> alone(Situation situation, LegalAnswers answers, CheckOdds odds, Outcomes outcomes,
+                                        double[] results) {
+        val active = situation.projection().skillCheck();
+        val terms = SoloPlan.Terms.of(situation);
+        val in = odds.in().strength() - SoloPlan.against(situation, outcomes);
+        val scored = new ArrayList<Candidate>();
+        for (val candidate : candidates(answers, odds, card -> odds.strength(card) > 0, false)) {
+            val strength = in + candidate.cards().stream().mapToDouble(odds::strength).sum();
+            val pass = terms.chance(strength, odds.in().sd());
+            if (pass < situation.tuning().talk().sure()) {
+                continue;
+            }
+            val partly = active.partialPass() == null ? pass
+                    : Math.max(pass, new SoloPlan.Terms(active.partialPass(), terms.colors(), terms.destinyCards())
+                            .chance(strength, odds.in().sd()));
+            scored.add(candidate.scored(Outcomes.expected(new CheckOdds.Odds(pass, partly - pass, 1 - partly), results)
+                            - outcomes.cost(candidate.cards()),
+                    String.format(Locale.ROOT, "%d in alone, pass %.0f%%", candidate.cards().size(), 100 * pass), false));
+        }
+        return best(situation, answers, scored);
+    }
+
+    // somebody passes the check alone: the others keep their cards
+    private static List<Proposal> keepOut(Situation situation, LegalAnswers answers, CheckOdds odds, int soloist) {
+        val nothing = candidates(answers, odds, card -> false, false).stream()
+                .filter(candidate -> candidate.cards().isEmpty())
+                .map(candidate -> candidate.scored(0, "p" + soloist + " passes it alone", false))
+                .toList();
+        return best(situation, answers, nothing);
     }
 
     private static boolean harmless(SkillCard card) {
@@ -337,6 +466,14 @@ public final class SkillCheckPolicy implements Policy {
         return committed + total - weakest >= target;
     }
 
+    // Of the cards it promised it keeps back only one the check passes without as surely as this.
+    private static boolean spared(CheckOdds odds, List<SkillCard> cards, Pledge pledged, double chance) {
+        val strong = cards.stream().filter(card -> card.value() > 0)
+                .sorted(Comparator.comparingInt((SkillCard card) -> -card.value())).toList();
+        val without = strong.subList(0, strong.size() - 1);
+        return pledged.missing(without) <= pledged.missing(strong) || odds.odds(without).pass() >= chance;
+    }
+
     private static boolean isTreachery(SkillCard card) {
         return card.type().color() == SkillCardColor.TREACHERY;
     }
@@ -356,29 +493,38 @@ public final class SkillCheckPolicy implements Policy {
                     || !(shape.example() instanceof PlayCardsIntoSkillCheckEvent)) {
                 continue;
             }
-            val cards = pick.cards();
-            val positions = IntStream.range(0, cards.size()).boxed()
-                    .filter(at -> usable.test(cards.get(at)))
-                    .sorted(Comparator.comparing((Integer at) -> !(treacheryFirst && isTreachery(cards.get(at))))
-                            .thenComparingDouble(at -> -Math.abs(odds.strength(cards.get(at)))))
-                    .limit(MOST_CARDS)
-                    .toList();
-            for (int mask = 0; mask < 1 << positions.size(); mask++) {
-                val size = Integer.bitCount(mask);
-                if (size < pick.min() || size > pick.max()) {
-                    continue;
-                }
-                val chosen = new ArrayList<Integer>();
-                for (int bit = 0; bit < positions.size(); bit++) {
-                    if ((mask & 1 << bit) != 0) {
-                        chosen.add(positions.get(bit));
-                    }
-                }
-                chosen.sort(Comparator.naturalOrder());
-                candidates.add(new Candidate(null, shape, chosen, chosen.stream().map(cards::get).toList(), 0, null));
+            for (val chosen : sets(pick.cards(), pick.min(), pick.max(), odds, usable, treacheryFirst)) {
+                candidates.add(new Candidate(null, shape, chosen, chosen.stream().map(pick.cards()::get).toList(), 0, null));
             }
         }
         return candidates;
+    }
+
+    // by position among the cards
+    private static List<List<Integer>> sets(List<SkillCard> cards, int least, int most, CheckOdds odds,
+                                            Predicate<SkillCard> usable, boolean treacheryFirst) {
+        val positions = IntStream.range(0, cards.size()).boxed()
+                .filter(at -> usable.test(cards.get(at)))
+                .sorted(Comparator.comparing((Integer at) -> !(treacheryFirst && isTreachery(cards.get(at))))
+                        .thenComparingDouble(at -> -Math.abs(odds.strength(cards.get(at)))))
+                .limit(MOST_CARDS)
+                .toList();
+        val sets = new ArrayList<List<Integer>>();
+        for (int mask = 0; mask < 1 << positions.size(); mask++) {
+            val size = Integer.bitCount(mask);
+            if (size < least || size > most) {
+                continue;
+            }
+            val chosen = new ArrayList<Integer>();
+            for (int bit = 0; bit < positions.size(); bit++) {
+                if ((mask & 1 << bit) != 0) {
+                    chosen.add(positions.get(bit));
+                }
+            }
+            chosen.sort(Comparator.naturalOrder());
+            sets.add(chosen);
+        }
+        return sets;
     }
 
     // The best answers the decision covers, by what they add to playing nothing: a filling a rule refuses (one Reckless
@@ -451,9 +597,25 @@ public final class SkillCheckPolicy implements Policy {
             return Score.of(situation, List.of(passing));
         }
         val outcomes = new Outcomes(situation);
-        val odds = CheckOdds.of(situation.projection(), situation.memory(), situation.seat(), situation.tuning(),
-                outcomes::cylon).orElseThrow();
-        val hit = active.targetPlayer() != null ? active.targetPlayer() : situation.projection().turn().currentPlayer();
+        val odds = outcomes.odds().orElseThrow();
+        val hit = SoloPlan.hit(situation);
+        // The card for who passes it alone, or the seat's own where that is the seat; the others stay in the hand for it.
+        val deal = human ? outcomes.deal() : Optional.<Deal>empty();
+        if (deal.isPresent()) {
+            val agreed = deal.get().soloist() != situation.seat()
+                    ? SoloHelp.of(situation, outcomes, deal.get()).map(SoloHelp::card)
+                    : SoloPlan.of(situation, outcomes, true).filter(SoloPlan::own).map(SoloPlan::before);
+            val played = agreed.flatMap(card -> playedBefore(decide, card));
+            if (played.isPresent()) {
+                return Score.only(new BotMove.Submit(played.get()),
+                        "for p" + deal.get().soloist() + " who passes it alone", AGREED);
+            }
+            if (deal.get().stands()) {
+                return Score.of(situation, List.of(passing));
+            }
+        }
+        // where the cards are better saved, only one that does something for its player whatever comes of the check
+        val saved = human && situation.memory().check() != null && situation.memory().check().saved(outcomes::believes);
         val before = new BeforeCheck(situation, outcomes, odds, outcomes.results(active.type(), hit));
         val scored = new ArrayList<Candidate>();
         for (val shape : decide.answers().shapes()) {
@@ -464,6 +626,13 @@ public final class SkillCheckPolicy implements Policy {
             val worth = new ArrayList<Candidate>();
             for (int at = 0; at < pick.cards().size(); at++) {
                 val card = pick.cards().get(at);
+                // its own isn't enough: that is why the seat asked for it
+                if (deal.isPresent() && deal.get().soloist() == situation.seat() && card.type() == deal.get().awaited()) {
+                    continue;
+                }
+                if (saved && card.type() != SkillCardType.SUPPORT_THE_PEOPLE) {
+                    continue;
+                }
                 if (!human && (!CYLON_BEFORE.contains(card.type()) || active.type() == SkillCheckType.BRIG
                         && (card.type() != SkillCardType.JURY_RIGGED
                         || hit != situation.seat() && !outcomes.knownCylon(hit)))) {
@@ -486,6 +655,25 @@ public final class SkillCheckPolicy implements Policy {
         val weighed = new ArrayList<>(weighed(decide.answers(), scored, 0));
         weighed.add(passing);
         return Score.of(situation, weighed);
+    }
+
+    // the answer that plays the weakest card of the type before the check
+    private static Optional<Event> playedBefore(Decide decide, SkillCardType type) {
+        for (val shape : decide.answers().shapes()) {
+            if (shape.pick() instanceof Pick.SkillCardPick pick
+                    && shape.example() instanceof PlayCardsBeforeSkillCheckEvent) {
+                val event = IntStream.range(0, pick.cards().size()).boxed()
+                        .filter(at -> pick.cards().get(at).type() == type)
+                        .sorted(Comparator.comparingInt(at -> pick.cards().get(at).value()))
+                        .map(at -> shape.fill(List.of(at)))
+                        .filter(filled -> filled != null && decide.answers().covers(filled))
+                        .findFirst();
+                if (event.isPresent()) {
+                    return event;
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     // The cards worth playing together, the best first: one of each type, and one Reckless or "Restore Order" card.
@@ -521,7 +709,7 @@ public final class SkillCheckPolicy implements Policy {
                 // the cards go in face up: a Cylon still to play doesn't sabotage in sight of everyone
                 case INVESTIGATIVE_COMMITTEE -> Outcomes.expected(odds.inSight().odds(), results) - now
                         + (human() ? inSight() : 0);
-                case JURY_RIGGED -> Outcomes.expected(odds.odds(List.of(), JURY_RIGGED_REDUCTION), results) - now
+                case JURY_RIGGED -> Outcomes.expected(odds.odds(List.of(), SoloPlan.JURY_RIGGED_REDUCTION), results) - now
                         + (human() && fewColors() ? FEW_COLORS : 0);
                 // the color counts for the check: the Destiny cards and a Cylon's cards of it, and the seat's own
                 case SCIENTIFIC_RESEARCH -> fewColors() && holdsMore(card)
@@ -613,19 +801,32 @@ public final class SkillCheckPolicy implements Policy {
     }
 
     // Which of the conflicting cards before a check stay: a human keeps those of the players he trusts, a Cylon those
-    // of the players he takes for Cylons.
+    // of the players he takes for Cylons. A human keeps the card of who passes the check alone before any other: the one
+    // he asked for, or his own.
     private List<Proposal> tiebreak(Situation situation, LegalAnswers answers) {
         val outcomes = new Outcomes(situation);
+        val deal = situation.playing() == Side.HUMAN ? outcomes.deal() : Optional.<Deal>empty();
         val weighed = new ArrayList<Weighed>();
         for (val event : answers.events()) {
             if (event instanceof TiebreakCardsBeforeSkillCheckEvent tiebreak) {
                 val worth = tiebreak.keptCards().stream()
                         .mapToDouble(kept -> outcomes.cylon(kept.playerNumber()))
                         .map(cylon -> situation.playing() == Side.HUMAN ? 1 - cylon : cylon)
-                        .sum();
+                        .sum() + (deal.isPresent() && tiebreak.keptCards().stream().anyMatch(kept ->
+                        kept.playerNumber() == deal.get().soloist()
+                                || kept.skillCard().type() == asked(situation, deal.get().soloist())) ? AGREED : 0);
                 weighed.add(new Weighed(new BotMove.Submit(event), worth, "keep the trusted players' cards"));
             }
         }
         return Score.of(situation, weighed);
+    }
+
+    private static SkillCardType asked(Situation situation, int soloist) {
+        return situation.memory().check().solos().stream()
+                .filter(heard -> heard.player() == soloist)
+                .map(heard -> ((Line.Solo) heard.line()).card())
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 }

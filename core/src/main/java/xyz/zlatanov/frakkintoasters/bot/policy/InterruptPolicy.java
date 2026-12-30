@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.event.interrupt.TiebreakInterruptCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.DieRollProjection;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.ShipProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.SkillCheckProjection;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
@@ -139,6 +140,12 @@ public final class InterruptPolicy implements Policy {
             }
             val card = play.cards().getFirst();
             val humans = humans(situation, outcomes, card, play.calculationsModifier());
+            if (card.type() == SkillCardType.STRATEGIC_PLANNING && offered(situation, situation.seat()) && humans > 0) {
+                return List.of(Proposal.must(new BotMove.Submit(play), "as he said"));
+            }
+            if (card.type() == SkillCardType.STRATEGIC_PLANNING && playedByAnother(situation, outcomes)) {
+                continue;
+            }
             val factor = card.type() == SkillCardType.DECLARE_EMERGENCY ? DECLARE_EMERGENCY_FACTOR : PLAY_FACTOR;
             val score = forSide(situation, outcomes, humans, play) - factor * outcomes.cost(play.cards());
             if (score > 0) {
@@ -147,6 +154,17 @@ public final class InterruptPolicy implements Policy {
             }
         }
         return Score.unpassed(Score.of(situation, weighed), Set.of(new BotMove.Submit(pass)), free);
+    }
+
+    // whether he said that he plays "Strategic Planning" on this roll
+    private static boolean offered(Situation situation, int player) {
+        val ask = situation.memory().rollAsk();
+        return ask != null && ask.rolled() && ask.offered().contains(player);
+    }
+
+    private static boolean playedByAnother(Situation situation, Outcomes outcomes) {
+        return situation.projection().players().stream().map(PlayerProjection::number)
+                .anyMatch(player -> player != situation.seat() && offered(situation, player) && outcomes.believes(player));
     }
 
     // A hidden Cylon plays against the humans only where it decides the game or over the "Brig", and helps them never.

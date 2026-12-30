@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.BotTuning;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
-import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
@@ -41,8 +40,7 @@ class DistrustTest extends PolicyHarness {
     }
 
     private void thresholds(double accuse, double distrust) {
-        tuning = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 1.0, 0.6, accuse, distrust, 0,
-                PositionValue.Weights.DEFAULT, Suspicion.Weights.DEFAULT);
+        tuning = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 1.0, 0.6, accuse, distrust, 0);
     }
 
     private static BotMove best(Policy policy, Situation situation) {

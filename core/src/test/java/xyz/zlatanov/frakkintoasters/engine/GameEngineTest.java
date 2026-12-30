@@ -822,6 +822,20 @@ class GameEngineTest {
     }
 
     @Test
+    void aRevealNamesNoBotBesideAPerson() {
+        engine = start(atOnce(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY));
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+
+        engine.revealWaitedFor(1, Set.of(2));
+
+        assertEquals(new WaitRevealed(1, List.of(3)), engine.journal().entries().getLast());
+
+        engine.revealWaitedFor(1, Set.of(2, 3));
+
+        assertEquals(new WaitRevealed(1, List.of(2, 3)), engine.journal().entries().getLast(), "it waits for bots alone");
+    }
+
+    @Test
     void onlyASecretPauseIsRevealed() {
         assertRejected(() -> engine.revealWaitedFor(1));
 

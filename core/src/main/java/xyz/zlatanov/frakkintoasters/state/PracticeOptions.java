@@ -1,8 +1,6 @@
-package xyz.zlatanov.frakkintoasters.backend.lobby;
+package xyz.zlatanov.frakkintoasters.state;
 
 import lombok.val;
-import xyz.zlatanov.frakkintoasters.state.GameOptions;
-import xyz.zlatanov.frakkintoasters.state.ResourceModifiers;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
@@ -11,7 +9,8 @@ import java.util.Arrays;
 
 /**
  * The options recommended for a practice game: none of them on, no Cylon Leaders, and an easier start for the objective.
- * Its lobby starts with Kobol's, and its page sets the picked objective's with one click, from the wire schema.
+ * Its lobby starts with Kobol's, its page sets the picked objective's with one click, from the wire schema, and the
+ * arena measures the bots with them.
  */
 public final class PracticeOptions {
 

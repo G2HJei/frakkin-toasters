@@ -1,6 +1,8 @@
-// The chat in the log (the settings' "Chat": "In the log"): each message goes after the last line recorded at or before
-// it, by the server's times of both, which a journal entry keeps to the second. A line without a time, from a game
-// stored before the times were kept, counts as before every message.
+// The chat in the log (the settings' "Chat": "In the log"): each message goes after the last line of the entries the
+// server says came before it. One without that place (from the lobby, from before the places were kept, or whose place an
+// undo took back) goes by the server's times of both, which a journal entry keeps to the second: after the last line
+// recorded at or before it. A line without a time, from a game stored before the times were kept, counts as before every
+// message.
 import type { ChatLine, LogEntry } from '../../wire/types';
 import { characterChange, type LogLine } from './story';
 
@@ -11,12 +13,15 @@ export interface ChatPlaces {
   after: Map<string, ChatLine[]>;
 }
 
-export function placeChat(lines: LogLine[], messages: ChatLine[]): ChatPlaces {
-  const place = placer(lines.map((line) => line.entry.at));
+/** @param log the entries the lines tell of */
+export function placeChat(lines: LogLine[], messages: ChatLine[], log: LogEntry[]): ChatPlaces {
+  const index = new Map(log.map((entry, at) => [entry, at]));
+  const byEntry = placer(lines.map((line) => index.get(line.entry) ?? -1));
+  const byTime = placer(lines.map((line) => timeOf(line.entry.at, -Infinity)));
   const leading: ChatLine[] = [];
   const after = new Map<string, ChatLine[]>();
   for (const message of messages) {
-    const before = place(message.at);
+    const before = message.after === null ? byTime(timeOf(message.at, Infinity)) : byEntry(message.after - 1);
     if (before === 0) {
       leading.push(message);
     } else {
@@ -33,7 +38,7 @@ export function placeChat(lines: LogLine[], messages: ChatLine[]): ChatPlaces {
  * player by the one he chose next, and the lobby's by the one chosen at the setup.
  */
 export function charactersSaid(entries: LogEntry[]): (message: ChatLine) => string | null {
-  const place = placer(entries.map((entry) => entry.at));
+  const byTime = placer(entries.map((entry) => timeOf(entry.at, -Infinity)));
   // each seat's characters, by how many entries come before the one that gave or took each
   const played = new Map<number, { from: number; character: string | null }[]>();
   entries.forEach((entry, at) => {
@@ -48,26 +53,25 @@ export function charactersSaid(entries: LogEntry[]): (message: ChatLine) => stri
     if (message.playerNumber === null) {
       return null;
     }
-    const before = place(message.at);
+    const before = message.after ?? byTime(timeOf(message.at, Infinity));
     return played.get(message.playerNumber)?.findLast((change) => change.from <= before)?.character ?? null;
   };
 }
 
-// How many of the entries recorded at these times a message comes after: the last one recorded at or before it, and a
-// message without a time after every one.
-function placer(times: (string | null)[]): (at: string | null) => number {
-  // the earliest time from each entry on, which never decreases: the entries from the first one later than the message
-  // on all come after it, even where the times go back
-  const earliestFrom = new Array<number>(times.length);
+// How many of the lines or entries at these places (their times, or their entries' indexes) a message comes after: the
+// last one at or before it.
+function placer(places: number[]): (said: number) => number {
+  // the earliest place from each one on, which never decreases: those from the first one later than the message on all
+  // come after it, even where the places go back
+  const earliestFrom = new Array<number>(places.length);
   let earliest = Infinity;
-  for (let at = times.length - 1; at >= 0; at--) {
-    earliest = Math.min(earliest, timeOf(times[at], -Infinity));
+  for (let at = places.length - 1; at >= 0; at--) {
+    earliest = Math.min(earliest, places[at]);
     earliestFrom[at] = earliest;
   }
-  return (at) => {
-    const said = timeOf(at, Infinity);
+  return (said) => {
     let low = 0;
-    let high = times.length;
+    let high = places.length;
     while (low < high) {
       const middle = (low + high) >> 1;
       if (earliestFrom[middle] > said) {

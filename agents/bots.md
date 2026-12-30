@@ -1,7 +1,7 @@
 # Bots
 
-A bot plays a seat from what that seat's player sees, and answers only what the engine lists. It lives in `core`'s
-`bot/` package. The arena (test fixtures, `arena/`) plays whole games of bots.
+A bot plays a seat from what that seat's player sees, answers only what the engine lists, and says in the chat what it
+plans. It lives in `core`'s `bot/` package. The arena (test fixtures, `arena/`) plays whole games of bots.
 
 ## The bot
 
@@ -26,7 +26,9 @@ A bot plays a seat from what that seat's player sees, and answers only what the 
   `Wait` only when not asked.
 - The intent: the answer picked with an option (`Choose.then`) is kept in the memory and given when that decision is
   asked, as the table's intent does; it's dropped when it no longer covers.
-- `Bot.standard()` is the bot the backend and the presets play; `Bot.plain()` only `DefaultPolicy`.
+- `Bot.say(input, cue)` is what it says in the chat, and `Bot.say(input, move)` what it says of its answer right before
+  it gives it ([Talk](#talk)).
+- `Bot.standard()` is the bot the backend and the presets play; `Bot.plain()` only `DefaultPolicy`, and it is silent.
 
 `DefaultPolicy` passes what the auto-pass toggles would pass (`Decide.pass`, `Choose.passOption`: an interrupt card,
 the cards before a check, an ability offered on a trigger), but never the cards into a check, and otherwise takes a
@@ -38,21 +40,23 @@ Order".
 `BotTuning` holds a bot's numbers; `BotPreset` names them ("Steady", the default, "Bold", "Wary", "Rookie"), and a
 seat's copy is jittered by its seed (`jittered`). The weights shape how a bot plays more than how often it wins (see
 "Arena"); `slips` is the share of its answers a bot leaves to `DefaultPolicy`, as a new player slips (`Bot.SLIP`,
-only "Rookie", at 0.4), which is what makes it lose.
+only "Rookie", at 0.4), which is what makes it lose. It never slips where the others count on what it said.
 
 ## Fair by construction
 
 `ArchitectureTest` holds the bots to what a player sees: `..bot..` doesn't depend on `Game`, `..state.view..`,
 `..operation..`, any `EventProcessor` or the engine (only `engine.answer` and the fact records), and nothing in `core`
-but `..bot..` reads `projection/`. A rule the bot needs and a processor holds moves to `state`
-(`LoyaltyDeckComposition`). The projection's skill check counts a "Jury Rigged" played before it only once the cards
-before it are revealed (`beforeKnown`), or its difficulty would give the card away.
+but `..bot..` reads `projection/`. What the others plan or saw a bot knows only from the text of the chat, a bot's read
+as a person's ([Talk](#talk)). A rule the bot needs and a processor holds moves to `state` (`LoyaltyDeckComposition`).
+The projection's skill check counts a "Jury Rigged" played before it only once the cards before it are revealed
+(`beforeKnown`), or its difficulty would give the card away.
 
 ## Memory
 
-`BotMemory` is derived, never stored: `fold(log, sequence)` reads the seat's `LiveUpdateProjection` from where it left
-off, so it is rebuilt from the journal after a restart or an undo (`fold` returns `false` for an incremental log with
-an undo: fold anew from 0; a host's reveal of whom a secret pause waits for and added time tell them nothing). It holds:
+`BotMemory` is derived, never stored: `fold(log, sequence, said)` reads the seat's `LiveUpdateProjection` and the chat
+from where it left off, so it is rebuilt from the journal and the stored lines after a restart or an undo (`fold`
+returns `false` for an incremental log with an undo: fold anew from 0; a host's reveal of whom a secret pause waits for
+and added time tell them nothing). It holds:
 
 - each skill check (`CheckMemory`): who put how many cards in (a `CardsLost` from a hand, shown or hidden, then the
   cards placed; a card from a hand straight into a divided pile, "Force Their Hand", counts too), the Destiny cards,
@@ -60,8 +64,10 @@ an undo: fold anew from 0; a host's reveal of whom a secret pause waits for and 
   (the seat's own when it plays them, everyone's at the reveal, `PlayedBeforeRevealed`), the colors that count
   (`counted`: its own, Engineering after "Scientific Research", Treachery after "At Any Cost" unless it lost the
   tiebreak, Politics for the Chief of Staff), the divided piles (`against` and `helping` judge a card put in as the
-  engine totals it: the pile it lies on, a non-matching card of a color that counts helping), the two Destiny cards
-  "Trust Instincts" lays face up (`openDestiny`), cards shown or looked at, the strength and the result;
+  engine totals it: the pile it lies on, a non-matching card of a color that counts helping; the piles stay as they were
+  revealed, since a card thrown out or taken later was in the check all the same), the two Destiny cards
+  "Trust Instincts" lays face up (`openDestiny`), cards shown or looked at (one added from a hand to the open check is
+  its player's), who was a Cylon for everyone as it began (`openCylon`), the strength and the result;
 - who went to the "Brig" or "Sickbay" (`Confinement`), with the events that led there and their actors;
 - who chose whom for the "Brig", "Sickbay" or an execution (`Accusation`): the vote of the "Admiral's Quarters" or the
   "Airlock", whatever its result, a Quorum Card or a character's action that sent him, and a Crisis Card's pick, with
@@ -83,7 +89,8 @@ an undo: fold anew from 0; a host's reveal of whom a secret pause waits for and 
   the scopes the seat acts in: a pilot's character moves with his fighter unrecorded), so it doesn't move one straight
   back (`leftThisTurn`);
 - the Mission Card on top of its deck where the seat saw it (`missionOnTop`), who left one there after a look
-  (`missionKeptBy`), and how many went under since the deck was last shuffled (`missionsUnder`).
+  (`missionKeptBy`), and how many went under since the deck was last shuffled (`missionsUnder`);
+- what the players said, and what they then did ([Talk](#what-a-bot-remembers-of-it)).
 
 `BotMemoryTest` checks a seat's counts against the game's report and journal, and that a log folded at once gives what
 folding it as it went gave.
@@ -124,7 +131,7 @@ folding it as it went gave.
   (exact), each player's cards put in (from the memory; a card's strength from the decks, `DeckStats`, for the check
   from a human and against it from a Cylon, mixed by his suspicion), the cards whose source the log didn't show, the
   players still to play (after the one asked, the current player last: `helpRate` times his hand, twice that from who
-  accuses at the "Admiral's Quarters", one at most in the "Brig", none from a revealed Cylon, their count spread as
+  accuses at the "Admiral's Quarters", no more than he may put in, none from a revealed Cylon, their count spread as
   well) and the two Destiny cards by what their deck holds (two of each of the six colors: `destinyCardMean` for the
   colors that count, and their spread), the only cards nobody knows under "Investigative Committee". The cards put in
   face up ("Investigative Committee") count as they are, the seat's own cards and those still to come besides.
@@ -141,6 +148,10 @@ folding it as it went gave.
   Research", "At Any Cost"), and `withoutDestiny()` drops the Destiny cards ("Guts and Initiative"). Once those cards
   are played, the active check counts their color (`counted`: the projection's `SkillCheckEffect`s, and the Politics of
   "Chief of Staff").
+- `CheckLimit`: how many cards a player may put into a check if any, as everyone can tell: 1 at most in the "Brig" or as
+  a Cylon, a Cylon Leader too, 2 Infiltrating or in "Detention", and what his character's abilities change ("Vanity",
+  "Calculating", "Misguided", "Impulsive"), nothing of them in a Super Crisis. `CheckLimitTest` holds it against the
+  processor's own rule, which the bots can't call.
 - `CardWorth`: a Skill Card's worth in a hand by side: a color's need (the share of the Crisis Cards' checks that
   count it, Treachery none), its strength and its ability (`ability`: "Executive Order", "Declare Emergency",
   "Critical Situation" and "Build Nuke" most); for a human the need, for a revealed Cylon the colors the checks don't
@@ -173,6 +184,7 @@ folding it as it went gave.
     Victory" 0.4, "Change of Plans" 0.4, a Cylon ship or centurion destroyed 0.4, a resource gained 0.4, a repair 0.8,
     a color named at "Captain's Cabin" 0.3, "Strategic Planning" or "Calculations" for the humans 1.2 (against them as
     much more suspect);
+  - what he said and didn't keep, and what others say he is ([Talk](#what-a-word-is-worth-afterwards));
   - a section that cost the humans beyond the other by the table (0.05 a resource, half for a check's top, its odds
     unknown; a hidden Cylon judges his own by 0.3, `CHOICE_JUDGED`, as a person at the table would); ◆ helping before
     the Sleeper Agent phase and holding back after it (0.7); ◆ keeping out of a failed check of a color drawn in the
@@ -205,7 +217,8 @@ who goes to the "Brig" past the ones he may keep and otherwise holds its risk; t
 holder's hand, nothing for those the hand limit takes and the rest up to half less the fuller the hand (`FULL_HAND`); a
 prospective check (`CheckOdds.prospective`, everyone putting in his share); the cost of cards (`CARD_WORTH` plus their
 strength, by `thrift`, less late in the game, nothing for the cards the hand limit takes, the next draw's included,
-so a full hand spends its weakest cards for free, half for a Cylon); a destination's value (`destination`); a hidden
+so a full hand spends its weakest cards for free, and a strong one for what it is worth above the one he keeps in its
+place; half for a Cylon); a destination's value (`destination`); a hidden
 Cylon's exposure cost (the exposure an act adds by `stealth`, less where the stakes are high, more as the end nears);
 whether a hidden Cylon is nearly exposed (`nearlyExposed`, 0.8 of his `revealPatience`: he plays safe); and for the
 Cylon policies a Super Crisis Card's value played now and drawn blind (`superCrisisWorth`), whether a human
@@ -541,30 +554,30 @@ humans; `ActionValues.byName` finds a card by its event's name (every card is te
   (`BotMemory.leftThisTurn`: the move, the activation or "Full Throttle" is no answer), as nothing changed there since.
   A Piloting card that attacks with his own fighter ("Maximum Firepower", "Full Throttle" with a Cylon ship at its
   destination, valued by its move and that attack) takes the place of the fighter's plain attack: the best one listed is
-  worth at least what the attack was (`PILOTING_FIRST`), and the plain attack goes.
-  From an assault raptor he lands only with Galactica's space clear (`Board.mayLand`: no Cylon ship in it and 2 civilian
-  ships at most); otherwise a move aboard is no answer for him. He launches in an assault raptor first (0.3), which
-  raiders destroy only on a 7 or 8 and which hits a basestar twice as often, then in a Mark II (0.15), leaving the Mark
-  VIIs to the unmanned launches, next to a heavy raider in a launch area (his attack on it before it boards Galactica at
-  its next activation) and else nearer the civilian ships (`Board.nearCivilians`: 0.05 for each in the area, halved for
-  each area between). One pilot in space is enough: while another flies, a pilot takes neither the "Hangar Deck"'s
-  action nor a crisis's offer to launch himself (a forced launch is the default policy's). `ActionValues` holds one
-  small function per action from the threats on the board: "Weapons Control" by its hit odds on the most dangerous Cylon
-  ship, "Command" by the two best activations (an attack, an escort or a move), a viper's launch or move by `Flights`,
-  an unmanned viper launched only where it has work (`Board.vipersNeeded`: a civilian ship with a raider in its area or
-  the next, or a basestar in its area, or 3 civilian ships in space) and kept in the "Reserves" otherwise (also by
-  "Command", "Launch Reserves" and the CAG's action, whose other action adds nothing to an activation not worth doing),
-  a Mark VII first, then a Mark II, an assault raptor last (0.02 and 0.01, a tie-break: the "Reserves" offer each type
-  to each launch area), its escort by `Board.escort`, and where an escort is listed no unmanned launch is taken, the
-  "Hangar Deck" for a pilot by the launch, the action it adds and the best his viper does with it in the launch area and
-  after it by the plan, and the fighter kept, "Communications" by the two civilian ships it moves
-  furthest from danger, a move to "Communications" or "Command" a third more while civilian ships are in space (an
-  "Executive Order" may send him back to them, and one counts a tenth more per civilian ship for a target there), the
-  "Brig"'s check for a human at least the little an unknown action is worth (a fail costs nothing, so he tries it rather
-  than let the action go), "Main Batteries" by its roll (raiders only, by `Board.pressure`: two on 4 to 6, four on 7 or
-  8; a fighter there hit on 2 or 3, a civilian ship on 1), "Launch Scout" by `JumpPolicy.scouting` on a roll of 3 or
-  more against the raptor lost below it, "FTL Control" by the crises the track would still take and the
-  Cylon ships a jump puts off (they go to the Cylon Fleet board, and the pursuit track brings them back) against the
+  worth at least what the attack was (`PILOTING_FIRST`), and the plain attack goes. From an assault raptor he lands only
+  with Galactica's space clear (`Board.mayLand`: no Cylon ship in it and 2 civilian ships at most); otherwise a move
+  aboard is no answer for him. He launches in an assault raptor first (0.3), which raiders destroy only on a 7 or 8 and
+  which hits a basestar twice as often, then in a Mark II (0.15), leaving the Mark VIIs to the unmanned launches, next
+  to a heavy raider in a launch area (his attack on it before it boards Galactica at its next activation) and else
+  nearer the civilian ships (`Board.nearCivilians`: 0.05 for each in the area, halved for each area between). One pilot
+  in space is enough: while another flies, a pilot takes neither the "Hangar Deck"'s action nor a crisis's offer to
+  launch himself (a forced launch is the default policy's). `ActionValues` holds one small function per action from the
+  threats on the board: "Weapons Control" by its hit odds on the most dangerous Cylon ship, "Command" by the two best
+  activations (an attack, an escort or a move), a viper's launch or move by `Flights`, an unmanned viper launched only
+  where it has work (`Board.vipersNeeded`: a civilian ship with a raider in its area or the next, or a basestar in its
+  area, or 3 civilian ships in space) and kept in the "Reserves" otherwise (also by "Command", "Launch Reserves" and the
+  CAG's action, whose other action adds nothing to an activation not worth doing), a Mark VII first, then a Mark II, an
+  assault raptor last (0.02 and 0.01, a tie-break: the "Reserves" offer each type to each launch area), its escort by
+  `Board.escort`, and where an escort is listed no unmanned launch is taken, the "Hangar Deck" for a pilot with a
+  fighter left to launch, in the "Reserves" or unmanned in space (`launches`), by the launch, the action it adds and the
+  best his viper does with it in the launch area and after it by the plan, and the fighter kept, "Communications" by the
+  two civilian ships it moves furthest from danger, a move to "Communications" or "Command" a third more while civilian
+  ships are in space (an "Executive Order" may send him back to them, and one counts a tenth more per civilian ship for
+  a target there), the "Brig"'s check for a human at least the little an unknown action is worth (a fail costs nothing,
+  so he tries it rather than let the action go), "Main Batteries" by its roll (raiders only, by `Board.pressure`: two on
+  4 to 6, four on 7 or 8; a fighter there hit on 2 or 3, a civilian ship on 1), "Launch Scout" by `JumpPolicy.scouting`
+  on a roll of 3 or more against the raptor lost below it, "FTL Control" by the crises the track would still take and
+  the Cylon ships a jump puts off (they go to the Cylon Fleet board, and the pursuit track brings them back) against the
   population the roll risks, less with the seat's own "Strategic Planning" or "Calculations" in hand, divided by
   `riskAppetite` (the final jump always, unless its roll may take the last population; from the -3 space only with the
   Cylon ships pressing: 7 around Galactica, a basestar counting 2, and 2 fewer for each of raiders next to a civilian
@@ -577,34 +590,35 @@ humans; `ActionValues.byName` finds a card by its event's name (every card is te
   Room" by the first Mutiny Card on a distrusted player and half that title, "Attorney" by the prisoner's release (by
   trust, the seat itself above all) and the action where he goes, less the miracle kept, "Critical Situation" 0.6 less
   than the action where he stands (the card kept for a turn that needs it), "Executive Order" by its target's trust and
-  the action where he stands, as he would take it, and in a battle (`Board.battle`: 1 with 5 Cylon ships around
-  Galactica, a basestar counting 2, or 3 civilian ships there, 2 once raiders reach a civilian ship) 0.5 more each for
-  one who flies (in a fighter, a pilot at the "Hangar Deck" with no other in space, or anyone at "Command" or
-  "Communications"), and more for one in "Sickbay" or the "Medical Center" by the 4 Skill Cards he then draws at his
-  turn and the trauma token he leaves there (`rescued`; so ordered he moves, whatever he could do where he is), the nuke
-  by what each roll destroys times `Board.pressure`, lifted by the chance of "Strategic Planning" and "Calculations"
-  (the seat's own hand, or `playedByTrusted`), less what holding it is worth: 3 nukes' worth at the start, falling to
-  nothing as the game nears its end (`lateness`) or with 5 to 15 Cylon ships around Galactica, a basestar counting 2,
-  and 0.7 to 1.2 times that by the chance of "Strategic Planning", a Skill Card's action, a Quorum and a Mutiny Card
-  ([Card plays](#card-plays)), "Negotiation" for a human only with no Cylon ship around Galactica (the pursuit track
-  stands still), "Preventive Policy" for a human only on a resource at 3 or less, the fuel of a jump that is near, or
-  the population with a civilian ship unguarded (`Board.civiliansUnguarded`) or from
-  "FTL Control" about to jump at the -1 space, not twice for one resource, "Maximum Firepower" for 2 ships to hit at
-  least, "Raptor Specialist" for a raptor when none is left, else an assault raptor, "Build Nuke" below 2 nukes, "Scout
-  for Fuel" more at Earth or with fuel low, "Test the Limits" the less the damage, "Unorthodox Plan" as the location
-  were it whole, a human's Personal Goal by its resource but at least 2.5 (kept to the end it costs the resource, which
-  ended more games at Kobol than the humans won there, and its condition may not hold again; a Cylon keeps his), kept
-  short of 7 distance while its resource is above 3 (revealed before, the card goes into the Loyalty deck for a new one,
-  rule 5.3.1.1), "Sickbay" and the "Brig" by that reveal for the holder of "Self Destruction" (so he doesn't move out
-  first), the Cylon locations through `RevealedCylonPolicy.harm`; an action it doesn't know is worth a little. The
-  accusations ("Admiral's Quarters", the "Airlock", "Arrest Order") are `AccusePolicy`'s, past the seat's threshold, as
-  is the planned way to the title of a President past it; a Mutiny Card dealt by the "Press Room", "Make a Deal" or
-  "Ruined Reputation" goes to nobody but the most suspect (`Outcomes.spares`);
-  "Execute Prisoner" and "Discharge of a Firearm" are for a player it knows to be a Cylon (`CardPlays`), a hidden
-  Cylon's shot for a human. "Captain's Cabin" counts more for each player the fewer cards he holds (1.6 times a card
-  with an empty hand, 0.12 less for each he holds, 0.3 at least), and everyone names Politics there, then Leadership,
-  Tactics, Engineering and Piloting as the decks run out (`cabinColor`), but Treachery a Cylon who has revealed or means
-  to (`RevealPolicy.revealsSoon`).
+  two actions where he stands, as he would take them (one at "FTL Control" and in the "Engine Room", which do nothing
+  the second time in a turn; none his sheet keeps him from, nor the "Engine Room"'s without two cards), and in a battle
+  (`Board.battle`: 1 with 5 Cylon ships around Galactica, a basestar counting 2, or 3 civilian ships there, 2 once
+  raiders reach a civilian ship) 0.5 more each for one who flies (in a fighter, a pilot at the "Hangar Deck" with one to
+  launch and no other in space, or anyone at "Command" or "Communications"), and more for one in "Sickbay" or the
+  "Medical Center" by the 4 Skill Cards he then draws at his turn and the trauma token he leaves there (`rescued`; so
+  ordered he moves, whatever he could do where he is), the nuke by what each roll destroys times `Board.pressure`,
+  lifted by the chance of "Strategic Planning" and "Calculations" (the seat's own hand, or `playedByTrusted`), less what
+  holding it is worth: 3 nukes' worth at the start, falling to nothing as the game nears its end (`lateness`) or with 5
+  to 15 Cylon ships around Galactica, a basestar counting 2, and 0.7 to 1.2 times that by the chance of "Strategic
+  Planning", a Skill Card's action, a Quorum and a Mutiny Card ([Card plays](#card-plays)), "Negotiation" for a human
+  only with no Cylon ship around Galactica (the pursuit track stands still), "Preventive Policy" for a human only on a
+  resource at 3 or less, the fuel of a jump that is near, or the population with a civilian ship unguarded
+  (`Board.civiliansUnguarded`) or from "FTL Control" about to jump at the -1 space, not twice for one resource, "Maximum
+  Firepower" for 2 ships to hit at least, "Raptor Specialist" for a raptor when none is left, else an assault raptor,
+  "Build Nuke" below 2 nukes, "Scout for Fuel" more at Earth or with fuel low, "Test the Limits" the less the damage,
+  "Unorthodox Plan" as the location were it whole, a human's Personal Goal by its resource but at least 2.5 (kept to the
+  end it costs the resource, which ended more games at Kobol than the humans won there, and its condition may not hold
+  again; a Cylon keeps his), kept short of 7 distance while its resource is above 3 (revealed before, the card goes into
+  the Loyalty deck for a new one, rule 5.3.1.1), "Sickbay" and the "Brig" by that reveal for the holder of "Self
+  Destruction" (so he doesn't move out first), the Cylon locations through `RevealedCylonPolicy.harm`; an action it
+  doesn't know is worth a little. The accusations ("Admiral's Quarters", the "Airlock", "Arrest Order") are
+  `AccusePolicy`'s, past the seat's threshold, as is the planned way to the title of a President past it; a Mutiny Card
+  dealt by the "Press Room", "Make a Deal" or "Ruined Reputation" goes to nobody but the most suspect
+  (`Outcomes.spares`); "Execute Prisoner" and "Discharge of a Firearm" are for a player it knows to be a Cylon
+  (`CardPlays`), a hidden Cylon's shot for a human. "Captain's Cabin" counts more for each player the fewer cards he
+  holds (1.6 times a card with an empty hand, 0.12 less for each he holds, 0.3 at least), and everyone names Politics
+  there, then Leadership, Tactics, Engineering and Piloting as the decks run out (`cabinColor`), but Treachery a Cylon
+  who has revealed or means to (`RevealPolicy.revealsSoon`).
 - `Missions`, for an Earth game's "Bridge" and "Tactical Plot": "The Search for Home" brings 2 distance, so the humans
   look for it and leave it on top. Until the fleet has reached it no mission is attempted before the Sleeper Agent
   phase, which the distance would bring on sooner. A look is worth 1.5 and more the likelier the top card is the one (1
@@ -661,43 +675,202 @@ The objective's goal: its 7 distance, then Galactica's return, then the ships an
   or two tokens destroyed; and the "Shipyard"'s Cylon look, which puts a ship costlier than the average on top of the
   Locked stack for a Cylon and at the bottom for a human. `NewCapricaPolicyTest` covers each.
 
+## Talk
+
+The bots say short lines in the chat: who passes a check alone, which cards each one adds and then puts in, when the
+cards are better saved, whom an "Executive Order" would serve, "Strategic Planning" for a roll, and what a look at a
+Loyalty Card showed. People may say the same lines, typed or through the page's helper, and count as a bot that says
+them. The talk brings no pause, question, event or fact: the bots speak at a pause the game makes anyway, and with the
+talk off (`-Ptalk=off`, `frakkin.bots.talking`) every game goes as it went without it.
+
+### The lines (`bot/talk/`)
+
+`Line` is what a bot means and `LineText` its wording, both ways: `write` fills a template, and `read` finds the lines
+among the sentences of a message. A bot learns of the others' plans only what `read` makes of their messages, so the
+people at the table know as much as the bots do.
+
+| Line | Text |
+|---|---|
+| `Pledge` | "I'll add 1 high, 2 mid, 1 low" (`Bracket`: low 0 to 2, mid 3 and 4, high 5 and 6) |
+| `Playing` | "I'm playing 1 high, 1 mid", said right before those cards go in |
+| `Solo` | "I can solo pass this", with a card "I can solo pass this if somebody plays {card}" |
+| `Offer` | "I'll play {card}" |
+| `Save` | "Let's save our cards: we can't pass this" and "Let's save our cards: failing this costs little" |
+| `OrderRequest` | "Give me an Executive Order", with a `Promise` "...: I'll escort the civilian ships", "attack the Cylon ships", "play a card", "use {location}" or "leave Sickbay" |
+| `RollRequest` | "Can somebody play Strategic Planning on my roll?" |
+| `Claim` | "{character} is a Cylon", "{character} is human" |
+| `Denial` | "I'm human" |
+
+`read` goes past case, punctuation and a few synonyms ("I can add", "I'm adding", "someone", "medium"), and takes a
+character by any name that only one character of the game has. Everything else says nothing to a bot: free text, a
+question but the one for "Strategic Planning", and what stands in quotation marks. No line names a card's color, or
+tells whose a card in a check was. The page's helper gets the templates and names with the wire schema (`TalkSchema`),
+and `lines.test.ts` holds the names to the table's labels.
+
+### When the bots speak
+
+`Cue.of(projection, memory)` lists what there is to talk about at a pause: a person's line (`CHAT`), a look at Loyalty
+Cards (`LOOK`), the turn of a player who may hold an "Executive Order" (`ORDER`), a player asked for his action
+(`ACTION`), a check that begins (`CHECK`), unless "Political Prowess" has named its result, and the first cards into it
+asked for (`CARDS`). Everyone sees each of them, and an interrupt window has none: that the bots speak never tells whom
+the game asks.
+
+`TalkRound` holds one round per cue. Every bot may say one line, then once more a line on what it heard since; the last
+to put cards into a check speaks first, so who plays first has heard everyone. A cue with an opener (who looked, who
+acts) starts with his line, and without one nobody speaks. A revealed Cylon and an eliminated player don't speak, nor
+does a Cylon Leader's bot. `Bot.say(input, cue)` gives the first line one of the `Talker`s has (`CheckTalk`,
+`OrderTalk`, `RollTalk`, `LoyaltyTalk`), with a randomness apart from the answers' (`Bot.talkRandom`).
+
+One line comes outside the rounds: `Bot.say(input, move)` is what a bot says of the move it is about to make. Whoever
+plays the bot (the arena's seat, `BotDriver`) puts it into the chat first, so those who answer after it have heard it.
+
+### What a bot remembers of it
+
+`BotMemory.fold` hears each message where it was said (`Said`: its place in the seat's own log), the bot's own too, so a
+memory folded anew hears them alike. Nobody listens to a revealed Cylon or an eliminated player, and an observer has no
+seat. A `CheckMemory` holds the lines about its check, those said since its Crisis Card came included: `solos()` (a
+person's before a bot's, then the first), `pledge(player)` (his last one; none once somebody the reader believes said,
+before his cards went in, that they are better saved, nor once everyone saw the check lost), `playing(player)` (the
+cards he named as he put his in; named before his turn they are a pledge), `cards(player)` (those, or else his pledge),
+`offers(card)`, `saved(believed)`. The others are in `lines()`, `request(player)` (his ask for an "Executive Order" this
+turn), `rollAsk()`, `orders()` (each "Executive Order", what its target had promised, and whether he did it),
+`glances()` (who looked at how many of whose Loyalty Cards) and `claims()` (the last word of each on each). A promise
+binds only who made it: when the seat changes hands (a `Said` without a text) its open promises go, while its claims
+stay. After an undo the lines past it have no place any more, and a bot says again what still fits.
+
+### Skill checks
+
+`TalkTuning` holds the thresholds. A human takes a player's word while he suspects him by less than `trusted` (0.5), a
+Cylon where the table does (`Outcomes.believes`, `Suspicion.table`). The presets differ in it: "Bold" passes a check
+alone at 80%, and lies more often (70%) and for less (1 resource); "Wary" does it at 95% and believes only who he
+suspects by less than 0.4; "Rookie" believes up to 0.7.
+
+- **Solo.** A human says it where his strongest cards pass the check with 90% (`sure`), whatever its two Destiny cards
+  are (`Destiny` counts every way they fall), with 3 to spare for each revealed Cylon still to play and up to 2 for the
+  hidden ones, and where the pass is worth those cards (`SoloPlan`). Where they do it only with "Guts and Initiative",
+  "Jury Rigged" or "Scientific Research" before the check, he plays his own or asks for one: the one those he trusts
+  most likely hold, by the colors they drew, and none below 15% (`held`). `Deal` is the word that stands: the first one
+  the seat believes. The others offer the card he asked for, or one that helps him (`SoloHelp`: one Reckless card at
+  most), keep any other to themselves, and put nothing into the check. He plays the cheapest set that keeps his word,
+  with what the others put in all the same as the odds have it (`CheckOdds.in`: its strength, and how far that may be
+  off); where no set does any more, he weighs his cards as ever. His word falls when the card he asked for doesn't come,
+  where he may not put in enough cards for it (`CheckLimit`), or once he put in fewer than could do it; then the others
+  step in. They hold him to 75% (`kept`), not to their own 90%, since a "Bold" bot or a person says it sooner. Who puts
+  cards in against it is a Cylon at 80% (`stranger`), and the humans weigh their own as ever; the one card of a Cylon
+  everyone knows changes nothing, since the soloist reckons with it.
+- **Pledge.** Where nobody passes it alone, each says which cards he means to put in (`SkillCheckPolicy.plan`), and
+  later only more. `CheckOdds` counts the strength promised, as far as he is human, in place of the cards expected of
+  him; one who says nothing though he did at other checks counts for 0.3 of his (`quiet`). A promised card left out
+  costs him 2 (`word`), unless the check passes at 97% without it (`spare`). Where the cards go in face up
+  ("Investigative Committee") the promise falls once everyone sees the check lost: even with what he promised, and two
+  strong cards from each player after him, more than a strong card is missing.
+- **"I'm playing ..."** Right before his cards go in a human names them, all of them, so those after him know what is
+  in: `CheckOdds` counts them by the kinds named, and a solo stands only while the cards named can do it. Nothing where
+  they are just those he promised, none, or in everyone's sight ("Investigative Committee"). A card of strength 0, which
+  goes in for its ability, is a low one.
+- **"Let's save our cards."** Only a human who keeps his own strong cards says it: that the check can't be passed, where
+  somebody promised cards and those with all of his own give less than 25% (`hopeless`), and that failing costs little,
+  where the results are less than 1 resource apart (`little`), but not of a check against a player. It is advice: the
+  others are expected to put in 0.4 of their cards (`saved`), a pledge made before binds nobody, and who can bring the
+  check to 50% (`enough`) says so and adds them, he who said it like any other. Before the check nobody plays a card
+  then but "Support the People".
+- **A hidden Cylon** (`CheckLies`) says one line a check at most, and none that nobody would believe. The cards he puts
+  in for cover he names as they are. Otherwise, from 2 resources at stake (`lieFrom`), he lies every second time
+  (`lying`): that he passes the check alone, that it can't be passed, or cards he doesn't put in. The lie could be true
+  (enough cards in his hand, of the colors everyone saw him draw), and it is worth more to him than the suspicion it
+  brings; which one he takes goes by that worth. As he puts in a card that hurts the check he calls his cards something
+  else, as many of them, in any case: where everyone names his cards, silence would give him away. Only where he had
+  promised as many he says nothing, and they pass for those.
+
+### What a word is worth afterwards
+
+`WordKept` holds what was said about an ended check against the cards that then lay open, knowing only what everyone
+knows, and its reader's own looks. It is evidence like any other ([Evaluation](#evaluation), `Suspicion.Words`): 0.6 for
+each promised card that is missing (too few put in, unless the check passed without them, or no card of that strength
+among the open ones, shared by who promised one), 3 for each card named as it went in that is missing so, whatever was
+at stake, since nothing comes between naming the cards and playing them, 2.2 for a solo without the cards for it, 0.8
+for the first who put cards in though another was to pass it alone, 0.6 for a "save" on a check that nearly passed or
+that cost a lot; the first and the last from stakes of 2 on. Cards promised or named that are there count 0.2
+(`vouched`) where the ones against the check are looked for, so a sabotage falls on those who had said nothing. Keeping
+out for a solo or a "save" is never held against anyone. A hidden Cylon weighs the same of himself before he plays
+(`CheckWord`).
+
+### "Executive Order" and "Strategic Planning"
+
+- A human asks for an "Executive Order" where his two best actions where he stands (`OrderUse`) are worth 2 or more
+  together (`orders.ask`), or 1 where they are more than everyone sees (`unseen`): he knows his cards, the giver
+  doesn't. He keeps quiet where somebody else is the better choice for everyone all the same. Two ask in a turn at most,
+  each once.
+- He promises the action he will choose, so what guards the civilian ships comes first as it does for the target of an
+  order (`guarding`), and a card only where he may play it (`playable`). A pilot who has to fly to the next area for it
+  promises what he does there. From "Command" he promises an escort or an attack only with an unmanned fighter beside a
+  civilian or a Cylon ship: one that has to fly there may be left behind for a launch.
+- The ask adds 0.5 to the giver's own estimate (`ActionValues.ordered`), and what that lacks of 3 (`counts`), since
+  whoever asks has something to do. It adds less by the asker's suspicion, twice that for who plays next, and nothing
+  for a promise he can't keep as the table stands: no ship is left for it, or his sheet keeps him from the location
+  (`OrderUse.possible`). It never replaces the estimate. A human keeps to his promise while it does the humans any good
+  (`orders.word`), and whether he did speaks for him (0.3) or against him (0.8).
+- **The trick.** A hidden Cylon who plays next and means to reveal then asks too (`OrderTalk.trick`). Ordered, he does
+  the humans the most harm he can while hidden, and reveals in his turn, or with the order's last action where no action
+  does more harm than a revealed Cylon's turn (`RevealPolicy.harmsFirst`).
+- Who is about to roll asks for "Strategic Planning" where it adds 0.4 or more (`ActionValues.lift`), he holds none and
+  somebody he trusts may hold one (`held`). The first who holds one says that he plays it, and does; the others keep
+  theirs.
+
+### Loyalty Cards
+
+A human who looked at Loyalty Cards says what the player is. A hidden Cylon clears another Cylon, and accuses a human
+every second time (`lying`), but nobody the table trusts more than him nor one somebody who looked has cleared. Who is
+called a Cylon answers once that he is human.
+
+A claim is weighed with the deals of the Loyalty deck (`Suspicion.claimed`): in each, a human who looked says what he
+saw at 97% (`witness`), one who saw nothing is right at 60% (`guess`), and a Cylon says the one as well as the other. So
+an accusation throws suspicion on both, and only the seat's own look is certain. A word the seat knows to be false is a
+human's slip at 0.3%. A look showed only the cards he held then: one of the Sleeper Agent phase may have come since.
+
 ## Arena
 
 `./gradlew :core:arena -Pgames=200 -Pplayers=3-7 -Phumans=steady -Pcylons=default
-[-Pobjective=EARTH|IONIAN_NEBULA|NEW_CAPRICA|all] [-Pseed=S] [-Prounds=300] [-PhumanTuning=...] [-PcylonTuning=...]
+[-Pobjective=EARTH|IONIAN_NEBULA|NEW_CAPRICA|all|each] [-Poptions=default|practice] [-Pseed=S] [-Prounds=300]
+[-PhumanTuning=...] [-PcylonTuning=...] [-Ptalk=on|off|Solo,Offer,...] [-Presults=path] [-Pbaseline=path]
 [-Preport=path]` plays seeded games with a player per side: a preset's name, `default` for `Bot.plain()`, `random` for
-the fuzzer's answers. Each seat (`ArenaSeat`, an `Answerer` for `Playout`) builds its projection and folds its log at
-each pause, as the backend does, and plays for its side as its projection says; it has the recommended auto-pass toggles
-(`PassModes.RECOMMENDED`, `Playout.Options .withPassModes`), as a bot's seat has at the table, so the engine passes
-those windows without asking it. A filling the processor refuses, or a wait while asked, is a fallback (`REFUSED`,
-`WAITED`) and the first listed answer plays. Between decisions a seat is asked only about its Motive Cards, the one
-anytime answer at a table (the test fixtures' own anytime event isn't one). The round cap is 300: bots that send each
-other to the "Brig" play long games. `-PhumanTuning` and `-PcylonTuning` move a side's weights for a run (`ArenaTuning`:
+the fuzzer's answers. `all` takes the objectives by turns and `each` plays every seed at each of them; `practice` plays
+the options recommended for a practice game (`PracticeOptions`) in place of the lobby's defaults. Each seat
+(`ArenaSeat`, an `Answerer` for `Playout`) builds its projection and folds its log at each pause, as the backend does,
+and plays for its side as its projection says; it has the recommended auto-pass toggles (`PassModes.RECOMMENDED`,
+`Playout.Options .withPassModes`), as a bot's seat has at the table, so the engine passes those windows without asking
+it. A filling the processor refuses, or a wait while asked, is a fallback (`REFUSED`, `WAITED`) and the first listed
+answer plays. Between decisions a seat is asked only about its Motive Cards, the one anytime answer at a table (the test
+fixtures' own anytime event isn't one). The round cap is 300: bots that send each other to the "Brig" play long games.
+`-PhumanTuning` and `-PcylonTuning` move a side's weights for a run (`ArenaTuning`:
 `helpRate=0.5,value.jump=0.5,suspicion.sabotage=0.3`, a dotted name reaching into the position and evidence weights),
-the coordinate search by hand; the report's run line names them, and `-Preport` writes the report elsewhere. The
-fuzzer's games have the same seats, all "Steady" (`ArenaSeat.bots`), without the toggles, so every window is asked
-([testing.md](testing.md#random-playouts)).
+the coordinate search by hand; the report's run line names them, and `-Preport` writes the report elsewhere. `-Presults`
+keeps who won each game, and `-Pbaseline` sets a run against such a file (`ArenaPairs`): the same seeds, so the
+difference comes with a smaller error than two win rates of different games would. The bots talk before each answer as
+at a table (`ArenaTalk`, each line through its text and its reader), `-Ptalk` silences them or leaves them some kinds of
+lines, to measure each on its own. The fuzzer's games have the same seats, all "Steady" (`ArenaSeat.bots`), without the
+toggles, so every window is asked ([testing.md](testing.md#random-playouts)).
 
-`ArenaReport` writes `bot-report.md` between its markers: win rates and game lengths per player count and per
-objective (`all` plays the four by turns, as the fuzzer's), the endings
-per player count (the fuzzer's `Endings`), the losses per game (each resource, the Skill Cards that left and reached
-the hands, the Mutiny Cards drawn and the players sent to the "Brig", each by the events it happened in, and the loss
-that emptied the resource a game ended on), what each side did with its actions (`ArenaGame.acted`: an action's
+`ArenaReport` writes `bot-report.md` between its markers: win rates and game lengths per player count and per objective,
+the endings per player count (the fuzzer's `Endings`), the losses per game (each resource, the Skill Cards that left and
+reached the hands, the Mutiny Cards drawn and the players sent to the "Brig", each by the events it happened in, and the
+loss that emptied the resource a game ended on), what each side did with its actions (`ArenaGame.acted`: an action's
 decision, its option, a viper's activation by its kind, and `no action` where a bot let one go), how often each event
-ran, the skill checks by their stakes when their
-cards were first asked for (how many passed, partly passed, the cards in, and how many the hidden Cylons flipped: the
-journal played again at the end, each card by the hand it left, a check whose result would have been another without
-their cards), how suspect the human bots found the true hidden Cylons and the humans by the round
-(`ArenaGame.observe`, once a turn per seat, outside the answer's time), the hidden Cylons (each player who held a "You
-Are a Cylon" card, a Cylon Leader not counted: whether he revealed, at his execution, which the journal shows as a
-reveal inside a `RevealCylonOnExecutionEvent` scope, and whether he went to the "Brig" while hidden), the reveals by
-the reason of the bot's answer (`ArenaGame.revealing`, its numbers left out) and by power, each with its round,
-distance and how often the Cylons won in its turn, the fuzzer's findings (a `NO_END` with every human in the "Brig" is
-the valid stall, and every other stop is listed), the fallbacks, the decisions by kind and by policy (a Rookie's slips
-as `slip`), the kinds the default policy answered with the share of each kind's answers it gave, and the time per
-answer and per fold. `-Pseed` plays one game, prints how it ended with the inputs before a finding, and traces it in
-`core/build/arena/<players>p-<seed>.txt`: each answer with its policy, reason and move, each check's difficulty with
-the seat's matching cards, and a line per turn with the resources, the jump track and the ships in space.
+ran, the skill checks by their stakes when their cards were first asked for (how many passed, partly passed, the cards
+in, the humans' cards that changed nothing, and how many the hidden Cylons flipped: the journal played again at the end,
+each card by the hand it left, a check whose result would have been another without their cards), what the bots said by
+side and what came of it (the solos and pledges kept, the orders used as promised, the claims that were true), how
+suspect the human bots found the true hidden Cylons and the humans by the round (`ArenaGame.observe`, once a turn per
+seat, outside the answer's time), the hidden Cylons (each player who held a "You Are a Cylon" card, a Cylon Leader not
+counted: whether he revealed, at his execution, which the journal shows as a reveal inside a
+`RevealCylonOnExecutionEvent` scope, and whether he went to the "Brig" while hidden), the reveals by the reason of the
+bot's answer (`ArenaGame.revealing`, its numbers left out) and by power, each with its round, distance and how often the
+Cylons won in its turn, the fuzzer's findings (a `NO_END` with every human in the "Brig" is the valid stall, and every
+other stop is listed), the fallbacks, the decisions by kind and by policy (a Rookie's slips as `slip`), the kinds the
+default policy answered with the share of each kind's answers it gave, and the time per answer and per fold. `-Pseed`
+plays one game, prints how it ended with the inputs before a finding, and traces it in
+`core/build/arena/<players>p-<seed>.txt`: each answer with its policy, reason and move, each check's difficulty with the
+seat's matching cards, and a line per turn with the resources, the jump track and the ships in space.
 
 Measured at 200 games per player count (3 to 7, Kobol), with no fallback and no finding (2026-12-11, after the
 pilots' launches below):
@@ -965,9 +1138,65 @@ pilots' launches below):
   hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
   take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis
   Contact" discard pays for its Mutiny Card.
-- The presets: "Bold" and "Wary" win as "Steady" does (6.8% and 6.9% between themselves). "Rookie" (`slips` 0.4)
-  loses to "Steady" on either side: its humans win 4 games in 1,000 against "Steady" Cylons, passing 28% of the
-  checks, and "Steady" humans win 107 against its Cylons.
+- The talk (2026-12-30; "Steady" on both sides with the options recommended for a practice game, the 7-player games with
+  their Cylon Leader; 20,000 games a run, 1,000 per player count and objective on the seeds from 1, compared as pairs):
+  the humans won 23.6% instead of 21.6% (+1.9 ± 0.4). Each run adds one line, or something the bots make of the lines,
+  to the run before:
+
+| Added | Humans won | Against silence | Step |
+|---|---|---|---|
+| Fixes of the silent play | 21.9% | +0.3 ± 0.3 | +0.3 ± 0.3 |
+| `Solo`, and `Offer` for it | 22.0% | +0.4 ± 0.3 | +0.1 ± 0.3 |
+| `Pledge` | 22.9% | +1.3 ± 0.3 | +0.9 ± 0.3 |
+| `Save`: we can't pass this | 23.2% | +1.6 ± 0.3 | +0.3 ± 0.2 |
+| `Save`: failing this costs little | 23.5% | +1.8 ± 0.4 | +0.3 ± 0.3 |
+| The words as evidence (`Suspicion.Words`) | 23.5% | +1.8 ± 0.4 | 0.0 ± 0.3 |
+| The hidden Cylons' lies about checks | 23.2% | +1.5 ± 0.3 | -0.3 ± 0.2 |
+| `OrderRequest` | 24.1% | +2.5 ± 0.4 | +1.0 ± 0.3 |
+| `RollRequest`, and `Offer` for it | 23.9% | +2.3 ± 0.4 | -0.2 ± 0.1 |
+| `Claim` | 23.9% | +2.2 ± 0.4 | -0.1 ± 0.1 |
+| `Denial` | 23.9% | +2.2 ± 0.4 | 0.0 ± 0.0 |
+| `Playing` | 23.6% | +1.9 ± 0.4 | -0.3 ± 0.3 |
+
+- On seeds that nothing was tuned on (from 20001, 20,000 games each) the same code won 4,709 games with all lines and
+  4,450 in silence: +1.3 ± 0.4, where the ladder's seeds give the talk alone, without the fixes, +1.7 ± 0.4. New Caprica
+  (+4.0 ± 0.7) and 3 and 4 players (+1.9 ± 0.8, +3.5 ± 0.9) gain there too, the rest stays within the noise.
+- By objective the talk won 29.3% at Kobol from 27.8%, 21.7% at Earth from 21.0%, 20.1% at the Ionian Nebula from 19.5%
+  and 23.2% at New Caprica from 18.2%, most of that with the orders asked for; from 3 to 7 players 24.6%, 34.4%, 17.1%,
+  25.4% and 16.3%, from 21.9%, 30.3%, 15.7%, 24.1% and 16.3%. No game stopped and no answer fell back.
+- What it changes in the play, against the fixed silent one: 53% of the checks pass instead of 47%, the humans win 49%
+  of the stakes of the checks they want to pass instead of 45%, 64% of their cards change nothing instead of 67%, and
+  the hidden Cylons flip 3.7% of the checks instead of 6.3%. The humans play 7.0 "Executive Orders" a game instead of
+  5.6, and go to the "President's Office" 2.0 times instead of 1.1. They say 69 lines a game (27 pledges, 17 asks for an
+  order, 12 times the cards they play), the hidden Cylons 4, 3 of them the cards they play.
+- What came of the words, a game: 2.9 of the humans' 4.7 solos had their cards there, and 94% of those checks passed;
+  1.6 asked for a card nobody played. They put in all they promised in 89% of their pledges, and did what they promised
+  with 99% of the 4.8 "Executive Orders" that went to one who asked. Hidden Cylons name their cards falsely in 7 of 10
+  cases, and hardly ever get the order they ask for (154 of 12,355 asks in 20,000 games with the default options).
+- With the default options the talk won 14.3% instead of 13.4% (+0.9 ± 0.3 on 20,000 games): Kobol 21.5% both ways,
+  Earth 13.9% from 13.4%, Ionian Nebula 12.7% from 12.2%, New Caprica 9.0% from 6.5%. The tables of `bot-report.md` are
+  of these games.
+- Seeing the Cylons better wins the humans no games: with `Playing` more checks pass (53.2% from 52.8%) and fewer are
+  flipped (3.7% from 4.2%), but the exposed Cylons reveal in round 3.8 instead of 4.0, and a revealed one does more harm
+  than a hidden one. On the seeds from 10001 the words as evidence cost 0.5 ± 0.3 points, and in a trial of 500 games
+  humans who knew every Cylon won 7.6 ± 2.1 less. The words are weighed all the same, as the user wants them to be.
+- The values were picked in labs, which play the same check or turn on from the same state with one value changed and
+  compare what it leaves the humans. The talk is worth 0.20 ± 0.01 resources a check (65,000 checks; 0.5 at 10 to 20
+  resources at stake, 2.6 above), an ask for an order 0.05 ± 0.01 a turn (6,900 turns), one for "Strategic Planning"
+  nothing measurable. Most values lie on a plateau: `hopeless` from 0 to 0.4, `sure` to 0.99, `spare` to 0.995, `enough`
+  from 0.35, asks from 0.5 to 2, a `counts` of 2 to 4 and an `orders.word` of 0 to 2 changed little or nothing.
+- The first row of the table is what the work on the talk fixed in the silent play: a full hand no longer gives away its
+  strong cards for free (`Outcomes.cost`), the odds count no Destiny cards after "Guts and Initiative" and no revealed
+  card that left the check, and know how many cards a player may put in (`CheckLimit`), and an "Executive Order" reckons
+  with what the target's sheet keeps him from (`barred`), a location that works once a turn (`onceATurn`) and a "Hangar
+  Deck" without a fighter left (`launches`).
+- The presets (2026-12-30, with the options recommended for a practice game, 5,000 or 10,000 games a run, compared as
+  pairs with "Steady" on both sides): the practice lobby's mix of "Steady", "Bold" and "Wary" plays like "Steady" alone
+  (22.7%, -0.1 ± 0.5). With "Wary" on both sides the humans win 2.7 ± 0.7 more, 1.9 ± 0.5 of it from its Cylons, who
+  sabotage less and reveal later; with "Bold" 2.0 ± 0.7 less. As humans they come close to "Steady": "Wary" +1.3 ± 0.5
+  and on fresh seeds +0.4 ± 0.5, "Bold" -0.8 ± 0.5. The talk costs none of them anything against their own silence: the
+  mix +0.8 ± 0.5, "Bold" +0.3 ± 0.7, "Wary" +1.4 ± 0.7. "Rookie" (`slips` 0.4) loses to "Steady" on either side: its
+  humans win 3.8% against "Steady" Cylons (1.4% in silence), and "Steady" humans 36.5% against its Cylons (35.3%).
 - The Cylons ("Steady" on both sides, the 20,000 games of 2026-12-12): 85% of the hidden Cylons reveal, in round 4.1
   on average: 45% of them exposed, 41% from the "Brig" (after a round there, accused, or with no way out), 11% for
   their power and 3% at their execution; 35% go to the "Brig" while hidden. They flip up to 12% of the checks, help
@@ -987,15 +1216,18 @@ as a person's do.
 `BotDriver` plays them (see [Backend](backend.md)): each `GameAdvanced` queues a task for the bot seats it names (the
 asked ones, and a Cylon Leader holding Motive Cards, who may reveal one at any time). The task takes the seat's view
 (`GameSessions.botView`: the projection, its token, and the log since the memory's sequence) and folds it into the
-seat's memory. The memory is kept per game and seat, whoever holds it, and folded anew from 0 on a miss, an undo or
-a restore: the view's `epoch` changes whenever stored entries were replaced. The bot thinks off the game's lock and
+seat's memory. The memory is kept per game and seat, whoever holds it, and folded anew from 0 on a miss, an undo or a
+restore: the view's `epoch` changes whenever stored entries were replaced. The bot thinks off the game's lock and
 answers at once with the token it was given: the table plays the answers one log line at a time, each for as long as
-what it tells takes ([frontend-table.md](frontend-table.md)), so it shows nothing of how long the bot thought.
-The seat's tuning is its preset's, jittered by the game's seed and the seat; its randomness is
-`Bot.random(seed, seat, playedSize)`, so a bot answers a position the same way after a restart.
-A stale token drops the answer (the game moved on, and the task runs again if it was asked meanwhile); any other
-refusal is a bug, logged, and the first listed answer plays instead. The sweep wakes the bot seats a running game
-waits for without a task, as after a restart.
+what it tells takes ([frontend-table.md](frontend-table.md)), so it shows nothing of how long the bot thought. Before a
+bot answers, the bots of its table talk about what there is to talk about ([Talk](#talk)), also where only people are
+asked and after a person's line; the bots of a table think one at a time, so each has heard the others. What a bot says
+of its answer goes into the chat before the answer goes in. Before a check they give their cards after the people, who
+may still say something until then. The seat's tuning is its preset's, jittered by the game's seed and the seat; its
+randomness is `Bot.random(seed, seat, playedSize)`, so a bot answers a position the same way after a restart. A stale
+token drops the answer (the game moved on, and the task runs again if it was asked meanwhile); any other refusal is a
+bug, logged, and the first listed answer plays instead. The sweep wakes the bot seats a running game waits for without a
+task, as after a restart.
 
 ## Frontend
 
@@ -1006,14 +1238,18 @@ bots" on the play page opens a lobby of the user and a "Steady", a "Bold" and a 
 answer" answers its asked seat once through the standard bot at the default preset and shows its policy and reason: the
 tool to look at a policy in a set-up position.
 
+The bots' lines stand in the chat, each once the table has played what came before it, and a player may hide them. A
+person says a line through the chat's quick lines, which offer what fits the moment
+([frontend-table.md](frontend-table.md)).
+
 ## Decisions
 
-What the bots plan decided (the plan is done and deleted; roadmap J keeps what is left):
+What the bots plan and the talk's plan decided (both are done and deleted; roadmap J keeps what is left):
 
 1. Bots live in `core` (`bot/`), and the backend only drives them: the arena measures them without Spring, and `core`
    stays without libraries.
-2. A bot reads only its seat's projection and its viewer's log (`ArchitectureTest`), so it is fair to the table and to
-   the seat's next holder.
+2. A bot reads only its seat's projection, its viewer's log (`ArchitectureTest`) and the text of the chat, so it is fair
+   to the table and to the seat's next holder.
 3. Bots answer only with the listed answers, through `GameSessions.submit`/`choose` with the state token, the event
    written by the codec as a client's. The journal can't tell a bot from a person: no fact, event or `FORMAT_VERSION`
    came with them.
@@ -1035,12 +1271,31 @@ What the bots plan decided (the plan is done and deleted; roadmap J keeps what i
 10. The bots answer as fast as they think, and the table paces what they did: a line shows for as long as what it tells
     takes, so its timing tells nothing of what the bot thought. The bots leave no gap between their answers, so a person
     playing a Cylon Leader reveals a Motive Card only while the game waits for a person: a requirement met only between
-    two bot answers passes unseen.
+    two bot answers passes unseen. Before a check they answer after the people the game asks with them, who can still
+    say what they plan.
 11. A bot never stalls a game: a refused answer falls back to the first listed answer, and the sweep wakes any game
     that waits for a bot without a task.
 12. Presets only, no difficulty levels: "Steady" (the default), "Bold", "Wary", and "Rookie" for new players.
-13. Bots don't chat.
+13. The bots talk in the chat and nowhere else: lines of a fixed wording, which people can say too, read and counted
+    alike whoever says them. No back channel, and no pause, question or event for it: they speak in the time the game
+    takes anyway.
 14. A bot's name carries its preset ("Steady Bot 1"), so the table sees how each one plays.
 15. Practice games are games like any other: they count toward the user's 8 games, show in the players' pages and
     results, and can be the site's last game. Only the play page tells them apart (`game_bundle.practice`), and its all
     games hide them unless asked.
+16. Human bots never lie. A hidden Cylon lies from the start of the game, about every second time where 2 resources or
+    more are at stake, and only where the lie is worth the suspicion it brings. The cards he puts in against a check he
+    calls something else every time: every bot says which cards it puts in, so silence would tell on him.
+17. The first word that a player passes a check alone stands, a person's before a bot's. Keeping out for it, or because
+    somebody said that the cards are better saved, is never held against anyone. "Let's save our cards" is advice.
+18. A bot says of others only what it saw, never what it guesses, and only a look of its own is certain to it.
+19. An ask for an "Executive Order" adds to the giver's own estimate and never replaces it: taking the askers' word for
+    what their actions are worth cost the humans 5.0 ± 2.1 points in 500 games. So the line carries no worth, and an ask
+    counts the same from whoever is trusted alike.
+20. A Cylon Leader's bot is silent. What a person says in that seat counts by how far he is trusted.
+21. What was said before an undo stays in the chat and counts no more. A promise binds who made it, not who takes over
+    his seat.
+22. A line's place in the journal stays on the server, since it would tell how many secret entries a player wasn't
+    shown: each viewer gets its place in his own log.
+23. The lines' wording lives in `core`, as the bots read it back: the one exception to the wording in
+    `frontend/src/labels/`.

@@ -23,6 +23,7 @@ import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
+import xyz.zlatanov.frakkintoasters.state.ship.HumanFighter;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
@@ -36,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.CAVIL;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.FELIX_GAETA;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.SHERMAN_DOC_COTTLE;
 
 /**
  * What the cards and abilities are worth on the board as it stands ({@link CardPlays}, {@link ActionValues}).
@@ -106,6 +108,29 @@ class CardPlaysTest extends PolicyHarness {
 
         hiddenCylon(GAETA);
         assertEquals(0, values(GAETA).location(ARMORY));
+    }
+
+    // "Specialized" forbids Cottle an Engineering Card's "Action:".
+    @Test
+    void whoMayNotPlayARepairGoesToNoDamagedLocationForIt() {
+        galacticaBoard.damage(ARMORY).damage(RESEARCH_LAB).damage(COMMUNICATIONS);
+        ops.player(GAETA).removeCharacter();
+        player(GAETA).character(SHERMAN_DOC_COTTLE);
+        hand(GAETA, card(SkillCardType.REPAIR));
+
+        assertEquals(0, values(GAETA).location(ARMORY));
+    }
+
+    @Test
+    void theHangarDeckIsWorthNothingWithoutAFighterToLaunch() {
+        val unmanned = viperAt(GALACTICA_SPACE_4);
+        galacticaBoard.reserves().stream().filter(HumanFighter.class::isInstance)
+                .forEach(fighter -> ops.ship(fighter.id()).destroy());
+        assertTrue(values(APOLLO).location(HANGAR_DECK) > 0, "the unmanned one in space");
+
+        ops.ship(unmanned.id()).destroy();
+        assertEquals(0, values(APOLLO).location(HANGAR_DECK));
+        assertEquals(0, values(APOLLO).orderSpot(HANGAR_DECK));
     }
 
     // With nothing worth moving for, the seat waits where an "Executive Order" serves it.

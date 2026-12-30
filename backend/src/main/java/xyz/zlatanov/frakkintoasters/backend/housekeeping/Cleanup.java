@@ -132,8 +132,8 @@ public class Cleanup {
                 .list();
         for (val game : games) {
             try {
-                val line = chat.announce(game.getKey(), warning.apply(Duration.between(now, game.getValue().plus(after))));
-                events.publishEvent(new Chat.Posted(game.getKey(), line));
+                events.publishEvent(chat.announce(game.getKey(),
+                        warning.apply(Duration.between(now, game.getValue().plus(after)))));
                 warned++;
             } catch (RuntimeException e) {
                 log.warn("Game {} couldn't be warned of its deletion", game.getKey(), e);

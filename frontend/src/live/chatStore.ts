@@ -81,9 +81,14 @@ export function useChatOnScreen(shown: boolean): void {
   }, [shown, newest]);
 }
 
-/** Whether a message came after the given one, from someone else: the viewer's own words are never new to him. */
+/** The last message that isn't a bot's: only those count as new. */
+export function lastOfPeople(messages: ChatLine[]): number | undefined {
+  return messages.findLast((line) => !line.bot)?.id;
+}
+
+/** Whether a message came after the given one, from another person: the viewer's own words are never new to him, nor a bot's. */
 export function isNewTo(line: ChatLine, after: number | null, myId: string | undefined): boolean {
-  return after !== null && line.id > after && line.userId !== myId;
+  return after !== null && line.id > after && line.userId !== myId && !line.bot;
 }
 
 // the last message said by a time, 0 for none; the last of all without one, as a first visit has nothing new

@@ -1,16 +1,19 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArtImg } from '../../art/Art';
+import { Glyph } from '../../art/Glyph';
 import { characterArt } from '../../art/images';
 import { dateAndTime, timeOfDay } from '../../labels/clock';
 import { constantLabel, playerLabel } from '../../labels/describe';
 import { seatChangeText } from '../../labels/seatChange';
-import { isNewTo, useChatStore } from '../../live/chatStore';
+import { isNewTo, lastOfPeople, useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine } from '../../wire/types';
 import { useFollowBottom } from '../log/useFollowBottom';
 import { charactersSaid } from '../log/withChat';
 import { NewMark } from '../NewMark';
 import { useTable } from '../tableContext';
+import { useShownMessages } from './botLines';
+import { QuickLines, useSpeaker } from './QuickLines';
 
 export const MAX_LENGTH = 500;
 
@@ -26,8 +29,8 @@ export interface ChatPanelProps {
 }
 
 export function ChatPanel({ head, writes, myId, send, autoFocus = false }: ChatPanelProps) {
-  const messages = useChatStore((state) => state.messages);
-  const { scrollRef, contentRef, following, unseen, onScroll, toBottom } = useFollowBottom(messages);
+  const messages = useShownMessages();
+  const { scrollRef, contentRef, following, unseen, onScroll, toBottom } = useFollowBottom(lastOfPeople(messages));
   const firstNew = useChatStore((state) => state.messages.find((line) => isNewTo(line, state.seen, myId))?.id);
   const markSeen = useChatStore((state) => state.markSeen);
   const characterOf = useCharactersSaid();
@@ -71,6 +74,9 @@ export interface ChatComposeProps {
 
 export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProps) {
   const rejected = useChatStore((state) => state.rejected);
+  const speaker = useSpeaker();
+  const [quick, setQuick] = useState(false);
+  const quickId = useId();
   const [draft, setDraft] = useState('');
   const input = useRef<HTMLTextAreaElement>(null);
 
@@ -82,19 +88,30 @@ export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const say = (text: string) => {
+    useChatStore.getState().clearRejected();
+    return send(text);
+  };
   const submit = () => {
     const text = draft.trim();
-    if (!text || !writes) {
-      return;
-    }
-    useChatStore.getState().clearRejected();
-    if (send(text)) {
+    if (text && writes && say(text)) {
       setDraft('');
     }
   };
 
   return (
     <>
+      {writes && speaker && quick && (
+        <QuickLines
+          {...speaker}
+          id={quickId}
+          say={(text) => {
+            if (say(text)) {
+              setQuick(false);
+            }
+          }}
+        />
+      )}
       {writes ? (
         <form
           className="chat-compose"
@@ -120,6 +137,19 @@ export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProp
               }
             }}
           />
+          {speaker && (
+            <button
+              type="button"
+              className="quick-toggle cf"
+              aria-expanded={quick}
+              aria-controls={quick ? quickId : undefined}
+              aria-label="Quick lines"
+              title="Quick lines: the bots understand them"
+              onClick={() => setQuick(!quick)}
+            >
+              <Glyph name="LINES" />
+            </button>
+          )}
           {draft.length > MAX_LENGTH - 50 && <small className="muted">{MAX_LENGTH - draft.length} left</small>}
         </form>
       ) : (
@@ -167,6 +197,7 @@ export function useCharactersSaid(): (line: ChatLine) => string | null {
 export function ChatLineItem({ line, character: said, continued = false }: { line: ChatLine; character: string | null; continued?: boolean }) {
   const writer = useChatStore((state) => (line.userId ? state.names[line.userId] : undefined));
   const site = sitesOwn(line);
+  const className = site ? 'chat-line admin' : line.bot ? 'chat-line bot' : 'chat-line';
   // the site's own lines carry its name on the play page too
   const name = site ? 'Frakkin Toasters' : (writer ?? '');
   const character = site ? null : said;
@@ -175,7 +206,7 @@ export function ChatLineItem({ line, character: said, continued = false }: { lin
   const text = line.seatChange ? seatChangeText(line.seatChange, writer ?? 'Someone', line.playerNumber === null ? null : playerLabel(line.playerNumber, said)) : line.text;
   if (continued) {
     return (
-      <li className={site ? 'chat-line continued admin' : 'chat-line continued'} title={line.at ? dateAndTime(line.at) : undefined}>
+      <li className={`${className} continued`} title={line.at ? dateAndTime(line.at) : undefined}>
         <span className="line-token" aria-hidden="true" />
         <div className="line-body">
           <span className="chat-text">{text}</span>
@@ -185,7 +216,7 @@ export function ChatLineItem({ line, character: said, continued = false }: { lin
   }
   const token = site ? <img src="/logo.svg" alt="" /> : portrait ? <ArtImg art={portrait} /> : <span className="initial">{name.slice(0, 1) || '?'}</span>;
   return (
-    <li className={site ? 'chat-line admin' : 'chat-line'}>
+    <li className={className}>
       <span className="line-token">{token}</span>
       <div className="line-body">
         <span className="chat-head">

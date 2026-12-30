@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
 import xyz.zlatanov.frakkintoasters.backend.sandbox.Sandboxes;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameStarted;
 import xyz.zlatanov.frakkintoasters.state.GameOptions;
+import xyz.zlatanov.frakkintoasters.state.PracticeOptions;
 import xyz.zlatanov.frakkintoasters.state.ResourceModifiers;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
@@ -29,7 +30,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -341,23 +341,6 @@ class LobbyTest extends BackendTest {
     }
 
     @Test
-    void thePracticeOptionsGiveMoreResourcesByTheObjectiveAndNoCylonLeaders() {
-        val resources = Map.of(
-                ObjectiveCard.KOBOL, new ResourceModifiers(0, 1, 1, 2),
-                ObjectiveCard.EARTH, new ResourceModifiers(1, 1, 1, 2),
-                ObjectiveCard.IONIAN_NEBULA, new ResourceModifiers(0, 1, 2, 2),
-                ObjectiveCard.NEW_CAPRICA, new ResourceModifiers(0, 1, 2, 3));
-        val cylonLeaders = Stream.of(Character.values())
-                .filter(character -> character.type() == CharacterType.CYLON_LEADER).toList();
-
-        for (val objective : ObjectiveCard.values()) {
-            val options = PracticeOptions.of(objective);
-            assertEquals(GameOptions.builder().bannedCharacters(cylonLeaders).resources(resources.get(objective)).build(), options);
-            assertTrue(options.problem(6).isEmpty(), "only a 7 player game needs a Leader");
-        }
-    }
-
-    @Test
     void aLiveGameStartsOnlyWithEveryoneHere() {
         val host = createUser("Adama");
         val game = lobby.host(host, "Evening").id();
@@ -653,6 +636,24 @@ class LobbyTest extends BackendTest {
         Thread.sleep(50);
         chat.announce(game, "This lobby will be deleted");
         assertTrue(summary(lobby.games(adama).mine(), game).newChat());
+    }
+
+    // The bots talk at every check: only that one took a seat is news.
+    @Test
+    void whatABotSaysIsNothingNew() throws Exception {
+        val adama = createUser("Adama");
+        val game = lobby.host(adama, "Bot chatter").id();
+        val bot = lobby.addBot(game, adama, null, null).players().getLast().userId();
+        assertTrue(summary(lobby.games(adama).mine(), game).newChat());
+        presence.seen(game, adama, Instant.now());
+        Thread.sleep(50);
+
+        jdbc.sql("""
+                        INSERT INTO chat_message (game_bundle_id, user_id, player_number, text, created_at)
+                        VALUES (:game, :bot, 2, 'I''ll add 1 high', now())""")
+                .param("game", game).param("bot", bot).update();
+
+        assertFalse(summary(lobby.games(adama).mine(), game).newChat());
     }
 
     // A set of decisions asks several players at once: each of them is told the game waits for him.

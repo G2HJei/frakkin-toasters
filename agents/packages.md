@@ -51,8 +51,9 @@
 - `projection/`: what a `Viewer` may see, as plain records the backend turns into JSON, and what a finished game counts
   (`GameReport`, `GameTally`, `Feat`; [projections.md](projections.md)). In `core` only `bot/` reads it.
 - `bot/`: the bots, which play a seat from what its player sees: `Bot`, `BotMemory`, `Situation`, `BotPreset`, the
-  policies in `bot/policy/`, and the estimates they score with in `bot/eval/` (`EffectTable`, `PositionValue`,
-  `CheckOdds`, `Suspicion`, `CardWorth`, `Dice`; [bots.md](bots.md)).
+  policies in `bot/policy/`, the estimates they score with in `bot/eval/` (`EffectTable`, `PositionValue`,
+  `CheckOdds`, `Suspicion`, `CardWorth`, `Dice`), and what they say in the chat in `bot/talk/` (`Line`, `LineText`,
+  `Cue`, `TalkRound`; [bots.md](bots.md)).
 - `state/`: the game state model. `Game` (top level), `Turn` (see [turn-loop.md](turn-loop.md)), `Player` (`turns()` counts his own turns),
   `Team` (the winner in `GameView.outcome()`), `Die` (d8), `DieRoll`, `Randomness`, `RemovedComponents`, `PlayerPile`,
   the `@Mutates` marker.

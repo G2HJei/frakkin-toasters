@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.bot.eval.EffectTable;
 import xyz.zlatanov.frakkintoasters.bot.eval.Position;
 import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.FactApplier;
@@ -38,6 +39,7 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.state.Die;
 import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.Player;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.Team;
@@ -47,6 +49,7 @@ import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import xyz.zlatanov.frakkintoasters.state.skill.PlayedCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
@@ -56,11 +59,13 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * What one arena game's bots did: one thread fills it, the run merges it.
@@ -130,6 +135,57 @@ final class ArenaGame {
         }
         trace.add("t" + turn + " " + projection.turn().step() + " p" + seat + " " + side.name().toLowerCase() + " "
                 + kind + check + " -> " + answer.policy() + ": " + answer.reason() + " | " + answer.move());
+    }
+
+    // the lines said, by "side|kind"
+    final Map<String, Integer> lines = new TreeMap<>();
+    // what came of them, by "side|what"
+    final Map<String, Integer> words = new TreeMap<>();
+    // the side of whoever asked for an "Executive Order", by the turn and his seat
+    private final Map<String, Side> askers = new HashMap<>();
+    // what everyone heard about each check, by its place among the game's checks
+    private List<BotMemory.CheckMemory> talked = List.of();
+
+    void said(int seat, Side side, int turn, Line line, String text) {
+        lines.merge(side(side) + IN + kind(line), 1, Integer::sum);
+        if (line instanceof Line.OrderRequest) {
+            askers.put(turn + " " + seat, side);
+        }
+        if (trace != null) {
+            trace.add("t" + turn + " p" + seat + " " + side.name().toLowerCase() + " says: " + text);
+        }
+    }
+
+    /**
+     * What a player said another one is, and what that one is.
+     */
+    void claimed(Side speaker, boolean cylon, Side named) {
+        words.merge(side(speaker) + IN + "claim: a " + (named.cylon() ? "Cylon" : "human") + (cylon ? " accused" : " cleared"),
+                1, Integer::sum);
+    }
+
+    private static String side(Side side) {
+        return side.cylon() ? "cylons" : "humans";
+    }
+
+    private static String kind(Line line) {
+        val kind = line.getClass().getSimpleName();
+        return line instanceof Line.Offer(var card) && !card.playableBeforeSkillCheck() ? kind + " on a roll" : kind;
+    }
+
+    // Who got the "Executive Order" he asked for, and what he did with it.
+    private void orders(BotMemory memory) {
+        for (val order : memory.orders()) {
+            val asker = askers.get(order.turn() + " " + order.target());
+            if (asker != null) {
+                val word = "order: " + (order.promise() == null ? "nothing promised" : order.kept() ? "promise kept"
+                        : order.possible() ? "promise broken" : "promise impossible");
+                words.merge(side(asker) + IN + word, 1, Integer::sum);
+                if (trace != null) {
+                    trace.add("t" + order.turn() + " p" + order.target() + " " + word + " " + order.promise());
+                }
+            }
+        }
     }
 
     void answered(int seat, String kind, Side side, BotAnswer answer, long nanos) {
@@ -204,10 +260,12 @@ final class ArenaGame {
     /**
      * A skill check: what it was worth to the humans when its cards were first asked for, and how it went.
      *
-     * @param stakes  how much better a pass left the humans than a fail, in resources
-     * @param flipped whether the result would have been another without the hidden Cylons' cards
+     * @param stakes     how much better a pass left the humans than a fail, in resources
+     * @param humanCards the cards the humans put in
+     * @param needless   those of them that changed nothing: without them it would have passed too, or it failed
+     * @param flipped    whether the result would have been another without the hidden Cylons' cards
      */
-    record Check(double stakes, SkillCheckResult result, int cards, boolean flipped) {
+    record Check(double stakes, SkillCheckResult result, int cards, int humanCards, int needless, boolean flipped) {
     }
 
     // the rounds of the suspicion readings: 1 to 3, 4 to 6, 7 to 9, 10 on
@@ -374,12 +432,16 @@ final class ArenaGame {
         val brigged = new HashSet<Integer>();
         Integer cylonsWon = null;
         PlayerFact.CardsLost leftHand = null;
+        int check = -1;
         for (val entry : recorded.subList(1, recorded.size())) {
             val fact = entry.fact();
             val cameFromHand = leftHand;
             leftHand = null;
             switch (fact) {
-                case SkillCheckFact.SkillCheckStarted ignored -> played.clear();
+                case SkillCheckFact.SkillCheckStarted ignored -> {
+                    played.clear();
+                    check++;
+                }
                 case PlayerFact.CardsLost lost when lost.pile() == PlayerPile.SKILL -> {
                     leftHand = lost;
                     losses.merge("Skill Cards lost" + IN + cause(scopes, entry.scopeId()), lost.cards().size(),
@@ -392,7 +454,7 @@ final class ArenaGame {
                         && cameFromHand.cards().equals(placed.cards()) ->
                         placed.cards().forEach(card -> played.add(new PlayedCard(cameFromHand.playerNumber(), card)));
                 case SkillCheckFact.ResultDetermined(var result) when game.activeSkillCheck() != null ->
-                        settle(game, played, result);
+                        settle(game, played, result, check < talked.size() ? talked.get(check) : null);
                 case PlayerFact.CharacterMoved(var character, var to) when to == Location.BRIG ->
                         game.players().stream()
                                 .filter(player -> player.character() == character && !player.isRevealedCylon()
@@ -444,7 +506,7 @@ final class ArenaGame {
         }
     }
 
-    private void settle(Game game, List<PlayedCard> played, SkillCheckResult result) {
+    private void settle(Game game, List<PlayedCard> played, SkillCheckResult result, BotMemory.CheckMemory talk) {
         val active = game.activeSkillCheck();
         val stakes = checkStakes.get(game.turn().number() + " " + active.type());
         if (stakes == null || active.totalStrength() == null) {
@@ -452,21 +514,107 @@ final class ArenaGame {
         }
         int cylonStrength = 0;
         boolean cylonCards = false;
+        val human = new ArrayList<Integer>();
         for (val card : played) {
             val player = game.player(card.playerNumber());
-            if (!player.isRevealedCylon() && player.loyaltyCards().cards().stream().anyMatch(LoyaltyCard::isCylon)) {
-                cylonStrength += active.strength(card.skillCard());
+            if (player.isRevealedCylon()) {
+                continue;
+            }
+            if (hiddenCylon(player)) {
+                cylonStrength += adds(game, card.skillCard());
                 cylonCards = true;
+            } else {
+                human.add(adds(game, card.skillCard()));
             }
         }
         val without = DetermineSkillCheckResultEventProcessor.result(game, active.totalStrength() - cylonStrength, true);
-        checks.add(new Check(stakes, result, played.size(), cylonCards && without != result));
+        int needless = human.size();
+        if (result != SkillCheckResult.FAIL) {
+            // the cards that could have stayed in the hands, the weakest first
+            needless = 0;
+            int strength = active.totalStrength();
+            for (val card : human.stream().sorted().toList()) {
+                if (DetermineSkillCheckResultEventProcessor.result(game, strength - card, true) == result) {
+                    strength -= card;
+                    needless++;
+                }
+            }
+        }
+        checks.add(new Check(stakes, result, played.size(), human.size(), needless, cylonCards && without != result));
+        if (trace != null) {
+            trace.add("check t" + game.turn().number() + " " + active.type() + ": " + result + ", strength "
+                    + active.totalStrength() + " of " + DetermineSkillCheckResultEventProcessor.difficulty(game, true)
+                    + ", stakes " + String.format(Locale.ROOT, "%.1f", stakes) + ", "
+                    + played.stream().map(card -> "p" + card.playerNumber() + " " + adds(game, card.skillCard()))
+                    .collect(Collectors.joining(", ")));
+        }
+        if (talk != null) {
+            words(game, played, result, talk);
+        }
+    }
+
+    // what the card adds to the check, less than 0 for one against it
+    private static int adds(Game game, SkillCard card) {
+        val active = game.activeSkillCheck();
+        val strength = active.strength(card);
+        return active.pileOf(card, game.oneStrengthCountsPositive()) == SkillCheckPile.MATCHING ? strength : -strength;
+    }
+
+    private static boolean hiddenCylon(Player player) {
+        return !player.isRevealedCylon() && player.loyaltyCards().cards().stream().anyMatch(LoyaltyCard::isCylon);
+    }
+
+    // Whether what was said about the check was kept, by the cards that went in and the sides of who spoke.
+    private void words(Game game, List<PlayedCard> played, SkillCheckResult result, BotMemory.CheckMemory talk) {
+        val outcome = result == SkillCheckResult.PASS ? "passed" : result == SkillCheckResult.PARTIAL_PASS ? "partly passed"
+                : "failed";
+        boolean alone = false;
+        for (val said : talk.solos()) {
+            if (said.line() instanceof Line.Solo(var card) && card != null && !talk.playedBefore(card)) {
+                word(game, said.player(), "solo: its card didn't come");
+                continue;
+            }
+            if (alone) {
+                word(game, said.player(), "solo: another one's stands");
+                continue;
+            }
+            alone = true;
+            val strength = played.stream().filter(card -> card.playerNumber() == said.player())
+                    .mapToInt(card -> adds(game, card.skillCard())).sum();
+            word(game, said.player(), "solo: "
+                    + (strength >= DetermineSkillCheckResultEventProcessor.difficulty(game, true) ? "its cards there, " : "short, ") + outcome);
+        }
+        for (val player : game.players()) {
+            val pledge = talk.pledge(player.number());
+            if (pledge != null) {
+                val missing = pledge.missing(played.stream().filter(card -> card.playerNumber() == player.number()
+                        && adds(game, card.skillCard()) > 0).map(PlayedCard::skillCard).toList());
+                word(game, player.number(), "pledge: " + (missing == 0 ? "kept, " : "cards missing, ") + outcome);
+            }
+            val playing = talk.playing(player.number());
+            if (playing != null) {
+                val missing = playing.missing(played.stream().filter(card -> card.playerNumber() == player.number()
+                        && (card.skillCard().value() == 0 || adds(game, card.skillCard()) > 0))
+                        .map(PlayedCard::skillCard).toList());
+                word(game, player.number(), "playing: " + (missing == 0 ? "true, " : "false, ") + outcome);
+            }
+        }
+    }
+
+    private void word(Game game, int player, String what) {
+        words.merge((game.player(player).isRevealedCylon() || hiddenCylon(game.player(player)) ? "cylons" : "humans")
+                + IN + what, 1, Integer::sum);
     }
 
     // how the game stood when it stopped, for a single game's printout
     String endState = "";
 
-    void end(GameEngine engine) {
+    /**
+     * @param memory of any seat: every seat hears every line
+     */
+    void end(GameEngine engine, BotMemory memory) {
+        talked = memory.checks();
+        orders(memory);
         val view = engine.view();
         val state = new StringBuilder("fuel " + view.boards().galactica().fuel() + ", food "
                 + view.boards().galactica().food() + ", morale " + view.boards().galactica().morale() + ", population "

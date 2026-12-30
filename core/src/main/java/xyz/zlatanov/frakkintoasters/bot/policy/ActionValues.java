@@ -78,6 +78,7 @@ import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
@@ -251,6 +252,9 @@ final class ActionValues {
     private static final double TRAUMA_TAKEN     = 0.5;
     // A Treachery card in a human's hand: it fills the hand and counts against nearly every check
     private static final double TREACHERY_HELD   = DRAW * 0.5;
+    // the "Engine Room" takes two cards, and "Terminal Illness" for any location
+    private static final int    ENGINE_ROOM_CARDS      = 2;
+    private static final int    TERMINAL_ILLNESS_CARDS = 2;
     // the share of its jump space the "Engine Room" is worth in a calm game (engineRoomJump)
     private static final double CALM_ENGINE_ROOM = 0.5;
     // An attack on the occupation forces destroys one on a 5 or more (rule 8.4.2)
@@ -357,8 +361,8 @@ final class ActionValues {
         return switch (event) {
             case WeaponsControlEvent weapons -> board.ship(weapons.cylonShipId())
                     .map(ship -> hit((ShipType) null, ship) * board.kill(ship)).orElse(0.0);
-            case CommandEvent ignored -> board.civilians().isEmpty() ? command() : guarding(command());
-            case CommunicationsEvent comms -> guarding(communications(comms));
+            case CommandEvent ignored -> guarding(Location.COMMAND, command());
+            case CommunicationsEvent comms -> guarding(Location.COMMUNICATIONS, communications(comms));
             case ResearchLabEvent lab -> draw(lab.skillCardColor());
             case ArmoryEvent armory -> armory(armory.centurionId());
             // an accusation is the accuse policy's, past the seat's threshold
@@ -421,7 +425,7 @@ final class ActionValues {
         val me = situation.me().character();
         return switch (location) {
             case QUORUM_CHAMBER -> me != null && me == situation.projection().titles().president() ? ORDER_TITLE : 0;
-            case HANGAR_DECK -> me != null && me.canPilot() && !board.otherPilotInSpace(me) ? ORDER_TITLE : 0;
+            case HANGAR_DECK -> launches(me) ? ORDER_TITLE : 0;
             case RESEARCH_LAB, PRESIDENTS_OFFICE -> ORDER_SPOT;
             case COMMAND, COMMUNICATIONS -> board.civilians().isEmpty() ? ORDER_IDLE : ORDER_SPOT;
             case ARMORY -> situation.projection().galactica().boardingParty().isEmpty() ? 0 : ORDER_SPOT;
@@ -429,9 +433,31 @@ final class ActionValues {
         };
     }
 
+    /**
+     * Whether the pilot has a fighter to launch in, in the "Reserves" or unmanned in space, and nobody else flies yet.
+     */
+    boolean launches(Character pilot) {
+        val galactica = situation.projection().galactica();
+        return pilot != null && pilot.canPilot() && !board.otherPilotInSpace(pilot) && (!board.unmanned().isEmpty()
+                || galactica.reserves().stream().anyMatch(ship -> Board.FIGHTERS.contains(ship.type())));
+    }
+
+    // Whether the seat may play the card for its "Action:" at all: "Specialized" forbids an Engineering Card's, "Reluctant"
+    // costs another card, and a scout risks a raptor of the "Reserves" (rule 13.5).
+    private boolean playable(SkillCardType type) {
+        val me = situation.me();
+        val abilities = me.character() == null ? List.<CharacterAbility>of() : CharacterAbility.of(me.character());
+        if (type.color() == SkillCardColor.ENGINEERING && abilities.contains(CharacterAbility.SPECIALIZED)
+                || abilities.contains(CharacterAbility.RELUCTANT) && me.skillCards().count() < 2) {
+            return false;
+        }
+        return type != SkillCardType.LAUNCH_SCOUT && type != SkillCardType.SCOUTING_FOR_FUEL
+                || situation.projection().galactica().reserves().stream().anyMatch(ship -> ship.type() == ShipType.RAPTOR);
+    }
+
     // A human with "Repair" in hand goes to a damaged location to repair it, for the card.
     private double repairPlanned(Location location) {
-        if (situation.playing() != Side.HUMAN) {
+        if (situation.playing() != Side.HUMAN || !playable(SkillCardType.REPAIR)) {
             return 0;
         }
         val hand = situation.me().skillCards().cards();
@@ -600,14 +626,33 @@ final class ActionValues {
     }
 
     // as the player would act there: a pilot launches, the President draws Quorum Cards
-    private double location(Location location, PlayerProjection me) {
+    double location(Location location, PlayerProjection me) {
         if (location == null) {
             return 0;
         }
         if (location.isSpaceLocation()) {
             return spaceArea(location, me);
         }
-        return damaged(location) ? 0 : undamaged(location, me);
+        return damaged(location) || barred(location, me) ? 0 : undamaged(location, me);
+    }
+
+    /**
+     * What his sheet keeps him from activating: "Bent on Revenge" the jump, "Convicted Criminal" a location another
+     * character is in, and "Terminal Illness" takes two cards for it.
+     */
+    boolean barred(Location location, PlayerProjection player) {
+        if (player.character() == null) {
+            return false;
+        }
+        val abilities = CharacterAbility.of(player.character());
+        return abilities.contains(CharacterAbility.BENT_ON_REVENGE)
+                && (location == Location.FTL_CONTROL || location == Location.ENGINE_ROOM)
+                || abilities.contains(CharacterAbility.CONVICTED_CRIMINAL)
+                && location != Location.BRIG && location != Location.DETENTION
+                && situation.projection().players().stream()
+                .anyMatch(other -> other.number() != player.number() && other.location() == location)
+                || abilities.contains(CharacterAbility.TERMINAL_ILLNESS)
+                && player.skillCards().count() < TERMINAL_ILLNESS_CARDS;
     }
 
     // the location's action, whatever its damage: "Unorthodox Plan" takes a damaged location's too
@@ -622,15 +667,15 @@ final class ActionValues {
                     .mapToDouble(centurion -> armory(centurion.id())).max().orElse(0);
             case COMMAND -> command();
             case ADMIRALS_QUARTERS, AIRLOCK -> 0;
-            case HANGAR_DECK -> me.character() != null && me.character().canPilot()
-                    && !board.otherPilotInSpace(me.character()) ? hangarDeck() : 0;
+            case HANGAR_DECK -> launches(me.character()) ? hangarDeck() : 0;
             case SICKBAY -> SICKBAY;
             case BRIG -> BRIG;
             case PRESS_ROOM -> others().mapToDouble(this::pressRoom).filter(worth -> !Double.isNaN(worth)).max().orElse(0);
             case PRESIDENTS_OFFICE -> presidentsOffice();
             case QUORUM_CHAMBER -> president ? quorumChamber() : 0;
             case ADMINISTRATION -> administration();
-            case ENGINE_ROOM -> engineRoomActivated() ? 0 : engineRoomJump() - 2 * cheapestCard();
+            case ENGINE_ROOM -> engineRoomActivated() || me.skillCards().count() < ENGINE_ROOM_CARDS ? 0
+                    : engineRoomJump() - ENGINE_ROOM_CARDS * cheapestCard();
             case MAIN_BATTERIES -> board.areas().stream().mapToDouble(this::mainBatteries).max().orElse(0);
             case PEGASUS_CIC -> cylonShips().filter(ship -> ship.type() == ShipType.BASESTAR)
                     .mapToDouble(ship -> GALACTICA_BASESTAR_HIT * BASESTAR_DAMAGE * board.kill(ship)).max().orElse(0);
@@ -775,7 +820,7 @@ final class ActionValues {
         return type == ShipType.RAIDER || type == ShipType.HEAVY_RAIDER || type == ShipType.BASESTAR;
     }
 
-    private Stream<ShipProjection> cylonShips() {
+    Stream<ShipProjection> cylonShips() {
         return situation.projection().galactica().ships().stream()
                 .filter(ship -> ship.location() != null && ship.location().isSpaceLocation() && isCylon(ship.type()));
     }
@@ -802,12 +847,7 @@ final class ActionValues {
      */
     double command(int most) {
         val values = new ArrayList<Double>();
-        for (val ship : situation.projection().galactica().ships()) {
-            if (Board.FIGHTERS.contains(ship.type()) && ship.pilot() == null && ship.location() != null
-                    && ship.location().isSpaceLocation()) {
-                values.add(bestActivation(ship));
-            }
-        }
+        board.unmanned().forEach(ship -> values.add(bestActivation(ship)));
         val reserves = !board.vipersNeeded() ? 0 : situation.projection().galactica().reserves().stream()
                 .filter(ship -> ship.type() == ShipType.VIPER || ship.type() == ShipType.VIPER_MARK_VII).count();
         val launch = LAUNCH + Math.max(0, Board.LAUNCH_AREAS.stream().mapToDouble(area -> flights.launch(area, false))
@@ -870,8 +910,7 @@ final class ActionValues {
 
     // "Breeder's Canyon", while Galactica is away: the highest resource for a step of the jump track toward the return.
     private double breedersCanyon() {
-        val occupation = outcomes.position().occupation();
-        if (occupation == null || !occupation.away()) {
+        if (!galacticaAway()) {
             return 0;
         }
         val position = outcomes.position();
@@ -882,6 +921,14 @@ final class ActionValues {
             }
         }
         return outcomes.gain(Effect.of(Map.of(highest, -1, Measure.JUMP, 1)));
+    }
+
+    /**
+     * Whether Galactica is away from New Caprica, and what is in space out of reach (rule 14.4).
+     */
+    boolean galacticaAway() {
+        val occupation = outcomes.position().occupation();
+        return occupation != null && occupation.away();
     }
 
     // "Shipyard": an evacuation once Galactica is in orbit, else a ship prepared.
@@ -1104,7 +1151,8 @@ final class ActionValues {
     // the seat's own "Strategic Planning" and "Calculations" lift the roll
     private double ftlLossChance() {
         val hand = situation.me().skillCards().cards();
-        val planned = hand.stream().anyMatch(card -> card.type() == SkillCardType.STRATEGIC_PLANNING);
+        val planned = hand.stream().anyMatch(card -> card.type() == SkillCardType.STRATEGIC_PLANNING)
+                || Boolean.TRUE.equals(offered(SkillCardType.STRATEGIC_PLANNING));
         val calculated = hand.stream().anyMatch(card -> card.type() == SkillCardType.CALCULATIONS);
         val modifier = (planned ? PLANNING_LIFT : 0) + (calculated ? CALCULATIONS_LIFT : 0);
         return Math.clamp(FTL_SAFE_ROLL - 1 - modifier, 0, Dice.FACES) / (double) Dice.FACES;
@@ -1308,13 +1356,20 @@ final class ActionValues {
                 .orElse(0.0);
     }
 
-    // "Executive Order": two actions for a trusted player where he stands, as he would take them, a gift to a Cylon. At
-    // "Communications" or "Command" they move or escort the civilian ships, more of them the more there are in space.
-    // With a battle in space, or civilian ships in danger there, it goes to one who flies. It takes one in "Sickbay" out
-    // of it.
-    private double executiveOrder(int target) {
-        val cylon = outcomes.cylon(target);
+    /**
+     * "Executive Order": two actions for a trusted player where he stands, as he would take them, a gift to a Cylon. At
+     * "Communications" or "Command" they move or escort the civilian ships, more of them the more there are in space. With a
+     * battle in space, or civilian ships in danger there, it goes to one who flies. It takes one in "Sickbay" out of it.
+     */
+    double executiveOrder(int target) {
         val player = situation.player(target);
+        return (1 - 2 * outcomes.cylon(target)) * ordered(player) + requested(player);
+    }
+
+    /**
+     * What an order for the player is worth to the humans where he is one, as everyone sees the table.
+     */
+    double ordered(PlayerProjection player) {
         var there = Math.max(location(player.location(), player), DRAW);
         if ((player.location() == Location.COMMUNICATIONS || player.location() == Location.COMMAND)
                 && !damaged(player.location())) {
@@ -1323,7 +1378,90 @@ final class ActionValues {
         if (flies(player)) {
             there += ORDER_BATTLE * board.battle();
         }
-        return (1 - 2 * cylon) * (EXECUTIVE_ORDER * there + (sickbay(player.location()) ? rescued(player.location()) : 0));
+        return (onceATurn(player.location()) ? there + DRAW : EXECUTIVE_ORDER * there)
+                + (sickbay(player.location()) ? rescued(player.location()) : 0);
+    }
+
+    /**
+     * Whether a second action at the location adds nothing to the first in the same turn: the fleet has jumped, or the
+     * next Crisis Card takes the one activation.
+     */
+    static boolean onceATurn(Location location) {
+        return location == Location.FTL_CONTROL || location == Location.ENGINE_ROOM;
+    }
+
+    // Who asked for it knows a good use of it that the seat can't see, his cards above all: it adds to the seat's own
+    // estimate for a player it trusts, and never replaces it. Who plays next could use it against the humans and reveal
+    // before anyone acts on it, so his request takes more trust.
+    private double requested(PlayerProjection player) {
+        val request = situation.memory().request(player.number());
+        if (request == null || situation.playing() != Side.HUMAN
+                || request.promise() != null && !OrderUse.possible(request.promise(), player, situation, this)) {
+            return 0;
+        }
+        val orders = situation.tuning().talk().orders();
+        val weight = OrderTalk.next(situation) == player.number() ? 2 * orders.next() : 2;
+        return asked(player) * Math.max(0, 1 - weight * outcomes.cylon(player.number()));
+    }
+
+    /**
+     * What it adds to an order for the player that he asks for it, where he is trusted.
+     */
+    double asked(PlayerProjection player) {
+        val orders = situation.tuning().talk().orders();
+        return orders.asked() + Math.max(0, orders.counts() - ordered(player));
+    }
+
+    /**
+     * What a Skill Card of the seat is worth as an action where it stands, 0 for one it wouldn't take an order for.
+     */
+    double action(SkillCard card) {
+        if (!playable(card.type())) {
+            return 0;
+        }
+        val seat = situation.seat();
+        val worth = switch (card.type()) {
+            case REPAIR -> repair(situation.me().location());
+            case MAXIMUM_FIREPOWER -> maximumFirepower();
+            case LAUNCH_SCOUT -> skillCard(new LaunchScoutEvent(seat, card));
+            case SCOUTING_FOR_FUEL -> skillCard(new ScoutForFuelEvent(seat, card));
+            case BUILD_NUKE -> skillCard(new BuildNukeEvent(seat, card));
+            default -> 0;
+        };
+        return Double.isNaN(worth) || worth <= 0 ? 0 : worth - cost(card);
+    }
+
+    /**
+     * What "Strategic Planning" on the answer's roll would add for the humans, 0 for one that rolls no die.
+     */
+    double lift(Event event) {
+        val lift = PLANNING_LIFT / (double) Dice.FACES;
+        return switch (event) {
+            case LaunchNukeEvent nuke -> nuked(nuke.area(), PLANNING_LIFT, 0) - nuked(nuke.area(), 0, 0);
+            case FTLControlEvent ignored -> {
+                val track = situation.projection().galactica().jumpPreparation();
+                val lost = Math.max(0, track.lostPopulation() - lossReduction(Resource.POPULATION));
+                yield lost == 0 ? 0 : lift * -outcomes.gain(Measure.POPULATION, -lost);
+            }
+            case WeaponsControlEvent weapons -> lift * hits(weapons.cylonShipId());
+            case PegasusCicEvent cic -> lift * hits(cic.basestarId());
+            case ArmoryEvent armory -> lift * armory(armory.centurionId()) / CENTURION_HIT;
+            case LaunchScoutEvent ignored -> lift * (JumpPolicy.scouting(situation, outcomes)
+                    + situation.tuning().value().raptor());
+            case ScoutForFuelEvent ignored -> lift * (outcomes.gain(Measure.FUEL, 1) + situation.tuning().value().raptor());
+            case null -> 0;
+            default -> {
+                val activation = activationOf(event);
+                yield activation == null || activation.attackCylonShipId() == null ? 0
+                        : lift * hits(activation.attackCylonShipId());
+            }
+        };
+    }
+
+    // what a hit on the ship is worth
+    private double hits(Integer ship) {
+        return ship == null ? 0 : board.ship(ship)
+                .map(target -> board.kill(target) * (target.type() == ShipType.BASESTAR ? BASESTAR_DAMAGE : 1)).orElse(0.0);
     }
 
     /**
@@ -1333,7 +1471,7 @@ final class ActionValues {
         return location == Location.SICKBAY || location == Location.MEDICAL_CENTER;
     }
 
-    private double rescued(Location from) {
+    double rescued(Location from) {
         val nebula = situation.projection().ionianNebula();
         val trauma = nebula != null && nebula.locationTrauma() != null && nebula.locationTrauma().stream()
                 .anyMatch(token -> token.location() == from);
@@ -1348,8 +1486,7 @@ final class ActionValues {
         }
         return switch (player.location()) {
             case COMMAND, COMMUNICATIONS -> true;
-            case HANGAR_DECK -> player.character() != null && player.character().canPilot()
-                    && !board.otherPilotInSpace(player.character());
+            case HANGAR_DECK -> launches(player.character());
             default -> board.piloted(player.character()).isPresent();
         };
     }
@@ -1365,6 +1502,14 @@ final class ActionValues {
     // what guards the civilian ships counts more for the target of an "Executive Order", who is there for them
     private double guarding(double worth) {
         return worth > 0 && ordered() ? ORDERED * worth : worth;
+    }
+
+    /**
+     * What the location's worth counts as the seat decides: more for guarding the civilian ships on an order.
+     */
+    double guarding(Location location, double worth) {
+        return location == Location.COMMUNICATIONS || location == Location.COMMAND && !board.civilians().isEmpty()
+                ? guarding(worth) : worth;
     }
 
     /**
@@ -1478,7 +1623,17 @@ final class ActionValues {
         if (situation.me().skillCards().cards().stream().anyMatch(held -> held.type() == card)) {
             return 1;
         }
-        return outcomes.playedByTrusted(card, OTHERS_LIFT);
+        val offered = offered(card);
+        return offered == null ? outcomes.playedByTrusted(card, OTHERS_LIFT) : offered ? 1 : 0;
+    }
+
+    /**
+     * Whether a player the seat trusts said that he plays the card on its roll; {@code null} where it didn't ask.
+     */
+    Boolean offered(SkillCardType card) {
+        val ask = situation.memory().rollAsk();
+        return card != SkillCardType.STRATEGIC_PLANNING || ask == null || ask.rolled() || ask.player() != situation.seat()
+                ? null : ask.offered().stream().anyMatch(outcomes::believes);
     }
 
     // A hidden Cylon keeps his: at the end it costs the humans.

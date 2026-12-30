@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine, LogEntry } from '../../wire/types';
-import { usePlayback } from '../playback';
+import { idlePlayback, usePlayback } from '../playback';
 import { LogPanel, type LogPanelProps } from './LogPanel';
 import type { LogLine, TurnStory } from './story';
 
@@ -23,7 +23,7 @@ const STORY: TurnStory[] = [
 ];
 
 function message(id: number, at: string, text: string, userId = 'u2'): ChatLine {
-  return { id, userId, playerNumber: null, text, at, admin: false, seatChange: null };
+  return { id, userId, playerNumber: null, text, at, admin: false, bot: false, seatChange: null, after: null };
 }
 
 // what the log shows, top to bottom
@@ -39,7 +39,7 @@ function renderLog(props: LogPanelProps = {}) {
 
 beforeEach(() => {
   useGameStore.setState({ log: [DRAWS, MOVES] });
-  usePlayback.setState({ story: STORY, hidden: new Set<string>(), entering: null });
+  usePlayback.setState({ ...idlePlayback, story: STORY });
   useChatStore.getState().reset();
 });
 
@@ -69,6 +69,32 @@ describe('LogPanel with the chat in it', () => {
 
     act(() => usePlayback.setState({ hidden: new Set<string>() }));
     expect(items()).toEqual([expect.stringContaining('Draws 2 cards'), expect.stringContaining('Moves to the Armory'), expect.stringContaining('Nice move')]);
+  });
+
+  it("shows a bot's line after the entries it was said after, once they have played", () => {
+    const bots = (id: number, after: number): ChatLine => ({ ...message(id, '2026-12-07T13:55:00Z', `plan ${id}`), bot: true, after });
+    usePlayback.setState({ hidden: new Set(['moves']) });
+    useChatStore.setState({ messages: [bots(1, 1), bots(2, 2)] });
+    renderLog();
+    expect(items()).toEqual([expect.stringContaining('Draws 2 cards'), expect.stringContaining('plan 1')]);
+
+    act(() => usePlayback.setState({ hidden: new Set<string>() }));
+    expect(items()).toEqual([
+      expect.stringContaining('Draws 2 cards'),
+      expect.stringContaining('plan 1'),
+      expect.stringContaining('Moves to the Armory'),
+      expect.stringContaining('plan 2'),
+    ]);
+  });
+
+  it("puts no red line above a bot's line, which counts as nothing the viewer has seen either", () => {
+    const plan: ChatLine = { ...message(1, '2026-12-07T13:55:00Z', 'plan'), bot: true, after: 2 };
+    useChatStore.setState({ messages: [plan], seen: 1 });
+    renderLog({ seenBefore: 1 });
+    expect(items()).toEqual([expect.stringContaining('Draws 2 cards'), 'new', expect.stringContaining('Moves to the Armory'), expect.stringContaining('plan')]);
+
+    act(() => useChatStore.setState({ seen: 0 }));
+    expect(items().filter((item) => item === 'new')).toHaveLength(1);
   });
 
   it('puts the red line above what someone else said that is new to the viewer, not above his own words', () => {

@@ -277,7 +277,7 @@ function take(run: Run, { words, sandbox }: { words: FactContext; sandbox: boole
     if (usePlayback.getState().shown?.game !== state.game) {
       show(run, { line: null, besides: [], cards: [], facts: messages.flatMap(({ entries }) => entries.flatMap(factsOf)), game: state.game }, []);
     }
-    usePlayback.setState({ story, hidden: new Set<string>(), entering: null, played: new Set<string>(), paused: false });
+    usePlayback.setState({ story, told: state.log.length, hidden: new Set<string>(), entering: null, played: new Set<string>(), paused: false });
     return;
   }
   const beats: Beat[] = [];
@@ -303,7 +303,7 @@ function take(run: Run, { words, sandbox }: { words: FactContext; sandbox: boole
   }
   // what a reconnect missed came without games of its own
   const missed = lines.filter((line) => added.has(line.entry)).map((line) => line.key);
-  usePlayback.setState({ story, hidden: new Set([...linesOf(run.player.ahead), ...linesOf(beats), ...missed]) });
+  usePlayback.setState({ story, told: state.log.length, hidden: new Set([...linesOf(run.player.ahead), ...linesOf(beats), ...missed]) });
   if (!run.player.add(beats, missed)) {
     usePlayback.setState({ hidden: new Set<string>() });
   }

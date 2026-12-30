@@ -93,6 +93,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
   "Authorization of Brutal Force". "Eulogy" and "Resources for Galactica" with nothing to do go the same way.
   "Resignation" then exchanges no Quorum Cards. "Civilian Self Defense" takes any civilian ship while none has a raider or
   a heavy raider beside it, and rolls for it.
+- The bots, and the chat's quick lines, tell the strength of a Skill Card as "high" (5 and 6), "mid" (3 and 4) or "low" (0
+  to 2). That goes past the rules, which allow "high" and "low" alone (3.2.1, 3.2.3) and don't say where they begin. No
+  line names a color, an exact strength, or whose a card in a check was.
 
 ## Titles and Mutiny Cards
 

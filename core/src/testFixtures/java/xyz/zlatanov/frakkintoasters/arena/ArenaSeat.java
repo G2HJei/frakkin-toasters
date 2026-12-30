@@ -10,6 +10,8 @@ import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.bot.BotTuning;
 import xyz.zlatanov.frakkintoasters.bot.Side;
+import xyz.zlatanov.frakkintoasters.bot.talk.Cue;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.ScriptedTurns.Input;
@@ -27,6 +29,7 @@ import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import java.util.Optional;
 import java.util.Random;
 import java.util.TreeSet;
+import java.util.function.BiFunction;
 import java.util.function.IntFunction;
 import java.util.stream.IntStream;
 
@@ -49,6 +52,10 @@ public final class ArenaSeat implements Answerer {
     private final Viewer      viewer;
     private final Random      random;
     private       BotMemory   memory;
+    // the look the talk took at this pause, for the answer that follows it
+    private       GameProjection looked;
+    // null at a silent table
+    private       ArenaTalk   talk;
 
     ArenaSeat(int seat, long seed, ArenaGame game, ArenaPlayer humans, ArenaPlayer cylons) {
         this.seat = seat;
@@ -78,14 +85,19 @@ public final class ArenaSeat implements Answerer {
 
     @Override
     public Optional<Input> answer(GameEngine engine, int asked) {
-        val projection = project(engine);
+        val projection = look(engine);
         val side = Side.of(projection, seat);
         val player = side.cylon() ? cylons : humans;
         if (player.bot() == null) {
+            looked = null;
             return Optional.empty();
         }
         val answer = ask(engine, projection, side, player.bot());
         game.revealing(seat, projection, answer);
+        if (talk != null) {
+            talk.moving(engine, seat, answer.move());
+        }
+        looked = null;
         return Optional.of(input(engine, projection, answer));
     }
 
@@ -112,6 +124,53 @@ public final class ArenaSeat implements Answerer {
         return answer.move() instanceof BotMove.Anytime(var event)
                 ? Optional.of(new Input(seat, event, null))
                 : Optional.empty();
+    }
+
+    void joins(ArenaTalk talk) {
+        this.talk = talk;
+    }
+
+    // The talk's look at a new pause: what the seat knew of the last one is old.
+    void nextPause() {
+        looked = null;
+    }
+
+    GameProjection look(GameEngine engine) {
+        if (looked == null) {
+            looked = project(engine);
+        }
+        return looked;
+    }
+
+    /**
+     * The seat's memory up to now: its log and what it heard.
+     */
+    BotMemory memory(GameEngine engine) {
+        follow(engine);
+        return memory;
+    }
+
+    /**
+     * What the seat's bot says on the cue; nothing where the fuzzer plays it.
+     */
+    Optional<Line> say(GameEngine engine, Cue cue) {
+        return says(engine, (bot, input) -> bot.say(input, cue));
+    }
+
+    /**
+     * What it says of its move, before it makes it.
+     */
+    Optional<Line> say(GameEngine engine, BotMove move) {
+        return says(engine, (bot, input) -> bot.say(input, move));
+    }
+
+    private Optional<Line> says(GameEngine engine, BiFunction<Bot, BotInput, Optional<Line>> saying) {
+        val projection = look(engine);
+        val side = Side.of(projection, seat);
+        val player = side.cylon() ? cylons : humans;
+        return player.bot() == null ? Optional.empty()
+                : saying.apply(player.bot(), new BotInput(projection, memory(engine), side.cylon() ? cylonTuning : humanTuning,
+                        Bot.talkRandom(seed, seat, engine.journal().playedSize())));
     }
 
     private GameProjection project(GameEngine engine) {

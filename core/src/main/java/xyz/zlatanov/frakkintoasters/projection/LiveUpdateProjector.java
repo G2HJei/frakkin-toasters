@@ -84,14 +84,44 @@ final class LiveUpdateProjector {
         return new LiveUpdateProjection(List.copyOf(entries));
     }
 
+    // Counted as project() makes them, without what they hold: each new message of the chat asks for every viewer.
+    List<Integer> entriesBefore(List<Integer> points) {
+        val before = new int[journal.size() + 1];
+        var hidden = false;
+        for (int i = 0; i < journal.size(); i++) {
+            val entry = journal.get(i);
+            if (entry instanceof ScopeOpened opened) {
+                hidden = hides(opened);
+            }
+            val shown = switch (entry) {
+                case ScopeClosed ignored -> !hidden;
+                case Undone ignored -> true;
+                case WaitRevealed ignored -> true;
+                case TimeAdded ignored -> true;
+                case ChoiceMade ignored -> true;
+                case ScopeOpened ignored -> false;
+                case FactRecorded ignored -> false;
+                case EventInjected ignored -> false;
+                case OnlyAnswerTaken ignored -> false;
+                case AutoPassed ignored -> false;
+            };
+            before[i + 1] = before[i] + (shown ? 1 : 0);
+        }
+        return points.stream().map(point -> before[Math.min(point, journal.size())]).toList();
+    }
+
+    // a decision the engine skipped is its scope's event: nothing happened, and it may have been a secret one
+    private boolean hides(ScopeOpened opened) {
+        return opened.event() instanceof PlayerDecisionEvent<?>
+                || opened.event() != null && Disclosure.isSecret(opened.event()) && !sees(opened.actor());
+    }
+
     private void project(JournalEntry entry, Instant at) {
         switch (entry) {
             case ScopeOpened opened -> {
                 openScope = opened;
                 openScopeAt = at;
-                // a decision the engine skipped is its scope's event: nothing happened, and it may have been a secret one
-                openScopeHidden = opened.event() instanceof PlayerDecisionEvent<?>
-                        || opened.event() != null && Disclosure.isSecret(opened.event()) && !sees(opened.actor());
+                openScopeHidden = hides(opened);
                 openScopeAutomatic = nextScopeAutomatic && sees(opened.actor());
                 nextScopeAutomatic = false;
                 facts = new ArrayList<>();

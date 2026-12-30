@@ -3,15 +3,21 @@ package xyz.zlatanov.frakkintoasters.bot;
 import lombok.val;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line;
+import xyz.zlatanov.frakkintoasters.bot.talk.LineText;
+import xyz.zlatanov.frakkintoasters.bot.talk.Said;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.EndSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.RevealCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TiebreakCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.UseChiefOfStaffEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.RedTapeEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
@@ -20,19 +26,25 @@ import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.ScopeLog;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.Shown;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.projection.GameTallyTest.total;
 
@@ -188,6 +200,247 @@ class BotMemoryTest {
 
         assertEquals(List.of(SkillCardColor.LEADERSHIP, SkillCardColor.TACTICS, SkillCardColor.ENGINEERING,
                 SkillCardColor.POLITICS), memory.checks().getFirst().counted());
+    }
+
+    // "All Hands on Deck" moves the cards of strength 0 to the matching pile, one by one; "Red Tape" throws the strong
+    // ones out, which everyone had seen by then.
+    @Test
+    void theCardsOfACheckStayWhereEveryoneSawThem() {
+        val zero = new SkillCard(0, SkillCardType.INSTALL_UPGRADES);
+        val strong = new SkillCard(5, SkillCardType.REPAIR);
+        val helping = new SkillCard(5, SkillCardType.INVESTIGATIVE_COMMITTEE);
+        val log = List.<LiveUpdateProjection.LogEntry>of(
+                scope(1, NoOpEvent.class, new Shown(new SkillCheckFact.SkillCheckStarted(SkillCheckType.WATER_SABOTAGED))),
+                scope(2, NoOpEvent.class, new Shown(new SkillCheckFact.CardsPlaced(SkillCheckPile.MATCHING, List.of(helping), false)),
+                        new Shown(new SkillCheckFact.CardsPlaced(SkillCheckPile.NON_MATCHING, List.of(strong, zero, zero), false))),
+                scope(3, NoOpEvent.class, new Shown(new SkillCheckFact.AbilityResolved(SkillCardType.ALL_HANDS_ON_DECK)),
+                        new Shown(new SkillCheckFact.CardRemoved(zero, null)),
+                        new Shown(new SkillCheckFact.CardsPlaced(SkillCheckPile.MATCHING, List.of(zero), false))),
+                scope(4, RedTapeEvent.class, new Shown(new SkillCheckFact.CardRemoved(helping, null)),
+                        new Shown(new SkillCheckFact.CardRemoved(strong, null))));
+        val memory = new BotMemory(1);
+
+        memory.fold(new LiveUpdateProjection(log), log.size());
+
+        assertEquals(List.of(helping, zero), memory.check().matching());
+        assertEquals(List.of(strong, zero), memory.check().nonMatching());
+    }
+
+    // Every seat hears each line where it was said, by the entries of its own log that came before it.
+    @Test
+    void foldingTheLinesAtOnceHearsThemWhereTheyWereSaid() {
+        val talk = new BotPlay(PLAYERS, 12, Bot.standard());
+        val lines = List.of(new Line.Solo(null), new Line.Pledge(1, 0, 1), new Line.Denial(), new Line.RollRequest(),
+                new Line.Save(Line.Save.Reason.CANT_PASS), new Line.Offer(SkillCardType.JURY_RIGGED),
+                new Line.Playing(new Line.Pledge(0, 1, 0)));
+        val said = new HashMap<Integer, List<Said>>();
+        val heard = new HashMap<Integer, Integer>();
+        var pauses = 0;
+        while (talk.engine.journal().entries().size() < 2 * MIDGAME) {
+            val entries = talk.engine.journal().entries();
+            val speaker = pauses % PLAYERS + 1;
+            for (int seat = 1; seat <= PLAYERS; seat++) {
+                val before = LiveUpdateProjection.of(entries, Viewer.player(seat)).entries().size();
+                val line = said(before, speaker, pauses % 3 == 0, lines.get(pauses % lines.size()));
+                said.computeIfAbsent(seat, ignored -> new ArrayList<>()).add(pauses % 11 == 0 ? handedOver(before, speaker) : line);
+                // a seat that isn't asked looks at the log later, and at the lines with it
+                if (seat == talk.asked() || pauses % 5 == 0) {
+                    val memory = talk.memories[seat];
+                    assertTrue(memory.fold(LiveUpdateProjection.of(entries, memory.sequence(), Viewer.player(seat)), entries.size(),
+                            said.get(seat).subList(heard.getOrDefault(seat, 0), said.get(seat).size())));
+                    heard.put(seat, said.get(seat).size());
+                }
+            }
+            talk.apply(talk.asked(), talk.answer(talk.asked()));
+            pauses++;
+        }
+        assertTrue(talk.engine.pendingInput().isPresent(), "the game ended, and its log shows the hidden entries now");
+        for (int seat = 1; seat <= PLAYERS; seat++) {
+            val entries = talk.engine.journal().entries();
+            val asItWent = talk.memories[seat];
+            asItWent.fold(LiveUpdateProjection.of(entries, asItWent.sequence(), Viewer.player(seat)), entries.size(),
+                    said.get(seat).subList(heard.get(seat), said.get(seat).size()));
+            val atOnce = new BotMemory(seat);
+            atOnce.fold(LiveUpdateProjection.of(entries, 0, Viewer.player(seat)), entries.size(), said.get(seat));
+            assertEquals(asItWent.lines(), atOnce.lines(), "seat " + seat);
+            assertEquals(asItWent.checks().stream().map(BotMemory.CheckMemory::lines).toList(),
+                    atOnce.checks().stream().map(BotMemory.CheckMemory::lines).toList(), "seat " + seat);
+            assertEquals(asItWent.linesOfPeople(), atOnce.linesOfPeople(), "seat " + seat);
+            assertFalse(atOnce.lines().isEmpty());
+            assertTrue(atOnce.checks().stream().anyMatch(check -> !check.lines().isEmpty()));
+        }
+    }
+
+    private static final Line SOLO = new Line.Solo(null);
+
+    private static Said said(int place, int seat, boolean person, Line line) {
+        return new Said(place, seat, person, LineText.write(line));
+    }
+
+    private static Said handedOver(int place, int seat) {
+        return new Said(place, seat, false, null);
+    }
+
+    private static ScopeLog fact(Fact fact) {
+        return scope(1, NoOpEvent.class, new Shown(fact));
+    }
+
+    private static BotMemory hearing(List<LiveUpdateProjection.LogEntry> log, Said... said) {
+        val memory = new BotMemory(1);
+        memory.fold(new LiveUpdateProjection(log), log.size(), List.of(said));
+        return memory;
+    }
+
+    private static List<LiveUpdateProjection.LogEntry> crisis(Fact... after) {
+        val log = new ArrayList<LiveUpdateProjection.LogEntry>(List.of(
+                fact(new PlayerFact.CharacterSelected(2, Character.SAUL_TIGH)),
+                fact(new PlayerFact.CharacterSelected(3, Character.KARA_STARBUCK_THRACE)),
+                fact(new GameFact.TurnStarted(4)),
+                fact(new GameFact.CrisisCardPlayed(CrisisCard.WATER_SABOTAGED))));
+        Stream.of(after).map(BotMemoryTest::fact).forEach(log::add);
+        return log;
+    }
+
+    // The chooser of the crisis's section hears that somebody passes its check alone.
+    @Test
+    void aLineAboutACheckCountsFromTheDrawOfItsCrisisCardOn() {
+        val started = new SkillCheckFact.SkillCheckStarted(SkillCheckType.WATER_SABOTAGED);
+        val memory = hearing(crisis(started), said(3, 2, false, new Line.Pledge(1, 0, 0)), said(4, 2, false, SOLO),
+                said(5, 3, true, new Line.Offer(SkillCardType.JURY_RIGGED)));
+        assertEquals(List.of(new BotMemory.Heard(2, false, SOLO, 4, 0),
+                new BotMemory.Heard(3, true, new Line.Offer(SkillCardType.JURY_RIGGED), 4, 0)), memory.check().lines(),
+                "the pledge came before the card");
+        assertEquals(1, memory.linesOfPeople());
+        val other = hearing(crisis(new GameFact.CrisisCardPlayed(CrisisCard.PRISONER_REVOLT), started),
+                said(4, 2, false, SOLO));
+        assertEquals(List.of(), other.check().lines(), "it was about the card before");
+    }
+
+    // The new player of a seat isn't held to what the one before him promised, nor is anybody who relied on it.
+    @Test
+    void aPromiseBindsOnlyWhoMadeIt() {
+        val started = new SkillCheckFact.SkillCheckStarted(SkillCheckType.WATER_SABOTAGED);
+        val order = new Line.OrderRequest(null);
+        val memory = hearing(crisis(started), said(4, 2, false, SOLO), said(5, 3, false, new Line.Pledge(0, 1, 0)),
+                said(5, 2, false, order), said(5, 3, false, order), handedOver(5, 2));
+        assertEquals(List.of(new BotMemory.Heard(3, false, new Line.Pledge(0, 1, 0), 4, 0)), memory.check().lines());
+        assertTrue(memory.check().toldToKeepOut(3));
+        assertNull(memory.request(2));
+        assertEquals(order, memory.request(3));
+        val nothingSaid = hearing(crisis(started), said(5, 3, false, new Line.Pledge(0, 1, 0)), handedOver(5, 2));
+        assertFalse(nothingSaid.check().toldToKeepOut(3));
+    }
+
+    // Player 3 says it while player 2 has his turn: he may still change his mind, and is free to once the cards are better
+    // saved.
+    @Test
+    void theCardsAPlayerNamesAsHePutsThemInReplaceNoPromise() {
+        val started = new SkillCheckFact.SkillCheckStarted(SkillCheckType.WATER_SABOTAGED);
+        val log = crisis(started);
+        log.add(played(2));
+        log.add(played(3));
+        val high = new Line.Pledge(1, 0, 0);
+        val low = new Line.Pledge(0, 0, 1);
+        val memory = hearing(log, said(5, 2, false, high), said(5, 3, false, new Line.Playing(high)),
+                said(5, 2, false, new Line.Playing(low)));
+
+        val check = memory.checks().getLast();
+        assertEquals(high, check.pledge(2));
+        assertEquals(low, check.playing(2));
+        assertEquals(low, check.cards(2, speaker -> true));
+        assertNull(check.playing(3));
+        assertEquals(high, check.pledge(3));
+        assertTrue(memory.cardsNamed());
+
+        val saved = hearing(log, said(5, 3, false, new Line.Playing(high)), said(5, 2, false, new Line.Playing(low)),
+                said(5, 3, false, new Line.Save(Line.Save.Reason.CANT_PASS))).checks().getLast();
+        assertNull(saved.cards(3, speaker -> true));
+        assertNull(saved.playing(2), "he may have kept them then");
+    }
+
+    // Player 2's cards are in as player 3 says it for the second time, player 3's as player 2 does.
+    @Test
+    void whoseCardsAreInIsHeldToHisWordWhateverIsSaidAfterwards() {
+        val log = crisis(new SkillCheckFact.SkillCheckStarted(SkillCheckType.WATER_SABOTAGED));
+        log.add(played(2));
+        log.add(played(3));
+        val high = new Line.Pledge(1, 0, 0);
+        val save = new Line.Save(Line.Save.Reason.CANT_PASS);
+
+        val inTime = hearing(log, said(5, 2, false, high), said(5, 3, false, save)).checks().getLast();
+        assertNull(inTime.pledge(2, speaker -> true));
+        assertTrue(inTime.toldToKeepOut(2));
+
+        val late = hearing(log, said(5, 2, false, high), said(5, 3, false, high), said(6, 3, false, save),
+                said(7, 2, false, save)).checks().getLast();
+        assertEquals(high, late.pledge(2, speaker -> true));
+        assertFalse(late.toldToKeepOut(2));
+        assertFalse(late.toldToKeepOut(3));
+
+        val named = hearing(log, said(5, 2, false, new Line.Playing(high)), said(6, 3, false, save)).checks().getLast();
+        assertEquals(high, named.playing(2));
+
+        val solo = hearing(log, said(5, 3, false, SOLO), said(6, 3, false, SOLO), said(7, 2, false, SOLO)).checks().getLast();
+        assertTrue(solo.toldToKeepOut(2), "he had said it before too");
+        assertFalse(solo.toldToKeepOut(3));
+    }
+
+    // "Water Sabotaged" (13: Politics, Leadership, Tactics) with the cards face up: player 2 puts 20 against it, and all
+    // that player 3 promised changes nothing.
+    @Test
+    void nobodyIsHeldToAPromiseOnceEveryoneSeesTheCheckLost() {
+        val pledge = new Line.Pledge(1, 1, 0);
+        val against = new SkillCard(5, SkillCardType.REPAIR);
+        val helping = new SkillCard(5, SkillCardType.EXECUTIVE_ORDER);
+
+        assertNull(promised(pledge, SkillCardType.INVESTIGATIVE_COMMITTEE, against, against, against, against));
+        assertEquals(pledge, promised(pledge, SkillCardType.INVESTIGATIVE_COMMITTEE, helping));
+        // nobody saw what went in
+        assertEquals(pledge, promised(pledge, SkillCardType.SUPPORT_THE_PEOPLE, against, against, against, against));
+    }
+
+    // what player 3 is held to after player 2's cards, and all the same once his own turn is over
+    private static Line.Pledge promised(Line.Pledge pledge, SkillCardType before, SkillCard... cards) {
+        val log = crisis(new SkillCheckFact.SkillCheckStarted(SkillCheckType.WATER_SABOTAGED));
+        log.add(scope(1, NoOpEvent.class, new Shown(new SkillCheckFact.PlayedBeforeRevealed(),
+                List.of(new GameProjection.ShownCards(3, List.of(new SkillCard(3, before)))))));
+        log.add(played(2, cards));
+        val now = hearing(log, said(5, 3, false, pledge)).check().pledge(3);
+        log.add(played(3));
+        assertEquals(now, hearing(log, said(5, 3, false, pledge)).check().pledge(3));
+        return now;
+    }
+
+    private static ScopeLog played(int player, SkillCard... cards) {
+        return new ScopeLog(1, 0, player, PlayCardsIntoSkillCheckEvent.class, null, cards.length == 0 ? List.of()
+                : List.of(new Shown(new SkillCheckFact.CardsShown(player, List.of(cards)))), false, Instant.EPOCH);
+    }
+
+    // A last name means whom it meant when it was said, however the players changed their characters since.
+    @Test
+    void aMessageIsReadWithTheCharactersOfItsMoment() {
+        val log = List.<LiveUpdateProjection.LogEntry>of(
+                fact(new PlayerFact.CharacterSelected(2, Character.SAUL_TIGH)),
+                fact(new PlayerFact.CharacterSelected(3, Character.WILLIAM_ADAMA)),
+                fact(new PlayerFact.CharacterRemoved(2, Character.SAUL_TIGH)),
+                fact(new PlayerFact.CharacterSelected(2, Character.LEE_APOLLO_ADAMA)));
+        val memory = hearing(log, new Said(2, 2, true, "Adama is a Cylon! I can solo pass this."),
+                new Said(4, 2, true, "Adama is human"));
+        assertEquals(List.of(new Line.Claim(Character.WILLIAM_ADAMA, true)), memory.lines().stream().map(BotMemory.Heard::line).toList());
+        assertEquals(2, memory.linesOfPeople(), "the second message names one of two");
+    }
+
+    @Test
+    void nobodyListensToARevealedCylonOrAnEliminatedPlayer() {
+        val started = new SkillCheckFact.SkillCheckStarted(SkillCheckType.WATER_SABOTAGED);
+        val revealed = new PlayerFact.LoyaltyCardRevealed(2, LoyaltyCard.CYLON_REDUCE_MORALE);
+        val eliminated = new PlayerFact.CharacterRemoved(3, Character.KARA_STARBUCK_THRACE);
+        val memory = hearing(crisis(started, revealed, eliminated), said(5, 2, false, SOLO), said(5, 3, true, SOLO),
+                said(7, 2, false, SOLO), said(7, 3, true, SOLO), said(7, 3, true, new Line.Denial()));
+        assertEquals(List.of(new BotMemory.Heard(2, false, SOLO, 4, 0), new BotMemory.Heard(3, true, SOLO, 4, 0)),
+                memory.check().lines(), "what they said before still counts");
+        assertEquals(List.of(), memory.lines());
+        assertEquals(1, memory.linesOfPeople());
     }
 
     private static ScopeLog scope(int id, Class<? extends Event> event, FactProjection... facts) {

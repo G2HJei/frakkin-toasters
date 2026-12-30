@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.achievement.AchievementStore;
 import xyz.zlatanov.frakkintoasters.backend.bot.BotUsers;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
+import xyz.zlatanov.frakkintoasters.backend.chat.ChatMessages;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat.SeatChange;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Accepted;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
@@ -92,6 +93,8 @@ class LiveClockTest extends BackendTest {
     @Autowired
     JournalStore        store;
     @Autowired
+    ChatMessages        messages;
+    @Autowired
     PassSettings        settings;
     @Autowired
     MoveNotices         notices;
@@ -141,7 +144,7 @@ class LiveClockTest extends BackendTest {
             }
         });
         val sinks = beans.getBeanProvider(ProjectionSink.class);
-        sessions = new GameSessions(bundles, results, responseTimes, statistics, achievements, problems, store, settings, notices,
+        sessions = new GameSessions(bundles, results, responseTimes, statistics, achievements, problems, store, messages, settings, notices,
                 codec, tokens, randomness, transaction, sinks, event -> {
         }, false, true, time);
         lobby = new Lobby(bundles, botUsers, participants, seats, limit, new Presence(sinks, event -> {

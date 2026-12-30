@@ -181,10 +181,12 @@ can, and a mail tells them when the game waits for them. The site already sends 
 
 Built (2026-12-10, [bots.md](agents/bots.md)): bots hold seats in lobbies and running games, fill the seats of a
 practice game, and answer from their seat's projection only what the engine lists, through the same path as a player.
+Since 2026-12-30 they plan aloud in the chat, in short lines that people can say to them too: who passes a skill check,
+who adds what, whom an "Executive Order" would serve, whose Loyalty Card was a Cylon's.
 The arena (`./gradlew :core:arena`) plays them against each other and writes `bot-report.md`. Left:
 
 - **Playing well**: the bots look one move ahead, with heuristics and no search, and the human side falls short. Between
-  "Steady" bots the humans win about 19% of the Kobol games and 13% over the four objectives (2026-12-29; 28% and 22%
+  "Steady" bots the humans win about 21% of the Kobol games and 14% over the four objectives (2026-12-30; 29% and 24%
   with the options recommended for a practice game). No weight of the arena's coordinate search moves that past the
   noise, and the fixes that did (a lead into a skill check no longer counts the followers' cards against itself,
   "Strategic Planning" and "Calculations" on "FTL Control"'s roll; every action used, the vipers escorting the civilian
@@ -206,9 +208,10 @@ The arena (`./gradlew :core:arena`) plays them against each other and writes `bo
   Kobol (0.7 over the four objectives); the policies' scores pooled and the first
   round of play rules 3.2 points at Kobol (1.6 over the four); the fifth round's "The Search for Home" 4 points at
   Earth, its planned flights and its orders out of "Sickbay" about a point each over the four, which the hidden Cylons'
-  cards against the checks take back: the losses come from everywhere at once (raiders reaching the civilian ships,
-  skill checks the humans hold the cards for and hold back from, Mutiny Cards sending humans to the "Brig", Personal
-  Goals that never become revealable).
+  cards against the checks take back; and the talk 1.5 points with a practice game's options (1 with the defaults), most
+  of it from the cards promised for a check and the "Executive Orders" asked for: the losses come from everywhere at
+  once (raiders reaching the civilian ships, skill checks the humans hold the cards for and hold back from, Mutiny Cards
+  sending humans to the "Brig", Personal Goals that never become revealable).
   Next: search with determinization over the hidden cards (rollouts of a turn and its checks), measured in the arena
   until both sides win often.
 - Bots in ranked games and tournaments are an open question.
@@ -326,7 +329,9 @@ I (play by email) and N (the mobile app) are done as they are; what they list as
 - **Defaults** (2026-11-22): the engine answers for a player only when the answer is the only option, and visible to
   all players, e.g. drawing Skill Cards from a fixed skill set (`takeOnlyAnswers`). A live game's clock (2026-12-22)
   answers for nobody: a player out of time loses the seat, and the game waits there for a bot.
-- **Chat** (2026-11-22): only public chat. One chat for players and observers (2026-11-25).
+- **Chat** (2026-11-22): only public chat. One chat for players and observers (2026-11-25). The bots talk in it like
+  everyone else (2026-12-30), so the table hears all they say to each other; each player can hide their lines for
+  himself.
 - **Hosting** (2026-11-22): self-hosted on a single small VPS, free to sign up.
 - **Bots** (2026-12-03): in, as seats and as practice opponents. This reverses "out of scope" from 2026-11-22. Built
   2026-12-10, with heuristics; playing well is left (J).

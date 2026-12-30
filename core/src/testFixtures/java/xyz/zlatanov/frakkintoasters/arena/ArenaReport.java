@@ -35,16 +35,17 @@ final class ArenaReport {
     private static final int               KINDS  = 40;
 
     record Run(LocalDateTime started, Duration duration, String commit, long firstSeed, int games, String players,
-               int rounds, String humans, String cylons, String humanTuning, String cylonTuning, String objective) {
+               int rounds, String humans, String cylons, String humanTuning, String cylonTuning, String objective,
+               boolean practice, String talk) {
     }
 
     private ArenaReport() {
     }
 
     @SneakyThrows
-    static void write(Path report, Run run, ArenaTotals totals) {
+    static void write(Path report, Run run, ArenaTotals totals, String pairs) {
         val existing = Files.exists(report) ? Files.readString(report, StandardCharsets.UTF_8) : HEADER;
-        val block = BEGIN + "\n" + block(run, totals) + END;
+        val block = BEGIN + "\n" + block(run, totals, pairs) + END;
         val begin = existing.indexOf(BEGIN);
         val end = existing.indexOf(END);
         val text = begin >= 0 && end > begin
@@ -53,16 +54,24 @@ final class ArenaReport {
         Files.writeString(report, text, StandardCharsets.UTF_8);
     }
 
-    static String block(Run run, ArenaTotals totals) {
+    // the pairs of a run with a baseline (ArenaPairs), null without one
+    static String block(Run run, ArenaTotals totals, String pairs) {
         val out = new StringBuilder();
         out.append("## Run\n\n");
         out.append(MINUTE.format(run.started())).append(" at `").append(run.commit()).append("`, ")
                 .append(run.games()).append(" games per player count (").append(run.players()).append(", seeds ")
                 .append(run.firstSeed()).append(" to ").append(run.firstSeed() + run.games() - 1).append("), ")
-                .append(run.objective().toUpperCase(Locale.ROOT)).append(", humans `").append(run.humans())
+                .append(run.objective().toUpperCase(Locale.ROOT)).append(run.practice() ? ", the options recommended for "
+                        + "a practice game" : "").append(", humans `").append(run.humans())
                 .append(tuned(run.humanTuning())).append("`, Cylons `").append(run.cylons())
-                .append(tuned(run.cylonTuning())).append("`, a cap of ").append(run.rounds())
+                .append(tuned(run.cylonTuning())).append("`, talk `").append(run.talk()).append("`, a cap of ")
+                .append(run.rounds())
                 .append(" rounds, in ").append(duration(run.duration())).append(".\n\n");
+
+        if (pairs != null) {
+            out.append("## Against the baseline\n\nThe same games of an earlier run, seed by seed, in points with their ")
+                    .append("standard error:\n\n").append(pairs).append("\n");
+        }
 
         out.append("## Results\n\n");
         out.append("| Players | Games | Humans won | Cylons won | No ending | \"Brig\" stalls | Rounds (mean) | Distance (mean) |\n");
@@ -107,29 +116,26 @@ final class ArenaReport {
 
         losses(out, totals);
         actions(out, totals);
+        talk(out, totals);
         events(out, totals);
 
         out.append("\n## Skill checks\n\n");
         out.append("By their stakes when their cards were first asked for: how much better a pass left the humans than ")
                 .append("a fail, in resources at 8 (`PositionValue`). A check is flipped where its result would have been another ")
-                .append("without the hidden Cylons' cards.\n\n");
-        out.append("| Stakes | Checks | Passed | Partly passed | Cards in (mean) | Flipped by hidden Cylons |\n")
-                .append("|---|---|---|---|---|---|\n");
+                .append("without the hidden Cylons' cards. The humans' cards changed nothing where the check failed, or passed ")
+                .append("without them too.\n\n");
+        out.append("| Stakes | Checks | Passed | Partly passed | Cards in (mean) | The humans' (mean) ")
+                .append("| Changed nothing | Flipped by hidden Cylons |\n|---|---|---|---|---|---|---|---|\n");
         val ranges = totals.checks();
         for (int range = 0; range < ranges.size(); range++) {
-            val checks = ranges.get(range);
             val from = ArenaTotals.STAKES[range];
-            val label = range + 1 < ranges.size()
+            out.append(checkRow(range + 1 < ranges.size()
                     ? String.format(Locale.ROOT, "%.0f to %.0f", from, ArenaTotals.STAKES[range + 1])
-                    : String.format(Locale.ROOT, "%.0f and more", from);
-            out.append("| ").append(label)
-                    .append(" | ").append(checks.checks())
-                    .append(" | ").append(share(checks.passed(), checks.checks()))
-                    .append(" | ").append(share(checks.partial(), checks.checks()))
-                    .append(" | ").append(mean(checks.cards(), checks.checks()))
-                    .append(" | ").append(share(checks.flipped(), checks.checks()))
-                    .append(" |\n");
+                    : String.format(Locale.ROOT, "%.0f and more", from), ranges.get(range)));
         }
+        out.append(checkRow("All", ranges.stream().reduce(ArenaTotals.Checks.NONE, ArenaTotals.Checks::plus)));
+        out.append("\nThe humans won ").append(String.format(Locale.ROOT, "%.1f%%", 100 * totals.stakesWon()))
+                .append(" of the stakes of the checks they wanted to pass.\n");
 
         out.append("\n## Suspicion\n\n");
         out.append("How suspect the human bots found the players who were hidden Cylons and those who were humans, ")
@@ -309,21 +315,41 @@ final class ArenaReport {
 
     // What the bots did with their actions, per game: each action, a viper's activation by its kind, or none taken.
     private static void actions(StringBuilder out, ArenaTotals totals) {
-        val games = Math.max(1, totals.games());
-        val bySide = new TreeMap<String, long[]>();
-        totals.actions().forEach((key, count) -> {
-            val at = key.indexOf(ArenaGame.IN);
-            val counts = bySide.computeIfAbsent(key.substring(at + 1), ignored -> new long[2]);
-            counts[key.startsWith("humans") ? 0 : 1] += count;
-        });
         out.append("\n## Actions\n\nPer game, what the humans and the Cylons did with their actions (an action's ")
                 .append("decision, its option, a viper's activation by its kind), the ").append(ACTIONS)
                 .append(" most frequent; `").append(ArenaGame.NO_ACTION).append("` where the bot let one go:\n\n");
         out.append("| Action | Humans | Cylons |\n|---|---|---|\n");
+        bySide(out, totals, totals.actions(), ACTIONS);
+    }
+
+    // What the bots said, per game.
+    private static void talk(StringBuilder out, ArenaTotals totals) {
+        if (totals.lines().isEmpty()) {
+            return;
+        }
+        out.append("\n## Talk\n\nPer game, the lines of the human bots and of the hidden Cylons:\n\n");
+        out.append("| Line | Humans | Cylons |\n|---|---|---|\n");
+        bySide(out, totals, totals.lines(), Integer.MAX_VALUE);
+        out.append("\nWhat came of them. A pledge short of cards in a passed check had enough in without them. The cards a "
+                + "player named as he played them were there or weren't. An order counts where it went to a player who had "
+                + "asked for it, by what he then did with it. A claim counts by what the player named really was:\n\n");
+        out.append("| Word | Humans | Cylons |\n|---|---|---|\n");
+        bySide(out, totals, totals.words(), Integer.MAX_VALUE);
+    }
+
+    // The counts of a "side|what" map per game, the most frequent first.
+    private static void bySide(StringBuilder out, ArenaTotals totals, Map<String, Long> counted, int most) {
+        val games = Math.max(1, totals.games());
+        val bySide = new TreeMap<String, long[]>();
+        counted.forEach((key, count) -> {
+            val at = key.indexOf(ArenaGame.IN);
+            val counts = bySide.computeIfAbsent(key.substring(at + 1), ignored -> new long[2]);
+            counts[key.startsWith("humans") ? 0 : 1] += count;
+        });
         bySide.entrySet().stream()
                 .sorted(Comparator.comparingLong((Map.Entry<String, long[]> entry) -> -entry.getValue()[0] - entry.getValue()[1])
                         .thenComparing(Map.Entry::getKey))
-                .limit(ACTIONS)
+                .limit(most)
                 .forEach(entry -> out.append("| ").append(entry.getKey()).append(" | ")
                         .append(String.format(Locale.ROOT, "%.2f", (double) entry.getValue()[0] / games)).append(" | ")
                         .append(String.format(Locale.ROOT, "%.2f", (double) entry.getValue()[1] / games)).append(" |\n"));
@@ -336,6 +362,14 @@ final class ArenaReport {
 
     private static String tuned(String overrides) {
         return overrides == null || overrides.isBlank() ? "" : " " + overrides;
+    }
+
+    private static String checkRow(String label, ArenaTotals.Checks checks) {
+        return "| " + label + " | " + checks.checks() + " | " + share(checks.passed(), checks.checks()) + " | "
+                + share(checks.partial(), checks.checks()) + " | "
+                + String.format(Locale.ROOT, "%.2f", (double) checks.cards() / Math.max(1, checks.checks())) + " | "
+                + String.format(Locale.ROOT, "%.2f", (double) checks.humanCards() / Math.max(1, checks.checks())) + " | "
+                + share(checks.needless(), checks.humanCards()) + " | " + share(checks.flipped(), checks.checks()) + " |\n";
     }
 
     private static String revealRow(String label, ArenaTotals.Reveals reveals) {

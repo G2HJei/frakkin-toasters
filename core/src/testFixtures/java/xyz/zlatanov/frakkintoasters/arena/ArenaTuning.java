@@ -11,12 +11,12 @@ import java.util.Arrays;
  * {@code helpRate=0.5,value.cliff=30,suspicion.sabotage=0.3} sets those components of the preset's {@link BotTuning}, a
  * dotted name reaching into its {@code value} and {@code suspicion} weights.
  */
-final class ArenaTuning {
+public final class ArenaTuning {
 
     private ArenaTuning() {
     }
 
-    static BotTuning apply(BotTuning tuning, String overrides) {
+    public static BotTuning apply(BotTuning tuning, String overrides) {
         if (overrides == null || overrides.isBlank()) {
             return tuning;
         }

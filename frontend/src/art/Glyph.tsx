@@ -20,6 +20,7 @@ const GLYPHS = {
   INSTALL:
     '<path d="M17.5 10V3.5A1.5 1.5 0 0 0 16 2H8a1.5 1.5 0 0 0-1.5 1.5v17A1.5 1.5 0 0 0 8 22h3"/><path d="M10.5 5h3"/>' +
     '<path d="M17.5 13v8M14 17.5l3.5 3.5 3.5-3.5"/>',
+  LINES: '<path d="M4 4h16v12H11l-4.5 4V16H4z"/><path d="M8 8.5h8M8 11.8h5"/>',
   TIMER: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/><path d="M9.5 2.5h5M12 2.5V6M18 6.5l1.5 1.5"/>',
 };
 

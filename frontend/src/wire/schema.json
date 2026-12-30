@@ -2806,11 +2806,24 @@
           "nullable" : false
         }
       }, {
+        "name" : "bot",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
         "name" : "seatChange",
         "type" : {
           "nullable" : true,
           "t" : "enum",
           "name" : "SeatChange"
+        }
+      }, {
+        "name" : "after",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "count"
         }
       } ]
     },
@@ -21145,6 +21158,170 @@
       "SkillCardType:STRATEGIC_PLANNING|SkillCardType:LAUNCH_SCOUT" : "PASS",
       "TiebreakPolicy" : "KEEP_FIRST"
     }
+  },
+  "talk" : {
+    "templates" : {
+      "PLEDGE" : "I'll add {cards}",
+      "PLAYING" : "I'm playing {cards}",
+      "SOLO" : "I can solo pass this",
+      "SOLO_WITH" : "I can solo pass this if somebody plays {card}",
+      "OFFER" : "I'll play {card}",
+      "SAVE_CANT_PASS" : "Let's save our cards: we can't pass this",
+      "SAVE_COSTS_LITTLE" : "Let's save our cards: failing this costs little",
+      "ORDER" : "Give me an Executive Order",
+      "ORDER_ESCORT" : "Give me an Executive Order: I'll escort the civilian ships",
+      "ORDER_ATTACK" : "Give me an Executive Order: I'll attack the Cylon ships",
+      "ORDER_PLAY_CARD" : "Give me an Executive Order: I'll play a card",
+      "ORDER_USE_LOCATION" : "Give me an Executive Order: I'll use {location}",
+      "ORDER_LEAVE_SICKBAY" : "Give me an Executive Order: I'll leave Sickbay",
+      "ROLL" : "Can somebody play Strategic Planning on my roll?",
+      "CYLON" : "{character} is a Cylon",
+      "HUMAN" : "{character} is human",
+      "DENIAL" : "I'm human"
+    },
+    "brackets" : {
+      "LOW" : 0,
+      "MID" : 3,
+      "HIGH" : 5
+    },
+    "cards" : {
+      "INVESTIGATIVE_COMMITTEE" : "Investigative Committee",
+      "SUPPORT_THE_PEOPLE" : "Support the People",
+      "AT_ANY_COST" : "At Any Cost",
+      "RESTORE_ORDER" : "Restore Order",
+      "STRATEGIC_PLANNING" : "Strategic Planning",
+      "GUTS_AND_INITIATIVE" : "Guts and Initiative",
+      "A_SECOND_CHANCE" : "A Second Chance",
+      "SCIENTIFIC_RESEARCH" : "Scientific Research",
+      "JURY_RIGGED" : "Jury Rigged"
+    },
+    "soloCards" : [ "INVESTIGATIVE_COMMITTEE", "SUPPORT_THE_PEOPLE", "AT_ANY_COST", "RESTORE_ORDER", "GUTS_AND_INITIATIVE", "A_SECOND_CHANCE", "SCIENTIFIC_RESEARCH", "JURY_RIGGED" ],
+    "locations" : {
+      "FTL_CONTROL" : "FTL Control",
+      "WEAPONS_CONTROL" : "Weapons Control",
+      "COMMUNICATIONS" : "Communications",
+      "RESEARCH_LAB" : "Research Lab",
+      "ARMORY" : "Armory",
+      "COMMAND" : "Command",
+      "ADMIRALS_QUARTERS" : "Admiral's Quarters",
+      "HANGAR_DECK" : "Hangar Deck",
+      "QUORUM_CHAMBER" : "Quorum Chamber",
+      "PRESS_ROOM" : "Press Room",
+      "PRESIDENTS_OFFICE" : "President's Office",
+      "ADMINISTRATION" : "Administration",
+      "PEGASUS_CIC" : "Pegasus CIC",
+      "AIRLOCK" : "Airlock",
+      "MAIN_BATTERIES" : "Main Batteries",
+      "ENGINE_ROOM" : "Engine Room",
+      "HYBRID_TANK" : "Hybrid Tank",
+      "DATASTREAM" : "Datastream",
+      "RAIDER_BAY" : "Raider Bay",
+      "BRIDGE" : "Bridge",
+      "TACTICAL_PLOT" : "Tactical Plot",
+      "CAPTAINS_CABIN" : "Captain's Cabin",
+      "RESISTANCE_HQ" : "Resistance HQ",
+      "OCCUPATION_AUTHORITY" : "Occupation Authority",
+      "BREEDERS_CANYON" : "Breeder's Canyon",
+      "SHIPYARD" : "Shipyard"
+    },
+    "characters" : {
+      "AARON_DORAL" : "Aaron Doral",
+      "ANASTASIA_DEE_DUALLA" : "Anastasia \"Dee\" Dualla",
+      "BRENDAN_HOTDOG_COSTANZA" : "Brendan \"Hot Dog\" Costanza",
+      "CALLANDRA_CALLY_TYROL" : "Callandra \"Cally\" Tyrol",
+      "CAPRICA_SIX" : "Caprica Six",
+      "CAVIL" : "Cavil",
+      "CHIEF_GALEN_TYROL" : "Chief Galen Tyrol",
+      "DANNA_BIERS" : "D'Anna Biers",
+      "ELLEN_TIGH" : "Ellen Tigh",
+      "FELIX_GAETA" : "Felix Gaeta",
+      "GAIUS_BALTAR" : "Gaius Baltar",
+      "GAIUS_BALTAR_ALT" : "Gaius Baltar",
+      "HELENA_CAIN" : "Helena Cain",
+      "KARL_HELO_AGATHON" : "Karl \"Helo\" Agathon",
+      "KARL_HELO_AGATHON_ALT" : "Karl \"Helo\" Agathon",
+      "KARA_STARBUCK_THRACE" : "Kara \"Starbuck\" Thrace",
+      "LAURA_ROSLIN" : "Laura Roslin",
+      "LEE_ADAMA" : "Lee Adama",
+      "LEE_APOLLO_ADAMA" : "Lee \"Apollo\" Adama",
+      "LEOBEN_CONOY" : "Leoben Conoy",
+      "LOUANNE_KAT_KATRAINE" : "Louanne \"Kat\" Katraine",
+      "LOUIS_HOSHI" : "Louis Hoshi",
+      "ROMO_LAMPKIN" : "Romo Lampkin",
+      "SAMUEL_T_ANDERS" : "Samuel T Anders",
+      "SAUL_TIGH" : "Saul Tigh",
+      "SHARON_ATHENA_AGATHON" : "Sharon \"Athena\" Agathon",
+      "SHARON_BOOMER_VALERII" : "Sharon \"Boomer\" Valerii",
+      "SHERMAN_DOC_COTTLE" : "Sherman \"Doc\" Cottle",
+      "SIMON_ONEIL" : "Simon O'Neil",
+      "TOM_ZAREK" : "Tom Zarek",
+      "TOM_ZAREK_ALT" : "Tom Zarek",
+      "TORY_FOSTER" : "Tory Foster",
+      "WILLIAM_ADAMA" : "William Adama"
+    },
+    "samples" : [ {
+      "template" : "PLEDGE",
+      "high" : 1,
+      "mid" : 0,
+      "low" : 2,
+      "text" : "I'll add 1 high, 2 low"
+    }, {
+      "template" : "PLAYING",
+      "high" : 0,
+      "mid" : 2,
+      "low" : 1,
+      "text" : "I'm playing 2 mid, 1 low"
+    }, {
+      "template" : "SOLO",
+      "text" : "I can solo pass this"
+    }, {
+      "template" : "SOLO_WITH",
+      "card" : "GUTS_AND_INITIATIVE",
+      "text" : "I can solo pass this if somebody plays Guts and Initiative"
+    }, {
+      "template" : "OFFER",
+      "card" : "STRATEGIC_PLANNING",
+      "text" : "I'll play Strategic Planning"
+    }, {
+      "template" : "SAVE_CANT_PASS",
+      "text" : "Let's save our cards: we can't pass this"
+    }, {
+      "template" : "SAVE_COSTS_LITTLE",
+      "text" : "Let's save our cards: failing this costs little"
+    }, {
+      "template" : "ORDER",
+      "text" : "Give me an Executive Order"
+    }, {
+      "template" : "ORDER_ESCORT",
+      "text" : "Give me an Executive Order: I'll escort the civilian ships"
+    }, {
+      "template" : "ORDER_ATTACK",
+      "text" : "Give me an Executive Order: I'll attack the Cylon ships"
+    }, {
+      "template" : "ORDER_PLAY_CARD",
+      "text" : "Give me an Executive Order: I'll play a card"
+    }, {
+      "template" : "ORDER_USE_LOCATION",
+      "location" : "PRESIDENTS_OFFICE",
+      "text" : "Give me an Executive Order: I'll use President's Office"
+    }, {
+      "template" : "ORDER_LEAVE_SICKBAY",
+      "text" : "Give me an Executive Order: I'll leave Sickbay"
+    }, {
+      "template" : "ROLL",
+      "text" : "Can somebody play Strategic Planning on my roll?"
+    }, {
+      "template" : "CYLON",
+      "character" : "KARA_STARBUCK_THRACE",
+      "text" : "Kara \"Starbuck\" Thrace is a Cylon"
+    }, {
+      "template" : "HUMAN",
+      "character" : "SAUL_TIGH",
+      "text" : "Saul Tigh is human"
+    }, {
+      "template" : "DENIAL",
+      "text" : "I'm human"
+    } ]
   },
   "messages" : {
     "addBot" : "AddBotMessage",

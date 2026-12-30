@@ -108,6 +108,18 @@ export interface Schema {
     contexts: Record<string, string[]>;
     recommended: Record<string, PassMode>;
   };
+  // the lines the bots say and understand in the chat (LineText in core): each template with its placeholder, the names it
+  // takes by constant, the least strength of each kind of card a promise counts, and a sample of each line with its text
+  talk?: {
+    templates: Record<string, string>;
+    brackets: Record<string, number>;
+    cards: Record<string, string>;
+    // the cards that help a skill check somebody passes alone
+    soloCards: string[];
+    locations: Record<string, string>;
+    characters: Record<string, string>;
+    samples: Record<string, unknown>[];
+  };
   messages: Record<string, string>;
 }
 

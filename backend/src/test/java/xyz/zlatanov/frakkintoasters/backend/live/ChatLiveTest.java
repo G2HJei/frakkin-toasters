@@ -30,25 +30,38 @@ class ChatLiveTest {
     private final List<TestClient> clients = new ArrayList<>();
     private final List<UUID>       users   = new ArrayList<>();
     private final List<String>     names   = new ArrayList<>();
+    // how many entries each client's log had as the game started
+    private final List<Integer>    logged  = new ArrayList<>();
 
     @AfterEach
     void close() {
         clients.forEach(TestClient::close);
     }
 
+    // Each gets it with its place in his own log, and never the journal's size, which would tell how much he isn't shown.
     @Test
     void aMessageReachesEveryoneAtTheTableWithItsWritersSeat() {
-        startedGame();
+        val game = startedGame();
         val adama = clients.get(0);
         val dualla = clients.get(3);
 
         adama.say("  Roslin is a Cylon.  ");
 
-        for (val client : clients) {
-            val line = client.nextChat("chat").get("message");
+        for (int client = 0; client < clients.size(); client++) {
+            val line = clients.get(client).nextChat("chat").get("message");
             assertEquals("Roslin is a Cylon.", line.get("text").stringValue());
             assertEquals(1, line.get("playerNumber").intValue());
+            assertEquals(logged.get(client), line.get("after").intValue());
+            assertFalse(line.has("bot"), "the codec leaves out a false");
+            assertFalse(line.has("sequence"));
         }
+        val again = new TestClient(port);
+        clients.add(again);
+        again.login(names.get(1));
+        again.connect(game);
+        assertEquals(logged.get(1), written(again.nextChat("chatLog")).getLast().get("after").intValue());
+        again.close();
+        clients.removeLast();
 
         dualla.say("He is bluffing");
 
@@ -224,6 +237,7 @@ class ChatLiveTest {
                 seatLines(chatLog));
         val lines = written(chatLog);
         assertEquals(2, lines.get(0).get("playerNumber").intValue());
+        assertFalse(lines.get(0).has("after"), "it was said before the game");
         assertFalse(lines.get(1).hasNonNull("playerNumber"), "Roslin left the game");
         // a line names its writer by id, and the log names its writers: she is in no room now
         assertFalse(lines.get(1).has("name"));
@@ -368,7 +382,7 @@ class ChatLiveTest {
         for (val client : clients) {
             client.connect(game);
             client.next("game");
-            client.next("log");
+            logged.add(client.next("log").get("log").get("entries").size());
             assertEquals(List.of("TOOK " + users.get(1), "TOOK " + users.get(2)), seatLines(client.nextChat("chatLog")));
         }
         return game;

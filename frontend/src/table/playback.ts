@@ -40,6 +40,8 @@ export interface Shown {
 
 interface PlaybackState {
   story: TurnStory[];
+  // how many entries of the log the story tells: it takes in a new one a moment later
+  told: number;
   // the lines still to come
   hidden: ReadonlySet<string>;
   entering: string | null;
@@ -55,6 +57,7 @@ interface PlaybackState {
 
 export const idlePlayback = {
   story: [] as TurnStory[],
+  told: Infinity,
   hidden: new Set<string>() as ReadonlySet<string>,
   entering: null as string | null,
   shown: null as Shown | null,
@@ -83,6 +86,19 @@ export function useIsLive(): boolean {
   const shown = usePlayback((state) => state.shown);
   const live = useGameStore((state) => state.game);
   return shown === null || shown.game === live;
+}
+
+/** How many entries of the log the table has played: those before the first one with a line still to come. */
+export function usePlayedEntries(): number {
+  const log = useGameStore((state) => state.log);
+  const story = usePlayback((state) => state.story);
+  const told = usePlayback((state) => state.told);
+  const hidden = usePlayback((state) => state.hidden);
+  return useMemo(() => {
+    const waiting = new Set(hidden.size === 0 ? [] : storyLines(story).flatMap((line) => (hidden.has(line.key) ? [line.entry] : [])));
+    const next = log.findIndex((entry) => waiting.has(entry));
+    return next < 0 ? told : Math.min(next, told);
+  }, [log, story, told, hidden]);
 }
 
 /**

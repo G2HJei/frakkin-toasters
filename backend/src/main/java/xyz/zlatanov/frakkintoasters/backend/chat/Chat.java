@@ -2,14 +2,16 @@ package xyz.zlatanov.frakkintoasters.backend.chat;
 
 import lombok.val;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import xyz.zlatanov.frakkintoasters.backend.chat.ChatMessages.Stored;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameMode;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
+import xyz.zlatanov.frakkintoasters.backend.game.GamePoint;
+import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
-import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -18,12 +20,14 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * One chat for everyone at the table, players and observers: no private messages, the rules forbid them. It starts in
- * the game's lobby and goes on at the table.
+ * the game's lobby and goes on at the table. The bots say their lines in it too, and hear the others' there
+ * (agents/bots.md, "Talk").
  */
 @Service
 public class Chat {
@@ -33,9 +37,11 @@ public class Chat {
     static final int        BURST      = 5;
     static final Duration   WINDOW     = Duration.ofSeconds(10);
 
-    private final JdbcClient                  jdbc;
+    private final ChatMessages                messages;
     private final GameBundles                 bundles;
+    private final GameSessions                sessions;
     private final Participants                participants;
+    private final ApplicationEventPublisher   events;
     private final Clock                       clock;
     private final Map<String, Deque<Instant>> recent = new ConcurrentHashMap<>();
 
@@ -44,9 +50,17 @@ public class Chat {
      * line is the site's own: no user wrote it, so it has no {@code userId} and no seat. A seat line is the site's too,
      * with {@code seatChange}: its user took the seat or left it (a lobby's line names no seat), and the page words it
      * from that, without text.
+     *
+     * @param bot   whether a bot said it: not a seat line about one
+     * @param after how many entries of the viewer's own log came before it: none outside a running game, and once an
+     *              undo went back past it
      */
     public record ChatLine(long id, String userId, Integer playerNumber, String text, String at, boolean admin,
-                           SeatChange seatChange) {
+                           boolean bot, SeatChange seatChange, Integer after) {
+
+        private ChatLine placed(Integer after) {
+            return new ChatLine(id, userId, playerNumber, text, at, admin, bot, seatChange, after);
+        }
     }
 
     /**
@@ -74,13 +88,19 @@ public class Chat {
         public static final ChatLog EMPTY = new ChatLog(List.of(), Map.of());
     }
 
-    private record Written(ChatLine line, String name) {
-    }
-
     /**
-     * An application event: the site posted a line, which every connection that reads the chat gets.
+     * An application event: a line was posted, or an undo took its place in the log away. Every connection that reads the
+     * chat gets it as its viewer sees it ({@link #seenBy}).
      */
-    public record Posted(UUID gameBundleId, ChatLine line) {
+    public record Posted(UUID gameBundleId, Stored stored) {
+
+        /**
+         * Whether a person said it in his seat at a running game's table, where the bots hear him.
+         */
+        public boolean heardOfPerson() {
+            val line = stored.line();
+            return stored.sequence() != null && line.playerNumber() != null && !line.bot() && line.seatChange() == null;
+        }
     }
 
     public static final class Refused extends RuntimeException {
@@ -91,14 +111,18 @@ public class Chat {
     }
 
     @Autowired
-    public Chat(JdbcClient jdbc, GameBundles bundles, Participants participants) {
-        this(jdbc, bundles, participants, Clock.systemUTC());
+    public Chat(ChatMessages messages, GameBundles bundles, GameSessions sessions, Participants participants,
+                ApplicationEventPublisher events) {
+        this(messages, bundles, sessions, participants, events, Clock.systemUTC());
     }
 
-    Chat(JdbcClient jdbc, GameBundles bundles, Participants participants, Clock clock) {
-        this.jdbc = jdbc;
+    Chat(ChatMessages messages, GameBundles bundles, GameSessions sessions, Participants participants,
+         ApplicationEventPublisher events, Clock clock) {
+        this.messages = messages;
         this.bundles = bundles;
+        this.sessions = sessions;
         this.participants = participants;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -121,84 +145,81 @@ public class Chat {
             throw new Refused("A message has at most " + MAX_LENGTH + " characters");
         }
         throttle(gameBundleId, userId);
-        val at = clock.instant();
-        val id = jdbc.sql("""
-                        INSERT INTO chat_message (game_bundle_id, user_id, player_number, text, created_at)
-                        VALUES (:game, :user, :seat, :text, :at)
-                        RETURNING id""")
-                .param("game", gameBundleId)
-                .param("user", userId)
-                .param("seat", participant.playerNumber())
-                .param("text", message)
-                .param("at", Timestamp.from(at))
-                .query(Long.class)
-                .single();
-        return new ChatLine(id, userId.toString(), participant.playerNumber(), message, at.toString(), false, null);
+        return sessions.said(gameBundleId, at -> {
+            val stored = messages.add(gameBundleId, userId, participant.playerNumber(), message, clock.instant(),
+                    at == null ? null : at.sequence());
+            events.publishEvent(new Posted(gameBundleId, stored));
+            return stored.line();
+        });
     }
 
     /**
-     * Posts an admin line, which the page shows under the site's name as the play page's chat has them; its caller tells
-     * the tables.
+     * Posts what a bot thought of at that point of the game: later it may be about something that has passed.
+     *
+     * @return whether the game still stands there
      */
-    public ChatLine announce(UUID gameBundleId, String text) {
-        val at = clock.instant();
-        val id = jdbc.sql("""
-                        INSERT INTO chat_message (game_bundle_id, text, created_at)
-                        VALUES (:game, :text, :at)
-                        RETURNING id""")
-                .param("game", gameBundleId)
-                .param("text", text)
-                .param("at", Timestamp.from(at))
-                .query(Long.class)
-                .single();
-        return new ChatLine(id, null, null, text, at.toString(), true, null);
+    public boolean say(UUID gameBundleId, UUID botId, int playerNumber, String text, GamePoint thoughtAt) {
+        return sessions.said(gameBundleId, at -> {
+            if (!thoughtAt.equals(at)) {
+                return false;
+            }
+            messages.addOfBot(gameBundleId, botId, playerNumber, text, clock.instant(), at.sequence())
+                    .ifPresent(stored -> events.publishEvent(new Posted(gameBundleId, stored)));
+            return true;
+        });
     }
 
     /**
-     * Posts a seat line, in the transaction of the change it tells; its caller tells the tables once that is committed.
+     * Posts an admin line, which the page shows under the site's name as the play page's chat has them.
+     *
+     * @return what its caller publishes to tell the tables
+     */
+    public Posted announce(UUID gameBundleId, String text) {
+        return new Posted(gameBundleId, messages.addOfSite(gameBundleId, text, clock.instant()));
+    }
+
+    /**
+     * Posts a seat line, in the transaction of the change it tells.
      *
      * @param playerNumber the running game's seat; none in a lobby, whose seats the start closes up
+     * @return what its caller publishes to tell the tables, once the change is committed
      */
-    public ChatLine seatChanged(UUID gameBundleId, UUID userId, Integer playerNumber, SeatChange change) {
-        val at = clock.instant();
-        val id = jdbc.sql("""
-                        INSERT INTO chat_message (game_bundle_id, user_id, player_number, text, seat_change, created_at)
-                        VALUES (:game, :user, :seat, '', :change, :at)
-                        RETURNING id""")
-                .param("game", gameBundleId)
-                .param("user", userId)
-                .param("seat", playerNumber)
-                .param("change", change.name())
-                .param("at", Timestamp.from(at))
-                .query(Long.class)
-                .single();
-        return new ChatLine(id, userId.toString(), playerNumber, "", at.toString(), false, change);
+    public Posted seatChanged(UUID gameBundleId, UUID userId, Integer playerNumber, SeatChange change) {
+        return new Posted(gameBundleId, messages.addSeatChange(gameBundleId, userId, playerNumber, change, clock.instant()));
     }
 
+    /**
+     * The chat of a lobby, whose lines have no place in a log.
+     */
     public ChatLog history(UUID gameBundleId) {
-        val written = jdbc.sql("""
-                        SELECT * FROM (
-                            SELECT c.*, u.name FROM chat_message c LEFT JOIN app_user u ON u.id = c.user_id
-                            WHERE c.game_bundle_id = :game
-                            ORDER BY c.id DESC LIMIT :limit) last
-                        ORDER BY id""")
-                .param("game", gameBundleId)
-                .param("limit", HISTORY)
-                .query((row, ignored) -> {
-                    val userId = row.getObject("user_id", UUID.class);
-                    val change = row.getString("seat_change");
-                    return new Written(new ChatLine(row.getLong("id"), userId == null ? null : userId.toString(),
-                            (Integer) row.getObject("player_number"), row.getString("text"),
-                            row.getTimestamp("created_at").toInstant().toString(), userId == null,
-                            change == null ? null : SeatChange.valueOf(change)),
-                            row.getString("name"));
-                })
-                .list();
+        return history(gameBundleId, null);
+    }
+
+    public ChatLog history(UUID gameBundleId, Viewer viewer) {
+        val stored = messages.last(gameBundleId, HISTORY);
         val names = new LinkedHashMap<String, String>();
-        written.stream()
+        stored.stream()
                 .filter(one -> one.line().userId() != null)
-                .forEach(one -> names.put(one.line().userId(), one.name()));
-        return new ChatLog(written.stream().map(Written::line).toList(), names);
+                .forEach(one -> names.put(one.line().userId(), one.writer()));
+        return new ChatLog(seenBy(gameBundleId, stored, viewer), names);
+    }
+
+    /**
+     * @param viewer none for a connection to a lobby
+     */
+    public ChatLine seenBy(Posted posted, Viewer viewer) {
+        return seenBy(posted.gameBundleId(), List.of(posted.stored()), viewer).getFirst();
+    }
+
+    private List<ChatLine> seenBy(UUID gameBundleId, List<Stored> stored, Viewer viewer) {
+        val said = stored.stream().map(Stored::sequence).filter(Objects::nonNull).toList();
+        if (viewer == null || said.isEmpty()) {
+            return stored.stream().map(Stored::line).toList();
+        }
+        val places = sessions.entriesBefore(gameBundleId, said, viewer);
+        return stored.stream()
+                .map(one -> one.sequence() == null ? one.line() : one.line().placed(places.get(one.sequence())))
+                .toList();
     }
 
     private void throttle(UUID gameBundleId, UUID userId) {

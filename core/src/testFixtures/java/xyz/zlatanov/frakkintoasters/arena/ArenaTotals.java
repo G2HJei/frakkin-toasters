@@ -39,6 +39,8 @@ final class ArenaTotals {
     private final RunResults                         results    = new RunResults();
     private final Map<Integer, Count>                byPlayers  = new TreeMap<>();
     private final Map<ObjectiveCard, Count>          byObjective = new EnumMap<>(ObjectiveCard.class);
+    // who won each game, null for nobody
+    private final Map<ArenaPairs.Key, Team>          winners    = new TreeMap<>();
     // the resources lost by their cause (ArenaGame.losses), over all the games
     private final Map<String, Long>                  losses     = new TreeMap<>();
     private       int                                games;
@@ -46,6 +48,10 @@ final class ArenaTotals {
     private final Map<String, Integer>               emptied    = new TreeMap<>();
     // what the bots did with their actions (ArenaGame.actions), over all the games
     private final Map<String, Long>                  actions    = new TreeMap<>();
+    // the lines the bots said (ArenaGame.lines), over all the games
+    private final Map<String, Long>                  lines      = new TreeMap<>();
+    // and what came of them (ArenaGame.words)
+    private final Map<String, Long>                  words      = new TreeMap<>();
     // how often each event ran, over all the games
     private final Map<String, Long>                  events     = new TreeMap<>();
     // by the ending, the games of each player count
@@ -62,14 +68,25 @@ final class ArenaTotals {
     /**
      * The skill checks of a range of stakes.
      */
-    record Checks(int checks, int passed, int partial, long cards, int flipped) {
+    record Checks(int checks, int passed, int partial, long cards, long humanCards, long needless, int flipped) {
+
+        static final Checks NONE = new Checks(0, 0, 0, 0, 0, 0, 0);
 
         Checks plus(ArenaGame.Check check) {
             return new Checks(checks + 1, passed + (check.result() == SkillCheckResult.PASS ? 1 : 0),
                     partial + (check.result() == SkillCheckResult.PARTIAL_PASS ? 1 : 0), cards + check.cards(),
-                    flipped + (check.flipped() ? 1 : 0));
+                    humanCards + check.humanCards(), needless + check.needless(), flipped + (check.flipped() ? 1 : 0));
+        }
+
+        Checks plus(Checks other) {
+            return new Checks(checks + other.checks, passed + other.passed, partial + other.partial, cards + other.cards,
+                    humanCards + other.humanCards, needless + other.needless, flipped + other.flipped);
         }
     }
+
+    // the stakes of the checks passed and of all of them, added up
+    private double stakesPassed;
+    private double stakes;
 
     // the lower end of each range of stakes, in resources
     static final double[] STAKES = {0, 1, 3, 10};
@@ -106,7 +123,7 @@ final class ArenaTotals {
     private       Cylons                    cylons          = new Cylons(0, 0, 0, 0, 0);
 
     {
-        Arrays.fill(checks, new Checks(0, 0, 0, 0, 0));
+        Arrays.fill(checks, Checks.NONE);
     }
 
     synchronized void add(ArenaRun.Result result) {
@@ -116,10 +133,13 @@ final class ArenaTotals {
                 (kept, ignored) -> kept.plus(game));
         byObjective.merge(result.playout().objective(), new Count(0, 0, 0, 0, 0, 0, 0).plus(game),
                 (kept, ignored) -> kept.plus(game));
+        winners.put(new ArenaPairs.Key(game.players, result.playout().objective(), game.seed), game.winner);
         game.losses.forEach((cause, amount) -> losses.merge(cause, (long) amount, Long::sum));
         game.emptied.forEach(cause -> emptied.merge(cause, 1, Integer::sum));
         game.events.forEach((event, count) -> events.merge(event, (long) count, Long::sum));
         game.actions.forEach((action, count) -> actions.merge(action, (long) count, Long::sum));
+        game.lines.forEach((line, count) -> lines.merge(line, (long) count, Long::sum));
+        game.words.forEach((word, count) -> words.merge(word, (long) count, Long::sum));
         games++;
         result.playout().ending().ifPresent(ending -> endings.computeIfAbsent(ending, ignored -> new TreeMap<>())
                 .merge(game.players, 1, Integer::sum));
@@ -142,6 +162,10 @@ final class ArenaTotals {
                 range++;
             }
             checks[range] = checks[range].plus(check);
+            if (check.stakes() > 0) {
+                stakes += check.stakes();
+                stakesPassed += check.result() == SkillCheckResult.PASS ? check.stakes() : 0;
+            }
         }
         for (int bucket = 0; bucket < ArenaGame.BUCKETS; bucket++) {
             for (int i = 0; i < 4; i++) {
@@ -178,12 +202,29 @@ final class ArenaTotals {
         return new EnumMap<>(byObjective);
     }
 
+    synchronized Map<ArenaPairs.Key, Team> winners() {
+        return new TreeMap<>(winners);
+    }
+
     synchronized Map<String, Long> losses() {
         return Map.copyOf(losses);
     }
 
     synchronized Map<String, Long> actions() {
         return Map.copyOf(actions);
+    }
+
+    synchronized Map<String, Long> lines() {
+        return Map.copyOf(lines);
+    }
+
+    synchronized Map<String, Long> words() {
+        return Map.copyOf(words);
+    }
+
+    // the share of the stakes the humans won, over the checks they wanted passed
+    synchronized double stakesWon() {
+        return stakes == 0 ? 0 : stakesPassed / stakes;
     }
 
     synchronized Map<String, Long> events() {

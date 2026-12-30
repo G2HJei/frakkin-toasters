@@ -485,7 +485,9 @@ describe('the room', () => {
                 text: 'Welcome aboard',
                 at: '2026-12-05T12:00:00Z',
                 admin: false,
-                seatChange: null
+                bot: false,
+                seatChange: null,
+                after: null
             }]
         });
         const onSay = renderRoom('dee', room({observers: [{userId: 'dee', name: 'Dualla', playerNumber: null}]}));

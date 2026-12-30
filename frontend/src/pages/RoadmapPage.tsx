@@ -29,6 +29,7 @@ const WAYPOINTS: Waypoint[] = [
         details: [
             {title: 'Fill a seat', text: 'A bot sits in where a player is missing: at the start, or in a seat its player left.'},
             {title: 'Practice', text: 'Learn the game at a table of bots, at your own pace.'},
+            {title: 'Table talk', text: 'The bots say in the chat what they bring to a skill check, and understand when you say it.'},
             {title: 'Fair play', text: 'A bot plays by the same rules and sees only what its seat may see.'},
         ],
         scene: DradisScene,

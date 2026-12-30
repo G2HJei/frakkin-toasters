@@ -56,7 +56,9 @@ public enum ComponentRole {
             // the time added to a live game's clock (LiveUpdateProjection.TimeAddedLog)
             "minutes",
             // where in an update an interim game stands (InterimProjection)
-            "entry", "facts");
+            "entry", "facts",
+            // the place of a chat line in the log (the backend's ChatLine)
+            "after");
 
     public static Optional<ComponentRole> of(String name) {
         if (PLAYER_NAMES.contains(name)) {

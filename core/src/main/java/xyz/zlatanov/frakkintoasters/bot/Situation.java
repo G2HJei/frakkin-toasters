@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.OptionAnswers;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
 import xyz.zlatanov.frakkintoasters.state.Team;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import java.util.Optional;
 import java.util.Random;
@@ -76,6 +77,14 @@ public record Situation(BotInput input, int seat, Side side, Decide decide, Choo
 
     public PlayerProjection me() {
         return player(seat);
+    }
+
+    /**
+     * Whether a card of the type is in the seat's hand.
+     */
+    public boolean holds(SkillCardType type) {
+        val hand = me().skillCards().cards();
+        return hand != null && hand.stream().anyMatch(card -> card.type() == type);
     }
 
     public PlayerProjection player(int number) {

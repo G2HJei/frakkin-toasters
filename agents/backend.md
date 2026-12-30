@@ -108,9 +108,13 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   of the seats it waited for in the same way before it and still does, less the mover's (`keepOnly`). So whose question
   another player's interrupt card closed, or an undo took away, is told of his next move. `Participants.seat` clears
   both: a seat's next player was told nothing.
-  `botView(id, viewer, from, epoch)` is a bot's seat as its connection would see it (the token, which counts
-  as published to it, the game, and the log from `from`, or from 0 when `epoch` isn't the session's: `GameSession.epoch`
-  changes at the restore and at an undo that replaced stored entries); none once the game ended.
+  `botView(id, viewer, from, lastLine)` is a bot's seat as its connection would see it (the token, which counts
+  as published to it, the game, the log from `from`, a `GamePoint {sequence, epoch}`, and what the seats said since the
+  chat's `lastLine`, each with its place in the seat's own log; both from the start when `from`'s epoch isn't the
+  session's: `GameSession.epoch` changes at the restore and at an undo that replaced stored entries); none once the
+  game ended. `said(id, say)` stores a line of the chat under the game's lock, so that it has its place in the log
+  (`say` gets the `GamePoint`, `null` while no game runs), and `entriesBefore(id, sequences, viewer)` turns the places
+  into the viewer's own.
 - `user/` - logins through Google and Discord (`LoginProviders`, only those with a client id) and by email. The email
   is the account (`app_user.email`, lowercased, unique; none for the dev users): a provider's first login joins the user
   with its email, which the providers hand over only once verified (`verifiedEmail`; otherwise the login goes back to
@@ -185,7 +189,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the seat, its holder, none while it is vacant, and its character; and `waitingForCount`, how many it waits for in the
   open, 0 in a secret wait; both characters from `seat_result`), its players of its seats (a lobby's 7 less the closed
   ones, a running game's its player count), its vacant ones, a lobby's too, and `newChat`: someone else, or the site,
-  said something in its chat since the user, who holds a seat, last had it open, never while he has (`Presence`); no finished game,
+  said something in its chat since the user, who holds a seat, last had it open, never while he has (`Presence`) nor for a bot's line; no finished game,
   but the site's last game played to its end, the same for everyone, `lastGame` from `history/`, and who is `online`,
   `OnlineUsers` below) and host;
   `POST /api/practice {name}` (`PracticeController`, `Lobby.practice`) hosts a lobby of the name the user
@@ -382,10 +386,17 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   observers write. A message carries the seat its writer held then (none for an observer); the start closes the seats
   up and gives the lobby's lines the seat each writer plays (none for an observer or a user who left), but not its seat
   lines. At most 500
-  characters, 5 messages per 10 s per user and game (in memory). The socket's `say` (`text`) posts one and
-  `ConnectionPool.broadcast`s `chat` to every connection of the game that reads it (`GameSocketHandler.readsChat`); a
-  refusal goes back as `chatRejected`. A new connection gets `chatLog` (the last 300) after the log (in a lobby, after
-  the room), read once it is in the pool, so a message written meanwhile comes twice and the client keeps it once. Its
+  characters, 5 messages per 10 s per user and game (in memory). The socket's `say` (`text`) posts one, and every
+  connection of the game that reads it gets `chat` (`GameSocketHandler.readsChat`); a
+  refusal goes back as `chatRejected`. A new connection gets `chatLog` (the last 300, and the bots' lines among them on
+  top) after the log (in a lobby, after
+  the room), read once it is in the pool, so a message written meanwhile comes twice and the client keeps it once.
+  A line said while the game runs has its place: `chat_message.sequence` (`V82`), the journal's size then, which stays
+  on the server, since it would tell a player how many entries he isn't shown. A viewer gets `after` instead, how many
+  entries of his own log came before it (`Chat.seenBy`): none for a lobby's line, one from before `V82` and one an undo
+  went back past, which loses its place in the undo's transaction (`ChatMessages.undone`; a seat line gets the last one
+  left) and goes to every connection again. The bots say their lines here too (`Chat.say`, `bot` on the line), as the
+  user of their seat, with no rate limit, and only while the game stands where they thought of them. Its
   `lastSeen` is when the user was last there before this connection, or until when the server heard another tab of his
   that has the game open; none for a user who isn't in the game. A
   line names its writer by `userId` only: `chatLog` (`Chat.ChatLog`) carries the name of each user who wrote one of its
@@ -393,7 +404,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `admin` line is the site's own, without a user or a seat (`V14__chat_admin.sql`; the warning that a lobby or a
   running game is deleted soon, see `housekeeping/`), which the page names "Frakkin Toasters" as the play page's are:
   `Chat.announce` posts it, and the `Chat.Posted` event has `GameSocketHandler`
-  broadcast it as a `chat`. A seat line (`seatChange`, `V25__chat_seat_change.sql`) is the site's too: who took a seat
+  send it as a `chat`, as each connection's viewer sees it. A seat line (`seatChange`, `V25__chat_seat_change.sql`) is the site's too: who took a seat
   or left it, and how (`TOOK`, `LEFT`, `VOTED_OUT`, `KICKED`, `BANNED`, `REMOVED`, `TIMED_OUT`), a bot too, never an observer's
   coming and going. It has the running game's seat. A lobby's has none, before the start or after it: the start closes
   the seats up, so a lobby's seat is no seat of the game. `Lobby` writes it with each seat
@@ -424,8 +435,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `game_bundle.host_user_id`; not once the game is over): the engine goes back as [Engine](engine.md#engine) says, past
   the answers of the seats bots hold (`GameBundles.botSeats`) to a person's, and leaves its `Undone` trace with the host's seat (none in a sandbox), the rows after the kept entries are deleted and the
   trace appended, and every connection gets `game` and `log` again. `revealWaitedFor {token}` is the host's of a standard
-  game alone (`GameSessions.revealWaitedFor`): the engine leaves its `WaitRevealed` trace, and every connection gets the
-  log's line as an `update` with the game it had. `inject` (a `SandboxEvent`) only in a sandbox.
+  game alone (`GameSessions.revealWaitedFor`): the engine leaves its `WaitRevealed` trace, without the bots where a
+  person is awaited too, and every connection gets the log's line as an `update` with the game it had. `inject` (a `SandboxEvent`) only in a sandbox.
   So is `botAnswer {token}`, from its user alone: the default bot answers the asked seat once from that seat's own
   view, with the user's token (`BotDriver.answerOnce`), and the connection gets `botAnswered {policy, reason}`.
   `GET /api/games/{id}/journal` exports a sandbox (`formatVersion`, `seed`,
@@ -483,10 +494,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   check (`set-cards-before-check.json`), and "Political Prowess"' choice after its window
   (`window-political-prowess.json`).
 - `bot/` - `BotDriver` plays the bot seats of the running games (see [Bots](bots.md#backend)): `GameAdvanced` queues a
-  task for each bot seat it names, which looks through `GameSessions.botView`, folds the log into the seat's
-  `BotMemory` (Caffeine, by game and seat), thinks off the lock and answers at once with its token through `submit` or
-  `choose`. One task per seat, run again when the game
-  advanced meanwhile. A stale token drops the answer; any other refusal is logged and answered with the first listed
+  task for each bot seat it names, which looks through `GameSessions.botView`, folds the log and the chat into the seat's
+  `BotMemory` (Caffeine, by game and seat), has the bots of the table say what they have to say, thinks off the lock and
+  answers at once with its token through `submit` or `choose`. One task per seat, run again when the game
+  advanced meanwhile, and one that only talks where the game asks no bot, as after a person's line (`Chat.Posted`).
+  The bots of a table think one at a time. `frakkin.bots.talking` (on) keeps them all silent when off. A stale token drops the answer; any other refusal is logged and answered with the first listed
   answer. The sweep (`frakkin.bots.sweep`, 30 s, and at `ApplicationReadyEvent`; `frakkin.bots.sweeping`, off in the
   tests, whose contexts share one database) wakes the bot seats a running game waits for that have no task.
   `BotUsers.free` picks a bot of a preset that isn't in the game, one that never held a seat of it first, so the names

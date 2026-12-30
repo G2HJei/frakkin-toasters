@@ -6,7 +6,7 @@ import { CARDS_INTO_CHECK, modeOf, useAutoPass } from './autoPass';
 import { useOwnPlayers } from './AutoPassDialog';
 
 const CHECK_STARTED = 'SkillCheckFact.SkillCheckStarted';
-const CARDS_INTO = 'PlayCardsIntoSkillCheckEvent';
+export const CARDS_INTO = 'PlayCardsIntoSkillCheckEvent';
 
 /**
  * The players who put their cards into the skill check under way, or were passed: since the log's latest start of a

@@ -131,6 +131,38 @@ class SkillCheckPolicyTest extends PolicyHarness {
         assertEquals(List.of(), cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)));
     }
 
+    // Ten cards and a draw of five to come: the hand limit takes his weakest, not the 5 that can't carry the check.
+    @Test
+    void aFullHandKeepsItsStrongCardOutOfACheckItCantPass() {
+        waterSabotaged(8, 2);
+        hand(1, new SkillCard(5, CONSOLIDATE_POWER));
+        for (int card = 0; card < 9; card++) {
+            hand(1, new SkillCard(1, REPAIR));
+        }
+
+        assertEquals(List.of(), cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)));
+    }
+
+    // Of ten cards the hand limit takes the five weakest after the next draw: those are free, and a 5 costs what it is
+    // worth above the 1 he keeps in its place.
+    @Test
+    void aFullHandSpendsOnlyItsWeakestCardsForFree() {
+        waterSabotaged(8, 2);
+        val weak = new SkillCard(1, REPAIR);
+        val strong = new SkillCard(5, CONSOLIDATE_POWER);
+        for (int card = 0; card < 5; card++) {
+            hand(1, weak, strong);
+        }
+        val full = new Outcomes(decide(1, PlayCardsIntoSkillCheckEvent.class));
+
+        assertEquals(0, full.cost(List.of(weak, weak, weak, weak, weak)));
+        val above = full.cost(List.of(strong));
+        assertTrue(above > 0);
+        assertEquals(2 * above, full.cost(List.of(weak, strong, strong)), 1e-9);
+        // five free and one more
+        assertTrue(full.cost(List.of(weak, weak, weak, weak, weak, strong)) > above);
+    }
+
     // Food at 1, so a fail ends the game. What is in leaves the check a few short of 13, and his Engineering card
     // doesn't count: "Iron Will" keeps the fail effect off from 9.
     @Test

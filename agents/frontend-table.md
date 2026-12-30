@@ -46,7 +46,7 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
 - **The mats** (`players/PlayersPanel.tsx`): the viewer's own first, then the others in turn order. A seat the Trial
   eliminated stays, with the character its player left with.
 - **The settings** (`settings/SettingsDialog.tsx`) hold what changes the game for everyone, which a sandbox's watcher
-  doesn't have, and what only this browser shows (the layout, the playback's speed, the chat's place).
+  doesn't have, and what only this browser shows (the layout, the playback's speed, the chat's place, the bots' lines).
   - The host's tools in a standard game (`session/HostToolbar.tsx`): the undo, and the reveal of who the game waits for,
     only while the live game's input is a `Waiting`, a secret pause of others. Neither once the game is over.
   - The seats (`session/SessionPanel.tsx`), while the game runs, send room commands (`roomStore`'s `act`): take a vacant
@@ -121,8 +121,22 @@ reads it. A line names its writer by the character his seat played when he said 
 character. The site's own lines (`admin`: a warning, a seat taken or left, `labels/seatChange.ts`) name no writer.
 
 It shows apart or in the log, as the user picked (`chat/chatPlace.tsx`). In the log a message goes after the last line
-recorded at or before it (`placeChat`, by the server's times), and one said after a line still to come shows at the end
-until that line has played.
+of the entries that came before it (`placeChat`, by its `after`; one without a place, of the lobby or from before an
+undo, by the server's times), and a person's, said after a line still to come, shows at the end until that line has
+played.
+
+- **The bots' lines** ([bots.md](bots.md#talk)) are said while the table still plays up to them, so each waits until the
+  entries before it have played, or it would tell what comes (`useShownMessages` in `chat/botLines.tsx`,
+  `usePlayedEntries`). It adds no time to the playback. They are never new or unread, and each player may hide them in
+  this browser.
+- **The quick lines** (`chat/QuickLines.tsx`, at the table, for a player the bots listen to: not a revealed Cylon, nor
+  an eliminated player, nor an observer) say one of the lines the bots understand with one click, sent as any message.
+  Those that fit now stand first (`momentOf` in `chat/lines.ts`), from what the player sees: a line about a skill check
+  from its Crisis Card on until his cards are in, the card somebody asked for while he holds it, an "Executive Order"
+  while another player moves or acts, "Strategic Planning" for his own roll, a claim after his look at a Loyalty Card, a
+  denial to who calls him a Cylon. A pledge starts from the cards he has picked for the check, on his turn or ahead of
+  it (`input/cardsForCheck.ts`), as far as their colors count; the cards he is playing, which stand first once he is
+  asked for them, from all he has picked.
 
 ## Catching up
 

@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { answer, generator, input as inputOf, signature } from './answering';
 import { hostGame, openGame } from './games';
 
 // Logs a new browser in through the dev login and opens the games. Every confirmation is accepted, and kept to be read.
@@ -66,6 +67,51 @@ test('a practice game: the bots answer by themselves, and its last person who le
   await seat(kara.page, 1).getByRole('button', { name: 'Leave my seat' }).click();
   await expect(kara.page.getByText('The game was abandoned, so it was deleted.')).toBeVisible();
   expect(kara.asked.at(-1)).toContain('the game is abandoned and deleted for everyone');
+  await kara.context.close();
+});
+
+test('the bots say their plans in the chat, a person says one through its helper, and hides theirs', async ({ browser }) => {
+  test.setTimeout(5 * 60_000);
+  const suffix = `${Date.now()}`;
+  const kara = await user(browser, `Kara ${suffix}`);
+  await kara.page.getByRole('region', { name: 'My games' }).getByRole('button', { name: 'Practice vs bots' }).click();
+  const practice = kara.page.getByRole('dialog', { name: 'Practice vs bots' });
+  await practice.getByLabel('Game name').fill(`Plans ${suffix}`);
+  kara.page = await openGame(kara.page, () => practice.getByRole('button', { name: 'Practice', exact: true }).click());
+  await kara.page.getByRole('button', { name: 'Start with 4 players (3 bots)' }).click();
+  await kara.page.getByRole('button', { name: /^Chat/ }).click();
+  const chat = kara.page.getByRole('region', { name: 'chat' });
+  const plans = chat.locator('.chat-line.bot');
+  const hers = chat.locator('.chat-line:not(.bot)');
+
+  // she plays on until a bot has something to say: a skill check comes within a few turns. The bots go on by themselves,
+  // so what she reaches for may be gone: she then tries the next input
+  kara.page.setDefaultTimeout(5_000);
+  const random = generator(1);
+  const answers = inputOf(kara.page).getByRole('group', { name: 'answers' });
+  await expect(async () => {
+    if ((await plans.count()) === 0) {
+      await expect(answers).toBeVisible({ timeout: BOTS_TIME });
+      await expect(inputOf(kara.page)).toHaveAttribute('aria-busy', 'false');
+      const before = await signature(kara.page);
+      await answer(kara.page, random);
+      await expect.poll(() => signature(kara.page), { timeout: BOTS_TIME }).not.toBe(before);
+    }
+    expect(await plans.count()).toBeGreaterThan(0);
+  }).toPass({ timeout: 4 * 60_000, intervals: [0] });
+
+  await chat.getByRole('button', { name: 'Quick lines' }).click();
+  const lines = chat.getByRole('group', { name: 'quick lines' });
+  await lines.getByLabel('the card to play').selectOption({ label: 'Strategic Planning' });
+  await lines.getByRole('button', { name: "I'll play Strategic Planning" }).click();
+  await expect(lines).toHaveCount(0);
+  await expect(hers.last()).toContainText("I'll play Strategic Planning");
+
+  await openSettings(kara.page);
+  await kara.page.getByRole('radiogroup', { name: "Bots' lines" }).getByRole('radio', { name: 'Hidden' }).click();
+  await kara.page.getByRole('dialog', { name: 'settings' }).getByRole('button', { name: 'Close' }).click();
+  await expect(plans).toHaveCount(0);
+  await expect(hers.last()).toContainText("I'll play Strategic Planning");
   await kara.context.close();
 });
 

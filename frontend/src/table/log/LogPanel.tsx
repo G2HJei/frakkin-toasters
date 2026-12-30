@@ -6,9 +6,10 @@ import { Words } from '../../art/Words';
 import { PassIcon } from '../../input/ArtSlot';
 import { dateAndTime, timeOfDay } from '../../labels/clock';
 import { constantLabel, playerLabel, SKILL_CHECK_POPOVERS, SKILL_CHECK_ROWS, skillCardLabel } from '../../labels/describe';
-import { isNewTo, useChatStore } from '../../live/chatStore';
+import { isNewTo, lastOfPeople, useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine, LogEntry, SkillCard } from '../../wire/types';
+import { useShownMessages } from '../chat/botLines';
 import { ChatCompose, ChatLineItem, continues, useCharactersSaid } from '../chat/ChatPanel';
 import { storyLines, usePlayback } from '../playback';
 import { NewMark } from '../NewMark';
@@ -40,7 +41,8 @@ const NO_MESSAGES: ChatLine[] = [];
 
 export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelProps = {}) {
   const log = useGameStore((state) => state.log);
-  const messages = useChatStore((state) => (chat ? state.messages : NO_MESSAGES));
+  const shownMessages = useShownMessages();
+  const messages = chat ? shownMessages : NO_MESSAGES;
   // the story as far as the table has played it (TablePlayback)
   const story = usePlayback((state) => state.story);
   const hidden = usePlayback((state) => state.hidden);
@@ -50,13 +52,13 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
   // each message after the last line recorded before it, in the whole story: one after a line still to come shows
   // at the end until the line comes, below the lines that come before it
   const said = useMemo(() => {
-    const { leading, after } = placeChat(storyLines(story), messages);
+    const { leading, after } = placeChat(storyLines(story), messages, log);
     const last = [...after]
       .filter(([key]) => hidden.has(key))
       .flatMap(([, waiting]) => waiting)
       .sort((a, b) => a.id - b.id);
     return { leading, after, last };
-  }, [story, hidden, messages]);
+  }, [story, hidden, messages, log]);
   const characterSaid = useCharactersSaid();
   const chatSeen = useChatStore((state) => state.seen);
   const firstUnseen = useMemo(() => {
@@ -66,7 +68,8 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
     const index = new Map(log.map((entry, at) => [entry, at]));
     const ofMessage = (message: ChatLine) => ({
       key: saidKey(message),
-      seen: chatSeen !== null && message.id <= chatSeen,
+      // a bot's line may show later than the ones after it: it says nothing about what he has seen
+      seen: !message.bot && chatSeen !== null && message.id <= chatSeen,
       isNew: isNewTo(message, chatSeen, chat?.myId),
     });
     const ofLine = (line: LogLine) => {
@@ -81,7 +84,8 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
     const lastSeen = shown.findLastIndex((one) => one.seen);
     return shown.find((one, at) => at > lastSeen && one.isNew)?.key ?? null;
   }, [log, turns, seenBefore, said, chatSeen, chat?.myId]);
-  const content = useMemo(() => [log, messages], [log, messages]);
+  const lastSaid = lastOfPeople(messages);
+  const content = useMemo(() => [log, lastSaid], [log, lastSaid]);
   const { scrollRef, contentRef, following, unseen, onScroll, toBottom, keep } = useFollowBottom(content);
   // the skill checks with a line still to come, which stay open until it has come
   const waiting = useMemo(() => new Set(storyLines(story).flatMap((line) => (line.check && hidden.has(line.key) ? [line.check.key] : []))), [story, hidden]);

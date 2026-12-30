@@ -2,16 +2,18 @@ package xyz.zlatanov.frakkintoasters.bot.eval;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.BotMemory;
+import xyz.zlatanov.frakkintoasters.bot.BotMemory.CheckMemory;
 import xyz.zlatanov.frakkintoasters.bot.BotTuning;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Pledge;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.SkillCheckEffect;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.WaitingFor;
-import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
@@ -20,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.TreeSet;
+import java.util.function.IntPredicate;
 import java.util.function.IntToDoubleFunction;
 
 /**
@@ -54,11 +57,21 @@ public final class CheckOdds {
      * @param cards     how many, an expected number for a player still to play
      * @param suspicion the chance that they come from a Cylon, who plays them against the check
      * @param expected  whether their number is an estimate, which spreads the total further
+     * @param promised  the strength of each on average as their player said it, {@code null} where he didn't
      */
-    public record Cards(double cards, double suspicion, boolean expected) {
+    public record Cards(double cards, double suspicion, boolean expected, Double promised) {
 
         public Cards(double cards, double suspicion) {
             this(cards, suspicion, false);
+        }
+
+        public Cards(double cards, double suspicion, boolean expected) {
+            this(cards, suspicion, expected, null);
+        }
+
+        // their number is a guess, not a promise
+        private boolean guessed() {
+            return expected && promised == null;
         }
     }
 
@@ -88,6 +101,7 @@ public final class CheckOdds {
     private final int    destiny;
     private final double mean;
     private final double variance;
+    private final In     in;
     private final double committed;
 
     private CheckOdds(Check check) {
@@ -100,19 +114,23 @@ public final class CheckOdds {
         double mean = check.seen().stream().mapToDouble(this::strength).sum();
         double variance = 0;
         double committed = mean;
+        double uncertain = 0;
         val matching = meanOf(check.colors());
         val against = meanOf(DESTINY_COLORS.stream().filter(color -> !check.colors().contains(color)).toList());
         val spread = DeckStats.variance(SkillCardColor.POLITICS);
         for (val cards : check.others()) {
             val s = cards.suspicion();
-            val cardMean = (1 - s) * matching - s * against;
-            val cardVariance = spread + (matching + against) * (matching + against) * s * (1 - s);
+            val matches = cards.promised() == null ? matching : cards.promised();
+            val cardMean = (1 - s) * matches - s * against;
+            val cardVariance = (cards.promised() == null ? spread : DeckStats.PROMISED_VARIANCE)
+                    + (matches + against) * (matches + against) * s * (1 - s);
             mean += cards.cards() * cardMean;
             if (!cards.expected()) {
                 committed += cards.cards() * cardMean;
+                uncertain += cards.cards() * cardVariance;
             }
             // a sum of an uncertain number of cards spreads by its mean too
-            variance += cards.cards() * (cardVariance + (cards.expected() ? cardMean * cardMean : 0));
+            variance += cards.cards() * (cardVariance + (cards.guessed() ? cardMean * cardMean : 0));
         }
         double destinyMean = 0;
         double destinySquare = 0;
@@ -124,6 +142,7 @@ public final class CheckOdds {
         val destinyStrength = destiny * destinyCardMean(check.colors());
         this.mean = mean + destinyStrength;
         this.variance = variance + destiny * (destinySquare - destinyMean * destinyMean);
+        this.in = new In(committed, Math.sqrt(uncertain));
         this.committed = committed + destinyStrength;
     }
 
@@ -200,6 +219,15 @@ public final class CheckOdds {
      */
     public static Optional<CheckOdds> of(GameProjection game, BotMemory memory, int seat, BotTuning tuning,
                                          IntToDoubleFunction suspicion) {
+        return of(game, memory, seat, tuning, suspicion,
+                player -> player == seat || suspicion.applyAsDouble(player) < tuning.talk().trusted());
+    }
+
+    /**
+     * @param believed whose word about the check counts, for the seat or, to a Cylon, for the table
+     */
+    public static Optional<CheckOdds> of(GameProjection game, BotMemory memory, int seat, BotTuning tuning,
+                                         IntToDoubleFunction suspicion, IntPredicate believed) {
         val active = game.skillCheck();
         if (active == null) {
             return Optional.empty();
@@ -216,6 +244,13 @@ public final class CheckOdds {
                 seen.addAll(cards.cards());
             }
         }
+        val talk = tuning.talk();
+        val talked = remembered != null && !remembered.lines().isEmpty();
+        val deal = talked ? Deal.of(game, memory, talk, believed).filter(Deal::stands) : Optional.<Deal>empty();
+        // what who passes it alone puts in at least
+        val alone = deal.isEmpty() ? 0
+                : Destiny.needed(active.difficulty(), counted(active), destinyCards(memory), talk.sure());
+        val stranger = deal.isEmpty() ? null : Deal.stranger(remembered, talk).orElse(null);
         val others = new ArrayList<Cards>();
         val players = new TreeSet<>(shownBy.keySet());
         if (remembered != null) {
@@ -226,7 +261,22 @@ public final class CheckOdds {
             val in = remembered == null ? 0 : remembered.cardsIn(player);
             val faceUp = shownBy.getOrDefault(player, 0);
             if (player != seat && in > faceUp) {
-                others.add(new Cards(in - faceUp, suspicion.applyAsDouble(player)));
+                val s = stranger != null && stranger == player
+                        ? Math.max(talk.stranger(), suspicion.applyAsDouble(player)) : suspicion.applyAsDouble(player);
+                val pledge = pledge(game, memory, remembered, player, believed);
+                val promised = pledge == null ? 0 : Math.min(in - faceUp, pledge.cards());
+                if (deal.isPresent() && deal.get().soloist() == player && remembered.playing(player) == null) {
+                    others.add(new Cards(in - faceUp, s, false, (double) alone / in));
+                } else {
+                    if (promised > 0) {
+                        val strength = remembered.playing(player) == null ? DeckStats.strength(pledge)
+                                : DeckStats.played(pledge);
+                        others.add(new Cards(promised, s, false, strength / pledge.cards()));
+                    }
+                    if (in - faceUp > promised) {
+                        others.add(new Cards(in - faceUp - promised, s));
+                    }
+                }
             }
             attributed += Math.max(in, faceUp);
         }
@@ -236,11 +286,29 @@ public final class CheckOdds {
         if (unknown > 0) {
             others.add(new Cards(unknown, averageSuspicion(game, seat, suspicion)));
         }
+        // somebody says that he passes it alone, and only the others may believe him
+        val doubted = talked && deal.isEmpty()
+                && Deal.of(game, memory, talk, player -> true).filter(Deal::stands).isPresent();
+        val saved = talked && remembered.saved(believed);
         for (val player : stillToPlay(game, seat)) {
             val accuser = active.type() == SkillCheckType.ADMIRALS_QUARTERS
                     && player.number() == game.turn().currentPlayer();
-            others.add(new Cards((accuser ? ACCUSER : 1) * expectedCards(player, tuning),
-                    suspicion.applyAsDouble(player.number()), true));
+            val expected = (accuser ? ACCUSER : 1) * expectedCards(game, active.type(), player, tuning);
+            val s = suspicion.applyAsDouble(player.number());
+            val pledge = pledge(game, memory, remembered, player.number(), believed);
+            if (deal.isEmpty() && pledge != null) {
+                others.add(new Cards(pledge.cards(), s, true, DeckStats.strength(pledge) / pledge.cards()));
+            } else if (deal.isEmpty()) {
+                val quiet = talked && playsAfter(game, player.number(), seat)
+                        && memory.checks().stream()
+                        .anyMatch(check -> check != remembered && check.promised(player.number()));
+                others.add(expected(expected, s,
+                        saved ? talk.saved() : doubted ? talk.doubted() : quiet ? talk.quiet() : 1));
+            } else if (deal.get().soloist() == player.number()) {
+                others.add(new Cards(alone / meanOf(counted(active)), s, true));
+            } else {
+                others.add(expected(expected, s, 0));
+            }
         }
         // before the shuffle the projection's strength is only what the face up cards add up to
         val divided = active.totalStrength() != null || !active.matchingPile().isEmpty()
@@ -248,7 +316,56 @@ public final class CheckOdds {
         val known = divided ? active.strength() : null;
         val onesCount = active.effects() != null && active.effects().contains(SkillCheckEffect.ONE_STRENGTH_COUNTS_POSITIVE);
         return Optional.of(new CheckOdds(new Check(active.difficulty(), active.partialPass(), counted(active),
-                active.zeroStrengthColor(), seen, others, known, onesCount)));
+                active.zeroStrengthColor(), seen, others, known, onesCount), destinyCards(memory)));
+    }
+
+    /**
+     * The strength those of the players still to play who may be human are expected to add, by what they said or by their
+     * hands: what the check loses where they keep it.
+     */
+    public static double help(GameProjection game, BotMemory memory, int seat, BotTuning tuning,
+                              IntToDoubleFunction suspicion, IntPredicate believed, IntPredicate who) {
+        val matching = meanOf(counted(game.skillCheck()));
+        double help = 0;
+        for (val player : stillToPlay(game, seat)) {
+            if (who.test(player.number())) {
+                val pledge = pledge(game, memory, memory.check(), player.number(), believed);
+                help += (1 - suspicion.applyAsDouble(player.number()))
+                        * (pledge == null ? expectedCards(game, game.skillCheck().type(), player, tuning) * matching
+                        : DeckStats.strength(pledge));
+            }
+        }
+        return help;
+    }
+
+    // The cards expected of a player as far as he is human, down to a share of them; a Cylon's sabotage doesn't follow.
+    private static Cards expected(double cards, double suspicion, double share) {
+        if (share == 1) {
+            return new Cards(cards, suspicion, true);
+        }
+        val kept = suspicion + (1 - suspicion) * share;
+        return new Cards(cards * kept, kept == 0 ? 0 : suspicion / kept, true);
+    }
+
+    // What the player said that he adds to the check, or did as he put it in, null for nothing, as when he can hold no
+    // card that counts for it.
+    private static Pledge pledge(GameProjection game, BotMemory memory, CheckMemory check, int player,
+                                 IntPredicate believed) {
+        val pledge = check == null ? null : check.cards(player, believed);
+        if (pledge == null) {
+            return null;
+        }
+        val him = game.players().stream().filter(each -> each.number() == player).findFirst().orElseThrow();
+        return counted(game.skillCheck()).stream()
+                .anyMatch(color -> Suspicion.canHold(game, memory, him, color, game.turn().number())) ? pledge : null;
+    }
+
+    /**
+     * Whether the player puts his cards into the active check after the other one: he speaks before him.
+     */
+    public static boolean playsAfter(GameProjection game, int player, int other) {
+        val order = inOrder(game).stream().map(PlayerProjection::number).toList();
+        return order.indexOf(player) > order.indexOf(other);
     }
 
     /**
@@ -259,7 +376,8 @@ public final class CheckOdds {
     public static CheckOdds prospective(SkillCheckType type, GameProjection game, BotTuning tuning,
                                         IntToDoubleFunction suspicion) {
         val everyone = game.players().stream()
-                .map(player -> new Cards(expectedCards(player, tuning), suspicion.applyAsDouble(player.number()), true))
+                .map(player -> new Cards(expectedCards(game, type, player, tuning),
+                        suspicion.applyAsDouble(player.number()), true))
                 .toList();
         return new CheckOdds(new Check(type.difficulty(), type.partialPass(), type.skillCheckColors(), null, List.of(),
                 everyone, null));
@@ -273,12 +391,29 @@ public final class CheckOdds {
     }
 
     /**
+     * The same without those their players said they put in, which count only so far.
+     */
+    public double otherCards(double promised) {
+        return check.others().stream()
+                .mapToDouble(cards -> cards.promised() == null ? cards.cards() : promised * cards.cards()).sum();
+    }
+
+    /**
+     * Whether the card is one its player can name as he puts it in: it helps the check, or its strength is 0 and it goes
+     * in for its ability.
+     */
+    public boolean nameable(SkillCard card) {
+        return card.value() == 0 || strength(card) > 0;
+    }
+
+    /**
      * The same estimate with the humans still to play following the seat's lead: each puts in that many times the
-     * cards expected of him, as far as he is human (a Cylon's sabotage doesn't follow).
+     * cards expected of him, as far as he is human (a Cylon's sabotage doesn't follow). Who said what he adds keeps to
+     * that.
      */
     public CheckOdds following(double lead) {
         val others = check.others().stream()
-                .map(cards -> cards.expected()
+                .map(cards -> cards.guessed()
                         ? new Cards(cards.cards() * (1 + (lead - 1) * (1 - cards.suspicion())), cards.suspicion(), true)
                         : cards)
                 .toList();
@@ -291,7 +426,8 @@ public final class CheckOdds {
      */
     public CheckOdds inSight() {
         val others = check.others().stream()
-                .map(cards -> cards.expected() ? new Cards(cards.cards() * (1 - cards.suspicion()), 0, true) : cards)
+                .map(cards -> cards.expected()
+                        ? new Cards(cards.cards() * (1 - cards.suspicion()), 0, true, cards.promised()) : cards)
                 .toList();
         return new CheckOdds(check.with(check.colors(), others), destiny);
     }
@@ -335,6 +471,18 @@ public final class CheckOdds {
      */
     public double committed() {
         return check.known() != null ? check.known() : committed;
+    }
+
+    /**
+     * What the players' cards in the check already add to it, the Destiny cards apart.
+     *
+     * @param sd how far it may be off
+     */
+    public record In(double strength, double sd) {
+    }
+
+    public In in() {
+        return in;
     }
 
     /**
@@ -401,7 +549,7 @@ public final class CheckOdds {
     }
 
     // P(total >= threshold) for a whole-numbered total
-    private static double atLeast(int threshold, double mean, double sd) {
+    static double atLeast(int threshold, double mean, double sd) {
         return 1 - phi((threshold - 0.5 - mean) / sd);
     }
 
@@ -419,23 +567,24 @@ public final class CheckOdds {
         return all.stream().mapToDouble(DeckStats::mean).average().orElse(0);
     }
 
-    // The players after the one asked to play, the current player last; everyone but the seat before the first.
-    private static List<PlayerProjection> stillToPlay(GameProjection game, int seat) {
-        val asked = switch (game.input()) {
+    /**
+     * Who is asked for his cards into the check, {@code null} when nobody is.
+     */
+    public static Integer asked(GameProjection game) {
+        return switch (game.input()) {
             case Decide decide when decide.action() == PlayCardsIntoSkillCheckEvent.class -> decide.player();
             case WaitingFor waiting when waiting.action() == PlayCardsIntoSkillCheckEvent.class -> waiting.players().getFirst();
             case null, default -> null;
         };
+    }
+
+    // The players after the one asked to play, the current player last; everyone but the seat before the first.
+    private static List<PlayerProjection> stillToPlay(GameProjection game, int seat) {
+        val asked = asked(game);
         if (asked == null && game.skillCheck().cards().count() > 0) {
             return List.of();
         }
-        val order = new ArrayList<PlayerProjection>();
-        val players = game.players();
-        val current = game.turn().currentPlayer();
-        for (int i = 1; i <= players.size(); i++) {
-            val number = (current - 1 + i) % players.size() + 1;
-            players.stream().filter(player -> player.number() == number).findFirst().ifPresent(order::add);
-        }
+        val order = inOrder(game);
         val from = asked == null ? 0 : order.stream().map(PlayerProjection::number).toList().indexOf(asked)
                 + (asked == seat ? 1 : 0);
         return order.subList(Math.max(from, 0), order.size()).stream()
@@ -443,13 +592,41 @@ public final class CheckOdds {
                 .toList();
     }
 
-    // A revealed Cylon plays no cards into a check, a character in the "Brig" one at most.
-    static double expectedCards(PlayerProjection player, BotTuning tuning) {
-        if (player.revealedCylon()) {
-            return 0;
+    // the players in the order they put their cards in: from the left of the current player, who is the last
+    private static List<PlayerProjection> inOrder(GameProjection game) {
+        val order = new ArrayList<PlayerProjection>();
+        val players = game.players();
+        val current = game.turn().currentPlayer();
+        for (int i = 1; i <= players.size(); i++) {
+            val number = (current - 1 + i) % players.size() + 1;
+            players.stream().filter(player -> player.number() == number).findFirst().ifPresent(order::add);
         }
-        val expected = tuning.helpRate() * player.skillCards().count();
-        return player.location() == Location.BRIG ? Math.min(1, expected) : expected;
+        return order;
+    }
+
+    /**
+     * Whether the player's turn to put cards into the active check is over.
+     */
+    public static boolean played(GameProjection game, int player) {
+        val asked = asked(game);
+        if (asked == null) {
+            return game.skillCheck().cards().count() > 0;
+        }
+        val order = inOrder(game).stream().map(PlayerProjection::number).toList();
+        return order.indexOf(player) < order.indexOf(asked);
+    }
+
+    /**
+     * The active check's Destiny cards: none after "Guts and Initiative".
+     */
+    public static int destinyCards(BotMemory memory) {
+        return memory.check() != null && memory.check().playedBefore(SkillCardType.GUTS_AND_INITIATIVE) ? 0 : DESTINY_CARDS;
+    }
+
+    // A revealed Cylon plays no cards into a check.
+    static double expectedCards(GameProjection game, SkillCheckType type, PlayerProjection player, BotTuning tuning) {
+        return player.revealedCylon() ? 0
+                : Math.min(CheckLimit.of(game, type, player).most(), tuning.helpRate() * player.skillCards().count());
     }
 
     private static double averageSuspicion(GameProjection game, int seat, IntToDoubleFunction suspicion) {

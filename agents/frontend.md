@@ -47,6 +47,8 @@ schema, never copied by hand. It holds:
 - of the `Achievement`s: the `tiers` (the count each needs, a single 1 for what one game earns);
 - of the lobby's options: the `startingResources` (with the `redZone` of each dial), `mostBansPerPlayer` and `practiceOptions` (`PracticeOptions`, by the
   objective);
+- the `talk`: the lines the bots say and read back in the chat (`LineText` in `core`, an exception to "all wording is in
+  `labels/`"), with the names they take and a sample of each, which `lines.test.ts` holds the chat's helper to;
 - a `role` for each int by its name (`ComponentRole` in `core`): `player`, `ship`, `scope` or `count`.
 
 The server leaves out a component at the empty value of its type (`ValueCodec`), and `GameSocket` puts each back from
@@ -102,7 +104,7 @@ The server keeps two connections per user: only the two game tabs opened last ar
   the start gives the lobby's lines the seats their writers play), the writers' names by user id (a line has only the
   id, and keeps its name after its writer left), and the viewer's place in it: `seen`, the last message before the "new"
   mark (from the first `chatLog`'s `lastSeen`; later connections leave it alone), and `read`, the last one that was on
-  his screen.
+  his screen. A bot's line is never new (`isNewTo`).
 - `roomStore` holds the room and the last `refused` command; `act` sends the room's commands, whose answer is the room
   everyone gets. The host's options go out whole with each click, and the page shows a click before the room comes back
   with it.
@@ -316,7 +318,8 @@ doesn't.
   player's cards, an observer gets no input, two users race for the last seat; the host seats bots.
 - `live.spec.ts`: a live game's start waits for who is away; the asked player's time runs on every table while the
   others' stand; the host adds time.
-- `bots.spec.ts`: a practice game, which the last person's leave abandons; a seat left to a bot and taken back.
+- `bots.spec.ts`: a practice game, which the last person's leave abandons; what the bots say in the chat, a line said
+  through its helper, and the bots' lines hidden; a seat left to a bot and taken back.
 - `sessions.spec.ts`: presence, chat, the notes, a player who goes away and whose seat a vote and the host hand over to
   the observer (without the notes its player saved), and the host's abandon.
 - `autoPass.spec.ts`: the settings' defaults are a new game's toggles.

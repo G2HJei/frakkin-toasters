@@ -82,8 +82,9 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   its own.
   A seeded engine reseeds from `Journal.playedSize()`, the size without the traces, so an undo and the same inputs give
   the same game.
-- Reveal (the host's): `revealWaitedFor(playerNumber)` leaves `JournalEntry.WaitRevealed(playerNumber, waitedFor)` at a
-  secret pause, the players it waits for (of a set, those left to answer) for everyone's log. A trace as `Undone` is:
+- Reveal (the host's): `revealWaitedFor(playerNumber, botSeats)` leaves `JournalEntry.WaitRevealed(playerNumber,
+  waitedFor)` at a secret pause, the players it waits for (of a set, those left to answer; no bot beside a person, for
+  whom it only waits) for everyone's log. A trace as `Undone` is:
   the pause, its projection and the seeded draws stay as they were, and an undo takes it back with the pause. Rejected
   at a pause everyone sees asked; at a secret one it may come again, each with its own line.
 - Added time (a live game's): `addTime(playerNumber, voted, minutes)` leaves `JournalEntry.TimeAdded` at any pause, for

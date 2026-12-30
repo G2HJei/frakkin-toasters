@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Room } from '../../api/queries';
 import type { EventValue } from '../../input/eventModel';
 import { SandboxToolbar } from '../../sandbox/SandboxToolbar';
+import { BotLinesSwitch } from '../chat/botLines';
 import { ChatPlaceSwitch } from '../chat/chatPlace';
 import { useHotkey } from '../hotkey';
 import { LayoutSwitch } from '../layout';
@@ -104,7 +105,12 @@ export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onRe
           <h3 className="settings-head">Display</h3>
           <LayoutSwitch />
           <PlaybackSpeedSwitch />
-          {!sandboxGame && <ChatPlaceSwitch />}
+          {!sandboxGame && (
+            <>
+              <ChatPlaceSwitch />
+              <BotLinesSwitch />
+            </>
+          )}
           <ZoomHint />
         </section>
         <SpotifySetting />

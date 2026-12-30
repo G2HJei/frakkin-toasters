@@ -125,6 +125,8 @@ public final class Playout {
 
     // null when no answers are tried
     private final Explorer             explorer;
+    // what goes on at the table before each answer, null for nothing
+    private final Consumer<GameEngine> beforeAnswer;
 
     private GameEngine engine;
     private Finding    stoppedBy;
@@ -137,7 +139,9 @@ public final class Playout {
     // The option whose decision is being looked at, so a candidate that crashes there can be given again.
     private Followup               lookingAt;
 
-    private Playout(int players, long seed, Options options, IntFunction<Answerer> answerers) {
+    private Playout(int players, long seed, Options options, IntFunction<Answerer> answerers,
+                    Consumer<GameEngine> beforeAnswer) {
+        this.beforeAnswer = beforeAnswer;
         this.players = players;
         this.seed = seed;
         this.options = options;
@@ -159,7 +163,7 @@ public final class Playout {
     }
 
     public static PlayoutResult play(int players, long seed, Options options) {
-        return new Playout(players, seed, options, null).run();
+        return new Playout(players, seed, options, null, null).run();
     }
 
     /**
@@ -168,7 +172,15 @@ public final class Playout {
      */
     public static PlayoutResult play(int players, long seed, Options options, IntFunction<Answerer> answerers,
                                      Consumer<GameEngine> atEnd) {
-        val playout = new Playout(players, seed, options, answerers);
+        return play(players, seed, options, answerers, null, atEnd);
+    }
+
+    /**
+     * @param beforeAnswer gets the game at each pause before a seat is asked, and changes nothing in it: the arena's talk
+     */
+    public static PlayoutResult play(int players, long seed, Options options, IntFunction<Answerer> answerers,
+                                     Consumer<GameEngine> beforeAnswer, Consumer<GameEngine> atEnd) {
+        val playout = new Playout(players, seed, options, answerers, beforeAnswer);
         val result = playout.run();
         if (playout.engine != null) {
             atEnd.accept(playout.engine);
@@ -215,6 +227,9 @@ public final class Playout {
             if (options.autoPass() && passes.nextInt(PASS_CHANGE_CHANCE) == 0) {
                 changePassModes();
                 continue;
+            }
+            if (beforeAnswer != null) {
+                beforeAnswer.accept(engine);
             }
             val input = next(pending.get());
             if (input != null) {

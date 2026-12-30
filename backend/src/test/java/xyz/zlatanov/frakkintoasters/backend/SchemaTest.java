@@ -69,10 +69,11 @@ class SchemaTest {
         assertEquals(List.of("game_bundle_id uuid NO", "user_id uuid NO"), columns("game_ban"));
         assertEquals(List.of("game_bundle_id uuid NO", "kind text NO", "player_number integer NO", "user_id uuid NO",
                 "created_at timestamp with time zone NO"), columns("vote"));
-        // an admin line has no user, and only a seat line has a seat change
+        // an admin line has no user, only a seat line has a seat change, and only what was said while the game ran has
+        // a place in its journal
         assertEquals(List.of("id bigint NO", "game_bundle_id uuid NO", "user_id uuid YES",
                 "player_number integer YES", "text text NO", "created_at timestamp with time zone NO",
-                "seat_change text YES"),
+                "seat_change text YES", "sequence integer YES"),
                 columns("chat_message"));
         assertEquals(List.of("id bigint NO", "game_bundle_id uuid NO", "user_id uuid NO", "sequence integer NO",
                 "text text NO", "created_at timestamp with time zone NO"), columns("problem_report"));

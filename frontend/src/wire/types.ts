@@ -713,7 +713,9 @@ export interface ChatLine {
   text: string | null;
   at: string | null;
   admin: boolean;
+  bot: boolean;
   seatChange: SeatChange | null;
+  after: number | null;
 }
 
 export interface ChatLogMessage {

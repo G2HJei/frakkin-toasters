@@ -14,6 +14,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 import xyz.zlatanov.frakkintoasters.backend.achievement.AchievementStore;
+import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
+import xyz.zlatanov.frakkintoasters.backend.chat.ChatMessages;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Reason;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
@@ -27,6 +29,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec;
 import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
 import xyz.zlatanov.frakkintoasters.backend.statistics.StatisticsStore;
+import xyz.zlatanov.frakkintoasters.bot.talk.Said;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
@@ -42,6 +45,7 @@ import xyz.zlatanov.frakkintoasters.event.AnytimeEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
@@ -58,17 +62,21 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static xyz.zlatanov.frakkintoasters.backend.game.CommandResult.accepted;
@@ -91,6 +99,7 @@ public class GameSessions {
     private final AchievementStore                    achievements;
     private final ProblemReports                      problems;
     private final JournalStore                        store;
+    private final ChatMessages                        chat;
     private final PassSettings                        settings;
     private final MoveNotices                         notices;
     private final JournalCodec                        codec;
@@ -110,18 +119,18 @@ public class GameSessions {
     @Autowired
     public GameSessions(GameBundles bundles, SeatResults results, ResponseTimes responseTimes,
                         StatisticsStore statistics, AchievementStore achievements, ProblemReports problems, JournalStore store,
-                        PassSettings settings, MoveNotices notices, JournalCodec codec, StateTokens tokens,
+                        ChatMessages chat, PassSettings settings, MoveNotices notices, JournalCodec codec, StateTokens tokens,
                         RandomnessSource randomness, TransactionTemplate transaction, ObjectProvider<ProjectionSink> sinks,
                         ApplicationEventPublisher events,
                         @Value("${frakkin.take-only-answers:true}") boolean takeOnlyAnswers,
                         @Value("${frakkin.clock.sweeping:true}") boolean loadLiveGames) {
-        this(bundles, results, responseTimes, statistics, achievements, problems, store, settings, notices, codec, tokens,
+        this(bundles, results, responseTimes, statistics, achievements, problems, store, chat, settings, notices, codec, tokens,
                 randomness, transaction, sinks, events, takeOnlyAnswers, loadLiveGames, Clock.systemUTC());
     }
 
     GameSessions(GameBundles bundles, SeatResults results, ResponseTimes responseTimes, StatisticsStore statistics,
-                 AchievementStore achievements, ProblemReports problems, JournalStore store, PassSettings settings,
-                 MoveNotices notices, JournalCodec codec, StateTokens tokens, RandomnessSource randomness,
+                 AchievementStore achievements, ProblemReports problems, JournalStore store, ChatMessages chat,
+                 PassSettings settings, MoveNotices notices, JournalCodec codec, StateTokens tokens, RandomnessSource randomness,
                  TransactionTemplate transaction,
                  ObjectProvider<ProjectionSink> sinks, ApplicationEventPublisher events, boolean takeOnlyAnswers,
                  boolean loadLiveGames, Clock time) {
@@ -132,6 +141,7 @@ public class GameSessions {
         this.achievements = achievements;
         this.problems = problems;
         this.store = store;
+        this.chat = chat;
         this.settings = settings;
         this.notices = notices;
         this.codec = codec;
@@ -231,10 +241,11 @@ public class GameSessions {
      * A bot's seat, as its connection would see it: the game it gets counts as published to it, so another player's
      * secret answer leaves its token good, as a person's.
      *
-     * @param epoch the {@link GameSession#epoch()} of the log up to {@code fromSequence}: in another, the log starts at 0
+     * @param from     where its last look ended: in another epoch, the log and the chat start anew
+     * @param lastLine the last line of the chat it heard, 0 for none
      * @return none once the game has ended, or before it started
      */
-    public Optional<BotView> botView(UUID gameBundleId, Viewer.PlayerViewer viewer, int fromSequence, long epoch) {
+    public Optional<BotView> botView(UUID gameBundleId, Viewer.PlayerViewer viewer, GamePoint from, long lastLine) {
         return withLock(gameBundleId, () -> {
             final GameSession session;
             try {
@@ -246,14 +257,70 @@ public class GameSessions {
                 return Optional.empty();
             }
             val entries = session.journal().entries();
-            val from = epoch == session.epoch() && fromSequence <= entries.size() ? fromSequence : 0;
+            val goesOn = from.epoch() == session.epoch() && from.sequence() <= entries.size();
+            val start = goesOn ? from.sequence() : 0;
+            val heard = goesOn ? lastLine : 0;
             val message = handOut(session, viewer);
             val seed = session.engine().seed()
                     .orElse(gameBundleId.getMostSignificantBits() ^ gameBundleId.getLeastSignificantBits());
+            val lines = chat.saidAfter(gameBundleId, heard);
+            val places = lines.isEmpty() ? Map.<Integer, Integer>of()
+                    : places(session, lines.stream().map(ChatMessages.Stored::sequence).toList(), viewer);
+            val said = lines.stream().map(line -> new Said(places.get(line.sequence()), line.line().playerNumber(),
+                    !line.line().bot(), line.line().seatChange() == null ? line.line().text() : null)).toList();
             return Optional.of(new BotView(message.token(), message.game(),
-                    LiveUpdateProjection.of(entries, session.times(), from, viewer), from, entries.size(),
-                    session.journal().playedSize(), seed, session.epoch()));
+                    LiveUpdateProjection.of(entries, session.times(), start, viewer), start, said,
+                    lines.isEmpty() ? heard : lines.getLast().line().id(), session.at(),
+                    session.journal().playedSize(), seed, afterPeople(session)));
         });
+    }
+
+    private boolean afterPeople(GameSession session) {
+        return session.engine().pendingInput()
+                .filter(input -> input instanceof AwaitingDecisions(var decisions)
+                        && decisions.getFirst().action() == PlayCardsBeforeSkillCheckEvent.class)
+                .filter(input -> !bundles.botSeats(session.gameBundleId()).containsAll(input.players()))
+                .isPresent();
+    }
+
+    /**
+     * What is said at the table, stored while no move comes in: it has its place in the log then.
+     *
+     * @param say takes where the game stands, {@code null} while none runs: in a lobby, after the end
+     */
+    public <T> T said(UUID gameBundleId, Function<GamePoint, T> say) {
+        return withLock(gameBundleId, () -> {
+            GamePoint at = null;
+            try {
+                val session = session(gameBundleId);
+                at = over(session).isPresent() ? null : session.at();
+            } catch (GameNotAvailableException e) {
+                log.debug("Game {} isn't running: {}", gameBundleId, e.getMessage());
+            }
+            return say.apply(at);
+        });
+    }
+
+    /**
+     * How many entries of the viewer's log came before each of these points of the journal.
+     *
+     * @param sequences {@link GamePoint#sequence()}
+     * @return none for a game that can't be opened
+     */
+    public Map<Integer, Integer> entriesBefore(UUID gameBundleId, Collection<Integer> sequences, Viewer viewer) {
+        return withLock(gameBundleId, () -> {
+            try {
+                return places(session(gameBundleId), sequences, viewer);
+            } catch (GameNotAvailableException e) {
+                return Map.of();
+            }
+        });
+    }
+
+    private static Map<Integer, Integer> places(GameSession session, Collection<Integer> sequences, Viewer viewer) {
+        val points = List.copyOf(new TreeSet<>(sequences));
+        val places = LiveUpdateProjection.entriesBefore(session.journal().entries(), points, viewer);
+        return IntStream.range(0, points.size()).boxed().collect(Collectors.toMap(points::get, places::get));
     }
 
     public Frames history(UUID gameBundleId, Viewer viewer) {
@@ -319,7 +386,8 @@ public class GameSessions {
 
     /**
      * In a sandbox, and the host's in a standard game. The trace it leaves names the host's seat. It goes back past the
-     * bots' answers to a person's, which a bot would only give again.
+     * bots' answers to a person's, which a bot would only give again. What was said since stays in the chat, but the bots
+     * hear it no more.
      */
     public CommandResult undo(UUID gameBundleId, Viewer viewer, UUID userId, String token) {
         if (!(viewer instanceof Viewer.Sandbox) && !isHost(gameBundleId, userId)) {
@@ -338,11 +406,13 @@ public class GameSessions {
             // the time stays as it is: the clock isn't the game's
             session.clock().ifPresent(clock -> session.clock(waiting(session, clock.at(arrived))));
             val at = now();
+            final List<ChatMessages.Stored> undone;
             try {
-                transaction.executeWithoutResult(ignored -> {
+                undone = transaction.execute(ignored -> {
                     store.truncate(id, kept);
                     store.append(id, kept + 1, session.journal().entries().subList(kept, session.sequence()), at);
                     updateSummary(session);
+                    return chat.undone(id, kept);
                 });
             } catch (RuntimeException e) {
                 log.error("Game {} couldn't undo to sequence {}", id, session.sequence(), e);
@@ -352,13 +422,14 @@ public class GameSessions {
             session.stored(kept, at);
             session.openSetSince(null);
             publish(session, session.sequence(), true);
+            undone.forEach(line -> events.publishEvent(new Chat.Posted(id, line)));
             return accepted();
         });
     }
 
     /**
      * The host's in a standard game: the log tells everyone whom a secret pause waits for, under the host's name. It
-     * answers nothing, and the pause itself still names nobody.
+     * answers nothing, and the pause itself still names nobody. A bot is never who holds up the game.
      */
     public CommandResult revealWaitedFor(UUID gameBundleId, Viewer viewer, UUID userId, String token) {
         if (!isHost(gameBundleId, userId)) {
@@ -366,7 +437,8 @@ public class GameSessions {
         }
         val revealer = viewer instanceof Viewer.PlayerViewer(int player) ? player : null;
         return toolCommand(gameBundleId, viewer, token,
-                session -> run(session, () -> session.engine().revealWaitedFor(revealer), passModes(session), null));
+                session -> run(session, () -> session.engine().revealWaitedFor(revealer, bundles.botSeats(gameBundleId)),
+                        passModes(session), null));
     }
 
     /**
@@ -577,7 +649,7 @@ public class GameSessions {
 
     // A tool of the sandbox or the host, which answers no input: it needs no seat.
     private CommandResult toolCommand(UUID gameBundleId, Viewer viewer, String token,
-                                      java.util.function.Function<GameSession, CommandResult> command) {
+                                      Function<GameSession, CommandResult> command) {
         return withLock(gameBundleId, () -> {
             final GameSession session;
             try {

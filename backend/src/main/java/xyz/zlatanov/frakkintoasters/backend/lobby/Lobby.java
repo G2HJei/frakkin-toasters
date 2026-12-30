@@ -12,7 +12,7 @@ import xyz.zlatanov.frakkintoasters.backend.achievement.AchievementStore;
 import xyz.zlatanov.frakkintoasters.backend.achievement.AchievementStore.Unlocked;
 import xyz.zlatanov.frakkintoasters.backend.bot.BotUsers;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
-import xyz.zlatanov.frakkintoasters.backend.chat.Chat.ChatLine;
+import xyz.zlatanov.frakkintoasters.backend.chat.Chat.Posted;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat.SeatChange;
 import xyz.zlatanov.frakkintoasters.backend.game.Disconnect;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle;
@@ -33,6 +33,7 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.backend.user.Users;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.state.GameOptions;
+import xyz.zlatanov.frakkintoasters.state.PracticeOptions;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
@@ -164,7 +165,7 @@ public class Lobby {
     // transaction locks, a seat of the running game that changed hands takes its new holder's toggles and clock, a live
     // game gets the time it was given, and the seat lines it wrote in the chat reach the tables.
     private record Change(Map<UUID, Disconnect> disconnect, Disconnect everyone, boolean abandon, boolean seats,
-                          ExtraTime extraTime, List<ChatLine> told) {
+                          ExtraTime extraTime, List<Posted> told) {
 
         static Change none() {
             return new Change(Map.of(), null, false, false, null, List.of());
@@ -199,7 +200,7 @@ public class Lobby {
             return new Change(disconnect, everyone, abandon, seats, time, told);
         }
 
-        Change telling(ChatLine line) {
+        Change telling(Posted line) {
             val all = new ArrayList<>(told);
             all.add(line);
             return new Change(disconnect, everyone, abandon, seats, extraTime, List.copyOf(all));
@@ -805,8 +806,10 @@ public class Lobby {
                                 AND p.player_number IS NOT NULL) AS players,
                                me.user_id AS my_user_id, me.player_number AS my_player_number,
                                me.player_number IS NOT NULL AND EXISTS (
-                                   SELECT 1 FROM chat_message c WHERE c.game_bundle_id = g.id
-                                   AND c.user_id IS DISTINCT FROM me.user_id AND c.created_at > me.last_seen_at) AS new_chat,
+                                   SELECT 1 FROM chat_message c LEFT JOIN app_user writer ON writer.id = c.user_id
+                                   WHERE c.game_bundle_id = g.id AND c.user_id IS DISTINCT FROM me.user_id
+                                   AND c.created_at > me.last_seen_at
+                                   AND (writer.bot IS NULL OR c.seat_change IS NOT NULL)) AS new_chat,
                                mine.character AS my_character, mine.eliminated AS my_eliminated,
                                asked.player_number AS asked_player_number,
                                asked.count AS asked_count, holder.id AS asked_user_id, holder.name AS asked_name, theirs.character AS asked_character
@@ -901,7 +904,7 @@ public class Lobby {
         }
         val room = changed(gameBundleId);
         // after the room, which names whoever took a seat
-        done.told().forEach(line -> events.publishEvent(new Chat.Posted(gameBundleId, line)));
+        done.told().forEach(events::publishEvent);
         return room;
     }
 
@@ -925,7 +928,7 @@ public class Lobby {
 
     // The chat tells who took a seat or left it, in the lobby and at the table, a bot too, never an observer's coming and
     // going. A lobby's line names no seat: the start closes the seats up, so a lobby's seat is no seat of the game.
-    private ChatLine tell(GameBundle bundle, UUID userId, int seat, SeatChange change) {
+    private Posted tell(GameBundle bundle, UUID userId, int seat, SeatChange change) {
         return chat.seatChanged(bundle.id(), userId, bundle.status() == GameStatus.LOBBY ? null : seat, change);
     }
 

@@ -58,6 +58,7 @@ import {
   totals
 } from './parts';
 import {useSelection} from './selection';
+import {useTellCardsForCheck} from './cardsForCheck';
 import {hoverProps} from './boardAnswers';
 import {inBoardOrder, shipsApart, shipsOf, withoutAlike} from './shipsApart';
 import {answeringPlayer, handCopies, withCopies} from './handCards';
@@ -1098,6 +1099,7 @@ export function PickWidget({move, onSend, initial = [], sendLabel: sends, note, 
     const cards = pick.kind === 'SkillCardPick' ? (elements as SkillCard[]) : null;
     const order = cards ? sortedPositions(cards) : elements.map((_, position) => position);
     const strength = cards ? picked.reduce((sum, position) => sum + cards[position].value, 0) : 0;
+    useTellCardsForCheck(cards && move.event?.kind === 'PlayCardsIntoSkillCheckEvent' ? picked.map((position) => cards[position]) : null);
     const minStrength = pick.kind === 'SkillCardPick' ? pick.minStrength : 0;
     const unchanged = marked.length > 0 && marked.length === picked.length && marked.every((position) => picked.includes(position));
     const ok = picked.length >= pick.min && picked.length <= pick.max && strength >= minStrength && !unchanged;

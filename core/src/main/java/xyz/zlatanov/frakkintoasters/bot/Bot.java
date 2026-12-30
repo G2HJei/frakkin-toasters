@@ -5,23 +5,31 @@ import xyz.zlatanov.frakkintoasters.bot.BotAnswer.Fallback;
 import xyz.zlatanov.frakkintoasters.bot.policy.AbilityPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.AccusePolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.CardsPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.CheckTalk;
 import xyz.zlatanov.frakkintoasters.bot.policy.IonianPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.CombatPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.CrisisPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.DefaultPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.InterruptPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.JumpPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.LoyaltyTalk;
 import xyz.zlatanov.frakkintoasters.bot.policy.MotivePolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.NewCapricaPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.OrderTalk;
 import xyz.zlatanov.frakkintoasters.bot.policy.Policy;
 import xyz.zlatanov.frakkintoasters.bot.policy.Policy.Proposal;
 import xyz.zlatanov.frakkintoasters.bot.policy.RevealPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.RevealedCylonPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.RollTalk;
 import xyz.zlatanov.frakkintoasters.bot.policy.SetupPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.SkillCheckPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.TargetPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.TradePolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.TurnPolicy;
+import xyz.zlatanov.frakkintoasters.bot.talk.Cue;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line;
+import xyz.zlatanov.frakkintoasters.bot.talk.TalkRound;
+import xyz.zlatanov.frakkintoasters.bot.talk.Talker;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -53,9 +61,11 @@ public final class Bot {
 
     private final List<Policy> policies;
     private final Policy       fallback = new DefaultPolicy();
+    private final List<Talker> talkers;
 
-    private Bot(List<Policy> policies) {
+    private Bot(List<Policy> policies, List<Talker> talkers) {
         this.policies = List.copyOf(policies);
+        this.talkers = List.copyOf(talkers);
     }
 
     /**
@@ -65,18 +75,23 @@ public final class Bot {
         return new Bot(List.of(new MotivePolicy(), new SkillCheckPolicy(), new CrisisPolicy(), new InterruptPolicy(),
                 new TargetPolicy(), new NewCapricaPolicy(), new AccusePolicy(), new RevealPolicy(),
                 new RevealedCylonPolicy(), new CardsPolicy(), new SetupPolicy(), new CombatPolicy(), new JumpPolicy(),
-                new AbilityPolicy(), new IonianPolicy(), new TradePolicy(), new TurnPolicy()));
+                new AbilityPolicy(), new IonianPolicy(), new TradePolicy(), new TurnPolicy()),
+                List.of(new CheckTalk(), new OrderTalk(), new RollTalk(), new LoyaltyTalk()));
     }
 
     /**
      * The default policy alone, for the arena's measure of the others.
      */
     public static Bot plain() {
-        return new Bot(List.of());
+        return new Bot(List.of(), List.of());
     }
 
     public static Bot of(Policy... policies) {
-        return new Bot(List.of(policies));
+        return new Bot(List.of(policies), List.of());
+    }
+
+    public static Bot of(Talker... talkers) {
+        return new Bot(List.of(), List.of(talkers));
     }
 
     /**
@@ -89,6 +104,35 @@ public final class Bot {
         var mixed = game * 0x9E3779B97F4A7C15L + seat * 0xC2B2AE3D27D4EB4FL + sequence * 0x165667B19E3779F9L;
         mixed ^= mixed >>> 31;
         return new Random(mixed);
+    }
+
+    /**
+     * The randomness of what a bot says, apart from that of its answers: a game without talk plays as it did.
+     */
+    public static Random talkRandom(long game, int seat, int sequence) {
+        return random(~game, seat, sequence);
+    }
+
+    /**
+     * What the seat says on the cue (agents/bots.md, "Talk"): the first line one of its talkers has. It throws what a
+     * talker throws; whoever holds the round goes on without the line.
+     *
+     * @param input its randomness is {@link #talkRandom}
+     */
+    public Optional<Line> say(BotInput input, Cue cue) {
+        val situation = Situation.of(input);
+        return talkers.stream().flatMap(talker -> talker.say(situation, cue).stream()).findFirst();
+    }
+
+    /**
+     * What the seat says right before it makes the move ({@link #answer}), if anybody listens to it.
+     *
+     * @param input its randomness is {@link #talkRandom}
+     */
+    public Optional<Line> say(BotInput input, BotMove move) {
+        val situation = Situation.of(input);
+        return TalkRound.speakers(situation.projection(), List.of(situation.seat())).isEmpty() ? Optional.empty()
+                : talkers.stream().flatMap(talker -> talker.say(situation, move).stream()).findFirst();
     }
 
     public BotAnswer answer(BotInput input) {
@@ -105,7 +149,7 @@ public final class Bot {
             return new BotAnswer(intended.get(), "as intended", INTENT, List.of());
         }
         val slips = situation.tuning().slips();
-        if (slips > 0 && (situation.decide() != null || situation.choose() != null)
+        if (slips > 0 && (situation.decide() != null || situation.choose() != null) && !gaveItsWord(situation)
                 && situation.random().nextDouble() < slips) {
             val slip = propose(fallback, situation, fallbacks);
             if (!slip.isEmpty()) {
@@ -136,6 +180,15 @@ public final class Bot {
             }
         }
         return new BotAnswer(proposal.move(), proposal.reason(), policy, fallbacks);
+    }
+
+    // Whether the others count on what it does now: a bot that slips keeps its word all the same.
+    private static boolean gaveItsWord(Situation situation) {
+        val memory = situation.memory();
+        val seat = situation.seat();
+        return memory.check() != null && memory.check().lines().stream().anyMatch(heard -> heard.player() == seat)
+                || memory.order() != null && memory.order().target() == seat && memory.order().promise() != null
+                || memory.rollAsk() != null && memory.rollAsk().offered().contains(seat);
     }
 
     private record Candidate(String policy, Proposal proposal) {

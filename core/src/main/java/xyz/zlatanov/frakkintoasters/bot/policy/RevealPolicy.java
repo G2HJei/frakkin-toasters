@@ -60,6 +60,8 @@ public final class RevealPolicy implements Policy {
     // a human sent to the "Brig" or "Sickbay" counts this much more for each other human there: fewer hands for the
     // checks and fewer actions
     private static final double CONFINED      = 0.5;
+    // what a turn of his does once he is revealed
+    private static final double REVEALED_TURN = 1.5;
     // he means to reveal soon from this share of his patience, or of a power worth revealing for
     private static final double SOON          = 0.8;
     // how much longer each title he can misuse keeps him hidden
@@ -117,7 +119,11 @@ public final class RevealPolicy implements Policy {
         if (reveals.events().isEmpty()) {
             return List.of();
         }
-        val verdict = verdict(situation, new Outcomes(situation), reveals.cards());
+        val outcomes = new Outcomes(situation);
+        val verdict = verdict(situation, outcomes, reveals.cards());
+        if (verdict.reveals() && harmsFirst(situation, outcomes, verdict)) {
+            return hold(situation, "harms them first");
+        }
         if (verdict.reveals()) {
             val event = new RevealCylonEvent(situation.seat(), verdict.card());
             val move = reveals.option() == null
@@ -126,6 +132,14 @@ public final class RevealPolicy implements Policy {
             return List.of(new Proposal(move, verdict.reason(), verdict.score()));
         }
         return hold(situation, verdict.reason());
+    }
+
+    // With an order he asked for right before his own turn he harms the humans while hidden, and reveals in that turn: but
+    // for a power that wins now, and with the order's last action only where it does more than the turn he would have as a
+    // revealed Cylon.
+    private static boolean harmsFirst(Situation situation, Outcomes outcomes, Verdict verdict) {
+        return TurnPolicy.tricks(situation, outcomes) && !wins(situation, outcomes, verdict.card())
+                && TurnPolicy.harm(situation, outcomes) > (situation.memory().order().lastAction() ? REVEALED_TURN : 0);
     }
 
     // The events of a choice's options, each a single one; empty for anything else.

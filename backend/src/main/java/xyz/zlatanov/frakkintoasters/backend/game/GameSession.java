@@ -97,6 +97,10 @@ public final class GameSession {
         return engine.journal().size();
     }
 
+    GamePoint at() {
+        return new GamePoint(sequence(), epoch);
+    }
+
     public List<Instant> times() {
         return Collections.unmodifiableList(times);
     }

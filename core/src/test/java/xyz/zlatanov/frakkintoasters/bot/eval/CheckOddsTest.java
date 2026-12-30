@@ -7,12 +7,19 @@ import xyz.zlatanov.frakkintoasters.bot.BotMemory;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds.Cards;
 import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds.Check;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
+import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.ShownCards;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.ScopeLog;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.Shown;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -23,8 +30,7 @@ import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.LEADERSHIP;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.POLITICS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TACTICS;
-import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CONSOLIDATE_POWER;
-import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.REPAIR;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
 class CheckOddsTest extends TestHarness {
 
@@ -108,6 +114,32 @@ class CheckOddsTest extends TestHarness {
         // two of the five are the Destiny cards, the others came from someone but the seat
         assertTrue(odds.odds().pass() < 0.5, "pass " + odds.odds().pass());
         assertTrue(odds.sd() > 0);
+    }
+
+    @Test
+    void afterGutsAndInitiativeNoDestinyCardsCount() {
+        val open = withPlayedBefore(new SkillCard(1, JURY_RIGGED));
+        val without = withPlayedBefore(new SkillCard(1, GUTS_AND_INITIATIVE));
+
+        assertTrue(open.sd() > open.withoutDestiny().sd());
+        assertEquals(without.withoutDestiny().sd(), without.sd(), 1e-9);
+    }
+
+    // The odds as player 1 sees them once player 2's card before the check is revealed.
+    private CheckOdds withPlayedBefore(SkillCard card) {
+        setUpGame(3);
+        player(1).character(FELIX_GAETA);
+        player(2).character(LAURA_ROSLIN);
+        player(3).character(WILLIAM_ADAMA);
+        val type = SkillCheckType.WATER_SABOTAGED;
+        game.startSkillCheck(type);
+        val memory = new BotMemory(1);
+        memory.fold(new LiveUpdateProjection(List.of(
+                new ScopeLog(1, 0, 1, NoOpEvent.class, null, List.of(new Shown(new SkillCheckFact.SkillCheckStarted(type)),
+                        new Shown(new SkillCheckFact.PlayedBeforeRevealed(), List.of(new ShownCards(2, List.of(card))))),
+                        false, Instant.EPOCH))), 1);
+        return CheckOdds.of(GameProjection.of(game, Optional.empty(), Viewer.player(1)), memory, 1,
+                BotPreset.STEADY.tuning(), player -> 0).orElseThrow();
     }
 
     @Test

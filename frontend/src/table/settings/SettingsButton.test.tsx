@@ -6,6 +6,7 @@ import type { Room } from '../../api/queries';
 import { DEFAULT_OPTIONS } from '../../labels/gameOptions';
 import { useGameStore } from '../../live/gameStore';
 import type { GameProjection } from '../../wire/types';
+import { useBotLines } from '../chat/botLines';
 import { useChatPlace } from '../chat/chatPlace';
 import { useProblem } from '../problem/ProblemDrawer';
 import { useReference } from '../reference/ReferenceDrawer';
@@ -92,6 +93,7 @@ afterEach(() => {
   useReference.getState().close();
   useGameStore.getState().reset();
   useChatPlace.getState().set('APART');
+  useBotLines.getState().set('SHOWN');
 });
 
 describe('SettingsButton', () => {
@@ -111,6 +113,10 @@ describe('SettingsButton', () => {
     fireEvent.click(within(chat).getByRole('radio', { name: 'In the log', hidden: true }));
     expect(useChatPlace.getState().place).toBe('IN_LOG');
     expect(window.localStorage.getItem('frakkin:chat')).toBe('IN_LOG');
+    const bots = within(display).getByRole('radiogroup', { name: "Bots' lines", hidden: true });
+    fireEvent.click(within(bots).getByRole('radio', { name: 'Hidden', hidden: true }));
+    expect(useBotLines.getState().lines).toBe('HIDDEN');
+    expect(window.localStorage.getItem('frakkin:bot-lines')).toBe('HIDDEN');
     expect(settings().queryByRole('region', { name: 'sandbox', hidden: true })).toBeNull();
 
     fireEvent.click(settings().getByRole('button', { name: 'Report a problem', hidden: true }));

@@ -50,9 +50,11 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON_SELF_DESTRUCTION;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON_USE_CAUTION;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.FELIX_GAETA;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.HELENA_CAIN;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARA_STARBUCK_THRACE;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLIN;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.LEE_APOLLO_ADAMA;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.TOM_ZAREK;
 
 class TurnPolicyTest extends PolicyHarness {
 
@@ -314,6 +316,72 @@ class TurnPolicyTest extends PolicyHarness {
         hiddenCylon(APOLLO);
         looksAt(ROSLIN, APOLLO);
         assertTrue(value(ROSLIN, order) < 0, "" + value(ROSLIN, order));
+    }
+
+    // Its action takes two of his Skill Cards: without them he would let both actions go.
+    @Test
+    void anExecutiveOrderCountsTheEngineRoomOnlyForWhoHoldsItsTwoCards() {
+        looksAt(ROSLIN, APOLLO);
+        moveTo(ENGINE_ROOM, LEE_APOLLO_ADAMA);
+        raiderAt(GALACTICA_SPACE_1);
+        val order = new ExecutiveOrderEvent(ROSLIN, new SkillCard(1, SkillCardType.EXECUTIVE_ORDER), APOLLO);
+        hand(APOLLO, new SkillCard(1, SkillCardType.REPAIR));
+        assertEquals(0, location(ROSLIN, ENGINE_ROOM, APOLLO));
+        val one = value(ROSLIN, order);
+
+        hand(APOLLO, new SkillCard(1, SkillCardType.REPAIR));
+        assertTrue(value(ROSLIN, order) > one, one + " against " + value(ROSLIN, order));
+    }
+
+    // Once the fleet has jumped, his second action finds the jump track at its start.
+    @Test
+    void anExecutiveOrderCountsTheJumpOnce() {
+        looksAt(ROSLIN, APOLLO);
+        moveTo(FTL_CONTROL, LEE_APOLLO_ADAMA);
+        for (int space = 0; space < 4; space++) {
+            galacticaBoard.advanceJumpPreparation();
+        }
+        raiderAt(GALACTICA_SPACE_1);
+        val order = new ExecutiveOrderEvent(ROSLIN, new SkillCard(1, SkillCardType.EXECUTIVE_ORDER), APOLLO);
+        val jump = location(ROSLIN, FTL_CONTROL, APOLLO);
+        val ordered = value(ROSLIN, order);
+        raiderAt(GALACTICA_SPACE_1);
+
+        assertTrue(location(ROSLIN, FTL_CONTROL, APOLLO) > jump);
+        assertEquals(location(ROSLIN, FTL_CONTROL, APOLLO) - jump, value(ROSLIN, order) - ordered, 0.01);
+    }
+
+    // "Bent on Revenge", "Convicted Criminal" and "Terminal Illness".
+    @Test
+    void anExecutiveOrderCountsNoLocationHisSheetKeepsHimFrom() {
+        for (int space = 0; space < 4; space++) {
+            galacticaBoard.advanceJumpPreparation();
+        }
+        assertTrue(location(GAETA, FTL_CONTROL, APOLLO) > 0);
+        plays(APOLLO, HELENA_CAIN);
+        assertEquals(0, location(GAETA, FTL_CONTROL, APOLLO));
+
+        plays(APOLLO, TOM_ZAREK);
+        assertTrue(location(GAETA, RESEARCH_LAB, APOLLO) > 0);
+        moveTo(RESEARCH_LAB, FELIX_GAETA);
+        assertEquals(0, location(GAETA, RESEARCH_LAB, APOLLO));
+
+        hand(ROSLIN, new SkillCard(1, SkillCardType.CONSOLIDATE_POWER));
+        assertEquals(0, location(GAETA, PRESIDENTS_OFFICE, ROSLIN));
+        hand(ROSLIN, new SkillCard(1, SkillCardType.CONSOLIDATE_POWER));
+        assertTrue(location(GAETA, PRESIDENTS_OFFICE, ROSLIN) > 0);
+    }
+
+    private void plays(int player, Character character) {
+        player(player).removeCharacter();
+        player(player).character(character);
+        moveTo(ADMINISTRATION, character);
+    }
+
+    // what its action is worth to the seat with the other player at it
+    private double location(int seat, Location location, int other) {
+        val situation = decide(seat, ActionEvent.class);
+        return new ActionValues(situation, new Outcomes(situation)).location(location, situation.player(other));
     }
 
     @Test
