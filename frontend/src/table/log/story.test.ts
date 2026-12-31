@@ -321,6 +321,36 @@ describe('logStory', () => {
     });
   });
 
+  it('counts the civilian ships a player looks at, also those "Efficient" has him see beyond the ones he names', () => {
+    const looks = (named: (number | null)[], ...seen: number[]) =>
+      logStory(
+        [
+          {
+            ...scope(1, 'CommunicationsEvent', null, ...seen.map((shipId) => shown({ kind: 'PlayerFact.CivilianShipRevealed', playerNumber: 1, shipId }))),
+            details: { kind: 'CommunicationsEvent', playerNumber: 1, civilianShipId1: named[0], civilianShipId2: named[1] },
+          } as unknown as LogEntry,
+        ],
+        CONTEXT,
+      ).flatMap((turn) => turn.steps.flatMap((step) => step.lines.map(lineText)));
+
+    expect(looks([2001, 2002], 2001, 2002)).toEqual(['looks at 2 civilian ships from Communications']);
+    expect(looks([2001, null], 2001)).toEqual(['looks at a civilian ship from Communications']);
+    expect(looks([null, null], 2001, 2002, 2003)).toEqual(['looks at 3 civilian ships from Communications']);
+  });
+
+  it('says how many damage tokens a Cylon draws from which battlestar, once it is known', () => {
+    const drawn = (deck: string, ...cards: string[]) => shown({ kind: 'DeckFact.CardsDrawn', deck, cards });
+    const asks = { ...scope(1, 'CylonPowerDamageGalacticaEvent', null), details: { kind: 'CylonPowerDamageGalacticaEvent', playerNumber: 1 } } as unknown as LogEntry;
+    const draws = (revealerPlayerNumber: number, pegasusTokens: number, ...facts: FactProjection[]) =>
+      ({ ...scope(2, 'CylonPowerDamagePilesEvent', null, ...facts), details: { kind: 'CylonPowerDamagePilesEvent', playerNumber: 1, revealerPlayerNumber, pegasusTokens } }) as unknown as LogEntry;
+    const told = (draw: LogEntry) => logStory([asks, draw], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines.map(lineText)));
+
+    expect(told(draws(1, 0, drawn('GALACTICA_DAMAGE', 'FOOD', 'FUEL', 'ARMORY', 'COMMAND', 'HANGAR_DECK')))).toEqual(['draws 5 Galactica damage tokens']);
+    expect(told(draws(2, 1, drawn('GALACTICA_DAMAGE', 'FOOD', 'FUEL', 'ARMORY', 'COMMAND'), drawn('PEGASUS_DAMAGE', 'AIRLOCK')))).toEqual([
+      'has Player 2 draw 4 Galactica and 1 Pegasus damage tokens',
+    ]);
+  });
+
   it('tells an action an ability makes cost a discard once, after the discard, which names the ability', () => {
     const LAUNCH_SCOUT_2 = { type: 'LAUNCH_SCOUT', value: 2 } as unknown as SkillCard;
     const IRON_WILL_0 = { type: 'IRON_WILL', value: 0 } as unknown as SkillCard;

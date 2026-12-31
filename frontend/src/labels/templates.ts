@@ -123,7 +123,8 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   FTLControlEvent: '{playerNumber} jumps the fleet from {Location:FTL_CONTROL}',
   FTLControlResultEvent: 'The jump from {Location:FTL_CONTROL} is resolved',
   WeaponsControlEvent: '{playerNumber} has Galactica fire at {cylonShipId}[ in {cylonShipId|area}]',
-  CommunicationsEvent: '{playerNumber} looks at {civilianShipId1}[ and {civilianShipId2}] from {Location:COMMUNICATIONS}',
+  CommunicationsEvent:
+    '{playerNumber} looks at [{$lookedAt} {!ShipType:CIVILIAN}civilian {$lookedAt=a:ship|*:ships}|{civilianShipId1} and {civilianShipId2}|{civilianShipId1}|{civilianShipId2}|no civilian ship] from {Location:COMMUNICATIONS}',
   ResearchLabEvent: '{playerNumber} draws {skillCardColor|a} card at {Location:RESEARCH_LAB}',
   ArmoryEvent: '{playerNumber} attacks {centurionId} from {Location:ARMORY}',
   ArmoryResultEvent: "{Location:ARMORY}'s attack on {centurionId} is resolved",
@@ -430,7 +431,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   SleeperAgentEvent: '{playerNumber} goes to {Location:BRIG}',
   CylonPowerPlaceCenturionEvent: '{playerNumber} places a {!Token:CENTURION}centurion',
   CylonPowerDamageGalacticaEvent: '{playerNumber} draws Galactica damage tokens',
-  CylonPowerDamagePilesEvent: '{playerNumber} has {revealerPlayerNumber} draw {pegasusTokens} Pegasus damage {pegasusTokens#token}',
+  CylonPowerDamagePilesEvent: '{playerNumber} [has {revealerPlayerNumber} draw|draws] {$galacticaTokens} Galactica[ and {pegasusTokens} Pegasus] damage tokens',
   CylonPowerDecreaseJumpTrackEvent: '{playerNumber} moves the jump preparation track back',
   CylonPowerDrawTreacheryEvent: '{playerNumber} has each human trade a Skill Card for a {SkillCardColor:TREACHERY} card',
   CylonPowerReduceMoraleEvent: '{playerNumber} lowers <-{Resource:MORALE|lower}>',

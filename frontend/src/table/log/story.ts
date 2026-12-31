@@ -1553,6 +1553,10 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   if (kind === 'QuickThinkingEvent' && details && !details.cardToRemove) {
     return [];
   }
+  // it only asks how many of the tokens are Pegasus', whose answer draws them
+  if (kind === 'CylonPowerDamageGalacticaEvent' && !facts.some((fact) => factKind(fact) === 'DeckFact.CardsDrawn')) {
+    return [];
+  }
   // an empty hand has no card to lose at random
   if (kind === 'DiscardRandomSkillCardsEvent' && !facts.some((fact) => factKind(fact) === 'PlayerFact.CardsLost')) {
     return [];
@@ -1612,7 +1616,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   const told =
     chosen ??
     toldByFact?.parts ??
-    (details ? eventParts({ ...details, $location: repairedLocation(facts) }, context) : hiddenEventParts(kind, actor, context, { count: cardsIntoSkillCheck(facts), ...cardsPutBack(facts) }));
+    (details ? eventParts({ ...details, ...factsForWords(details, facts) }, context) : hiddenEventParts(kind, actor, context, { count: cardsIntoSkillCheck(facts), ...cardsPutBack(facts) }));
   // an "Investigative Committee" shows the cards a player puts in
   const shownFaceUp = kind === 'PlayCardsIntoSkillCheckEvent' && facts.some((fact) => factKind(fact) === 'SkillCheckFact.CardsShown');
   const words = shownFaceUp ? [...told, { text: ' face up' }] : ALLY_DRAWS.has(kind) ? [...told, ...alliesPlaced(facts, context)] : told;
@@ -1662,6 +1666,29 @@ function startingPlayerLines(facts: FactProjection[], key: string, base: { entry
       ? [{ ...base, key: `${key}-starting`, actor: (fact.fact as unknown as { playerNumber: number }).playerNumber, namesUser: true, words: [{ text: STARTING_PLAYER_WORDS }], source: null, told: [fact], art: [] }]
       : [],
   );
+}
+
+// What the words of an event need besides its fields.
+function factsForWords(details: Record<string, unknown>, facts: FactProjection[]): Record<string, unknown> {
+  const looked = facts.filter((fact) => factKind(fact) === 'PlayerFact.CivilianShipRevealed').length;
+  return {
+    $location: repairedLocation(facts),
+    // "Efficient" has Dee look at every civilian ship, whichever ones her event names
+    $lookedAt: looked === 1 ? 'a' : looked || null,
+    ...(details.kind === 'CylonPowerDamagePilesEvent'
+      ? {
+          $galacticaTokens: tokensDrawn(facts, 'GALACTICA_DAMAGE'),
+          pegasusTokens: details.pegasusTokens || null,
+          // the current player may be the one who revealed himself
+          revealerPlayerNumber: details.revealerPlayerNumber === details.playerNumber ? null : details.revealerPlayerNumber,
+        }
+      : {}),
+  };
+}
+
+function tokensDrawn(facts: FactProjection[], deck: string): number {
+  const drawn = facts.filter((fact) => factKind(fact) === 'DeckFact.CardsDrawn').map((fact) => (fact.kind === 'Shown' ? (fact.fact as unknown as { deck: string; cards: string[] }) : fact));
+  return drawn.filter((one) => one.deck === deck).reduce((sum, one) => sum + ('cards' in one ? one.cards.length : (one.count ?? 0)), 0);
 }
 
 // for a template's `{$location}`: a Repair card repairs where its player stands, which its event doesn't name
