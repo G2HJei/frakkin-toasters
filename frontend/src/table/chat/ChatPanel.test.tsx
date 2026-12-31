@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine, GameProjection, LogEntry, ServerMessage } from '../../wire/types';
@@ -27,6 +27,7 @@ const line = (id: number, text: string, playerNumber: number | null = 1): ChatLi
   at: '2026-11-25T12:00:00Z',
   admin: false,
   bot: false,
+  understood: false,
   seatChange: null,
   after: null,
 });
@@ -83,7 +84,7 @@ describe('the chat store', () => {
   });
 });
 
-const said = (id: number, userId: string, at: string, playerNumber: number | null = 1): ChatLine => ({ id, userId, playerNumber, text: `message ${id}`, at, admin: false, bot: false, seatChange: null, after: null });
+const said = (id: number, userId: string, at: string, playerNumber: number | null = 1): ChatLine => ({ id, userId, playerNumber, text: `message ${id}`, at, admin: false, bot: false, understood: false, seatChange: null, after: null });
 
 describe('ChatPanel', () => {
   it('marks the first message that is new to the viewer, never his own, until he clicks the mark', () => {
@@ -124,6 +125,56 @@ describe('ChatPanel', () => {
     expect(shown()).not.toContain('message 5');
     act(() => usePlayback.setState({ told: 3 }));
     expect(shown()).toContain('message 5');
+  });
+
+  describe('with the bots talking', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const bots = (id: number, after: number | null = null) => ({ ...said(id, 'bot', '2026-11-25T12:00:00Z', 2), bot: true, after });
+    const arrives = (...messages: ChatLine[]) => act(() => messages.forEach((message) => useChatStore.getState().receive({ type: 'chat', message })));
+    const passes = (ms: number) => {
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+    };
+    const shown = () => screen.queryAllByText(/^message/).map((one) => one.textContent);
+
+    it("shows a bot's line a moment after it came, several one after another, and a person's at once", () => {
+      useChatStore.getState().receive({ type: 'chatLog', messages: [bots(1)], names: {}, lastSeen: null });
+      renderPanel();
+      expect(shown()).toEqual(['message 1']);
+
+      arrives(said(2, 'me', '2026-11-25T12:00:00Z'), bots(3), bots(4));
+      expect(shown()).toEqual(['message 1', 'message 2']);
+      passes(1000);
+      expect(shown()).toEqual(['message 1', 'message 2', 'message 3']);
+      passes(500);
+      expect(shown()).toEqual(['message 1', 'message 2', 'message 3', 'message 4']);
+    });
+
+    it('lets none of many wait long', () => {
+      renderPanel();
+      arrives(...Array.from({ length: 20 }, (_, at) => bots(at + 1)));
+
+      passes(4000);
+      expect(shown()).toHaveLength(20);
+    });
+
+    it('counts the moment from when the table has played up to the line', () => {
+      const entry = played('2026-11-25T12:00:00Z', 'CharacterSelected', 1, 'WILLIAM_ADAMA');
+      useGameStore.setState({ log: [entry] });
+      usePlayback.setState({ story: [{ turn: 1, player: 1, character: null, steps: [{ step: null, at: null, lines: [{ key: 'draws', entry }] }] }] as unknown as TurnStory[], told: 1, hidden: new Set(['draws']) });
+      renderPanel();
+      arrives(bots(1, 1));
+      passes(5000);
+      expect(shown()).toEqual([]);
+
+      act(() => usePlayback.setState({ hidden: new Set() }));
+      expect(shown()).toEqual([]);
+      passes(1000);
+      expect(shown()).toEqual(['message 1']);
+    });
   });
 
   it("leaves out the bots' lines where the user hides them, never a seat line", () => {
@@ -198,7 +249,7 @@ describe('ChatPanel', () => {
 
   it("shows the site's own line by its name, as an admin, not an observer", () => {
     const warning = 'This lobby will be deleted in less than 23 hours if its game hasn\'t started by then.';
-    useChatStore.setState({ messages: [{ id: 1, userId: null, playerNumber: null, text: warning, at: '2026-11-25T12:00:00Z', admin: true, bot: false, seatChange: null, after: null }] });
+    useChatStore.setState({ messages: [{ id: 1, userId: null, playerNumber: null, text: warning, at: '2026-11-25T12:00:00Z', admin: true, bot: false, understood: false, seatChange: null, after: null }] });
     renderPanel();
 
     const item = screen.getByText(warning).closest('li')!;

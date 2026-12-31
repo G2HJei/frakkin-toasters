@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 
 /**
- * Runs `action` on the table's hotkey `letter`: R the reference, S the settings, L the live game, P a pause. A key with Ctrl,
- * Alt or Meta is the browser's, and a letter typed into a field is text.
+ * Runs `action` on the table's hotkey `letter`: R the reference, S the settings, Q the quick lines, L the live game, P a
+ * pause. A key with Ctrl, Alt or Meta is the browser's, and a letter typed into a field is text.
  */
 export function useHotkey(letter: string, action: () => void) {
   useEffect(() => {
@@ -22,6 +22,9 @@ function isKey(event: KeyboardEvent, letter: string): boolean {
   return event.key.toLowerCase() === letter || (event.code === `Key${letter.toUpperCase()}` && !/^[a-z]$/i.test(event.key));
 }
 
-export function isTextField(target: EventTarget | null): boolean {
+function isTextField(target: EventTarget | null): boolean {
+  if (target instanceof HTMLInputElement && ['radio', 'checkbox'].includes(target.type)) {
+    return false;
+  }
   return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 }

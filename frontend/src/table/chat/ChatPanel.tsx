@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArtImg } from '../../art/Art';
 import { Glyph } from '../../art/Glyph';
 import { characterArt } from '../../art/images';
+import { useCardsForCheck } from '../../input/cardsForCheck';
 import { dateAndTime, timeOfDay } from '../../labels/clock';
 import { constantLabel, playerLabel } from '../../labels/describe';
 import { seatChangeText } from '../../labels/seatChange';
@@ -12,8 +13,13 @@ import { useFollowBottom } from '../log/useFollowBottom';
 import { charactersSaid } from '../log/withChat';
 import { NewMark } from '../NewMark';
 import { useTable } from '../tableContext';
+import { useTip } from '../Tip';
+import { TipButton } from '../TipButton';
 import { useShownMessages } from './botLines';
-import { QuickLines, useSpeaker } from './QuickLines';
+import { lineText } from './lines';
+import { useQuickLines } from './QuickLines';
+import { sayWith, useTableTalk } from './tableTalk';
+import { completionOf } from './typeAhead';
 
 export const MAX_LENGTH = 500;
 
@@ -38,29 +44,31 @@ export function ChatPanel({ head, writes, myId, send, autoFocus = false }: ChatP
   return (
     <section className="panel cf log chat" aria-label="chat">
       {head}
-      <div className="log-body chat-body" ref={scrollRef} onScroll={onScroll}>
-        <div ref={contentRef}>
-          {messages.length === 0 ? (
-            <p className="muted chat-empty">Nothing said yet.</p>
-          ) : (
-            <ol className="chat-lines">
-              {messages.map((line, at) => (
-                <Fragment key={line.id}>
-                  {line.id === firstNew && <NewMark onSeen={markSeen} />}
-                  <ChatLineItem line={line} character={characterOf(line)} continued={line.id !== firstNew && continues(messages[at - 1], line)} />
-                </Fragment>
-              ))}
-            </ol>
-          )}
+      <div className="log-view">
+        <div className="log-body chat-body" ref={scrollRef} onScroll={onScroll}>
+          <div ref={contentRef}>
+            {messages.length === 0 ? (
+              <p className="muted chat-empty">Nothing said yet.</p>
+            ) : (
+              <ol className="chat-lines">
+                {messages.map((line, at) => (
+                  <Fragment key={line.id}>
+                    {line.id === firstNew && <NewMark onSeen={markSeen} />}
+                    <ChatLineItem line={line} character={characterOf(line)} continued={line.id !== firstNew && continues(messages[at - 1], line)} />
+                  </Fragment>
+                ))}
+              </ol>
+            )}
+          </div>
         </div>
+        {!following && (
+          <button type="button" className={unseen ? 'log-to-bottom cf unseen' : 'log-to-bottom cf'} aria-label="Go to bottom" title={unseen ? 'New messages below' : 'Go to bottom'} onClick={toBottom}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M6 13l6 6 6-6" />
+            </svg>
+          </button>
+        )}
       </div>
-      {!following && (
-        <button type="button" className={unseen ? 'log-to-bottom cf unseen' : 'log-to-bottom cf'} aria-label="Go to bottom" title={unseen ? 'New messages below' : 'Go to bottom'} onClick={toBottom}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 5v14M6 13l6 6 6-6" />
-          </svg>
-        </button>
-      )}
       <ChatCompose writes={writes} send={send} autoFocus={autoFocus} />
     </section>
   );
@@ -74,11 +82,10 @@ export interface ChatComposeProps {
 
 export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProps) {
   const rejected = useChatStore((state) => state.rejected);
-  const speaker = useSpeaker();
-  const [quick, setQuick] = useState(false);
-  const quickId = useId();
+  const talk = useTableTalk();
   const [draft, setDraft] = useState('');
   const input = useRef<HTMLTextAreaElement>(null);
+  const completion = useCompletion(draft);
 
   useEffect(() => {
     if (autoFocus) {
@@ -88,30 +95,15 @@ export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const say = (text: string) => {
-    useChatStore.getState().clearRejected();
-    return send(text);
-  };
   const submit = () => {
     const text = draft.trim();
-    if (text && writes && say(text)) {
+    if (text && writes && sayWith(send, text)) {
       setDraft('');
     }
   };
 
   return (
     <>
-      {writes && speaker && quick && (
-        <QuickLines
-          {...speaker}
-          id={quickId}
-          say={(text) => {
-            if (say(text)) {
-              setQuick(false);
-            }
-          }}
-        />
-      )}
       {writes ? (
         <form
           className="chat-compose"
@@ -120,6 +112,13 @@ export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProp
             submit();
           }}
         >
+          {completion && (
+            // a tap leaves the focus, and with it a phone's keyboard, in the box
+            <button type="button" className="type-ahead cf" aria-keyshortcuts="Tab" onMouseDown={(event) => event.preventDefault()} onClick={() => setDraft(completion)}>
+              <span>{completion}</span>
+              <kbd aria-hidden="true">Tab</kbd>
+            </button>
+          )}
           <textarea
             ref={input}
             value={draft}
@@ -134,23 +133,14 @@ export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProp
               if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
                 submit();
+              } else if (event.key === 'Tab' && !event.shiftKey && completion) {
+                event.preventDefault();
+                setDraft(completion);
               }
             }}
           />
-          {speaker && (
-            <button
-              type="button"
-              className="quick-toggle cf"
-              aria-expanded={quick}
-              aria-controls={quick ? quickId : undefined}
-              aria-label="Quick lines"
-              title="Quick lines: the bots understand them"
-              onClick={() => setQuick(!quick)}
-            >
-              <Glyph name="LINES" />
-            </button>
-          )}
           {draft.length > MAX_LENGTH - 50 && <small className="muted">{MAX_LENGTH - draft.length} left</small>}
+          {talk && <QuickLinesButton />}
         </form>
       ) : (
         <p className="muted chat-readonly">Only the players and observers of the game write here.</p>
@@ -161,6 +151,34 @@ export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProp
         </p>
       )}
     </>
+  );
+}
+
+function QuickLinesButton() {
+  const open = useQuickLines((state) => state.open);
+  return (
+    <TipButton
+      name="Quick lines"
+      hotkey="Q"
+      note="The bots understand them"
+      className="quick-toggle cf"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      aria-label="Quick lines"
+      onClick={() => useQuickLines.getState().show()}
+    >
+      <Glyph name="LINES" />
+    </TipButton>
+  );
+}
+
+// The line he is typing, null where none fits or nobody listens to him.
+function useCompletion(draft: string): string | null {
+  const talk = useTableTalk();
+  const picked = useCardsForCheck((state) => state.cards);
+  return useMemo(
+    () => (talk && draft.trim() !== '' ? completionOf(draft, { ...talk, bots: talk.bots.map((bot) => bot.character as string), picked }) : null),
+    [talk, draft, picked],
   );
 }
 
@@ -204,12 +222,21 @@ export function ChatLineItem({ line, character: said, continued = false }: { lin
   const portrait = character ? characterArt(character) : null;
   // a lobby's seat line has no seat: the start closes them up
   const text = line.seatChange ? seatChangeText(line.seatChange, writer ?? 'Someone', line.playerNumber === null ? null : playerLabel(line.playerNumber, said)) : line.text;
+  const words = (
+    <>
+      <span className="chat-text">
+        {line.understood && <UnderstoodMark />}
+        {text}
+      </span>
+      <Replies line={line} />
+    </>
+  );
   if (continued) {
     return (
       <li className={`${className} continued`} title={line.at ? dateAndTime(line.at) : undefined}>
         <span className="line-token" aria-hidden="true" />
         <div className="line-body">
-          <span className="chat-text">{text}</span>
+          {words}
         </div>
       </li>
     );
@@ -217,7 +244,9 @@ export function ChatLineItem({ line, character: said, continued = false }: { lin
   const token = site ? <img src="/logo.svg" alt="" /> : portrait ? <ArtImg art={portrait} /> : <span className="initial">{name.slice(0, 1) || '?'}</span>;
   return (
     <li className={className}>
-      <span className="line-token">{token}</span>
+      <SpeakersToken line={line} character={character}>
+        {token}
+      </SpeakersToken>
       <div className="line-body">
         <span className="chat-head">
           {character && <span className="actor">{constantLabel('Character', character)} </span>}
@@ -230,8 +259,59 @@ export function ChatLineItem({ line, character: said, continued = false }: { lin
             </time>
           )}
         </span>
-        <span className="chat-text">{text}</span>
+        {words}
       </div>
     </li>
+  );
+}
+
+const UNDERSTOOD = 'The bots understand this line';
+
+function UnderstoodMark() {
+  const { anchor, tip } = useTip<HTMLSpanElement>(UNDERSTOOD, { onTap: true });
+  return (
+    <>
+      <span className="chat-understood" role="img" aria-label={UNDERSTOOD} {...anchor}>
+        <Glyph name="LINES" />
+      </span>
+      {tip}
+    </>
+  );
+}
+
+// a bot who answers questions is asked by a click on its portrait
+function SpeakersToken({ line, character, children }: { line: ChatLine; character: string | null; children: ReactNode }) {
+  const talk = useTableTalk();
+  if (!talk || !line.bot || !talk.bots.some((bot) => bot.number === line.playerNumber && bot.character === character)) {
+    return <span className="line-token">{children}</span>;
+  }
+  const label = `Ask ${constantLabel('Character', character)}`;
+  return (
+    <TipButton name={label} className="line-token ask" aria-label={label} onClick={() => useQuickLines.getState().show(character)}>
+      {children}
+    </TipButton>
+  );
+}
+
+function Replies({ line }: { line: ChatLine }) {
+  const talk = useTableTalk();
+  // until his answer comes back from the server
+  const [answered, setAnswered] = useState(false);
+  const replies = talk?.replies.get(line.id);
+  if (!talk || !replies || answered) {
+    return null;
+  }
+  return (
+    <span className="chat-replies" role="group" aria-label="your answers">
+      {replies.map((reply) => {
+        const text = lineText(reply);
+        return (
+          <TipButton key={text} name="Say it in the chat" className="chat-reply cf" onClick={() => setAnswered(talk.say(text))}>
+            <Glyph name="REPLY" />
+            {text}
+          </TipButton>
+        );
+      })}
+    </span>
   );
 }

@@ -4,6 +4,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.BotAnswer.Fallback;
 import xyz.zlatanov.frakkintoasters.bot.policy.AbilityPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.AccusePolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.AnswerTalk;
 import xyz.zlatanov.frakkintoasters.bot.policy.CardsPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.CheckTalk;
 import xyz.zlatanov.frakkintoasters.bot.policy.IonianPolicy;
@@ -76,7 +77,7 @@ public final class Bot {
                 new TargetPolicy(), new NewCapricaPolicy(), new AccusePolicy(), new RevealPolicy(),
                 new RevealedCylonPolicy(), new CardsPolicy(), new SetupPolicy(), new CombatPolicy(), new JumpPolicy(),
                 new AbilityPolicy(), new IonianPolicy(), new TradePolicy(), new TurnPolicy()),
-                List.of(new CheckTalk(), new OrderTalk(), new RollTalk(), new LoyaltyTalk()));
+                List.of(new AnswerTalk(), new CheckTalk(), new OrderTalk(), new RollTalk(), new LoyaltyTalk()));
     }
 
     /**

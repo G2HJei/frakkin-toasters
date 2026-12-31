@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useMe, useNotificationSettings, type Room } from '../api/queries';
 import { AnytimePanel } from '../input/AnytimePanel';
@@ -26,6 +26,8 @@ import { afterPick, AnsweringContext, goesOnOnBoard, offerOf, pickOffer, useHove
 import { AutoPassDialog } from '../input/AutoPassDialog';
 
 import { ChatPanel } from '../table/chat/ChatPanel';
+import { QuickLinesDialog } from '../table/chat/QuickLines';
+import { TableTalkProvider } from '../table/chat/tableTalk';
 import { useChatPlace } from '../table/chat/chatPlace';
 import { useYourMoveIcon, useYourMoveNotice } from '../table/notify';
 import { useYourMoveSound } from '../table/sound';
@@ -396,7 +398,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   useYourMoveSound(game && !sandbox ? waits : null, sound, isLive);
   const asks = yourMove && isLive;
 
-  const say = (text: string) => send({ type: 'say', text });
+  const say = useCallback((text: string) => send({ type: 'say', text }), [send]);
   const toggle = switches ? <ChatToggle chat={chat} unread={unread} /> : null;
   const log = (
     <LogPanel
@@ -410,110 +412,113 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   return (
     <Table.Provider value={context}>
       <AnsweringContext.Provider value={answering}>
-        <main className="table-page" onContextMenu={noMenuWithoutMouse}>
-          {!game ? (
-            // before a game, only a refusal is rejected: the server says why it can't open the game
-            rejected ? (
-              <div className="connecting">
-                <p className="error">{rejected.message}</p>
-                <Link to="/">Back</Link>
-              </div>
+        <TableTalkProvider writes={writes(room, myId)} send={say}>
+          <main className="table-page" onContextMenu={noMenuWithoutMouse}>
+            {!game ? (
+              // before a game, only a refusal is rejected: the server says why it can't open the game
+              rejected ? (
+                <div className="connecting">
+                  <p className="error">{rejected.message}</p>
+                  <Link to="/">Back</Link>
+                </div>
+              ) : (
+                <Connecting connection={connection} onReconnect={reconnect} />
+              )
             ) : (
-              <Connecting connection={connection} onReconnect={reconnect} />
-            )
-          ) : (
-            // the board and the sides keep their places in every layout, so that a new one keeps what they show
-            <div className={`table-main ${layout}`}>
-              {(wide || mobile) && (
-                <div className="table-side log-column" hidden={mobile && panel !== 'log'}>
-                  {log}
+              // the board and the sides keep their places in every layout, so that a new one keeps what they show
+              <div className={`table-main ${layout}`}>
+                {(wide || mobile) && (
+                  <div className="table-side log-column" hidden={mobile && panel !== 'log'}>
+                    {log}
+                  </div>
+                )}
+                {mobile && chatApart && (
+                  <div className="table-side log-column" hidden={panel !== 'chat'}>
+                    <ChatPanel head={null} writes={writes(room, myId)} myId={myId} send={say} />
+                  </div>
+                )}
+                <div className="table-side left" hidden={mobile && panel !== 'turn'}>
+                  <div className={`panel cf turn-input ${asks ? 'your-move' : ''}`.trim()}>
+                    <TurnTab name={name} connection={connection} room={room} />
+                    <div className="turn-scroll">
+                      <TurnPanel playback={!mobile} />
+                      <InputPanel
+                        onMove={sendMove}
+                        onCardsAhead={(event) => {
+                          decided();
+                          send(cardsAheadMessage(event));
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <AnytimePanel
+                    onSubmit={(event) => {
+                      decided();
+                      send(submitMessage(token, event));
+                    }}
+                  />
+                  {!mobile &&
+                    (chat.shown && !chatInLog ? (
+                      <ChatPanel head={toggle} writes={writes(room, myId)} myId={myId} send={say} autoFocus={!wide} />
+                    ) : (
+                      !wide && log
+                    ))}
                 </div>
-              )}
-              {mobile && chatApart && (
-                <div className="table-side log-column" hidden={panel !== 'chat'}>
-                  <ChatPanel head={null} writes={writes(room, myId)} myId={myId} send={say} />
-                </div>
-              )}
-              <div className="table-side left" hidden={mobile && panel !== 'turn'}>
-                <div className={`panel cf turn-input ${asks ? 'your-move' : ''}`.trim()}>
-                  <TurnTab name={name} connection={connection} room={room} />
-                  <div className="turn-scroll">
-                    <TurnPanel playback={!mobile} />
-                    <InputPanel
-                      onMove={sendMove}
-                      onCardsAhead={(event) => {
-                        decided();
-                        send(cardsAheadMessage(event));
-                      }}
-                    />
+                <div className={`board ${asks ? 'your-move' : ''}`.trim()} hidden={mobile && panel !== 'board'}>
+                  <div className="board-view">
+                    <BoardButtons />
+                    <BoardSvg />
+                    <CrossroadsPhase />
                   </div>
                 </div>
-                <AnytimePanel
-                  onSubmit={(event) => {
-                    decided();
-                    send(submitMessage(token, event));
-                  }}
-                />
-                {!mobile &&
-                  (chat.shown && !chatInLog ? (
-                    <ChatPanel head={toggle} writes={writes(room, myId)} myId={myId} send={say} autoFocus={!wide} />
-                  ) : (
-                    !wide && log
-                  ))}
-              </div>
-              <div className={`board ${asks ? 'your-move' : ''}`.trim()} hidden={mobile && panel !== 'board'}>
-                <div className="board-view">
-                  <BoardButtons />
-                  <BoardSvg />
-                  <CrossroadsPhase />
+                <div className="table-side right" hidden={mobile && panel !== 'players'}>
+                  <PlayersPanel />
                 </div>
+                {viewer === 'PlayerViewer' && (
+                  <NotesDrawer hidden={mobile && panel !== 'players'} save={(text) => send({ type: 'saveNotes', text })} />
+                )}
               </div>
-              <div className="table-side right" hidden={mobile && panel !== 'players'}>
-                <PlayersPanel />
-              </div>
-              {viewer === 'PlayerViewer' && (
-                <NotesDrawer hidden={mobile && panel !== 'players'} save={(text) => send({ type: 'saveNotes', text })} />
-              )}
-            </div>
-          )}
-          {mobile && <PlaybackBar top={panel === 'log' || panel === 'chat'} />}
-          {game && mobile && (
-            <PanelSwitch
-              panel={panel}
-              previous={previous}
-              panels={panels}
-              onPick={pickPanel}
-              yourMove={asks}
-              unread={unread}
-              chatIn={chatIn}
-              room={room}
-            />
-          )}
-          {game && <TablePlayback names={liveContext} />}
-          {game && isDown(connection) && <ConnectionLost connection={connection} onReconnect={reconnect} />}
-          <ArtPreview />
-          <DecksDialog />
-          {/* outside the table's columns, whose size containment would hold a fixed backdrop in them */}
-          {game && <AutoPassDialog />}
-          {game && (
-            <SettingsDialog
-              gameId={gameId}
-              room={room}
-              myId={myId}
-              seed={seed}
-              hosting={hosting}
-              onUndo={() => send(undoMessage(token))}
-              onRevealWaitedFor={() => send(revealWaitedForMessage(token))}
-              onInject={(event: EventValue) => send(injectMessage(token, event))}
-              onBotAnswer={() => send({ type: 'botAnswer', token })}
-            />
-          )}
-          <RevealLayer />
-          <AnswerPopover onMove={sendMove} />
-          <ReferenceDrawer />
-          <ResultsDialog gameId={gameId} room={room} myId={myId} />
-          <ProblemDrawer send={(text) => send({ type: 'reportProblem', text })} />
-        </main>
+            )}
+            {mobile && <PlaybackBar top={panel === 'log' || panel === 'chat'} />}
+            {game && mobile && (
+              <PanelSwitch
+                panel={panel}
+                previous={previous}
+                panels={panels}
+                onPick={pickPanel}
+                yourMove={asks}
+                unread={unread}
+                chatIn={chatIn}
+                room={room}
+              />
+            )}
+            {game && <TablePlayback names={liveContext} />}
+            {game && isDown(connection) && <ConnectionLost connection={connection} onReconnect={reconnect} />}
+            <ArtPreview />
+            <DecksDialog />
+            {/* outside the table's columns, whose size containment would hold a fixed backdrop in them */}
+            {game && <AutoPassDialog />}
+            <QuickLinesDialog />
+            {game && (
+              <SettingsDialog
+                gameId={gameId}
+                room={room}
+                myId={myId}
+                seed={seed}
+                hosting={hosting}
+                onUndo={() => send(undoMessage(token))}
+                onRevealWaitedFor={() => send(revealWaitedForMessage(token))}
+                onInject={(event: EventValue) => send(injectMessage(token, event))}
+                onBotAnswer={() => send({ type: 'botAnswer', token })}
+              />
+            )}
+            <RevealLayer />
+            <AnswerPopover onMove={sendMove} />
+            <ReferenceDrawer />
+            <ResultsDialog gameId={gameId} room={room} myId={myId} />
+            <ProblemDrawer send={(text) => send({ type: 'reportProblem', text })} />
+          </main>
+        </TableTalkProvider>
       </AnsweringContext.Provider>
     </Table.Provider>
   );

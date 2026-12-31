@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { create } from 'zustand';
 import { useChatStore } from '../../live/chatStore';
 import type { ChatLine } from '../../wire/types';
@@ -48,11 +48,15 @@ export function BotLinesSwitch() {
 
 /**
  * The messages the table shows. A bot says its lines at once while the table still plays up to them, so each waits
- * until it has come there, or it would tell what comes. A person's shows at once: whoever wrote it saw the table.
+ * until it has come there, or it would tell what comes, and then a moment more (`bring`). A person's shows at once:
+ * whoever wrote it saw the table.
  */
 export function useShownMessages(): ChatLine[] {
   const messages = useChatStore((state) => state.messages);
   const hides = useBotLines((state) => state.lines === 'HIDDEN');
+  const waiting = useChatStore((state) => state.waiting);
   const played = usePlayedEntries();
-  return useMemo(() => messages.filter((line) => !line.bot || (!hides && (line.after === null || line.after <= played))), [messages, hides, played]);
+  const reached = useMemo(() => messages.filter((line) => !line.bot || line.after === null || line.after <= played), [messages, played]);
+  useEffect(() => useChatStore.getState().bring(reached.map((line) => line.id)), [reached]);
+  return useMemo(() => reached.filter((line) => !line.bot || (!hides && !waiting.has(line.id))), [reached, hides, waiting]);
 }

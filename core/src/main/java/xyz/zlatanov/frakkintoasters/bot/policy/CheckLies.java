@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
 import xyz.zlatanov.frakkintoasters.bot.eval.Deal;
 import xyz.zlatanov.frakkintoasters.bot.eval.DeckStats;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.CanPass;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Playing;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Pledge;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Save;
@@ -69,9 +70,7 @@ final class CheckLies {
                     worth(situation, outcomes, stakes, passing - failing, words.broken() * (1 - failing))));
         }
         if (cards && !check.saved(outcomes::believes)) {
-            val failing = passing(odds.get(), plan, -(1 - talk.saved()) * outcomes.help(player -> true));
-            lies.add(new Lie(new Save(Reason.CANT_PASS),
-                    worth(situation, outcomes, stakes, passing - failing, words.save())));
+            lies.add(save(situation, outcomes, odds.get(), plan, stakes));
         }
         if (!plan.isEmpty() && CheckWord.holdsColor(situation)) {
             for (val promise : CheckWord.named(Math.min(MOST_PROMISED, plan.size()))) {
@@ -83,6 +82,26 @@ final class CheckLies {
             }
         }
         return drawn(situation, lies.stream().filter(lie -> lie.worth() > 0).toList()).map(Lie::line);
+    }
+
+    /**
+     * What he answers to who asks whether the cards are better saved, where a human would say that the check can be
+     * passed: about every second time that it can't, as with his other lies.
+     */
+    static Line advice(Situation situation, Outcomes outcomes) {
+        val talk = situation.tuning().talk();
+        val odds = outcomes.odds().orElseThrow();
+        val results = outcomes.results(situation.projection().skillCheck().type(), SoloPlan.hit(situation));
+        val stakes = results[0] - results[2];
+        val lie = save(situation, outcomes, odds, List.of(), stakes);
+        return stakes >= talk.lieFrom() && outcomes.believes(situation.seat()) && lie.worth() > 0
+                && situation.random().nextDouble() < talk.lying() ? lie.line() : new CanPass();
+    }
+
+    private static Lie save(Situation situation, Outcomes outcomes, CheckOdds odds, List<SkillCard> plan, double stakes) {
+        val failing = passing(odds, plan, -(1 - situation.tuning().talk().saved()) * outcomes.help(player -> true));
+        return new Lie(new Save(Reason.CANT_PASS), worth(situation, outcomes, stakes, passing(odds, plan, 0) - failing,
+                situation.tuning().suspicion().words().save()));
     }
 
     /**

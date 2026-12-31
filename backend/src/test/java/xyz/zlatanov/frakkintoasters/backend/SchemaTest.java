@@ -73,7 +73,7 @@ class SchemaTest {
         // a place in its journal
         assertEquals(List.of("id bigint NO", "game_bundle_id uuid NO", "user_id uuid YES",
                 "player_number integer YES", "text text NO", "created_at timestamp with time zone NO",
-                "seat_change text YES", "sequence integer YES"),
+                "seat_change text YES", "sequence integer YES", "understood boolean NO"),
                 columns("chat_message"));
         assertEquals(List.of("id bigint NO", "game_bundle_id uuid NO", "user_id uuid NO", "sequence integer NO",
                 "text text NO", "created_at timestamp with time zone NO"), columns("problem_report"));

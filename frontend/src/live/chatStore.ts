@@ -3,6 +3,15 @@ import { create } from 'zustand';
 import type { Room } from '../api/queries';
 import type { ChatLine, ServerMessage } from '../wire/types';
 
+// How long a bot's line that comes while the page is open waits: the bots answer at once, and who expects their answer
+// would miss it. Several come one after another, but the last not much later than what it is about.
+const BOT_WAITS = 1000;
+const BOTS_APART = 500;
+const BOT_WAITS_MOST = 4000;
+
+const coming = new Map<number, ReturnType<typeof setTimeout>>();
+let lastComes = 0;
+
 export interface ChatState {
   messages: ChatLine[];
   // the writers' names by user id: a line carries only the id. The last messages name their writers, and every room
@@ -17,6 +26,10 @@ export interface ChatState {
   seen: number | null;
   // the last message that was on the viewer's screen: those after it are unread
   read: number | null;
+  // the bots' lines that came since the page opened and don't show yet
+  waiting: ReadonlySet<number>;
+  // those of them whose turn it is show in a moment
+  bring(ids: number[]): void;
   receive(message: ServerMessage): void;
   clearRejected(): void;
   // every message so far is on the screen
@@ -34,13 +47,25 @@ export interface ChatState {
  * What is new to the viewer begins where the server last saw him as the page opened. Then the page knows better: its
  * next connections, the start's and a reconnect's, leave the mark where it is.
  */
-export const useChatStore = create<ChatState>((set) => ({
+export const useChatStore = create<ChatState>((set, get) => ({
   messages: [],
   names: {},
   rejected: null,
   lastSeen: null,
   seen: null,
   read: null,
+  waiting: new Set(),
+  bring: (ids) => {
+    const now = Date.now();
+    for (const id of ids.filter((one) => get().waiting.has(one) && !coming.has(one))) {
+      lastComes = Math.max(now + BOT_WAITS, Math.min(lastComes + BOTS_APART, now + BOT_WAITS_MOST));
+      const show = () => {
+        coming.delete(id);
+        set((state) => ({ waiting: new Set([...state.waiting].filter((one) => one !== id)) }));
+      };
+      coming.set(id, setTimeout(show, lastComes - now));
+    }
+  },
   receive: (message) =>
     set((state) => {
       switch (message.type) {
@@ -55,8 +80,14 @@ export const useChatStore = create<ChatState>((set) => ({
             read: Math.max(state.read ?? 0, seen),
           };
         }
-        case 'chat':
-          return message.message ? { messages: merge(state.messages, [message.message]) } : {};
+        case 'chat': {
+          const line = message.message;
+          if (!line) {
+            return {};
+          }
+          const waits = line.bot && !state.messages.some((one) => one.id === line.id);
+          return { messages: merge(state.messages, [line]), ...(waits && { waiting: new Set([...state.waiting, line.id]) }) };
+        }
         case 'chatRejected':
           return { rejected: message.message ?? 'The message was refused' };
         case 'room':
@@ -68,7 +99,12 @@ export const useChatStore = create<ChatState>((set) => ({
   clearRejected: () => set({ rejected: null }),
   markRead: () => set((state) => ({ read: state.messages.at(-1)?.id ?? state.read })),
   markSeen: () => set((state) => ({ seen: state.read })),
-  reset: () => set({ messages: [], names: {}, rejected: null, lastSeen: null, seen: null, read: null }),
+  reset: () => {
+    coming.forEach((timer) => clearTimeout(timer));
+    coming.clear();
+    lastComes = 0;
+    set({ messages: [], names: {}, rejected: null, lastSeen: null, seen: null, read: null, waiting: new Set() });
+  },
 }));
 
 /** Marks every message as read that comes while the chat is on the screen, the ones before it too. */

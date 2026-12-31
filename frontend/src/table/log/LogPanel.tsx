@@ -39,7 +39,7 @@ export interface LogChat {
 
 const NO_MESSAGES: ChatLine[] = [];
 
-export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelProps = {}) {
+export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelProps) {
   const log = useGameStore((state) => state.log);
   const shownMessages = useShownMessages();
   const messages = chat ? shownMessages : NO_MESSAGES;
@@ -106,78 +106,80 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
   return (
     <section className="panel cf log" aria-label="log">
       {toggle}
-      <div className="log-body" ref={scrollRef} onScroll={onScroll}>
-        <div ref={contentRef}>
-          {said.leading.length > 0 && (
-            <ol className="lines">
-              <Said messages={said.leading} characterOf={characterSaid} firstUnseen={firstUnseen} onSeen={onSeen} />
-            </ol>
-          )}
-          {turns.map((turn, index) => (
-            <details key={`${turn.turn}-${index}`} className="turn" open>
-              <summary>
-                {turn.turn === 0 ? 'Setup' : `Turn ${turn.turn}`}
-                {turn.turn > 0 && turn.player !== null && (
-                  <>
-                    {' · '}
-                    <span className="turn-player">{playerLabel(turn.player, turn.character)}</span>
-                  </>
-                )}
-              </summary>
-              {turn.steps.map((step, at) => (
-                <div key={at} className="log-step">
-                  {step.step && (
-                    <h4 className="step-name">
-                      {constantLabel('GameStep', step.step)}
-                      {step.at && (
-                        <>
-                          {' '}
-                          <time className="step-time" dateTime={step.at} title={dateAndTime(step.at)}>
-                            {timeOfDay(step.at)}
-                          </time>
-                        </>
-                      )}
-                    </h4>
+      <div className="log-view">
+        <div className="log-body" ref={scrollRef} onScroll={onScroll}>
+          <div ref={contentRef}>
+            {said.leading.length > 0 && (
+              <ol className="lines">
+                <Said messages={said.leading} characterOf={characterSaid} firstUnseen={firstUnseen} onSeen={onSeen} />
+              </ol>
+            )}
+            {turns.map((turn, index) => (
+              <details key={`${turn.turn}-${index}`} className="turn" open>
+                <summary>
+                  {turn.turn === 0 ? 'Setup' : `Turn ${turn.turn}`}
+                  {turn.turn > 0 && turn.player !== null && (
+                    <>
+                      {' · '}
+                      <span className="turn-player">{playerLabel(turn.player, turn.character)}</span>
+                    </>
                   )}
-                  <ol className="lines">
-                    {runsOf(step.lines).map((run) =>
-                      run.check ? (
-                        <CheckGroup
-                          key={`${run.check.key}-${run.lines[0].key}`}
-                          check={run.check}
-                          lines={run.lines}
-                          done={run.check.over && !waiting.has(run.check.key)}
-                          view={view}
-                        />
-                      ) : (
-                        <LineItem key={run.lines[0].key} line={run.lines[0]} view={view} />
-                      ),
+                </summary>
+                {turn.steps.map((step, at) => (
+                  <div key={at} className="log-step">
+                    {step.step && (
+                      <h4 className="step-name">
+                        {constantLabel('GameStep', step.step)}
+                        {step.at && (
+                          <>
+                            {' '}
+                            <time className="step-time" dateTime={step.at} title={dateAndTime(step.at)}>
+                              {timeOfDay(step.at)}
+                            </time>
+                          </>
+                        )}
+                      </h4>
                     )}
-                  </ol>
-                </div>
-              ))}
-            </details>
-          ))}
-          {said.last.length > 0 && (
-            <ol className="lines">
-              <Said messages={said.last} characterOf={characterSaid} firstUnseen={firstUnseen} onSeen={onSeen} />
-            </ol>
-          )}
+                    <ol className="lines">
+                      {runsOf(step.lines).map((run) =>
+                        run.check ? (
+                          <CheckGroup
+                            key={`${run.check.key}-${run.lines[0].key}`}
+                            check={run.check}
+                            lines={run.lines}
+                            done={run.check.over && !waiting.has(run.check.key)}
+                            view={view}
+                          />
+                        ) : (
+                          <LineItem key={run.lines[0].key} line={run.lines[0]} view={view} />
+                        ),
+                      )}
+                    </ol>
+                  </div>
+                ))}
+              </details>
+            ))}
+            {said.last.length > 0 && (
+              <ol className="lines">
+                <Said messages={said.last} characterOf={characterSaid} firstUnseen={firstUnseen} onSeen={onSeen} />
+              </ol>
+            )}
+          </div>
         </div>
+        {!following && (
+          <button
+            type="button"
+            className={unseen ? 'log-to-bottom cf unseen' : 'log-to-bottom cf'}
+            aria-label="Go to bottom"
+            title={unseen ? 'New entries below' : 'Go to bottom'}
+            onClick={toBottom}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M6 13l6 6 6-6" />
+            </svg>
+          </button>
+        )}
       </div>
-      {!following && (
-        <button
-          type="button"
-          className={unseen ? 'log-to-bottom cf unseen' : 'log-to-bottom cf'}
-          aria-label="Go to bottom"
-          title={unseen ? 'New entries below' : 'Go to bottom'}
-          onClick={toBottom}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 5v14M6 13l6 6 6-6" />
-          </svg>
-        </button>
-      )}
       {chat && <ChatCompose writes={chat.writes} send={chat.send} />}
     </section>
   );

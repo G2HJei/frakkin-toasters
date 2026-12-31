@@ -25,14 +25,15 @@ import lombok.With;
  * @param revealed the strength a player who passes a check alone reckons with from each revealed Cylon
  * @param hidden  the same from the hidden Cylons together, by how sure one is still to play
  * @param orders  around an "Executive Order"
+ * @param cards   around a card before a check that somebody asks for
  */
 public record TalkTuning(@With double sure, double kept, double held, @With double trusted, double doubted, double quiet,
                          double saved, double word, double spare, double hopeless, double enough, double little,
                          @With double lying, @With double lieFrom, double leaning, double stranger, double revealed,
-                         double hidden, Orders orders) {
+                         double hidden, Orders orders, Cards cards) {
 
     public static final TalkTuning DEFAULT = new TalkTuning(0.9, 0.75, 0.15, 0.5, 0.5, 0.3, 0.4, 2, 0.97, 0.25, 0.5, 1,
-            0.5, 2, 0.5, 0.8, 3, 2, Orders.DEFAULT);
+            0.5, 2, 0.5, 0.8, 3, 2, Orders.DEFAULT, Cards.DEFAULT);
 
     /**
      * @param ask    what the seat's two actions have to be worth for it to ask for an "Executive Order"
@@ -46,5 +47,14 @@ public record TalkTuning(@With double sure, double kept, double held, @With doub
     public record Orders(double ask, double unseen, double asked, double counts, double next, double word, double lift) {
 
         public static final Orders DEFAULT = new Orders(2, 1, 0.5, 3, 2, 1, 0.4);
+    }
+
+    /**
+     * @param ask   what a card before the check has to add to it, by the seat's own cards, for the seat to ask for one
+     * @param asked how much more it is worth to who holds one that a player he trusts asked for it
+     */
+    public record Cards(double ask, double asked) {
+
+        public static final Cards DEFAULT = new Cards(0.8, 0.5);
     }
 }

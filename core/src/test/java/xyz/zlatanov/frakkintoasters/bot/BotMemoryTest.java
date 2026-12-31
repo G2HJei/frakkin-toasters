@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.action.title.PresidentTitleActionEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.EndSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.RevealCardsBeforeSkillCheckEvent;
@@ -329,6 +330,47 @@ class BotMemoryTest {
         assertEquals(order, memory.request(3));
         val nothingSaid = hearing(crisis(started), said(5, 3, false, new Line.Pledge(0, 1, 0)), handedOver(5, 2));
         assertFalse(nothingSaid.check().toldToKeepOut(3));
+    }
+
+    // Player 1's turn 4: whoever asks before his action asks him, and whoever asks after it the next player.
+    @Test
+    void aPersonsAskForAnOrderStandsUntilSomebodyWhoCouldGiveItTakesHisAction() {
+        val order = new Line.OrderRequest(null);
+        val action = scope(1, PresidentTitleActionEvent.class);
+        val asks = said(4, 2, true, order);
+        val asksLate = said(5, 2, true, order);
+        assertEquals(order, hearing(turns(action), asks).request(2));
+        assertNull(hearing(turns(action, turn(5, 3)), asks).request(2), "player 1 decided against it");
+        assertEquals(order, hearing(turns(action, turn(5, 3)), asksLate).request(2));
+        assertEquals(1, hearing(turns(action, turn(5, 3)), asksLate).questions().size(), "the next one answers it");
+        assertEquals(order, hearing(turns(fact(new PlayerFact.LoyaltyCardRevealed(1, LoyaltyCard.CYLON_REDUCE_MORALE)), action, turn(5, 3)), asks).request(2),
+                "a revealed Cylon has none to give");
+
+        assertNull(hearing(turns(action, turn(5, 3)), said(5, 2, false, order)).request(2), "a bot asks again");
+        assertNull(hearing(turns(action, turn(5, 3)), asksLate, handedOver(5, 2)).request(2));
+    }
+
+    // Nobody gives himself an order: what he asks for in his own turn is the next player's to give.
+    @Test
+    void whoAsksForAnOrderInHisOwnTurnAsksTheNextPlayer() {
+        val order = new Line.OrderRequest(null);
+        val log = turns(turn(5, 2), scope(1, NoOpEvent.class), turn(6, 3));
+        assertEquals(order, hearing(log, said(6, 2, true, order)).request(2));
+    }
+
+    private static ScopeLog turn(int turn, int player) {
+        return scope(1, NoOpEvent.class, new Shown(new GameFact.TurnStarted(turn)),
+                new Shown(new PlayerFact.OwnTurnStarted(player)));
+    }
+
+    private static List<LiveUpdateProjection.LogEntry> turns(ScopeLog... after) {
+        val log = new ArrayList<LiveUpdateProjection.LogEntry>(List.of(
+                fact(new PlayerFact.CharacterSelected(1, Character.LAURA_ROSLIN)),
+                fact(new PlayerFact.CharacterSelected(2, Character.SAUL_TIGH)),
+                fact(new PlayerFact.CharacterSelected(3, Character.KARA_STARBUCK_THRACE)),
+                turn(4, 1)));
+        log.addAll(List.of(after));
+        return log;
     }
 
     // Player 3 says it while player 2 has his turn: he may still change his mind, and is free to once the cards are better

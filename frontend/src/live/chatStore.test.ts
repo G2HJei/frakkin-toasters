@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ChatLine } from '../wire/types';
 import { isNewTo, lastOfPeople, useChatOnScreen, useChatStore } from './chatStore';
 
-const line = (id: number, at: string, userId = 'u2'): ChatLine => ({ id, userId, playerNumber: 2, text: `message ${id}`, at, admin: false, bot: false, seatChange: null, after: null });
+const line = (id: number, at: string, userId = 'u2'): ChatLine => ({ id, userId, playerNumber: 2, text: `message ${id}`, at, admin: false, bot: false, understood: false, seatChange: null, after: null });
 
 const EARLY = line(1, '2026-12-17T12:00:00Z');
 const LATER = line(2, '2026-12-17T12:10:00Z');

@@ -25,7 +25,7 @@ export interface SegmentedProps<T extends string> {
   // its accessible name, which it doesn't show
   name: string;
   options: T[];
-  labels: Record<T, string>;
+  labels: Record<T, ReactNode>;
   titles?: Record<T, string>;
   noteId?: string;
   value: T;

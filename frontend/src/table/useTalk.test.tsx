@@ -7,7 +7,7 @@ import { readLogSeen, writeLogSeen } from './lastSeen';
 import { useTalk, type Talk } from './useTalk';
 
 const entry = (at: string | null) => ({ kind: 'ScopeLog', at }) as unknown as LogEntry;
-const said = (id: number, at: string, userId = 'u2'): ChatLine => ({ id, userId, playerNumber: 2, text: `message ${id}`, at, admin: false, bot: false, seatChange: null, after: null });
+const said = (id: number, at: string, userId = 'u2'): ChatLine => ({ id, userId, playerNumber: 2, text: `message ${id}`, at, admin: false, bot: false, understood: false, seatChange: null, after: null });
 
 const LOG = [entry('2026-12-17T12:00:00Z'), entry('2026-12-17T12:10:00Z'), entry('2026-12-17T12:20:00Z')];
 const LAST_SEEN = '2026-12-17T12:15:00Z';

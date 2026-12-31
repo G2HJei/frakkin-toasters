@@ -16,10 +16,13 @@ export interface TableDialogProps {
   children: ReactNode;
 }
 
+// closes the one over the table
+let closeShown: (() => void) | null = null;
+
 /**
  * A modal over the table. Not in the top layer, so that a card's or a character's preview and a pile's popover lie over
  * it. It stays in the page while closed, so that what it holds opens as it was left. Escape, a click outside it, its ✕,
- * or the results or a drawer opening close it.
+ * or the results, a drawer or another modal opening close it.
  */
 export function TableDialog({ open, label, title, note, className, onClose, onKeyDown, children }: TableDialogProps) {
   const dialog = useRef<HTMLElement>(null);
@@ -33,6 +36,19 @@ export function TableDialog({ open, label, title, note, className, onClose, onKe
       onClose();
     }
   }, [results, problem, reference, onClose]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    closeShown?.();
+    closeShown = onClose;
+    return () => {
+      if (closeShown === onClose) {
+        closeShown = null;
+      }
+    };
+  }, [open, onClose]);
 
   useEffect(() => {
     if (!open) {

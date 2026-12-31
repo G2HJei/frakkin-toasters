@@ -1,12 +1,15 @@
 package xyz.zlatanov.frakkintoasters.bot.policy;
 
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.bot.BotMemory.Heard;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.talk.Cue;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.GiveOrder;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.OrderRequest;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Promise;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Refusal;
 import xyz.zlatanov.frakkintoasters.bot.talk.Talker;
 
 import java.util.Optional;
@@ -24,7 +27,8 @@ public final class OrderTalk implements Talker {
     @Override
     public Optional<Line> say(Situation situation, Cue cue) {
         val memory = situation.memory();
-        if (cue.kind() != Cue.Kind.ORDER || situation.projection().turn().currentPlayer() == situation.seat()
+        val current = situation.projection().turn().currentPlayer();
+        if (cue.kind() != Cue.Kind.ORDER || current == situation.seat() || decided(situation, current)
                 || memory.request(situation.seat()) != null || memory.lines().stream()
                 .filter(heard -> heard.turn() == memory.turn() && heard.line() instanceof OrderRequest).count() >= MOST) {
             return Optional.empty();
@@ -38,6 +42,14 @@ public final class OrderTalk implements Talker {
                     .map(OrderUse::promise).orElse(new Promise(Promise.Kind.PLAY_CARD)))) : Optional.empty();
             default -> Optional.empty();
         };
+    }
+
+    // whether the current player said whom he gives it to, or that he gives none
+    private static boolean decided(Situation situation, int current) {
+        return situation.memory().lines().stream()
+                .filter(heard -> heard.player() == current && heard.turn() == situation.memory().turn())
+                .map(Heard::line)
+                .anyMatch(line -> line instanceof GiveOrder || line.equals(new Refusal(Refusal.Asked.ORDER)));
     }
 
     // Where his asking makes nobody choose him he keeps quiet: somebody else is the better choice for everyone all the same.

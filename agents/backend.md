@@ -396,7 +396,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   entries of his own log came before it (`Chat.seenBy`): none for a lobby's line, one from before `V82` and one an undo
   went back past, which loses its place in the undo's transaction (`ChatMessages.undone`; a seat line gets the last one
   left) and goes to every connection again. The bots say their lines here too (`Chat.say`, `bot` on the line), as the
-  user of their seat, with no rate limit, and only while the game stands where they thought of them. Its
+  user of their seat, with no rate limit, and only while the game stands where they thought of them. A line is
+  `understood` (`V83`) where a bot at the table took it for one of theirs as it was said (`GameSessions.understood`,
+  their own always): it is stored, since whom a line names may have left the game since. Its
   `lastSeen` is when the user was last there before this connection, or until when the server heard another tab of his
   that has the game open; none for a user who isn't in the game. A
   line names its writer by `userId` only: `chatLog` (`Chat.ChatLog`) carries the name of each user who wrote one of its

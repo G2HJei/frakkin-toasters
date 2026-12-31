@@ -3,16 +3,22 @@ package xyz.zlatanov.frakkintoasters.bot.talk;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.CanPass;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Claim;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Denial;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.GiveOrder;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Offer;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.OrderRequest;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Playing;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Pledge;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Promise;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Question;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Question.About;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Refusal;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.RollRequest;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Save;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Solo;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Suspect;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
@@ -35,13 +41,14 @@ import java.util.stream.Stream;
 
 /**
  * The wording of the lines, for writing them into the chat and reading them back (agents/bots.md, "Talk"). A whole
- * sentence has to be a line: reading is strict about what it means, so a negation, a question or a quotation is none,
- * and lenient about its form: case, punctuation, "medium", number words, a character by one of his names.
+ * sentence has to be a line: reading is strict about what it means, so a negation, a statement with a question mark or a
+ * quotation is none, and lenient about its form: case, punctuation, "medium", number words, a character by one of his
+ * names, a question by any of its usual words ({@link #QUESTIONS}).
  */
 public final class LineText {
 
     /**
-     * Each line's words, with a {@code {placeholder}} for what it names.
+     * Each line's words, with a {@code {placeholder}} for each thing it names.
      */
     @Getter
     @Accessors(fluent = true)
@@ -62,7 +69,22 @@ public final class LineText {
         ROLL("Can somebody play Strategic Planning on my roll?"),
         CYLON("{character} is a Cylon"),
         HUMAN("{character} is human"),
-        DENIAL("I'm human");
+        DENIAL("I'm human"),
+        ASK_ADD("Can anyone add more?"),
+        ASK_ADD_TO("{character}, can you add more?"),
+        ASK_SAVE("Should we save our cards?"),
+        ASK_SAVE_TO("{character}, should we save our cards?"),
+        ASK_SUSPECT("Who do you suspect?"),
+        ASK_SUSPECT_TO("{character}, who do you suspect?"),
+        ASK_PLAY("Can somebody play {card}?"),
+        ASK_PLAY_TO("{character}, can you play {card}?"),
+        CAN_PASS("We can pass this"),
+        SUSPECT("I suspect {character}"),
+        SUSPECT_NOBODY("I suspect nobody"),
+        GIVE_ORDER("I'll give {character} an Executive Order"),
+        WONT_ADD("I won't add more"),
+        WONT_PLAY("I won't play {card}"),
+        WONT_GIVE_ORDER("I won't give an Executive Order");
 
         private final String  text;
         // the text as plain() leaves it, the placeholder a group
@@ -73,8 +95,14 @@ public final class LineText {
             this.pattern = Pattern.compile(plain(text).replaceAll("\\{\\w+}", "(.+)"));
         }
 
-        private String filled(String value) {
-            return text.replaceAll("\\{\\w+}", Matcher.quoteReplacement(value));
+        private String filled(String... values) {
+            return Arrays.stream(values).reduce(text,
+                    (filled, value) -> filled.replaceFirst("\\{\\w+}", Matcher.quoteReplacement(value)));
+        }
+
+        // a question is read by all its forms (QUESTIONS), and "Strategic Planning" on a roll is asked for as it stands
+        private boolean question() {
+            return text.endsWith("?") && this != ROLL;
         }
     }
 
@@ -110,6 +138,28 @@ public final class LineText {
             Map.entry(Character.SHERMAN_DOC_COTTLE, "Sherman \"Doc\" Cottle"),
             Map.entry(Character.SIMON_ONEIL, "Simon O'Neil"),
             Map.entry(Character.TOM_ZAREK_ALT, "Tom Zarek"));
+    // The usual words of the questions as plain() leaves them, "somebody" for "anyone"; {card} for one of the CARDS.
+    private static final Map<About, List<String>>   QUESTIONS       = Map.of(
+            About.ADD, List.of(
+                    "(?:can|could|will) (?:you|somebody) add(?: (?:more|something|anything|any|some|a|cards?))*",
+                    "(?:who|what|how much|how many cards) (?:can|could|will)(?: you| somebody)? add(?: (?:more|something|cards))*",
+                    "(?:can|could) (?:you|somebody) help(?: us| me)?"),
+            About.SAVE, List.of(
+                    "(?:should|shall|do) we save(?: our| the)? cards",
+                    "should we save(?: them)?",
+                    "(?:can|could|do|should) we pass this(?: check| one)?"),
+            About.SUSPECT, List.of(
+                    "whom? do you suspect",
+                    "whom? (?:do you think )?(?:is|are) (?:a |the )?cylons?",
+                    "whos (?:a|the) cylon"),
+            About.PLAY, List.of(
+                    "(?:can|could|will) (?:you|somebody) play {card}",
+                    "who (?:can|could|will) play {card}",
+                    "who has {card}",
+                    "(?:do|does) (?:you|somebody) have {card}"));
+    private static final List<String>               ORDER_QUESTIONS = List.of(
+            "(?:can|could|will) you give me an executive order",
+            "(?:can|could|may) i (?:have|get) an executive order");
     private static final Map<Location, String>      LOCATION_NAMES  = Map.of(
             Location.ADMIRALS_QUARTERS, "Admiral's Quarters",
             Location.PRESIDENTS_OFFICE, "President's Office",
@@ -149,6 +199,23 @@ public final class LineText {
             .collect(Collectors.toMap(card -> plain(name(card)), card -> card));
     private static final Map<String, Location>        LOCATION_FORMS  = LOCATIONS.stream()
             .collect(Collectors.toMap(location -> plain(name(location)), location -> location));
+    private static final List<Form>                   FORMS           = Stream.concat(
+            Arrays.stream(About.values()).flatMap(about -> QUESTIONS.get(about).stream().map(form -> Form.of(about, form))),
+            ORDER_QUESTIONS.stream().map(form -> Form.of(null, form))).toList();
+
+    /**
+     * One way to ask a question, with whom it is put to before or after it.
+     *
+     * @param about {@code null} for an "Executive Order" asked for
+     */
+    private record Form(About about, Pattern pattern) {
+
+        private static Form of(About about, String form) {
+            val card = "\"?(?<card>" + String.join("|", CARD_FORMS.keySet()) + ")\"?";
+            return new Form(about, Pattern.compile("(?:(?<before>.+) )?" + form.replace("{card}", card)
+                    + "(?: please)?(?: (?<after>.+))?"));
+        }
+    }
 
     static {
         Arrays.stream(Character.values()).forEach(character -> CHARACTER_FORMS.put(character, forms(character)));
@@ -179,6 +246,27 @@ public final class LineText {
             case RollRequest ignored -> Template.ROLL.text();
             case Claim(var character, var cylon) -> (cylon ? Template.CYLON : Template.HUMAN).filled(name(character));
             case Denial ignored -> Template.DENIAL.text();
+            case Question(var about, var card, var to) when to == null -> switch (about) {
+                case ADD -> Template.ASK_ADD.text();
+                case SAVE -> Template.ASK_SAVE.text();
+                case SUSPECT -> Template.ASK_SUSPECT.text();
+                case PLAY -> Template.ASK_PLAY.filled(name(card));
+            };
+            case Question(var about, var card, var to) -> switch (about) {
+                case ADD -> Template.ASK_ADD_TO.filled(name(to));
+                case SAVE -> Template.ASK_SAVE_TO.filled(name(to));
+                case SUSPECT -> Template.ASK_SUSPECT_TO.filled(name(to));
+                case PLAY -> Template.ASK_PLAY_TO.filled(name(to), name(card));
+            };
+            case CanPass ignored -> Template.CAN_PASS.text();
+            case Suspect(var character) when character == null -> Template.SUSPECT_NOBODY.text();
+            case Suspect(var character) -> Template.SUSPECT.filled(name(character));
+            case GiveOrder(var character) -> Template.GIVE_ORDER.filled(name(character));
+            case Refusal(var asked, var card) -> switch (asked) {
+                case ADD -> Template.WONT_ADD.text();
+                case PLAY -> Template.WONT_PLAY.filled(name(card));
+                case ORDER -> Template.WONT_GIVE_ORDER.text();
+            };
         };
     }
 
@@ -204,8 +292,12 @@ public final class LineText {
     private static Optional<Line> sentence(String sentence, Collection<Character> inGame) {
         val question = sentence.stripTrailing().endsWith("?");
         val plain = plain(sentence);
+        val asked = question(plain, inGame);
+        if (asked.isPresent()) {
+            return asked;
+        }
         for (val template : Template.values()) {
-            if (question && template != Template.ROLL) {
+            if (template.question() || question && template != Template.ROLL) {
                 continue;
             }
             val matcher = template.pattern().matcher(plain);
@@ -215,6 +307,30 @@ public final class LineText {
                     return line;
                 }
             }
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<Line> question(String plain, Collection<Character> inGame) {
+        for (val form : FORMS) {
+            val matcher = form.pattern().matcher(plain);
+            if (!matcher.matches()) {
+                continue;
+            }
+            val before = matcher.group("before");
+            val after = matcher.group("after");
+            val name = before == null ? after : before;
+            val to = name == null ? null : character(name, inGame).orElse(null);
+            // what else stands beside the question may turn it around
+            if (name != null && to == null || before != null && after != null) {
+                continue;
+            }
+            if (form.about() == null) {
+                return Optional.of(new OrderRequest(null));
+            }
+            val card = form.about() == About.PLAY ? CARD_FORMS.get(matcher.group("card")) : null;
+            return Optional.of(card == SkillCardType.STRATEGIC_PLANNING ? new RollRequest()
+                    : new Question(form.about(), card, to));
         }
         return Optional.empty();
     }
@@ -239,6 +355,16 @@ public final class LineText {
             case CYLON -> character(named, inGame).map(character -> new Claim(character, true));
             case HUMAN -> character(named, inGame).map(character -> new Claim(character, false));
             case DENIAL -> Optional.of(new Denial());
+            case CAN_PASS -> Optional.of(new CanPass());
+            case SUSPECT -> character(named, inGame).map(Suspect::new);
+            case SUSPECT_NOBODY -> Optional.of(new Suspect(null));
+            case GIVE_ORDER -> character(named, inGame).map(GiveOrder::new);
+            case WONT_ADD -> Optional.of(new Refusal(Refusal.Asked.ADD));
+            case WONT_PLAY -> card(named).map(card -> new Refusal(Refusal.Asked.PLAY, card));
+            case WONT_GIVE_ORDER -> Optional.of(new Refusal(Refusal.Asked.ORDER));
+            // by their forms (question)
+            case ASK_ADD, ASK_ADD_TO, ASK_SAVE, ASK_SAVE_TO, ASK_SUSPECT, ASK_SUSPECT_TO, ASK_PLAY, ASK_PLAY_TO ->
+                    Optional.empty();
         };
     }
 

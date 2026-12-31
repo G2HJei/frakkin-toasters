@@ -64,6 +64,7 @@ export function CardsAhead({ onSend }: { onSend(event: Answer | null): void }) {
           // the server's cards start the picks anew
           key={marked.join()}
           move={move}
+          says="PLEDGE"
           initial={marked}
           marked={marked}
           markLabel={WILL_BE_PLAYED}

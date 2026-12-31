@@ -714,6 +714,7 @@ export interface ChatLine {
   at: string | null;
   admin: boolean;
   bot: boolean;
+  understood: boolean;
   seatChange: SeatChange | null;
   after: number | null;
 }

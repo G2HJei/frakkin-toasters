@@ -7,27 +7,9 @@ import xyz.zlatanov.frakkintoasters.bot.eval.DeckStats;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line;
 import xyz.zlatanov.frakkintoasters.bot.talk.LineText;
 import xyz.zlatanov.frakkintoasters.bot.talk.Said;
-import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
-import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact;
-import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
-import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
-import xyz.zlatanov.frakkintoasters.engine.journal.fact.InterruptFact;
-import xyz.zlatanov.frakkintoasters.engine.journal.fact.MissionFact;
-import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
-import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact;
-import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
-import xyz.zlatanov.frakkintoasters.event.ActionEvent;
-import xyz.zlatanov.frakkintoasters.event.AttackCylonShipEvent;
-import xyz.zlatanov.frakkintoasters.event.Event;
-import xyz.zlatanov.frakkintoasters.event.Followup;
-import xyz.zlatanov.frakkintoasters.event.LocationEvent;
-import xyz.zlatanov.frakkintoasters.event.action.CharacterActionEvent;
-import xyz.zlatanov.frakkintoasters.event.action.GrantEvent;
-import xyz.zlatanov.frakkintoasters.event.action.MovementAbilityEvent;
-import xyz.zlatanov.frakkintoasters.event.action.MutinyCardEvent;
-import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
-import xyz.zlatanov.frakkintoasters.event.action.ResetActingPlayerEvent;
-import xyz.zlatanov.frakkintoasters.event.action.SkillCardEvent;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.*;
+import xyz.zlatanov.frakkintoasters.event.*;
+import xyz.zlatanov.frakkintoasters.event.action.*;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ExecutiveOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.LaunchNukeEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
@@ -52,13 +34,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.ResolveSkillCheckAbilityEve
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ResolveSkillCheckResultEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TiebreakCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
-import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.FactProjection;
-import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.Hidden;
-import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.ScopeLog;
-import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.Shown;
-import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.TimeAddedLog;
-import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.UndoLog;
-import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.WaitRevealedLog;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.*;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -72,27 +48,11 @@ import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
+import xyz.zlatanov.frakkintoasters.state.skill.*;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
+import java.util.*;
 import java.util.function.IntPredicate;
+import java.util.stream.Stream;
 
 /**
  * What a seat's log and the lines of the chat told it, folded in order. It is never stored: a restart, an eviction or an
@@ -102,16 +62,16 @@ import java.util.function.IntPredicate;
 public final class BotMemory {
 
     // how far up the parents a cause is looked for
-    private static final int CAUSE_DEPTH = 20;
+    private static final int CAUSE_DEPTH            = 20;
     // what "Strategic Planning" adds to a roll
-    private static final int STRATEGIC_PLANNING = 2;
+    private static final int STRATEGIC_PLANNING     = 2;
     // how much easier "Jury Rigged" makes a check, and a target in the "Brig" the check of the "Airlock"
     private static final int JURY_RIGGED_REDUCTION  = 4;
     private static final int AIRLOCK_BRIG_REDUCTION = 4;
     // two strong cards: more than most players add to a check
-    private static final int TWO_STRONG_CARDS = 10;
+    private static final int TWO_STRONG_CARDS       = 10;
     // an "Executive Order" is a movement and an action, or two actions
-    private static final int ORDER_GRANTS = 2;
+    private static final int ORDER_GRANTS           = 2;
 
     // What follows from these is no longer the doing of whoever played what led there: a check or a crisis resolves,
     // the fleet arrives, a Mutiny Card is drawn, or a card of an interrupt window takes effect.
@@ -125,105 +85,108 @@ public final class BotMemory {
      * The journal entries folded so far: the next log starts there.
      */
     @Getter
-    private int sequence;
+    private       int sequence;
     // the entries of the seat's own log folded so far, by which the lines have their place
-    private int place;
+    private       int place;
     @Getter
-    private int turn;
+    private       int turn;
+    // whose turn it is
+    private       int current;
 
-    private final Map<Character, Integer>       playerOf      = new EnumMap<>(Character.class);
-    private final Map<Integer, ScopeSummary>    scopes        = new HashMap<>();
-    private final List<CheckMemory>             checks        = new ArrayList<>();
-    private       CheckMemory                   check;
-    private final List<Confinement>             confinements  = new ArrayList<>();
-    private final List<Accusation>              accusations   = new ArrayList<>();
+    private final Map<Character, Integer>         playerOf        = new EnumMap<>(Character.class);
+    private final Map<Integer, ScopeSummary>      scopes          = new HashMap<>();
+    private final List<CheckMemory>               checks          = new ArrayList<>();
+    private       CheckMemory                     check;
+    private final List<Confinement>               confinements    = new ArrayList<>();
+    private final List<Accusation>                accusations     = new ArrayList<>();
     // where each character went last, its setup location aside
-    private final Map<Character, Location>      movedTo       = new EnumMap<>(Character.class);
+    private final Map<Character, Location>        movedTo         = new EnumMap<>(Character.class);
     // whether the player about to pick somebody for the "Brig" could have sent nobody
-    private       boolean                       maySendNobody;
-    private final Map<Integer, List<LoyaltyCard>> seenLoyalty   = new TreeMap<>();
+    private       boolean                         maySendNobody;
+    private final Map<Integer, List<LoyaltyCard>> seenLoyalty     = new TreeMap<>();
     private final Map<Integer, List<LoyaltyCard>> revealedLoyalty = new TreeMap<>();
-    private final Map<Integer, List<LoyaltyCard>> finalFiveShown = new TreeMap<>();
+    private final Map<Integer, List<LoyaltyCard>> finalFiveShown  = new TreeMap<>();
     private final Map<Integer, List<MotiveCard>>  revealedMotives = new TreeMap<>();
-    private final TreeSet<Integer>              revealedCylons = new TreeSet<>();
-    private final Set<Integer>                  infiltrating   = new HashSet<>();
-    private final List<Look>                    looks          = new ArrayList<>();
-    private final List<Look>                    looksAtMe      = new ArrayList<>();
-    private final List<Glance>                  glances        = new ArrayList<>();
-    private final List<ClaimMemory>             claims         = new ArrayList<>();
+    private final TreeSet<Integer>                revealedCylons  = new TreeSet<>();
+    private final Set<Integer>                    infiltrating    = new HashSet<>();
+    private final List<Look>                      looks           = new ArrayList<>();
+    private final List<Look>                      looksAtMe       = new ArrayList<>();
+    private final List<Glance>                    glances         = new ArrayList<>();
+    private final List<ClaimMemory>               claims          = new ArrayList<>();
     // the Loyalty Cards each player holds, revealed or not
-    private final Map<Integer, Integer>         loyaltyCards   = new HashMap<>();
-    private final List<SectionChoice>           sectionChoices = new ArrayList<>();
-    private final List<Draw>                    draws          = new ArrayList<>();
-    private final List<Deed>                    deeds          = new ArrayList<>();
-    private final List<OrderMemory>             orders         = new ArrayList<>();
+    private final Map<Integer, Integer>           loyaltyCards    = new HashMap<>();
+    private final List<SectionChoice>             sectionChoices  = new ArrayList<>();
+    private final List<Draw>                      draws           = new ArrayList<>();
+    private final List<Deed>                      deeds           = new ArrayList<>();
+    private final List<OrderMemory>               orders          = new ArrayList<>();
     /**
      * How many actions the players took.
      */
     @Getter
-    private       int                           actions;
+    private       int                             actions;
     /**
      * The latest ask for "Strategic Planning", {@code null} without one this turn.
      */
     @Getter
-    private       RollAsk                       rollAsk;
+    private       RollAsk                         rollAsk;
     // the scope of the last look at Loyalty Cards
-    private       int                           lookScope      = -1;
+    private       int                             lookScope       = -1;
     // the Mission Card the seat looked at last
-    private       MissionCard                   missionSeen;
+    private       MissionCard                     missionSeen;
     /**
      * The Mission Card the seat knows on top of its deck, {@code null} for none.
      */
     @Getter
-    private       MissionCard                   missionOnTop;
+    private       MissionCard                     missionOnTop;
     /**
      * Who looked at the top Mission Card last and left it there, {@code null} for nobody.
      */
     @Getter
-    private       Integer                       missionKeptBy;
+    private       Integer                         missionKeptBy;
     /**
      * How many Mission Cards went under their deck since it was last shuffled.
      */
     @Getter
-    private       int                           missionsUnder;
+    private       int                             missionsUnder;
     // the lines heard that aren't about a check
-    private final List<Heard>                   lines          = new ArrayList<>();
+    private final List<Heard>                     lines           = new ArrayList<>();
+    // each person's ask for an "Executive Order" that no current player who could give one has taken his action since
+    private final Map<Integer, Heard>             openRequests    = new TreeMap<>();
     // those about the check the Crisis Card may bring: they count from its draw on
-    private final List<Heard>                   early          = new ArrayList<>();
-    private       boolean                       crisisDrawn;
+    private final List<Heard>                     early           = new ArrayList<>();
+    private       boolean                         crisisDrawn;
     /**
      * How many lines people said, whatever they were about.
      */
     @Getter
-    private       int                           linesOfPeople;
+    private       int                             linesOfPeople;
     // what the die roll under way decides
-    private       RollFor                       roll;
-    private final List<RollCard>                rollCards      = new ArrayList<>();
+    private       RollFor                         roll;
+    private final List<RollCard>                  rollCards       = new ArrayList<>();
     // the scope of the latest repair
-    private       int                           repairScope    = -1;
+    private       int                             repairScope     = -1;
     // the space area of each ship around Galactica
-    private final Map<Integer, Location>        shipAt         = new HashMap<>();
-    private final Set<Integer>                  civilianShips  = new HashSet<>();
-    private final Set<Integer>                  cylonShips     = new HashSet<>();
+    private final Map<Integer, Location>          shipAt          = new HashMap<>();
+    private final Set<Integer>                    civilianShips   = new HashSet<>();
+    private final Set<Integer>                    cylonShips      = new HashSet<>();
     // the ships the seat moved from one space area to another in this turn
-    private final List<SpaceMove>               spaceMoves     = new ArrayList<>();
+    private final List<SpaceMove>                 spaceMoves      = new ArrayList<>();
     // the Skill Card deck the scope drew from, until a player gains the cards
-    private       DeckId                        drawnFrom;
+    private       DeckId                          drawnFrom;
     /**
      * The turn the Sleeper Agent phase began, {@code null} before it.
      */
-    @Getter
-    private       Integer                       sleeperAgentTurn;
+    private       Integer                         sleeperAgentTurn;
     /**
      * The answer the bot means to give at its next decision, picked with the option that asks it.
      */
     @Getter
-    private       Event                         intent;
+    private       Event                           intent;
     /**
      * The seat's last move, {@code null} before it: where it went to act.
      */
     @Getter
-    private       Moved                         moved;
+    private       Moved                           moved;
 
     public BotMemory(int seat) {
         this.seat = seat;
@@ -278,7 +241,8 @@ public final class BotMemory {
     }
 
     /**
-     * A line of another player or of the seat itself, in the turn it was said.
+     * A line of another player or of the seat itself, in the turn it was said. A person's ask for an "Executive Order" is
+     * heard again in the next turn where it came too late for the current player, or he couldn't give one.
      *
      * @param person whether a person said it and not a bot
      * @param asked  how many players had had their turn to put cards into the check by then
@@ -292,7 +256,8 @@ public final class BotMemory {
      * @param crisis      {@code null} for a Super Crisis Card
      * @param superCrisis {@code null} for a Crisis Card
      */
-    public record SectionChoice(int chooser, CrisisCard crisis, SuperCrisisCard superCrisis, Section section, int turn) {
+    public record SectionChoice(int chooser, CrisisCard crisis, SuperCrisisCard superCrisis, Section section,
+                                int turn) {
     }
 
     /**
@@ -383,43 +348,43 @@ public final class BotMemory {
     @Getter
     @Accessors(fluent = true)
     public static final class CheckMemory {
-        private final SkillCheckType            type;
-        private final int                       turn;
+        private final SkillCheckType                type;
+        private final int                           turn;
         // whom everyone knew for a Cylon as it began
-        private final Set<Integer>              openCylons;
+        private final Set<Integer>                  openCylons;
         // how many players there are to put cards in
-        private final int                       players;
-        private       Integer                   target;
-        private final Map<Integer, Integer>     cardsIn       = new TreeMap<>();
+        private final int                           players;
+        private       Integer                       target;
+        private final Map<Integer, Integer>         cardsIn        = new TreeMap<>();
         // who had his turn to put cards in, in order
-        private final List<Integer>             asked         = new ArrayList<>();
-        private final List<SkillCard>           ownCards      = new ArrayList<>();
-        private       int                       destinyCards;
+        private final List<Integer>                 asked          = new ArrayList<>();
+        private final List<SkillCard>               ownCards       = new ArrayList<>();
+        private       int                           destinyCards;
         // the Destiny cards everyone saw going in ("Trust Instincts")
-        private final List<SkillCard>           openDestiny   = new ArrayList<>();
+        private final List<SkillCard>               openDestiny    = new ArrayList<>();
         // the abilities that change what a card counts for
-        private       boolean                   engineeringDoubled;
-        private       boolean                   zerosCount;
-        private final Map<Integer, Integer>     playedBefore  = new TreeMap<>();
+        private       boolean                       engineeringDoubled;
+        private       boolean                       zerosCount;
+        private final Map<Integer, Integer>         playedBefore   = new TreeMap<>();
         private final Map<Integer, List<SkillCard>> revealedBefore = new TreeMap<>();
         // the cards played before it that lost the tiebreak and went back to their hands
-        private final List<SkillCard>           returnedBefore = new ArrayList<>();
-        private       boolean                   politicsCountPositive;
+        private final List<SkillCard>               returnedBefore = new ArrayList<>();
+        private       boolean                       politicsCountPositive;
         // the piles as everyone saw them: a card thrown out or taken since ("Red Tape") was in it all the same
-        private final List<SkillCard>           matching      = new ArrayList<>();
-        private final List<SkillCard>           nonMatching   = new ArrayList<>();
-        private final Map<Integer, List<SkillCard>> shown     = new TreeMap<>();
+        private final List<SkillCard>               matching       = new ArrayList<>();
+        private final List<SkillCard>               nonMatching    = new ArrayList<>();
+        private final Map<Integer, List<SkillCard>> shown          = new TreeMap<>();
         // the cards of a player the seat looked at ("Probation"), by that player
-        private final Map<Integer, List<SkillCard>> lookedAt  = new TreeMap<>();
+        private final Map<Integer, List<SkillCard>> lookedAt       = new TreeMap<>();
         // what the players said about it, in order
-        private final List<Heard>               lines         = new ArrayList<>();
+        private final List<Heard>                   lines          = new ArrayList<>();
         // whether somebody who had said something about it left his seat to another one
-        private       boolean                   handedOver;
+        private       boolean                       handedOver;
         // how much harder than printed it is, but for "Jury Rigged"
-        private       int                       adjusted;
-        private       Integer                   strength;
-        private       SkillCheckResult          result;
-        private       boolean                   ended;
+        private       int                           adjusted;
+        private       Integer                       strength;
+        private       SkillCheckResult              result;
+        private       boolean                       ended;
 
         private CheckMemory(SkillCheckType type, int turn, Set<Integer> openCylons, int players) {
             this.type = type;
@@ -549,10 +514,29 @@ public final class BotMemory {
         }
 
         /**
-         * Whether one of those believed said that the cards are better saved.
+         * Whether those believed say that the cards are better saved: the last of them who spoke of it does.
          */
         public boolean saved(IntPredicate believed) {
-            return lines.stream().anyMatch(heard -> heard.line() instanceof Line.Save && believed.test(heard.player()));
+            return lines.stream().filter(heard -> believed.test(heard.player()))
+                    .map(Heard::line)
+                    .filter(line -> line instanceof Line.Save || line instanceof Line.CanPass)
+                    .reduce((first, last) -> last)
+                    .filter(Line.Save.class::isInstance).isPresent();
+        }
+
+        /**
+         * Whether the player said that he adds nothing, or nothing more.
+         */
+        public boolean refused(int player) {
+            return said(player, new Line.Refusal(Line.Refusal.Asked.ADD));
+        }
+
+        /**
+         * Who asked for a card before it, everyone or somebody by name, in order.
+         */
+        public List<Heard> cardsAskedFor() {
+            return lines.stream()
+                    .filter(heard -> heard.line() instanceof Line.Question question && question.card() != null).toList();
         }
 
         /**
@@ -736,7 +720,8 @@ public final class BotMemory {
     }
 
     /**
-     * What the player asked an "Executive Order" for this turn, {@code null} where he asked for none.
+     * What the player asked an "Executive Order" for this turn, or too late for the one before, {@code null} where he asked
+     * for none.
      */
     public Line.OrderRequest request(int player) {
         return lines.stream().filter(heard -> requestOf(player, heard))
@@ -746,6 +731,47 @@ public final class BotMemory {
 
     private boolean requestOf(int player, Heard heard) {
         return heard.player() == player && heard.turn() == turn && heard.line() instanceof Line.OrderRequest;
+    }
+
+    /**
+     * What people asked everyone or the seat, and it hasn't answered: about the check under way, or this turn. An
+     * "Executive Order" asked for is among it, whosever turn it is.
+     */
+    public List<Heard> questions() {
+        val open = new ArrayList<Heard>();
+        Stream.concat(check == null ? Stream.<Heard>empty() : check.lines.stream(),
+                lines.stream().filter(heard -> heard.turn() == turn)).forEach(heard -> {
+            if (heard.player() == seat) {
+                open.removeIf(question -> answers(heard.line(), question.line()));
+            } else if (heard.person() && (heard.line() instanceof Line.OrderRequest
+                    || heard.line() instanceof Line.Question question && asks(question))) {
+                open.add(heard);
+            }
+        });
+        return open;
+    }
+
+    /**
+     * Whether the question is put to the seat, by name or with everyone else.
+     */
+    public boolean asks(Line.Question question) {
+        return question.to() == null || Objects.equals(playerOf.get(question.to()), seat);
+    }
+
+    private static boolean answers(Line line, Line question) {
+        return switch (question) {
+            case Line.OrderRequest ignored -> line instanceof Line.GiveOrder
+                    || line.equals(new Line.Refusal(Line.Refusal.Asked.ORDER));
+            case Line.Question(var about, var card, var ignored) -> switch (about) {
+                case ADD -> line instanceof Line.Pledge || line instanceof Line.Playing || line instanceof Line.Solo
+                        || line instanceof Line.Save || line.equals(new Line.Refusal(Line.Refusal.Asked.ADD));
+                case SAVE -> line instanceof Line.Save || line instanceof Line.CanPass || line instanceof Line.Solo;
+                case SUSPECT -> line instanceof Line.Suspect;
+                case PLAY -> line.equals(new Line.Offer(card))
+                        || line.equals(new Line.Refusal(Line.Refusal.Asked.PLAY, card));
+            };
+            default -> false;
+        };
     }
 
     /**
@@ -924,15 +950,26 @@ public final class BotMemory {
             case Line.RollRequest ignored -> false;
             case Line.Claim ignored -> false;
             case Line.Denial ignored -> false;
+            case Line.Question(var about, var ignored, var to) -> about != Line.Question.About.SUSPECT;
+            case Line.CanPass ignored -> true;
+            case Line.Suspect ignored -> false;
+            case Line.GiveOrder ignored -> false;
+            case Line.Refusal(var asked, var ignored) -> asked != Line.Refusal.Asked.ORDER;
         };
         if (line instanceof Line.RollRequest) {
             rollAsk = new RollAsk(player);
-        } else if (line instanceof Line.Offer(var card) && card == SkillCardType.STRATEGIC_PLANNING && rollAsk != null) {
+        } else if (line instanceof Line.Offer(
+                var card
+        ) && card == SkillCardType.STRATEGIC_PLANNING && rollAsk != null) {
             rollAsk.offered.add(player);
         } else if (line instanceof Line.Claim claim) {
             claimed(player, claim);
         } else if (line instanceof Line.Denial) {
             claims.stream().filter(claim -> claim.named == player && claim.cylon).forEach(claim -> claim.denied = true);
+        }
+        // a bot asks again where it still wants one
+        if (person && line instanceof Line.OrderRequest) {
+            openRequests.put(player, heard);
         }
         if (!aboutCheck) {
             lines.add(heard);
@@ -951,6 +988,7 @@ public final class BotMemory {
             check.handedOver = true;
         }
         lines.removeIf(heard -> requestOf(player, heard));
+        openRequests.remove(player);
         if (order() != null && order().target == player) {
             order().promise = null;
         }
@@ -1003,6 +1041,9 @@ public final class BotMemory {
         ordered(scope);
         if (scope.event() != null && ActionEvent.class.isAssignableFrom(scope.event())) {
             actions++;
+            if (Objects.equals(scope.actor(), current) && !openCylons().contains(current)) {
+                openRequests.keySet().removeIf(player -> player != current);
+            }
         }
         if (scope.event() == SleeperAgentPhaseEvent.class && sleeperAgentTurn == null) {
             sleeperAgentTurn = turn;
@@ -1020,7 +1061,8 @@ public final class BotMemory {
                                 glance(look.playerNumber(), look.targetPlayerNumber(), 1, scope);
                         case PlayerFact.CardsGained gained ->
                                 loyalty(gained.pile(), gained.playerNumber(), gained.cards().size());
-                        case PlayerFact.CardsLost lost -> loyalty(lost.pile(), lost.playerNumber(), -lost.cards().size());
+                        case PlayerFact.CardsLost lost ->
+                                loyalty(lost.pile(), lost.playerNumber(), -lost.cards().size());
                         default -> {
                         }
                     }
@@ -1169,7 +1211,8 @@ public final class BotMemory {
                 case Shown(PlayerFact.CardsLost f, var ignored) when f.playerNumber() == seat
                         && f.pile() == PlayerPile.SKILL -> paid = true;
                 case Hidden hidden when hidden.fact() == PlayerFact.CardsLost.class
-                        && Objects.equals(hidden.playerNumber(), seat) && hidden.pile() == PlayerPile.SKILL -> paid = true;
+                        && Objects.equals(hidden.playerNumber(), seat) && hidden.pile() == PlayerPile.SKILL ->
+                        paid = true;
                 default -> {
                 }
             }
@@ -1340,6 +1383,10 @@ public final class BotMemory {
                 spaceMoves.clear();
                 crisis(false);
             }
+            case PlayerFact.OwnTurnStarted f -> {
+                current = f.playerNumber();
+                openRequests.values().forEach(heard -> lines.add(new Heard(heard.player(), true, heard.line(), turn, 0)));
+            }
             case GameFact.CrisisCardPlayed ignored -> crisis(true);
             case ShipFact.ShipMoved f -> {
                 shipMoved(scope, f);
@@ -1481,8 +1528,9 @@ public final class BotMemory {
                 check.playedBefore.merge(f.playerNumber(), f.cards().size(), Integer::sum);
                 check.revealedBefore.computeIfAbsent(f.playerNumber(), ignored -> new ArrayList<>()).addAll(f.cards());
             }
-            case SkillCheckFact.CardsShown f -> check.shown.computeIfAbsent(f.playerNumber(), ignored -> new ArrayList<>())
-                    .addAll(f.cards());
+            case SkillCheckFact.CardsShown f ->
+                    check.shown.computeIfAbsent(f.playerNumber(), ignored -> new ArrayList<>())
+                            .addAll(f.cards());
             case SkillCheckFact.CardsLookedAt f when f.playerNumber() == seat ->
                     check.lookedAt.computeIfAbsent(f.targetPlayerNumber(), ignored -> new ArrayList<>()).addAll(f.cards());
             case SkillCheckFact.CardRemoved f when scope.event() == TiebreakCardsBeforeSkillCheckEvent.class ->

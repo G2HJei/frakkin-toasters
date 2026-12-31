@@ -73,7 +73,7 @@ describe('withEmptyValues', () => {
   });
 
   it('leaves what is there alone', () => {
-    const line = { id: 7, userId: 'u1', name: 'Kara', playerNumber: 3, text: 'Hi', at: '2026-12-08T10:00:00Z', admin: false, bot: false, seatChange: null, after: null };
+    const line = { id: 7, userId: 'u1', name: 'Kara', playerNumber: 3, text: 'Hi', at: '2026-12-08T10:00:00Z', admin: false, bot: false, understood: false, seatChange: null, after: null };
 
     expect(restored({ type: 'chat', message: { ...line } })).toEqual({ type: 'chat', message: line });
   });

@@ -97,6 +97,13 @@ public record Cue(Kind kind, int key, Integer opener) {
                 SkillCardType.EXECUTIVE_ORDER.color(), game.turn().number());
     }
 
+    /**
+     * Whether the acting player is asked for his action.
+     */
+    public static boolean asksAction(GameProjection game) {
+        return game.input() != null && asksAction(game.input(), game.turn().actingPlayer());
+    }
+
     // The player's Action step, or an action granted to him, and none of the choices inside it.
     private static boolean asksAction(InputProjection input, int player) {
         val topic = topic(input);

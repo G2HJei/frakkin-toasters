@@ -679,9 +679,9 @@ The objective's goal: its 7 distance, then Galactica's return, then the ships an
 
 The bots say short lines in the chat: who passes a check alone, which cards each one adds and then puts in, when the
 cards are better saved, whom an "Executive Order" would serve, "Strategic Planning" for a roll, and what a look at a
-Loyalty Card showed. People may say the same lines, typed or through the page's helper, and count as a bot that says
-them. The talk brings no pause, question, event or fact: the bots speak at a pause the game makes anyway, and with the
-talk off (`-Ptalk=off`, `frakkin.bots.talking`) every game goes as it went without it.
+Loyalty Card showed. People may say the same lines, typed or through the page, and count as a bot that says them; what
+a person asks, the bots answer. The talk brings no pause, question, event or fact: the bots speak at a pause the game
+makes anyway, and with the talk off (`-Ptalk=off`, `frakkin.bots.talking`) every game goes as it went without it.
 
 ### The lines (`bot/talk/`)
 
@@ -696,16 +696,23 @@ people at the table know as much as the bots do.
 | `Solo` | "I can solo pass this", with a card "I can solo pass this if somebody plays {card}" |
 | `Offer` | "I'll play {card}" |
 | `Save` | "Let's save our cards: we can't pass this" and "Let's save our cards: failing this costs little" |
+| `CanPass` | "We can pass this", which takes a "save" back |
 | `OrderRequest` | "Give me an Executive Order", with a `Promise` "...: I'll escort the civilian ships", "attack the Cylon ships", "play a card", "use {location}" or "leave Sickbay" |
+| `GiveOrder` | "I'll give {character} an Executive Order" |
 | `RollRequest` | "Can somebody play Strategic Planning on my roll?" |
 | `Claim` | "{character} is a Cylon", "{character} is human" |
 | `Denial` | "I'm human" |
+| `Suspect` | "I suspect {character}", "I suspect nobody" |
+| `Question` | "Can anyone add more?", "Should we save our cards?", "Who do you suspect?", "Can somebody play {card}?", each also to one player: "{character}, can you add more?" |
+| `Refusal` | "I won't add more", "I won't play {card}", "I won't give an Executive Order" |
 
 `read` goes past case, punctuation and a few synonyms ("I can add", "I'm adding", "someone", "medium"), and takes a
-character by any name that only one character of the game has. Everything else says nothing to a bot: free text, a
-question but the one for "Strategic Planning", and what stands in quotation marks. No line names a card's color, or
-tells whose a card in a check was. The page's helper gets the templates and names with the wire schema (`TalkSchema`),
-and `lines.test.ts` holds the names to the table's labels.
+character by any name that only one character of the game has. A question is read by its own forms
+(`LineText.QUESTIONS`: "who can help", "can we pass this", "who is the Cylon", "who has {card}"), a player's name before
+or after it; "Can you give me an Executive Order?" is an `OrderRequest`. Everything else says nothing to a bot: free
+text, a statement with a question mark, and what stands in quotation marks. No line names a card's color, or tells whose
+a card in a check was, and an answer gives no reason. The page gets the templates and names with the wire schema
+(`TalkSchema`), and `lines.test.ts` holds the names to the table's labels.
 
 ### When the bots speak
 
@@ -718,25 +725,27 @@ the game asks.
 `TalkRound` holds one round per cue. Every bot may say one line, then once more a line on what it heard since; the last
 to put cards into a check speaks first, so who plays first has heard everyone. A cue with an opener (who looked, who
 acts) starts with his line, and without one nobody speaks. A revealed Cylon and an eliminated player don't speak, nor
-does a Cylon Leader's bot. `Bot.say(input, cue)` gives the first line one of the `Talker`s has (`CheckTalk`,
-`OrderTalk`, `RollTalk`, `LoyaltyTalk`), with a randomness apart from the answers' (`Bot.talkRandom`).
+does a Cylon Leader's bot. `Bot.say(input, cue)` gives the first line one of the `Talker`s has (`AnswerTalk`,
+`CheckTalk`, `OrderTalk`, `RollTalk`, `LoyaltyTalk`), with a randomness apart from the answers' (`Bot.talkRandom`).
 
 One line comes outside the rounds: `Bot.say(input, move)` is what a bot says of the move it is about to make. Whoever
 plays the bot (the arena's seat, `BotDriver`) puts it into the chat first, so those who answer after it have heard it.
 
 ### What a bot remembers of it
 
-`BotMemory.fold` hears each message where it was said (`Said`: its place in the seat's own log), the bot's own too, so a
-memory folded anew hears them alike. Nobody listens to a revealed Cylon or an eliminated player, and an observer has no
-seat. A `CheckMemory` holds the lines about its check, those said since its Crisis Card came included: `solos()` (a
+`BotMemory.fold` hears each message where it was said (`Said`: its place in the seat's own log), the bot's own too, so
+a memory folded anew hears them alike. Nobody listens to a revealed Cylon or an eliminated player, and an observer has
+no seat. A `CheckMemory` holds the lines about its check, those said since its Crisis Card came included: `solos()` (a
 person's before a bot's, then the first), `pledge(player)` (his last one; none once somebody the reader believes said,
 before his cards went in, that they are better saved, nor once everyone saw the check lost), `playing(player)` (the
 cards he named as he put his in; named before his turn they are a pledge), `cards(player)` (those, or else his pledge),
-`offers(card)`, `saved(believed)`. The others are in `lines()`, `request(player)` (his ask for an "Executive Order" this
-turn), `rollAsk()`, `orders()` (each "Executive Order", what its target had promised, and whether he did it),
-`glances()` (who looked at how many of whose Loyalty Cards) and `claims()` (the last word of each on each). A promise
-binds only who made it: when the seat changes hands (a `Said` without a text) its open promises go, while its claims
-stay. After an undo the lines past it have no place any more, and a bot says again what still fits.
+`offers(card)`, `saved(believed)` (whether the last word on it was a "save"), `refused(player)`, `cardsAskedFor()`. The
+others are in `lines()`, `questions()` (what people asked everyone or the seat about this check or in this turn, until
+the seat's own line answers it), `request(player)` (his ask for an "Executive Order" this turn, a person's from before
+it included while it stands), `rollAsk()`, `orders()` (each "Executive Order", what its target had promised, and
+whether he did it), `glances()` (who looked at how many of whose Loyalty Cards) and `claims()` (the last word of each
+on each). A promise binds only who made it: when the seat changes hands (a `Said` without a text) its open promises go,
+while its claims stay. After an undo the lines past it have no place any more, and a bot says again what still fits.
 
 ### Skill checks
 
@@ -781,6 +790,31 @@ suspects by less than 0.4; "Rookie" believes up to 0.7.
   brings; which one he takes goes by that worth. As he puts in a card that hurts the check he calls his cards something
   else, as many of them, in any case: where everyone names his cards, silence would give him away. Only where he had
   promised as many he says nothing, and they pass for those.
+
+- **A card before the check** (`CardAsk`). A human whose cards "Guts and Initiative", "Jury Rigged" or "Scientific
+  Research" would lift by 0.8 resources or more (`cards.ask`) asks for it, one ask a check, where he holds none,
+  somebody he trusts may hold one (`held`) and nobody passes the check alone or said to save the cards. Only he knows
+  what it does for his hand, so the ask counts 0.5 (`cards.asked`) for a human who holds the card, by his trust in who
+  asks: if it is then worth playing he says so, and plays it.
+
+### Answers to people
+
+`AnswerTalk` answers what a person asked, at the person's line (`CHAT`) or at the next one while the question stands; a
+bot's question gets only the lines the bots say anyway. Of a question to everyone only who has something to say answers,
+and one asked by name always, with a `Refusal` or "I suspect nobody" where he has nothing.
+
+- More cards: his pledge as it stands, or that he adds none; the others then expect none of him. A hidden Cylon answers
+  as in `CheckLies`.
+- Saving the cards: a "save" by the same measures as his own, otherwise that the check can be passed. A hidden Cylon may
+  say the opposite.
+- Whom he suspects: the player he `suspects` the most. A hidden Cylon names the one the table suspects the most, where
+  it does suspect somebody, and never another Cylon he knows.
+- A card before the check: as for a bot's ask.
+- An "Executive Order": he answers as he takes his action (`Bot.say(input, move)`), when it is decided, that he gives it
+  to somebody or to nobody, so the answer is always true. A person may ask at any time: his ask stands until a current
+  player who could give one takes his action, so one that comes after the action, in the asker's own turn or in a
+  revealed Cylon's is the next player's to answer. A bot asks in time or not at all, and nobody once the current player
+  said either.
 
 ### What a word is worth afterwards
 
@@ -1176,6 +1210,10 @@ pilots' launches below):
 - With the default options the talk won 14.3% instead of 13.4% (+0.9 ± 0.3 on 20,000 games): Kobol 21.5% both ways,
   Earth 13.9% from 13.4%, Ionian Nebula 12.7% from 12.2%, New Caprica 9.0% from 6.5%. The tables of `bot-report.md` are
   of these games.
+- The ask for a card before a check (`CardAsk`, 2026-12-31; 5,000 games a run, 250 per player count and objective on the
+  seeds from 30001, the practice options) won the humans 25.0% instead of 24.6% (+0.4 ± 0.2): Earth +0.7 ± 0.3, the
+  other objectives within the noise. Bots ask 1.4 times a game, and 0.2 times somebody then says that he plays the card.
+  What they answer people doesn't come up between bots.
 - Seeing the Cylons better wins the humans no games: with `Playing` more checks pass (53.2% from 52.8%) and fewer are
   flipped (3.7% from 4.2%), but the exposed Cylons reveal in round 3.8 instead of 4.0, and a revealed one does more harm
   than a hidden one. On the seeds from 10001 the words as evidence cost 0.5 ± 0.3 points, and in a trial of 500 games
@@ -1239,8 +1277,9 @@ answer" answers its asked seat once through the standard bot at the default pres
 tool to look at a policy in a set-up position.
 
 The bots' lines stand in the chat, each once the table has played what came before it, and a player may hide them. A
-person says a line through the chat's quick lines, which offer what fits the moment
-([frontend-table.md](frontend-table.md)).
+person says a line by typing it, which the chat completes, through the chat's quick lines, which ask the bots too, with
+an answer under a bot's line, or as he confirms his cards for a skill check; the lines the bots understood are marked as
+such ([frontend-table.md](frontend-table.md)).
 
 ## Decisions
 
@@ -1288,7 +1327,8 @@ What the bots plan and the talk's plan decided (both are done and deleted; roadm
     calls something else every time: every bot says which cards it puts in, so silence would tell on him.
 17. The first word that a player passes a check alone stands, a person's before a bot's. Keeping out for it, or because
     somebody said that the cards are better saved, is never held against anyone. "Let's save our cards" is advice.
-18. A bot says of others only what it saw, never what it guesses, and only a look of its own is certain to it.
+18. A bot says of others only what it saw, and whom it suspects only when a person asks. Only a look of its own is
+    certain to it.
 19. An ask for an "Executive Order" adds to the giver's own estimate and never replaces it: taking the askers' word for
     what their actions are worth cost the humans 5.0 ± 2.1 points in 500 games. So the line carries no worth, and an ask
     counts the same from whoever is trusted alike.
@@ -1299,3 +1339,5 @@ What the bots plan and the talk's plan decided (both are done and deleted; roadm
     shown: each viewer gets its place in his own log.
 23. The lines' wording lives in `core`, as the bots read it back: the one exception to the wording in
     `frontend/src/labels/`.
+24. The bots answer people's questions, not each other's: what a bot has to say it says without being asked. An answer
+    gives no reason, and "I won't" leaves open whether he can't or doesn't want to.

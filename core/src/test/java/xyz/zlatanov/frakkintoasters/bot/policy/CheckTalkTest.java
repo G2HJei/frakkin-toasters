@@ -144,6 +144,43 @@ class CheckTalkTest {
         assertTrue(table.chat.stream().noneMatch(line -> line.contains("I can solo pass this")), table.chat.toString());
     }
 
+    // "Consult the Hybrid" counts no Engineering card, and only Tyrol knows of his strong one.
+    private static TalkTable tyrolsCards() {
+        return new TalkTable(GAIUS_BALTAR, SHARON_BOOMER_VALERII, CALLANDRA_CALLY_TYROL, CHIEF_GALEN_TYROL)
+                .human(GAIUS_BALTAR, SHARON_BOOMER_VALERII, CALLANDRA_CALLY_TYROL, CHIEF_GALEN_TYROL)
+                .hand(GAIUS_BALTAR, card(3, INVESTIGATIVE_COMMITTEE))
+                .hand(CHIEF_GALEN_TYROL, card(2, EXECUTIVE_ORDER), card(5, REPAIR))
+                .draws(CALLANDRA_CALLY_TYROL, card(3, SCIENTIFIC_RESEARCH), card(1, REPAIR), card(1, REPAIR))
+                .destiny(card(1, REPAIR), card(1, REPAIR));
+    }
+
+    @Test
+    void whoNeedsACardBeforeTheCheckForHisHandAsksForItAndGetsIt() {
+        val table = tyrolsCards().check(SkillCheckType.CONSULT_THE_HYBRID);
+
+        assertEquals(List.of("Chief Galen Tyrol: Can somebody play Scientific Research?",
+                "Callandra \"Cally\" Tyrol: I'll play Scientific Research", "Chief Galen Tyrol: I'll add 1 high, 1 low"),
+                table.chat.subList(0, 3));
+        assertTrue(table.seen().playedBefore(SCIENTIFIC_RESEARCH));
+        assertEquals(PASS, table.result());
+    }
+
+    // Cally Tyrol, a hidden Cylon, keeps hers in silence, and nobody asks again.
+    @Test
+    void aCylonLeavesTheAskForACardUnanswered() {
+        val table = new TalkTable(GAIUS_BALTAR, SHARON_BOOMER_VALERII, CALLANDRA_CALLY_TYROL, CHIEF_GALEN_TYROL)
+                .human(GAIUS_BALTAR, SHARON_BOOMER_VALERII, CHIEF_GALEN_TYROL).cylon(CALLANDRA_CALLY_TYROL)
+                .hand(GAIUS_BALTAR, card(3, INVESTIGATIVE_COMMITTEE))
+                .hand(CHIEF_GALEN_TYROL, card(2, EXECUTIVE_ORDER), card(5, REPAIR))
+                .draws(CALLANDRA_CALLY_TYROL, card(3, SCIENTIFIC_RESEARCH), card(1, REPAIR), card(1, REPAIR))
+                .destiny(card(1, REPAIR), card(1, REPAIR))
+                .check(SkillCheckType.CONSULT_THE_HYBRID);
+
+        assertEquals(1, table.chat.stream().filter(line -> line.contains("Can somebody play")).count(), table.chat.toString());
+        assertTrue(table.chat.stream().noneMatch(line -> line.contains("I'll play")), table.chat.toString());
+        assertFalse(table.seen().playedBefore(SCIENTIFIC_RESEARCH));
+    }
+
     // All of them answer like new players wherever nobody counts on them.
     @Test
     void aBotThatSlipsKeepsItsWordAllTheSame() {

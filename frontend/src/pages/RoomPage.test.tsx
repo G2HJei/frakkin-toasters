@@ -486,6 +486,7 @@ describe('the room', () => {
                 at: '2026-12-05T12:00:00Z',
                 admin: false,
                 bot: false,
+                understood: false,
                 seatChange: null,
                 after: null
             }]

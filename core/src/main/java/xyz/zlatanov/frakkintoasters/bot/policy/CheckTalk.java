@@ -26,8 +26,8 @@ import java.util.stream.Stream;
 
 /**
  * What a bot says about a skill check (agents/bots.md, "Talk"): that it passes the check alone, with a card of the
- * others' or without one, that it plays the card another asked for or one that helps him, which cards it adds, that the
- * cards are better saved, and which cards it puts in, as it does.
+ * others' or without one, that it plays the card another asked for or one that helps him, that it wants a card played
+ * before the check, which cards it adds, that the cards are better saved, and which cards it puts in, as it does.
  */
 public final class CheckTalk implements Talker {
 
@@ -48,7 +48,9 @@ public final class CheckTalk implements Talker {
         val open = !situation.projection().skillCheck().playedBeforeRevealed() && !asked;
         return Stream.<Supplier<Optional<Line>>>of(
                         () -> open ? offer(situation, outcomes) : Optional.empty(),
+                        () -> open ? CardAsk.offer(situation, outcomes) : Optional.empty(),
                         () -> solo(situation, outcomes, open),
+                        () -> open ? CardAsk.of(situation, outcomes) : Optional.empty(),
                         () -> costsLittle(situation, outcomes),
                         () -> asked ? cards(situation, outcomes) : Optional.empty())
                 .flatMap(line -> line.get().stream())
@@ -100,7 +102,12 @@ public final class CheckTalk implements Talker {
         }
         val results = outcomes.results(active.type(), SoloPlan.hit(situation));
         return results[0] - results[2] < situation.tuning().talk().little() && strong(situation, outcomes).isEmpty()
-                ? Optional.of(new Save(Reason.COSTS_LITTLE)) : Optional.empty();
+                ? once(situation, new Save(Reason.COSTS_LITTLE)) : Optional.empty();
+    }
+
+    // somebody may have said since that the check can be passed: he heard the advice
+    private static Optional<Line> once(Situation situation, Save advice) {
+        return situation.memory().check().said(situation.seat(), advice) ? Optional.empty() : Optional.of(advice);
     }
 
     // the cards it means to put in for their strength
@@ -110,7 +117,7 @@ public final class CheckTalk implements Talker {
 
     // The cards it means to put in as it plays them, once it has said so only more; or, where it means to put in none,
     // that what the others say they add isn't enough even with all of its own.
-    private static Optional<Line> cards(Situation situation, Outcomes outcomes) {
+    static Optional<Line> cards(Situation situation, Outcomes outcomes) {
         if (outcomes.deal().isPresent()) {
             return Optional.empty();
         }
@@ -124,7 +131,7 @@ public final class CheckTalk implements Talker {
                             && check.pledge(player, outcomes::believes) != null);
             return promised && !saved && SkillCheckPolicy.chance(situation, outcomes,
                     SkillCheckPolicy.helping(situation, outcomes)) < talk.hopeless()
-                    ? Optional.of(new Save(Reason.CANT_PASS)) : Optional.empty();
+                    ? once(situation, new Save(Reason.CANT_PASS)) : Optional.empty();
         }
         // against the advice to save them only one who can add enough
         if (saved && (check.saved(speaker -> speaker == situation.seat())

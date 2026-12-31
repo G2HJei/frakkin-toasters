@@ -70,7 +70,7 @@ test('a practice game: the bots answer by themselves, and its last person who le
   await kara.context.close();
 });
 
-test('the bots say their plans in the chat, a person says one through its helper, and hides theirs', async ({ browser }) => {
+test('the bots say their plans in the chat and answer a person, who types one with its help, and hides theirs', async ({ browser }) => {
   test.setTimeout(5 * 60_000);
   const suffix = `${Date.now()}`;
   const kara = await user(browser, `Kara ${suffix}`);
@@ -100,18 +100,32 @@ test('the bots say their plans in the chat, a person says one through its helper
     expect(await plans.count()).toBeGreaterThan(0);
   }).toPass({ timeout: 4 * 60_000, intervals: [0] });
 
+  // a denial fits at any moment
+  const message = chat.getByLabel('message');
+  await message.pressSequentially('im hum');
+  await message.press('Tab');
+  await expect(message).toHaveValue("I'm human");
+  await message.press('Enter');
+  await expect(hers.last()).toContainText("I'm human");
+
+  // asked by name, a bot always answers
   await chat.getByRole('button', { name: 'Quick lines' }).click();
-  const lines = chat.getByRole('group', { name: 'quick lines' });
-  await lines.getByLabel('the card to play').selectOption({ label: 'Strategic Planning' });
-  await lines.getByRole('button', { name: "I'll play Strategic Planning" }).click();
-  await expect(lines).toHaveCount(0);
-  await expect(hers.last()).toContainText("I'll play Strategic Planning");
+  const lines = kara.page.getByRole('dialog', { name: 'quick lines' });
+  const asking = lines.getByRole('group', { name: 'ask the bots' });
+  await asking.getByRole('radiogroup', { name: 'whom to ask' }).getByRole('radio').nth(1).check();
+  const question = asking.getByText(/, who do you suspect\?$/);
+  const name = (await question.innerText()).split(',')[0];
+  await question.click();
+  await lines.getByRole('button', { name: 'Say it' }).click();
+  await expect(lines).toBeHidden();
+  await expect(plans.filter({ hasText: name }).filter({ hasText: /I suspect / })).not.toHaveCount(0, { timeout: BOTS_TIME });
+  await expect(hers.last().getByRole('img', { name: 'The bots understand this line' })).toBeVisible();
 
   await openSettings(kara.page);
   await kara.page.getByRole('radiogroup', { name: "Bots' lines" }).getByRole('radio', { name: 'Hidden' }).click();
   await kara.page.getByRole('dialog', { name: 'settings' }).getByRole('button', { name: 'Close' }).click();
   await expect(plans).toHaveCount(0);
-  await expect(hers.last()).toContainText("I'll play Strategic Planning");
+  await expect(hers.last()).toContainText('who do you suspect?');
   await kara.context.close();
 });
 

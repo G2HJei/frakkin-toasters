@@ -51,7 +51,10 @@ public final class RollTalk implements Talker {
                 .map(event -> new RollRequest());
     }
 
-    private static Event event(BotMove move) {
+    /**
+     * The event the move plays, {@code null} where it only chooses one that is asked for next, or waits.
+     */
+    static Event event(BotMove move) {
         return switch (move) {
             case BotMove.Submit(var event) -> event;
             case BotMove.Choose(var ignored, var then) -> then;

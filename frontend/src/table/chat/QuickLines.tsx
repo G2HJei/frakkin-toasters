@@ -1,222 +1,370 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { create } from 'zustand';
+import { ArtImg } from '../../art/Art';
+import { Glyph } from '../../art/Glyph';
+import { characterArt } from '../../art/images';
 import { useCardsForCheck } from '../../input/cardsForCheck';
-import { constantLabel } from '../../labels/describe';
-import { useChatStore } from '../../live/chatStore';
-import { useGameStore } from '../../live/gameStore';
-import type { GameProjection, PlayerProjection } from '../../wire/types';
-import { useTable } from '../tableContext';
-import { lineText, LINE_KINDS, momentOf, pledgeOf, TALK, type LineKind, type Moment, type Pledged, type SimpleTemplate, type TalkLine } from './lines';
+import { constantLabel, shortName } from '../../labels/describe';
+import { useHotkey } from '../hotkey';
+import { useReference } from '../reference/ReferenceDrawer';
+import { Segmented } from '../settings/Setting';
+import { TableDialog } from '../TableDialog';
+import { CardCounters } from './CardCounters';
+import { LineChoice, LinePill } from './LinePill';
+import { countsText, holds, lineText, locationsOf, othersOf, pledgeOf, promisesOf, TALK, type LineKind, type Pledged, type SimpleTemplate, type TalkLine } from './lines';
+import { questionsNow, type Question } from './replies';
+import { useTableTalk, type TableTalk } from './tableTalk';
+import { questionLine, soloCards } from './typeAhead';
 
-export interface Speaker {
-  game: GameProjection;
-  me: PlayerProjection;
+interface QuickLinesState {
+  open: boolean;
+  // the bot his questions name, by its character; null for everyone
+  asked: string | null;
+  show(asked?: string | null): void;
+  ask(character: string | null): void;
+  hide(): void;
 }
 
-/** The player whose lines count at this table: nobody listens to a revealed Cylon or an eliminated player. */
-export function useSpeaker(): Speaker | null {
-  const { game } = useTable();
-  const viewer = game?.viewer;
-  if (!game || game.outcome || viewer?.kind !== 'PlayerViewer') {
-    return null;
+/** Whether the quick lines lie over the table: the chat's button, a bot's portrait in it and the Q key open them. */
+export const useQuickLines = create<QuickLinesState>((set) => ({
+  open: false,
+  asked: null,
+  show: (asked = null) => {
+    useReference.getState().close();
+    set({ open: true, asked });
+  },
+  ask: (asked) => set({ asked }),
+  hide: () => set({ open: false }),
+}));
+
+const hide = () => useQuickLines.getState().hide();
+
+// Q opens the quick lines and closes them again
+function toggleQuickLines() {
+  const lines = useQuickLines.getState();
+  if (lines.open) {
+    lines.hide();
+  } else {
+    lines.show();
   }
-  const me = (game.players ?? []).find((player) => player.number === viewer.playerNumber);
-  return me?.character && !me.revealedCylon && !me.eliminated ? { game, me } : null;
 }
 
-interface SayProps extends Speaker {
-  say(text: string): void;
+/** The lines the bots understand, for a player they listen to. Each opening starts afresh, from what fits now. */
+export function QuickLinesDialog() {
+  const talk = useTableTalk();
+  return talk && <Dialog talk={talk} />;
 }
 
-export interface QuickLinesProps extends SayProps {
-  id?: string;
-}
-
-/** The lines the bots understand, those that fit now first: a click says one. */
-export function QuickLines({ id, game, me, say }: QuickLinesProps) {
-  const log = useGameStore((state) => state.log);
-  const messages = useChatStore((state) => state.messages);
-  const moment = momentOf(game, me, log, messages);
-  const others = LINE_KINDS.filter((kind) => !moment.fits.includes(kind));
-  const row = (kind: LineKind) => <LineRow key={kind} kind={kind} game={game} me={me} moment={moment} say={say} />;
+function Dialog({ talk }: { talk: TableTalk }) {
+  const open = useQuickLines((state) => state.open);
+  useHotkey('q', toggleQuickLines);
   return (
-    <div id={id} className="quick-lines" role="group" aria-label="quick lines">
-      {moment.fits.length > 0 && (
-        <ul className="quick-list" aria-label="for now">
-          {moment.fits.map(row)}
-        </ul>
-      )}
-      <ul className={moment.fits.length > 0 ? 'quick-list other' : 'quick-list'} aria-label="other lines">
-        {others.map(row)}
-      </ul>
+    <TableDialog open={open} label="quick lines" title="Quick lines" className="quick-lines-dialog" onClose={hide}>
+      {open && <QuickLines talk={talk} />}
+    </TableDialog>
+  );
+}
+
+// What he chose in the lines, each from what fits the moment until then.
+interface Choices {
+  counts?: Pledged;
+  solo?: string;
+  offer?: string;
+  promise?: string;
+  location?: string;
+  character?: string;
+  verdict?: 'CYLON' | 'HUMAN';
+  play?: string;
+}
+
+interface QuickLine {
+  id: string;
+  line: TalkLine;
+  // its words with the choices in their place, where it has any
+  words?: ReactNode;
+  // what he counts beside it
+  counters?: ReactNode;
+}
+
+/** He picks a line, reads it as it will be said, and says it. A choice he makes in a line picks that one. */
+function QuickLines({ talk }: { talk: TableTalk }) {
+  const { game, bots } = talk;
+  const group = useId();
+  const chosenBot = useQuickLines((state) => state.asked);
+  const asked = bots.some((bot) => bot.character === chosenBot) ? chosenBot : null;
+  const cards = useCardsForCheck((state) => state.cards);
+  const [choices, setChoices] = useState<Choices>({});
+  const [pickedId, setPicked] = useState<string | null>(null);
+  const change = (id: string, change: Choices) => {
+    setChoices({ ...choices, ...change });
+    setPicked(id);
+  };
+
+  const lines = talk.moment.fits.flatMap((kind) => linesOf(kind, talk, cards, choices, change));
+  const questions = bots.length > 0 ? questionsNow(game).map((question) => questionOf(question, asked, choices, change)) : [];
+  const picked = [...lines, ...questions].find(({ id, line }) => id === pickedId && !isEmpty(line))?.line;
+  const text = picked ? lineText(picked) : null;
+
+  const say = (event: FormEvent) => {
+    event.preventDefault();
+    if (text !== null && talk.say(text)) {
+      hide();
+    }
+  };
+  const pill = ({ id, line, words, counters }: QuickLine) => {
+    const label = isEmpty(line) ? `${lineText(line)}…` : lineText(line);
+    const one = (
+      <LinePill key={id} group={group} text={label} picked={id === pickedId && !isEmpty(line)} disabled={isEmpty(line)} onPick={() => setPicked(id)}>
+        {words ?? label}
+      </LinePill>
+    );
+    return counters ? (
+      <div key={id} className="quick-counted">
+        {one}
+        {counters}
+      </div>
+    ) : (
+      one
+    );
+  };
+  return (
+    <form className="quick-lines" onSubmit={say}>
+      <div className="quick-scroll">
+        <div className="quick-list" role="group" aria-label="lines for now">
+          {lines.map(pill)}
+        </div>
+        {questions.length > 0 && (
+          <Questions talk={talk} asked={asked}>
+            {questions.map(pill)}
+          </Questions>
+        )}
+      </div>
+      <div className="quick-say">
+        <p className={text === null ? 'quick-preview muted' : 'quick-preview'} aria-live="polite">
+          {text === null ? (
+            'Pick a line to say'
+          ) : (
+            <>
+              <Glyph name="LINES" />
+              {text}
+            </>
+          )}
+        </p>
+        <button type="submit" className="primary" disabled={text === null}>
+          Say it
+        </button>
+      </div>
+    </form>
+  );
+}
+
+const EVERYONE = 'EVERYONE';
+
+/** What the bots answer now: of everyone, whoever has something to say; a bot asked by name always. */
+function Questions({ talk, asked, children }: { talk: TableTalk; asked: string | null; children: ReactNode }) {
+  // opened from a bot's portrait for these, which stand last
+  const section = useRef<HTMLDivElement>(null);
+  const [named] = useState(asked !== null);
+  useEffect(() => {
+    if (named) {
+      section.current?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [named]);
+  const names = talk.bots.map((bot) => ({ character: bot.character as string, full: constantLabel('Character', bot.character) }));
+  // Saul and Ellen Tigh share their short one
+  const shared = (name: string) => names.filter(({ full }) => shortName(full) === shortName(name)).length > 1;
+  return (
+    <div ref={section} className="ask-bots" role="group" aria-label="ask the bots">
+      <Segmented
+        name="whom to ask"
+        options={[EVERYONE, ...names.map(({ character }) => character)]}
+        labels={{
+          [EVERYONE]: 'Everyone',
+          ...Object.fromEntries(
+            names.map(({ character, full }) => [
+              character,
+              <>
+                <Portrait character={character} />
+                {shared(full) ? full : shortName(full)}
+              </>,
+            ]),
+          ),
+        }}
+        value={asked ?? EVERYONE}
+        onChange={(character) => useQuickLines.getState().ask(character === EVERYONE ? null : character)}
+      />
+      <div className="quick-list" role="group" aria-label="questions">
+        {children}
+      </div>
     </div>
   );
 }
 
-interface RowProps extends SayProps {
-  moment: Moment;
-}
-
-function LineRow({ kind, ...props }: RowProps & { kind: LineKind }) {
-  const { say, moment } = props;
-  switch (kind) {
-    case 'PLEDGE':
-    case 'PLAYING':
-      return <CardsRow template={kind} {...props} />;
-    case 'SOLO':
-      return <SoloRow say={say} />;
-    case 'OFFER':
-      // another card asked for is another offer
-      return <OfferRow key={moment.asked} {...props} />;
-    case 'SAVE':
-      return (
-        <>
-          <Row line={{ template: 'SAVE_CANT_PASS' }} say={say} />
-          <Row line={{ template: 'SAVE_COSTS_LITTLE' }} say={say} />
-        </>
-      );
-    case 'ORDER':
-      return <OrderRow {...props} />;
-    case 'ROLL':
-      return <Row line={{ template: 'ROLL' }} say={say} />;
-    case 'CLAIM':
-      return <ClaimRow key={moment.seen?.character} {...props} />;
-    case 'DENIAL':
-      return <Row line={{ template: 'DENIAL' }} say={say} />;
-  }
-}
-
-function Row({ line, say, children }: { line: TalkLine; say(text: string): void; children?: ReactNode }) {
-  const text = lineText(line);
+function Portrait({ character }: { character: string }) {
+  const portrait = characterArt(character);
   return (
-    <li>
-      <button type="button" className="quick-line cf" onClick={() => say(text)}>
-        {text}
-      </button>
-      {children}
-    </li>
-  );
-}
-
-const KINDS = ['high', 'mid', 'low'] as const;
-// more than a hand holds
-const MOST = 10;
-
-type CardsTemplate = 'PLEDGE' | 'PLAYING';
-
-const CARDS_LABELS: Record<CardsTemplate, string> = { PLEDGE: 'the cards you promise', PLAYING: 'the cards you play' };
-
-// His counts start from the cards he picked, and again as he picks others.
-function CardsRow({ template, game, say }: RowProps & { template: CardsTemplate }) {
-  const picked = pledgeOf(
-    useCardsForCheck((state) => state.cards),
-    template === 'PLEDGE' ? game.skillCheck : null,
-  );
-  return <Counters key={KINDS.map((kind) => picked[kind]).join()} template={template} picked={picked} say={say} />;
-}
-
-function Counters({ template, picked, say }: { template: CardsTemplate; picked: Pledged; say(text: string): void }) {
-  const [counts, setCounts] = useState(picked);
-  const none = KINDS.every((kind) => counts[kind] === 0);
-  const text = lineText({ template, ...counts });
-  return (
-    <li>
-      <button type="button" className="quick-line cf" disabled={none} onClick={() => say(text)}>
-        {none ? `${text}…` : text}
-      </button>
-      <span className="quick-counters" role="group" aria-label={CARDS_LABELS[template]}>
-        {KINDS.map((kind) => (
-          <span key={kind} className="quick-counter" role="group" aria-label={`${kind} cards`}>
-            <button type="button" aria-label={`one ${kind} card less`} disabled={counts[kind] === 0} onClick={() => setCounts({ ...counts, [kind]: counts[kind] - 1 })}>
-              −
-            </button>
-            <span title={BRACKET_TITLES[kind]}>
-              <b>{counts[kind]}</b> {kind}
-            </span>
-            <button type="button" aria-label={`one ${kind} card more`} disabled={counts[kind] === MOST} onClick={() => setCounts({ ...counts, [kind]: counts[kind] + 1 })}>
-              +
-            </button>
-          </span>
-        ))}
+    portrait && (
+      <span aria-hidden="true">
+        <ArtImg art={portrait} preview={false} />
       </span>
-    </li>
+    )
   );
 }
 
-const BRACKET_TITLES: Record<(typeof KINDS)[number], string> = {
-  high: `strength ${TALK.brackets.HIGH} or 6`,
-  mid: `strength ${TALK.brackets.MID} or ${TALK.brackets.HIGH - 1}`,
-  low: `strength 0 to ${TALK.brackets.MID - 1}`,
-};
+// a pledge of no cards yet
+function isEmpty(line: TalkLine): boolean {
+  return 'high' in line && countsText(line) === '';
+}
+
+// The template's words, with what stands for each thing it names.
+function wordsOf(template: string, named: Record<string, ReactNode> = {}): ReactNode {
+  return (TALK.templates[template] ?? '').split(/\{(\w+)}/).map((piece, at) => <Fragment key={at}>{at % 2 === 1 ? named[piece] : piece}</Fragment>);
+}
+
+const simple = (template: SimpleTemplate): QuickLine => ({ id: template, line: { template } });
 
 const ALONE = '';
 
-function SoloRow({ say }: { say(text: string): void }) {
-  const [card, setCard] = useState(ALONE);
-  return (
-    <Row line={card === ALONE ? { template: 'SOLO' } : { template: 'SOLO_WITH', card }} say={say}>
-      <select aria-label="the card it takes" value={card} onChange={(event) => setCard(event.target.value)}>
-        <option value={ALONE}>without another card</option>
-        {TALK.soloCards.map((one) => (
-          <option key={one} value={one}>
-            with {TALK.cards[one]}
-          </option>
-        ))}
-      </select>
-    </Row>
-  );
+type Change = (id: string, change: Choices) => void;
+
+function linesOf(kind: LineKind, { game, me, moment }: TableTalk, cards: Parameters<typeof pledgeOf>[0], choices: Choices, change: Change): QuickLine[] {
+  switch (kind) {
+    case 'PLEDGE':
+    case 'PLAYING': {
+      const counts = choices.counts ?? pledgeOf(cards, kind === 'PLEDGE' ? game.skillCheck : null);
+      const line: TalkLine = { template: kind, ...counts };
+      return [
+        {
+          id: kind,
+          line,
+          counters: <CardCounters label={kind === 'PLEDGE' ? 'the cards you promise' : 'the cards you play'} counts={counts} onChange={(next) => change(kind, { counts: next })} />,
+        },
+      ];
+    }
+    case 'SOLO': {
+      const solo = lineText({ template: 'SOLO' });
+      const askable = soloCards(moment);
+      const card = askable.find((one) => one === choices.solo);
+      return [
+        {
+          id: kind,
+          line: card ? { template: 'SOLO_WITH', card } : { template: 'SOLO' },
+          words: (
+            <>
+              {solo}{' '}
+              {askable.length > 0 && (
+                <LineChoice label="the card it takes" value={card ?? ALONE} onChange={(value) => change(kind, { solo: value })}>
+                  <option value={ALONE}>without another card</option>
+                  {askable.map((one) => (
+                    <option key={one} value={one}>
+                      {lineText({ template: 'SOLO_WITH', card: one }).slice(solo.length).trim()}
+                    </option>
+                  ))}
+                </LineChoice>
+              )}
+            </>
+          ),
+        },
+      ];
+    }
+    case 'OFFER': {
+      const held = moment.playable.filter((card) => holds(me, card));
+      // a hidden Cylon may offer one he doesn't hold
+      const rest = moment.playable.filter((card) => !held.includes(card));
+      const card = moment.playable.find((one) => one === choices.offer) ?? moment.asked ?? held[0] ?? rest[0];
+      const words = wordsOf(kind, {
+        card: (
+          <LineChoice label="the card to play" value={card} onChange={(value) => change(kind, { offer: value })}>
+            {held.length > 0 && <optgroup label="In your hand">{held.map(cardOption)}</optgroup>}
+            {rest.length > 0 && <optgroup label="Not in your hand">{rest.map(cardOption)}</optgroup>}
+          </LineChoice>
+        ),
+      });
+      return [{ id: kind, line: { template: kind, card }, words }];
+    }
+    case 'SAVE':
+      return [simple('SAVE_CANT_PASS'), simple('SAVE_COSTS_LITTLE'), simple('CAN_PASS')];
+    case 'ORDER': {
+      const promises = promisesOf(me);
+      const locations = locationsOf(game);
+      const promise = promises.find((one) => one === choices.promise) ?? (me.location === 'SICKBAY' ? 'ORDER_LEAVE_SICKBAY' : 'ORDER');
+      const location = choices.location ?? (me.location && locations.includes(me.location) ? me.location : locations[0]);
+      const words = (
+        <>
+          {wordsOf(kind)}{' '}
+          <LineChoice label="what you promise" value={promise} onChange={(value) => change(kind, { promise: value })}>
+            {promises.map((one) => (
+              <option key={one} value={one}>
+                {promiseLabel(one)}
+              </option>
+            ))}
+          </LineChoice>{' '}
+          {promise === 'ORDER_USE_LOCATION' && (
+            <LineChoice label="the location" value={location} onChange={(value) => change(kind, { location: value })}>
+              {locations.map((one) => (
+                <option key={one} value={one}>
+                  {TALK.locations[one]}
+                </option>
+              ))}
+            </LineChoice>
+          )}
+        </>
+      );
+      return [{ id: kind, line: promise === 'ORDER_USE_LOCATION' ? { template: promise, location } : { template: promise }, words }];
+    }
+    case 'ROLL':
+    case 'DENIAL':
+      return [simple(kind)];
+    case 'CLAIM': {
+      const characters = othersOf(game, me);
+      if (characters.length === 0) {
+        return [];
+      }
+      const character = choices.character ?? moment.seen?.character ?? characters[0];
+      const verdict = choices.verdict ?? (moment.seen && !moment.seen.cylon ? 'HUMAN' : 'CYLON');
+      const words = (
+        <>
+          <LineChoice label="the character" value={character} onChange={(value) => change(kind, { character: value })}>
+            {characters.map((one) => (
+              <option key={one} value={one}>
+                {TALK.characters[one]}
+              </option>
+            ))}
+          </LineChoice>{' '}
+          <LineChoice label="human or Cylon" value={verdict} onChange={(value) => change(kind, { verdict: value === 'HUMAN' ? 'HUMAN' : 'CYLON' })}>
+            {(['CYLON', 'HUMAN'] as const).map((one) => (
+              <option key={one} value={one}>
+                {(TALK.templates[one] ?? '').replace('{character}', '').trim()}
+              </option>
+            ))}
+          </LineChoice>
+        </>
+      );
+      return [{ id: kind, line: { template: verdict, character }, words }];
+    }
+  }
 }
 
-function OfferRow({ me, moment, say }: RowProps) {
-  const cards = Object.keys(TALK.cards);
-  const held = cards.filter((card) => (me.skillCards?.cards ?? []).some((one) => one.type === card));
-  const rest = cards.filter((card) => !held.includes(card));
-  const [chosen, setCard] = useState<string | null>(null);
-  const card = chosen ?? moment.asked ?? held[0] ?? rest[0];
-  const options = (some: string[]) =>
-    some.map((one) => (
-      <option key={one} value={one}>
-        {TALK.cards[one]}
-      </option>
-    ));
-  return (
-    <Row line={{ template: 'OFFER', card }} say={say}>
-      <select aria-label="the card to play" value={card} onChange={(event) => setCard(event.target.value)}>
-        {held.length > 0 && <optgroup label="In your hand">{options(held)}</optgroup>}
-        <optgroup label="Not in your hand">{options(rest)}</optgroup>
-      </select>
-    </Row>
-  );
+function questionOf(question: Question, asked: string | null, choices: Choices, change: Change): QuickLine {
+  const id = `ASK_${question}`;
+  const card = choices.play ?? TALK.soloCards[0] ?? '';
+  const line = questionLine(question, asked, card);
+  const words = wordsOf(line.template, {
+    character: asked && TALK.characters[asked],
+    card: (
+      <LineChoice label="the card to ask for" value={card} onChange={(value) => change(id, { play: value })}>
+        {TALK.soloCards.map(cardOption)}
+      </LineChoice>
+    ),
+  });
+  return { id, line, words };
 }
 
-const PROMISES: (SimpleTemplate | 'ORDER_USE_LOCATION')[] = ['ORDER', 'ORDER_ESCORT', 'ORDER_ATTACK', 'ORDER_PLAY_CARD', 'ORDER_USE_LOCATION'];
-
-function OrderRow({ game, me, say }: RowProps) {
-  const inSickbay = me.location === 'SICKBAY';
-  const promises = inSickbay ? [...PROMISES, 'ORDER_LEAVE_SICKBAY' as const] : PROMISES;
-  const locations = locationsOf(game);
-  const [chosen, setPromise] = useState<string | null>(null);
-  const [place, setPlace] = useState<string | null>(null);
-  const promise = promises.find((one) => one === chosen) ?? (inSickbay ? 'ORDER_LEAVE_SICKBAY' : 'ORDER');
-  const location = place ?? (me.location && locations.includes(me.location) ? me.location : locations[0]);
+function cardOption(card: string) {
   return (
-    <Row line={promise === 'ORDER_USE_LOCATION' ? { template: promise, location } : { template: promise }} say={say}>
-      <select aria-label="what you promise" value={promise} onChange={(event) => setPromise(event.target.value)}>
-        {promises.map((one) => (
-          <option key={one} value={one}>
-            {promiseLabel(one)}
-          </option>
-        ))}
-      </select>
-      {promise === 'ORDER_USE_LOCATION' && (
-        <select aria-label="the location" value={location} onChange={(event) => setPlace(event.target.value)}>
-          {locations.map((one) => (
-            <option key={one} value={one}>
-              {TALK.locations[one]}
-            </option>
-          ))}
-        </select>
-      )}
-    </Row>
+    <option key={card} value={card}>
+      {TALK.cards[card]}
+    </option>
   );
 }
 
@@ -224,40 +372,4 @@ function OrderRow({ game, me, say }: RowProps) {
 function promiseLabel(template: string): string {
   const promise = (TALK.templates[template] ?? '').split(': ')[1];
   return promise ? promise.replace(/\{\w+}/, '…') : 'without a promise';
-}
-
-function locationsOf(game: GameProjection): string[] {
-  return [
-    ...(game.galactica?.locations ?? []),
-    ...(game.pegasus?.locations ?? []),
-    ...(game.demetrius ?? []),
-    ...(game.rebelBasestar?.locations ?? []),
-    ...(game.newCaprica?.locations ?? []),
-  ].flatMap(({ location }) => (location && TALK.locations[location] ? [location as string] : []));
-}
-
-function ClaimRow({ game, me, moment, say }: RowProps) {
-  const players = (game.players ?? []).filter((player) => player.number !== me.number && player.character && !player.revealedCylon);
-  const [chosen, setCharacter] = useState<string | null>(null);
-  const [verdict, setVerdict] = useState<'CYLON' | 'HUMAN' | null>(null);
-  if (players.length === 0) {
-    return null;
-  }
-  const character = chosen ?? moment.seen?.character ?? (players[0].character as string);
-  const template = verdict ?? (moment.seen && !moment.seen.cylon ? 'HUMAN' : 'CYLON');
-  return (
-    <Row line={{ template, character }} say={say}>
-      <select aria-label="the character" value={character} onChange={(event) => setCharacter(event.target.value)}>
-        {players.map((player) => (
-          <option key={player.number} value={player.character as string}>
-            {constantLabel('Character', player.character)}
-          </option>
-        ))}
-      </select>
-      <select aria-label="human or Cylon" value={template} onChange={(event) => setVerdict(event.target.value === 'HUMAN' ? 'HUMAN' : 'CYLON')}>
-        <option value="CYLON">a Cylon</option>
-        <option value="HUMAN">human</option>
-      </select>
-    </Row>
-  );
 }

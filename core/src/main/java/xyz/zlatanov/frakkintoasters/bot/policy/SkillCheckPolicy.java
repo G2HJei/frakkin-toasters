@@ -597,6 +597,10 @@ public final class SkillCheckPolicy implements Policy {
             return Score.of(situation, List.of(passing));
         }
         val outcomes = new Outcomes(situation);
+        val word = CardAsk.promised(situation).flatMap(card -> playedBefore(decide, card));
+        if (word.isPresent()) {
+            return Score.only(new BotMove.Submit(word.get()), "as it said", AGREED);
+        }
         val odds = outcomes.odds().orElseThrow();
         val hit = SoloPlan.hit(situation);
         // The card for who passes it alone, or the seat's own where that is the seat; the others stay in the hand for it.
@@ -638,11 +642,8 @@ public final class SkillCheckPolicy implements Policy {
                         || hit != situation.seat() && !outcomes.knownCylon(hit)))) {
                     continue;
                 }
-                val gain = outcomes.forSide(before.humans(card)) - (human && card.type().reckless() ? RECKLESS : 0);
-                val cost = outcomes.cost(List.of(card));
-                // played before, its strength doesn't go into the check
-                val instead = Math.max(0, outcomes.forSide(before.into(card)) - cost);
-                val net = gain - cost - instead;
+                val gain = before.gain(card);
+                val net = before.net(card);
                 if (net > 0) {
                     worth.add(new Candidate(null, shape, List.of(at), List.of(card), net,
                             String.format(Locale.ROOT, "%s, worth %.1f", card.type(), gain)));
@@ -655,6 +656,14 @@ public final class SkillCheckPolicy implements Policy {
         val weighed = new ArrayList<>(weighed(decide.answers(), scored, 0));
         weighed.add(passing);
         return Score.of(situation, weighed);
+    }
+
+    /**
+     * What a card of the human seat's played before the active check adds to its side, less what it costs.
+     */
+    static double net(Situation situation, Outcomes outcomes, SkillCard card) {
+        return new BeforeCheck(situation, outcomes, outcomes.odds().orElseThrow(),
+                outcomes.results(situation.projection().skillCheck().type(), SoloPlan.hit(situation))).net(card);
     }
 
     // the answer that plays the weakest card of the type before the check
@@ -702,6 +711,17 @@ public final class SkillCheckPolicy implements Policy {
      * What a card played before the active check does for the humans, as the seat expects the check to go.
      */
     private record BeforeCheck(Situation situation, Outcomes outcomes, CheckOdds odds, double[] results) {
+
+        double gain(SkillCard card) {
+            return outcomes.forSide(humans(card)) - (human() && card.type().reckless() ? RECKLESS : 0);
+        }
+
+        double net(SkillCard card) {
+            val cost = outcomes.cost(List.of(card));
+            // played before, its strength doesn't go into the check
+            val instead = Math.max(0, outcomes.forSide(into(card)) - cost);
+            return gain(card) - cost - instead;
+        }
 
         double humans(SkillCard card) {
             val now = Outcomes.expected(odds.odds(), results);

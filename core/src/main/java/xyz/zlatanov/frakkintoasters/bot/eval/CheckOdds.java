@@ -302,8 +302,9 @@ public final class CheckOdds {
                 val quiet = talked && playsAfter(game, player.number(), seat)
                         && memory.checks().stream()
                         .anyMatch(check -> check != remembered && check.promised(player.number()));
-                others.add(expected(expected, s,
-                        saved ? talk.saved() : doubted ? talk.doubted() : quiet ? talk.quiet() : 1));
+                val refused = talked && believed.test(player.number()) && remembered.refused(player.number());
+                others.add(expected(expected, s, refused ? 0
+                        : saved ? talk.saved() : doubted ? talk.doubted() : quiet ? talk.quiet() : 1));
             } else if (deal.get().soloist() == player.number()) {
                 others.add(new Cards(alone / meanOf(counted(active)), s, true));
             } else {

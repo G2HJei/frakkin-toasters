@@ -331,7 +331,8 @@ I (play by email) and N (the mobile app) are done as they are; what they list as
   answers for nobody: a player out of time loses the seat, and the game waits there for a bot.
 - **Chat** (2026-11-22): only public chat. One chat for players and observers (2026-11-25). The bots talk in it like
   everyone else (2026-12-30), so the table hears all they say to each other; each player can hide their lines for
-  himself.
+  himself. They answer what people ask them (2026-12-31), and a player's cards for a skill check are said as he confirms
+  them, unless he unchecks it.
 - **Hosting** (2026-11-22): self-hosted on a single small VPS, free to sign up.
 - **Bots** (2026-12-03): in, as seats and as practice opponents. This reverses "out of scope" from 2026-11-22. Built
   2026-12-10, with heuristics; playing well is left (J).

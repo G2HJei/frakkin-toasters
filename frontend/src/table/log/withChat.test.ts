@@ -9,7 +9,7 @@ function line(key: string, at: string | null): LogLine {
 }
 
 function message(id: number, at: string | null): ChatLine {
-  return { id, userId: 'u2', playerNumber: 2, text: `message ${id}`, at, admin: false, bot: false, seatChange: null, after: null };
+  return { id, userId: 'u2', playerNumber: 2, text: `message ${id}`, at, admin: false, bot: false, understood: false, seatChange: null, after: null };
 }
 
 function places(lines: LogLine[], messages: ChatLine[], log: LogEntry[] = lines.map((one) => one.entry)) {

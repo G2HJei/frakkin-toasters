@@ -38,11 +38,13 @@ public class ChatMessages {
     public record Stored(ChatLine line, String writer, Integer sequence) {
     }
 
-    Stored add(UUID gameBundleId, UUID userId, Integer playerNumber, String text, Instant at, Integer sequence) {
+    Stored add(UUID gameBundleId, UUID userId, Integer playerNumber, String text, Instant at, Integer sequence,
+               boolean understood) {
         return jdbc.sql("""
                         WITH c AS (
-                            INSERT INTO chat_message (game_bundle_id, user_id, player_number, text, created_at, sequence)
-                            VALUES (:game, :user, :seat, :text, :at, :sequence)
+                            INSERT INTO chat_message (game_bundle_id, user_id, player_number, text, created_at, sequence,
+                                                      understood)
+                            VALUES (:game, :user, :seat, :text, :at, :sequence, :understood)
                             RETURNING *)
                         """ + WRITTEN)
                 .param("game", gameBundleId)
@@ -51,6 +53,7 @@ public class ChatMessages {
                 .param("text", text)
                 .param("at", Timestamp.from(at))
                 .param("sequence", sequence)
+                .param("understood", understood)
                 .query(ChatMessages::stored)
                 .single();
     }
@@ -61,8 +64,9 @@ public class ChatMessages {
     Optional<Stored> addOfBot(UUID gameBundleId, UUID botId, int playerNumber, String text, Instant at, int sequence) {
         return jdbc.sql("""
                         WITH c AS (
-                            INSERT INTO chat_message (game_bundle_id, user_id, player_number, text, created_at, sequence)
-                            SELECT p.game_bundle_id, p.user_id, p.player_number, :text, :at, :sequence FROM participant p
+                            INSERT INTO chat_message (game_bundle_id, user_id, player_number, text, created_at, sequence,
+                                                      understood)
+                            SELECT p.game_bundle_id, p.user_id, p.player_number, :text, :at, :sequence, true FROM participant p
                             WHERE p.game_bundle_id = :game AND p.user_id = :bot AND p.player_number = :seat
                             RETURNING *)
                         """ + WRITTEN)
@@ -174,7 +178,7 @@ public class ChatMessages {
         val line = new ChatLine(row.getLong("id"), userId == null ? null : userId.toString(),
                 (Integer) row.getObject("player_number"), row.getString("text"),
                 row.getTimestamp("created_at").toInstant().toString(), userId == null, row.getBoolean("by_bot"),
-                change == null ? null : SeatChange.valueOf(change), null);
+                row.getBoolean("understood"), change == null ? null : SeatChange.valueOf(change), null);
         return new Stored(line, row.getString("writer"), (Integer) row.getObject("sequence"));
     }
 }

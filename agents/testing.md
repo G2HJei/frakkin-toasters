@@ -118,10 +118,11 @@ The bots' talk ([bots.md](bots.md#talk)):
 
 | Test | What it covers |
 |---|---|
-| `LineTextTest` | every line of every card, location and character read back as itself, the lenient forms, and what isn't a line (a question, a negation, a quotation, a name two characters have) |
+| `LineTextTest` | every line of every card, location and character read back as itself, the lenient forms, a question by its usual words and whom it is put to, and what isn't a line (a statement with a question mark, a negation, a quotation, a name two characters have) |
 | `CueTest`, `TalkRoundTest` | what there is to talk about at a pause, none in an interrupt window; who speaks when, one round of reactions, no word where the opener says nothing, a round held again when the game moved on |
 | `BotMemoryTest` | a line heard where it was said, a memory folded at once and step by step, a seat that changes hands, the orders, looks and claims |
-| `CheckTalkTest`, `OrderTalkTest`, `LoyaltyTalkTest` | the bots of a set-up game talk and then do what they said, or don't (`TalkTable`): a promise kept or replaced, the cards named as they go in, truly or not, a solo with another's card, keeping out and stepping in, the Reckless card that stays, a check not worth the cards, an order used as promised, the trick, "Strategic Planning" on a roll, an accusation and a denial |
+| `AnswerTalkTest` | what the bots answer a person: by name always, to everyone only with something to say, a hidden Cylon's answers, a promised card played |
+| `CheckTalkTest`, `OrderTalkTest`, `LoyaltyTalkTest` | the bots of a set-up game talk and then do what they said, or don't (`TalkTable`): a promise kept or replaced, the cards named as they go in, truly or not, a solo with another's card, keeping out and stepping in, the Reckless card that stays, a check not worth the cards, an order used as promised, or refused to a person, a card asked for before the check, the trick, "Strategic Planning" on a roll, an accusation and a denial |
 | `SuspicionTest` | what a word is worth: a missing card, one named that isn't there, a broken solo, cards nobody asked for, an order misused, a claim against the deals of the Loyalty deck |
 
 One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `MutinyCardEventsTest`,

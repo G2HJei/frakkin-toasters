@@ -5,16 +5,23 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 import xyz.zlatanov.frakkintoasters.bot.talk.Bracket;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.CanPass;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Claim;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Denial;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.GiveOrder;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Offer;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.OrderRequest;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Playing;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Pledge;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Promise;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Question;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Question.About;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Refusal;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Refusal.Asked;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.RollRequest;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Save;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Solo;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Suspect;
 import xyz.zlatanov.frakkintoasters.bot.talk.LineText;
 import xyz.zlatanov.frakkintoasters.bot.talk.LineText.Template;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -75,10 +82,25 @@ final class TalkSchema {
             case CYLON -> new Claim(Character.KARA_STARBUCK_THRACE, true);
             case HUMAN -> new Claim(Character.SAUL_TIGH, false);
             case DENIAL -> new Denial();
+            case ASK_ADD -> new Question(About.ADD, null);
+            case ASK_ADD_TO -> new Question(About.ADD, Character.LAURA_ROSLIN);
+            case ASK_SAVE -> new Question(About.SAVE, null);
+            case ASK_SAVE_TO -> new Question(About.SAVE, Character.LAURA_ROSLIN);
+            case ASK_SUSPECT -> new Question(About.SUSPECT, null);
+            case ASK_SUSPECT_TO -> new Question(About.SUSPECT, Character.LAURA_ROSLIN);
+            case ASK_PLAY -> new Question(About.PLAY, SkillCardType.JURY_RIGGED, null);
+            case ASK_PLAY_TO -> new Question(About.PLAY, SkillCardType.JURY_RIGGED, Character.LAURA_ROSLIN);
+            case CAN_PASS -> new CanPass();
+            case SUSPECT -> new Suspect(Character.SAUL_TIGH);
+            case SUSPECT_NOBODY -> new Suspect(null);
+            case GIVE_ORDER -> new GiveOrder(Character.SAUL_TIGH);
+            case WONT_ADD -> new Refusal(Asked.ADD);
+            case WONT_PLAY -> new Refusal(Asked.PLAY, SkillCardType.JURY_RIGGED);
+            case WONT_GIVE_ORDER -> new Refusal(Asked.ORDER);
         };
     }
 
-    // what the line puts in its template's placeholder
+    // what the line puts in its template's placeholders
     private static ObjectNode named(Line line, ObjectNode sample) {
         return switch (line) {
             case Pledge(var high, var mid, var low) -> sample.put("high", high).put("mid", mid).put("low", low);
@@ -93,6 +115,18 @@ final class TalkSchema {
             case OrderRequest ignored -> sample;
             case RollRequest ignored -> sample;
             case Denial ignored -> sample;
+            case Question(var ignored, var card, var to) -> {
+                if (to != null) {
+                    sample.put("character", to.name());
+                }
+                yield card == null ? sample : sample.put("card", card.name());
+            }
+            case Suspect(var character) when character != null -> sample.put("character", character.name());
+            case Suspect ignored -> sample;
+            case GiveOrder(var character) -> sample.put("character", character.name());
+            case Refusal(var ignored, var card) when card != null -> sample.put("card", card.name());
+            case Refusal ignored -> sample;
+            case CanPass ignored -> sample;
         };
     }
 }

@@ -29,6 +29,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec;
 import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
 import xyz.zlatanov.frakkintoasters.backend.statistics.StatisticsStore;
+import xyz.zlatanov.frakkintoasters.bot.talk.LineText;
 import xyz.zlatanov.frakkintoasters.bot.talk.Said;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput;
@@ -57,6 +58,7 @@ import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -66,6 +68,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -281,6 +284,21 @@ public class GameSessions {
                         && decisions.getFirst().action() == PlayCardsBeforeSkillCheckEvent.class)
                 .filter(input -> !bundles.botSeats(session.gameBundleId()).containsAll(input.players()))
                 .isPresent();
+    }
+
+    /**
+     * Whether there are bots at the table who take what the seat says now for a line they know. They listen to nobody
+     * without a character, nor to a revealed Cylon.
+     */
+    public boolean understood(UUID gameBundleId, int playerNumber, String text) {
+        return withLock(gameBundleId, () -> {
+            val view = session(gameBundleId).view();
+            val speaker = view.player(playerNumber);
+            return speaker.character() != null && !speaker.isRevealedCylon()
+                    && !LineText.read(text, view.players().stream().map(PlayerView::character).filter(Objects::nonNull)
+                    .toList()).isEmpty()
+                    && !bundles.botSeats(gameBundleId).isEmpty();
+        });
     }
 
     /**

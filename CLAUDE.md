@@ -42,9 +42,9 @@ auto-pass toggles the engine passes for, the cards a player chooses ahead for a 
 statistics, achievements and finished games with what he chooses to show there, beside the site's own statistics), the game options a host picks (bans by the host or by the players in turn, starting resources, the truly
 blind jump, the solo Cylon handicap, balanced Motives, the Personal Goals, the Final Five and the wait for everyone's interrupt cards, which are off by default, and in a practice game the player who starts as a Cylon),
 and the bots of roadmap J (seats a bot holds in a lobby or a running game, practice games, the lines they say in the
-chat to plan skill checks and "Executive Orders", which people can say to them too, and the arena that plays bots
-against bots, `./gradlew :core:arena`). The bots look one move ahead: between "Steady" bots the
-humans win about 21% at Kobol, and playing well (search) is what is left of J.
+chat to plan skill checks and "Executive Orders", which people can say to them too, their answers to what people ask,
+and the arena that plays bots against bots, `./gradlew :core:arena`). The bots look one move ahead: between "Steady"
+bots the humans win about 21% at Kobol, and playing well (search) is what is left of J.
 Milestones A to D of the roadmap are done (`roadmap.md` lists only what is left): games play to an ending
 (`./gradlew :core:fuzz`, also `-Pobjective=EARTH`, `IONIAN_NEBULA` and `NEW_CAPRICA`: bots play, and every answer of
 every pause is tried on a copy; random answers at 10,000 seeds per player count left only `NO_END` games, a valid stall

@@ -3,18 +3,25 @@ package xyz.zlatanov.frakkintoasters.bot.talk;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.CanPass;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Claim;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Denial;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.GiveOrder;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Offer;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.OrderRequest;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Playing;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Pledge;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Promise;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Question;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Question.About;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Refusal;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.RollRequest;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Save;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Solo;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Suspect;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -26,6 +33,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.GUTS_AND_INITIATIVE;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.JURY_RIGGED;
@@ -40,12 +48,20 @@ class LineTextTest {
         val lines = new ArrayList<Line>(List.of(new Pledge(1, 2, 1), new Pledge(0, 0, 1), new Pledge(10, 0, 3),
                 new Playing(new Pledge(2, 0, 1)), new Playing(new Pledge(0, 12, 0)), new Solo(null),
                 new Save(Save.Reason.CANT_PASS), new Save(Save.Reason.COSTS_LITTLE), new OrderRequest(null),
-                new RollRequest(), new Denial()));
+                new RollRequest(), new Denial(), new CanPass(), new Suspect(null), new Refusal(Refusal.Asked.ADD),
+                new Refusal(Refusal.Asked.ORDER)));
         for (val card : LineText.CARDS) {
             lines.add(new Offer(card));
+            lines.add(new Refusal(Refusal.Asked.PLAY, card));
             if (card.playableBeforeSkillCheck()) {
                 lines.add(new Solo(card));
+                lines.add(new Question(About.PLAY, card, null));
+                lines.add(new Question(About.PLAY, card, SAUL_TIGH));
             }
+        }
+        for (val about : List.of(About.ADD, About.SAVE, About.SUSPECT)) {
+            lines.add(new Question(about, null));
+            lines.add(new Question(about, KARA_STARBUCK_THRACE));
         }
         for (val kind : Promise.Kind.values()) {
             if (kind != Promise.Kind.USE_LOCATION) {
@@ -58,6 +74,9 @@ class LineTextTest {
         for (val character : Character.values()) {
             lines.add(new Claim(character, true));
             lines.add(new Claim(character, false));
+            lines.add(new Suspect(character));
+            lines.add(new GiveOrder(character));
+            lines.add(new Question(About.SUSPECT, character));
         }
         return lines.stream();
     }
@@ -66,7 +85,13 @@ class LineTextTest {
     @MethodSource("everyLine")
     void everyLineReadsBackAsItself(Line line) {
         // two sheets of a character are never in the same game (rule A3.7.2.1), and he has the same name on both
-        val named = line instanceof Claim(var character, var ignored) ? List.of(character) : TABLE;
+        val named = switch (line) {
+            case Claim(var character, var ignored) -> List.of(character);
+            case Suspect(var character) when character != null -> List.of(character);
+            case GiveOrder(var character) -> List.of(character);
+            case Question(var ignored, var card, var to) when card == null && to != null -> List.of(to);
+            default -> TABLE;
+        };
         assertEquals(List.of(line), LineText.read(LineText.write(line), named), () -> LineText.write(line));
     }
 
@@ -119,6 +144,34 @@ class LineTextTest {
         assertEquals(List.of(new Denial()), read("I am human!!"));
     }
 
+    static Stream<Arguments> questions() {
+        return Stream.of(
+                arguments(new Question(About.ADD, null), List.of("can anybody add more", "Can you add more?", "Who can add more?",
+                        "Can someone add something?", "How much can you add?", "What can you add?", "Can anyone help?",
+                        "Can you add any more cards please?")),
+                arguments(new Question(About.ADD, KARA_STARBUCK_THRACE), List.of("Starbuck, can you add more?",
+                        "Can you add more, Kara?", "Kara \"Starbuck\" Thrace can you help us?", "thrace what can you add")),
+                arguments(new Question(About.SAVE, null), List.of("should we save?", "Should we save our cards",
+                        "Can we pass this?", "Do we save the cards?")),
+                arguments(new Question(About.SAVE, SAUL_TIGH), List.of("Tigh, can we pass this check?", "Should we save, Saul?")),
+                arguments(new Question(About.SUSPECT, null), List.of("Whom do you suspect?", "Who's the Cylon?",
+                        "who is a cylon", "Who do you think is a Cylon?")),
+                arguments(new Question(About.SUSPECT, SAUL_TIGH), List.of("Tigh who do you suspect", "Who is the Cylon, Tigh?")),
+                arguments(new Question(About.PLAY, JURY_RIGGED, null), List.of("Can anyone play Jury Rigged?",
+                        "Who has \"Jury Rigged\"?", "Does anybody have jury rigged?", "Who can play Jury Rigged?")),
+                arguments(new Question(About.PLAY, GUTS_AND_INITIATIVE, SAUL_TIGH), List.of("Tigh, do you have Guts and Initiative?",
+                        "Can you play Guts and Initiative, Saul Tigh?")),
+                arguments(new RollRequest(), List.of("Can anyone play Strategic Planning?", "Tigh, can you play Strategic Planning?")),
+                arguments(new OrderRequest(null), List.of("Can I have an Executive Order?", "Can you give me an Executive Order?",
+                        "Tigh, could I get an Executive Order please?")));
+    }
+
+    @ParameterizedTest
+    @MethodSource("questions")
+    void aQuestionIsReadByItsUsualWordsAndWhomItIsPutTo(Line line, List<String> texts) {
+        texts.forEach(text -> assertEquals(List.of(line), read(text), text));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"Kara \"Starbuck\" Thrace", "Kara Starbuck Thrace", "Kara Thrace", "starbuck", "\"Starbuck\"",
             "Kara", "THRACE"})
@@ -153,6 +206,9 @@ class LineTextTest {
             "Tigh isn't human", "Don't give me an Executive Order",
             // questions
             "I can solo pass this?", "Tigh is a Cylon?", "Is Tigh a Cylon?", "I'll add 1 high?", "Give me an Executive Order?",
+            "Why can you add more?", "Boomer, can you add more?", "Tigh, can you add more, Kara?", "Can you play a card?",
+            "Can you play Repair?", "Can't you add more?", "We can pass this?", "\"Can anyone add more?\"",
+            "He asked who do you suspect",
             // somebody else's words
             "\"I can solo pass this\"", "“Tigh is a Cylon”", "He said \"wait. Tigh is a Cylon. Really\"",
             "Tigh said I can solo pass this",

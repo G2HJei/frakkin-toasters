@@ -3,9 +3,12 @@ package xyz.zlatanov.frakkintoasters.bot.policy;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.bot.BotMemory.RollCard;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.GiveOrder;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.OrderRequest;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Promise;
 import xyz.zlatanov.frakkintoasters.bot.talk.Line.Promise.Kind;
+import xyz.zlatanov.frakkintoasters.bot.talk.Line.Refusal;
+import xyz.zlatanov.frakkintoasters.bot.talk.LineText;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ExecutiveOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.PresidentTitleActionEvent;
@@ -254,6 +257,61 @@ class OrderTalkTest {
                 .action();
 
         assertEquals(CommandEvent.class, table.actions(SAUL_TIGH).getFirst());
+    }
+
+    // Dualla answers as she takes her action: only then she has decided.
+    @Test
+    void aPersonWhoAsksForAnOrderHearsWhetherHeGetsIt() {
+        val given = fuel().at(KARA_STARBUCK_THRACE, RESEARCH_LAB)
+                .says(SAUL_TIGH, new OrderRequest(new Promise(Kind.PLAY_CARD))).action();
+        assertEquals(List.of("Saul Tigh: Give me an Executive Order: I'll play a card",
+                "Anastasia \"Dee\" Dualla: I'll give Saul Tigh an Executive Order"), given.chat);
+        assertEquals(given.seat(SAUL_TIGH), given.order().target());
+
+        val another = dualla().human(CALLANDRA_CALLY_TYROL, KARA_STARBUCK_THRACE, LOUIS_HOSHI, ANASTASIA_DEE_DUALLA)
+                .says(LOUIS_HOSHI, new OrderRequest(null)).action();
+        assertEquals("Anastasia \"Dee\" Dualla: I'll give Kara \"Starbuck\" Thrace an Executive Order", another.chat.getLast());
+    }
+
+    // Tyrol has had his action when Tigh asks.
+    @Test
+    void theNextPlayerGivesTheOrderAPersonAskedForTooLate() {
+        val table = fuel().at(KARA_STARBUCK_THRACE, RESEARCH_LAB);
+        table.setUp(ops -> {
+            ops.changeCurrentPlayer(table.seat(CALLANDRA_CALLY_TYROL));
+            ops.startTurn();
+        });
+        table.says(SAUL_TIGH, new OrderRequest(new Promise(Kind.PLAY_CARD))).hear();
+        table.setUp(ops -> {
+            ops.changeCurrentPlayer(table.seat(ANASTASIA_DEE_DUALLA));
+            ops.startTurn();
+        });
+        table.action();
+
+        assertEquals(List.of("Saul Tigh: Give me an Executive Order: I'll play a card",
+                "Anastasia \"Dee\" Dualla: I'll give Saul Tigh an Executive Order"), table.chat);
+        assertEquals(table.seat(SAUL_TIGH), table.order().target());
+    }
+
+    @Test
+    void whoGivesNoOrderRefusesIt() {
+        val table = new TalkTable(LOUIS_HOSHI, KARA_STARBUCK_THRACE, ANASTASIA_DEE_DUALLA)
+                .human(LOUIS_HOSHI, KARA_STARBUCK_THRACE, ANASTASIA_DEE_DUALLA)
+                .at(ANASTASIA_DEE_DUALLA, RESEARCH_LAB).hand(ANASTASIA_DEE_DUALLA, card(1, REPAIR))
+                .says(LOUIS_HOSHI, new OrderRequest(null)).action();
+
+        assertEquals(List.of("Louis Hoshi: Give me an Executive Order",
+                "Anastasia \"Dee\" Dualla: I won't give an Executive Order"), table.chat);
+    }
+
+    @Test
+    void onceTheOrderIsSpokenForNobodyElseAsksForIt() {
+        for (val said : List.of(new Refusal(Refusal.Asked.ORDER), new GiveOrder(LOUIS_HOSHI))) {
+            val table = dualla().human(CALLANDRA_CALLY_TYROL, KARA_STARBUCK_THRACE, LOUIS_HOSHI, ANASTASIA_DEE_DUALLA)
+                    .says(ANASTASIA_DEE_DUALLA, said).action();
+
+            assertEquals(List.of("Anastasia \"Dee\" Dualla: " + LineText.write(said)), table.chat);
+        }
     }
 
     // The giver may have escorted the last one himself before he gives the order.

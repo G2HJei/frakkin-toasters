@@ -149,4 +149,77 @@ public sealed interface Line {
      */
     record Denial() implements Line {
     }
+
+    /**
+     * What a player asks the others.
+     *
+     * @param card of {@code PLAY}, {@code null} for any other question
+     * @param to   whom he asks by name, who then owes him an answer; {@code null} for everyone
+     */
+    record Question(About about, SkillCardType card, Character to) implements Line {
+
+        public enum About {
+            // whether somebody adds cards to the check, or more of them
+            ADD,
+            // whether the cards are better saved
+            SAVE,
+            SUSPECT,
+            // whether somebody plays the card before the check
+            PLAY
+        }
+
+        public Question {
+            if ((about == About.PLAY) != (card != null)) {
+                throw new IllegalArgumentException("Only the ask for a card names one: " + about + " " + card);
+            }
+        }
+
+        public Question(About about, Character to) {
+            this(about, null, to);
+        }
+    }
+
+    /**
+     * The check can be passed: the cards are not better saved.
+     */
+    record CanPass() implements Line {
+    }
+
+    /**
+     * Whom he takes for a Cylon, a guess: what he saw is a {@link Claim}.
+     *
+     * @param character {@code null} for nobody
+     */
+    record Suspect(Character character) implements Line {
+    }
+
+    /**
+     * He gives the character his "Executive Order".
+     */
+    record GiveOrder(Character character) implements Line {
+    }
+
+    /**
+     * He doesn't do what he was asked for. Whether he can't or won't he leaves open.
+     *
+     * @param card of {@code PLAY}, {@code null} for any other
+     */
+    record Refusal(Asked asked, SkillCardType card) implements Line {
+
+        public enum Asked {
+            ADD,
+            PLAY,
+            ORDER
+        }
+
+        public Refusal {
+            if ((asked == Asked.PLAY) != (card != null)) {
+                throw new IllegalArgumentException("Only a card not played is named: " + asked + " " + card);
+            }
+        }
+
+        public Refusal(Asked asked) {
+            this(asked, null);
+        }
+    }
 }

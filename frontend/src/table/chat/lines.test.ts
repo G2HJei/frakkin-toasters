@@ -54,41 +54,66 @@ describe('momentOf', () => {
   const said = (playerNumber: number, line: TalkLine, after: number | null): ChatLine =>
     ({ id: ++id, userId: `u${playerNumber}`, playerNumber, text: lineText(line), admin: false, bot: playerNumber !== 1, seatChange: null, after }) as ChatLine;
 
-  it("fits the turn: his own roll, or the order he asks another for", () => {
-    expect(momentOf(game('ACTION', 1), ME, [TURN], []).fits).toEqual(['ROLL']);
-    expect(momentOf(game('MOVEMENT', 2), ME, [TURN], []).fits).toEqual(['ORDER']);
-    expect(momentOf(game('RECEIVE_SKILLS', 2), ME, [TURN], []).fits).toEqual([]);
+  it('fits his roll while he acts, and an "Executive Order" to ask for at any time', () => {
+    const acting = (actingPlayer: number, currentPlayer: number) => ({ ...game('ACTION', 1), turn: { step: 'ACTION', actingPlayer, currentPlayer } }) as unknown as GameProjection;
+
+    expect(momentOf(acting(1, 1), ME, [TURN], []).fits).toEqual(['ROLL', 'ORDER']);
+    expect(momentOf(acting(1, 2), ME, [TURN], []).fits).toEqual(['ROLL', 'ORDER']);
+    expect(momentOf(acting(2, 1), ME, [TURN], []).fits).toEqual(['ORDER']);
+    for (const step of ['RECEIVE_SKILLS', 'MOVEMENT', 'CRISIS', 'DISCARD']) {
+      expect(momentOf(game(step, 2), ME, [TURN], []).fits).toEqual(['ORDER']);
+    }
+  });
+
+  it('fits a skill check in the "Action" step, not what fits the step', () => {
+    expect(momentOf(game('ACTION', 2, CHECK), ME, [TURN, STARTS, into(2)], []).fits).toEqual(['PLEDGE', 'SOLO', 'SAVE', 'ORDER']);
+    expect(momentOf(game('ACTION', 2, CHECK), ME, [TURN, STARTS, into(2), into(1)], []).fits).toEqual(['ORDER']);
   });
 
   it("fits a skill check from its Crisis Card on, until the viewer's cards are in", () => {
-    const before = ['SOLO', 'SAVE', 'PLEDGE'];
+    // he holds a card for before the check
+    const before = ['SOLO', 'SAVE', 'PLEDGE', 'OFFER', 'ORDER'];
     expect(momentOf(game('CRISIS', 2), ME, [TURN, drawn('ADMIRAL_GRILLED')], []).fits).toEqual(before);
-    expect(momentOf(game('CRISIS', 2), ME, [TURN, drawn('FOOD_SHORTAGE')], []).fits).toEqual([]);
+    expect(momentOf(game('CRISIS', 2), ME, [TURN, drawn('FOOD_SHORTAGE')], []).fits).toEqual(['ORDER']);
     expect(momentOf(game('CRISIS', 2, CHECK), ME, [TURN, drawn('ADMIRAL_GRILLED'), STARTS], []).fits).toEqual(before);
-    expect(momentOf(game('CRISIS', 2, CHECK), ME, [TURN, STARTS, into(2)], []).fits).toEqual(['PLEDGE', 'SOLO', 'SAVE']);
-    expect(momentOf(game('CRISIS', 2, CHECK), ME, [TURN, STARTS, into(2), into(1)], []).fits).toEqual([]);
-    expect(momentOf(game('CRISIS', 2), ME, [TURN, drawn('ADMIRAL_GRILLED'), STARTS, ENDS], []).fits).toEqual([]);
+    expect(momentOf(game('CRISIS', 2, CHECK), ME, [TURN, STARTS, into(2)], []).fits).toEqual(['PLEDGE', 'SOLO', 'SAVE', 'ORDER']);
+    expect(momentOf(game('CRISIS', 2, CHECK), ME, [TURN, STARTS, into(2), into(1)], []).fits).toEqual(['ORDER']);
+    expect(momentOf(game('CRISIS', 2), ME, [TURN, drawn('ADMIRAL_GRILLED'), STARTS, ENDS], []).fits).toEqual(['ORDER']);
   });
 
   it('names the cards he plays as he is asked for them', () => {
     const asks = (action: string) => ({ ...game('CRISIS', 2, CHECK), input: { kind: 'Decide', player: 1, action } }) as unknown as GameProjection;
 
-    expect(momentOf(asks('PlayCardsIntoSkillCheckEvent'), ME, [TURN, STARTS, into(2)], []).fits).toEqual(['PLAYING', 'SOLO', 'SAVE']);
-    expect(momentOf(asks('PlayCardsBeforeSkillCheckEvent'), ME, [TURN, STARTS], []).fits).toEqual(['SOLO', 'SAVE', 'PLEDGE']);
+    expect(momentOf(asks('PlayCardsIntoSkillCheckEvent'), ME, [TURN, STARTS, into(2)], []).fits).toEqual(['PLAYING', 'SOLO', 'SAVE', 'ORDER']);
+    expect(momentOf(asks('PlayCardsBeforeSkillCheckEvent'), ME, [TURN, STARTS], []).fits).toEqual(['SOLO', 'SAVE', 'PLEDGE', 'OFFER', 'ORDER']);
+  });
+
+  it('has the cards before a skill check only until they are revealed', () => {
+    const revealed = { ...CHECK, playedBeforeRevealed: true } as unknown as GameProjection['skillCheck'];
+    const at = (check: GameProjection['skillCheck'], log: LogEntry[], me = ME) => momentOf(game('CRISIS', 2, check, me), me, log, []);
+
+    expect(at(CHECK, [TURN, STARTS]).playable).toEqual(TALK.soloCards);
+    expect(at(revealed, [TURN, STARTS])).toMatchObject({ playable: [], fits: ['PLEDGE', 'SOLO', 'SAVE', 'ORDER'] });
+    expect(at(CHECK, [TURN, STARTS, into(2)]).playable).toEqual([]);
+    const withoutCard = { ...ME, skillCards: { count: 0, cards: [] } } as unknown as PlayerProjection;
+    expect(at(CHECK, [TURN, STARTS], withoutCard).fits).toEqual(['SOLO', 'SAVE', 'PLEDGE', 'ORDER']);
   });
 
   it('offers the card somebody asked for, while the viewer holds it and nobody else plays it', () => {
     const asks = (after: number | null) => said(2, { template: 'SOLO_WITH', card: 'GUTS_AND_INITIATIVE' }, after);
     const at = (messages: ChatLine[], me = ME) => momentOf(game('CRISIS', 2, CHECK, me), me, [TURN, ENDS, drawn('ADMIRAL_GRILLED'), STARTS], messages);
 
-    expect(at([asks(3)])).toMatchObject({ asked: 'GUTS_AND_INITIATIVE', fits: ['OFFER', 'SOLO', 'SAVE', 'PLEDGE'] });
+    expect(at([asks(3)])).toMatchObject({ asked: 'GUTS_AND_INITIATIVE', fits: ['OFFER', 'SOLO', 'SAVE', 'PLEDGE', 'ORDER'] });
     // for the check before it, and before an undo
     expect(at([asks(1)]).asked).toBeNull();
     expect(at([asks(null)]).asked).toBeNull();
     expect(at([asks(3), said(3, { template: 'OFFER', card: 'GUTS_AND_INITIATIVE' }, 3)]).asked).toBeNull();
     expect(at([said(2, { template: 'SOLO_WITH', card: 'JURY_RIGGED' }, 3)]).asked).toBeNull();
     const planner = { ...ME, skillCards: { count: 1, cards: [card('STRATEGIC_PLANNING', 3)] } } as PlayerProjection;
-    expect(momentOf(game('ACTION', 2, null, planner), planner, [TURN], [said(2, { template: 'ROLL' }, 1)])).toMatchObject({ asked: 'STRATEGIC_PLANNING', fits: ['OFFER', 'ORDER'] });
+    const roll = said(2, { template: 'ROLL' }, 1);
+    expect(momentOf(game('ACTION', 2, null, planner), planner, [TURN], [roll])).toMatchObject({ asked: 'STRATEGIC_PLANNING', fits: ['OFFER', 'ORDER'] });
+    // no roll is left to play it on
+    expect(momentOf(game('CRISIS', 2, CHECK, planner), planner, [TURN, STARTS], [roll])).toMatchObject({ asked: null, fits: ['SOLO', 'SAVE', 'PLEDGE', 'ORDER'] });
   });
 
   it('tells of the Loyalty Card he saw this turn, until he said it', () => {

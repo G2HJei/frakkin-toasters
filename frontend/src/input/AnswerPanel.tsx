@@ -67,6 +67,7 @@ import {type FullCard, FullHand, type FullHandSection} from './FullHand';
 import {type AnswerCard, GroupTitle, OneCardPicker, PassHold, PickCount, SaidAbove, TitleWords, useHoldsPass, usePassHeld} from './PickerParts';
 import {placedList, placingChoice, placingOption, placingShape} from './placements';
 import {PlaceWidget} from './PlaceWidget';
+import {useSayCards} from '../table/chat/SayCards';
 
 // the constraints that only say how many cards, which the picker's count says
 const COUNTED = /^(DRAW_EXACTLY|MAY_DRAW|DISCARD_EXACTLY|DISCARD_DOWN_TO)_/;
@@ -1082,9 +1083,11 @@ export interface PickWidgetProps {
     // the positions the server holds for the player, each marked on its tile with markLabel; only other picks are sent
     marked?: number[];
     markLabel?: string;
+    // how the chat names the cards for a skill check: played now, or promised
+    says?: 'PLAYING' | 'PLEDGE';
 }
 
-export function PickWidget({move, onSend, initial = [], sendLabel: sends, note, actions, below, marked = [], markLabel}: PickWidgetProps) {
+export function PickWidget({move, onSend, initial = [], sendLabel: sends, note, actions, below, marked = [], markLabel, says = 'PLAYING'}: PickWidgetProps) {
     const table = useTable();
     const pick = move.pick!;
     const elements = pickElements(pick);
@@ -1099,7 +1102,9 @@ export function PickWidget({move, onSend, initial = [], sendLabel: sends, note, 
     const cards = pick.kind === 'SkillCardPick' ? (elements as SkillCard[]) : null;
     const order = cards ? sortedPositions(cards) : elements.map((_, position) => position);
     const strength = cards ? picked.reduce((sum, position) => sum + cards[position].value, 0) : 0;
-    useTellCardsForCheck(cards && move.event?.kind === 'PlayCardsIntoSkillCheckEvent' ? picked.map((position) => cards[position]) : null);
+    const forCheck = cards && move.event?.kind === 'PlayCardsIntoSkillCheckEvent' ? picked.map((position) => cards[position]) : null;
+    useTellCardsForCheck(forCheck);
+    const saying = useSayCards(forCheck ? says : null, forCheck ?? []);
     const minStrength = pick.kind === 'SkillCardPick' ? pick.minStrength : 0;
     const unchanged = marked.length > 0 && marked.length === picked.length && marked.every((position) => picked.includes(position));
     const ok = picked.length >= pick.min && picked.length <= pick.max && strength >= minStrength && !unchanged;
@@ -1120,6 +1125,8 @@ export function PickWidget({move, onSend, initial = [], sendLabel: sends, note, 
         <>
             <button type="button" className="primary" disabled={!ok} onClick={() => {
                 before?.();
+                // first, or the bots would hear it after the cards are in
+                saying?.say();
                 onSend(fillPick(move, picked.map((position) => elements[position])));
             }}>
                 {sends ?? sendLabel(group.kind)}
@@ -1174,10 +1181,12 @@ export function PickWidget({move, onSend, initial = [], sendLabel: sends, note, 
                     );
                 })}
             </div>
+            {saying?.box}
             <div className="actions">
                 {buttons()}
                 {fullCards.some((card) => card.art) && (
-                    <FullHand title={title} heading={<TitleWords title={title} kind={group.kind}/>} detail={ask} actions={buttons}
+                    <FullHand title={title} heading={<TitleWords title={title} kind={group.kind}/>} detail={ask}
+                              note={saying?.box} actions={buttons}
                               sections={[{cards: fullCards}]}/>
                 )}
             </div>

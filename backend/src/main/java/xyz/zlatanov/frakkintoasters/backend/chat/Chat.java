@@ -51,15 +51,16 @@ public class Chat {
      * with {@code seatChange}: its user took the seat or left it (a lobby's line names no seat), and the page words it
      * from that, without text.
      *
-     * @param bot   whether a bot said it: not a seat line about one
-     * @param after how many entries of the viewer's own log came before it: none outside a running game, and once an
-     *              undo went back past it
+     * @param bot        whether a bot said it: not a seat line about one
+     * @param understood whether the bots at the table took it for a line they know, whoever said it
+     * @param after      how many entries of the viewer's own log came before it: none outside a running game, and once
+     *                   an undo went back past it
      */
     public record ChatLine(long id, String userId, Integer playerNumber, String text, String at, boolean admin,
-                           boolean bot, SeatChange seatChange, Integer after) {
+                           boolean bot, boolean understood, SeatChange seatChange, Integer after) {
 
         private ChatLine placed(Integer after) {
-            return new ChatLine(id, userId, playerNumber, text, at, admin, bot, seatChange, after);
+            return new ChatLine(id, userId, playerNumber, text, at, admin, bot, understood, seatChange, after);
         }
     }
 
@@ -146,8 +147,10 @@ public class Chat {
         }
         throttle(gameBundleId, userId);
         return sessions.said(gameBundleId, at -> {
+            val understood = at != null && participant.playerNumber() != null
+                    && sessions.understood(gameBundleId, participant.playerNumber(), message);
             val stored = messages.add(gameBundleId, userId, participant.playerNumber(), message, clock.instant(),
-                    at == null ? null : at.sequence());
+                    at == null ? null : at.sequence(), understood);
             events.publishEvent(new Posted(gameBundleId, stored));
             return stored.line();
         });

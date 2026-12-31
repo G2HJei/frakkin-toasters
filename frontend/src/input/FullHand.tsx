@@ -26,12 +26,14 @@ export interface FullHandSection {
  * The cards of a picker as large as they are printed, where a click picks as one on its tile does. A click that sends
  * closes it first.
  */
-export function FullHand({ title, heading, detail, sections, sends = false, actions }: {
+export function FullHand({ title, heading, detail, sections, sends = false, note, actions }: {
   title: string;
   heading?: ReactNode;
   detail?: ReactNode;
   sections: FullHandSection[];
   sends?: boolean;
+  // what stands over the actions
+  note?: ReactNode;
   // the picker's actions; a send calls close first
   actions?(close: () => void): ReactNode;
 }) {
@@ -43,18 +45,19 @@ export function FullHand({ title, heading, detail, sections, sends = false, acti
         Full size
       </button>
       {open && (
-        <FullHandDialog title={title} heading={heading} detail={detail} sections={sections} sends={sends} actions={actions} onClosed={() => setOpen(false)} />
+        <FullHandDialog title={title} heading={heading} detail={detail} sections={sections} sends={sends} note={note} actions={actions} onClosed={() => setOpen(false)} />
       )}
     </>
   );
 }
 
-function FullHandDialog({ title, heading, detail, sections, sends, actions, onClosed }: {
+function FullHandDialog({ title, heading, detail, sections, sends, note, actions, onClosed }: {
   title: string;
   heading?: ReactNode;
   detail?: ReactNode;
   sections: FullHandSection[];
   sends: boolean;
+  note?: ReactNode;
   actions?(close: () => void): ReactNode;
   onClosed(): void;
 }) {
@@ -108,6 +111,7 @@ function FullHandDialog({ title, heading, detail, sections, sends, actions, onCl
             </section>
           ))}
         </div>
+        {note}
         {actions && <div className="actions">{actions(close)}</div>}
       </div>
     </dialog>

@@ -56,7 +56,8 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
     which deletes it (`lastPerson`).
   - "Music" (`SpotifySetting`, the user's own, on the server) embeds Spotify's player only while it is on: otherwise the
     page asks nothing of Spotify, which the Privacy Policy says (`AboutPage`).
-- **Hotkeys** (`table/hotkey.ts`): R the reference, S the settings, L the live game, P a pause; none typed into a field.
+- **Hotkeys** (`table/hotkey.ts`): R the reference, S the settings, Q the quick lines, L the live game, P a pause; none
+  typed into a field.
 - **A live game's timers** (`players/SeatTimer.tsx`, from `clockStore`): none for a bot or an eliminated player; a
   vacant seat's stands still.
 - **Notes** (`notes/NotesDrawer.tsx`) are only their player's ([backend.md](backend.md), `notes/`), on his own mat once
@@ -127,16 +128,38 @@ played.
 
 - **The bots' lines** ([bots.md](bots.md#talk)) are said while the table still plays up to them, so each waits until the
   entries before it have played, or it would tell what comes (`useShownMessages` in `chat/botLines.tsx`,
-  `usePlayedEntries`). It adds no time to the playback. They are never new or unread, and each player may hide them in
-  this browser.
-- **The quick lines** (`chat/QuickLines.tsx`, at the table, for a player the bots listen to: not a revealed Cylon, nor
-  an eliminated player, nor an observer) say one of the lines the bots understand with one click, sent as any message.
-  Those that fit now stand first (`momentOf` in `chat/lines.ts`), from what the player sees: a line about a skill check
-  from its Crisis Card on until his cards are in, the card somebody asked for while he holds it, an "Executive Order"
-  while another player moves or acts, "Strategic Planning" for his own roll, a claim after his look at a Loyalty Card, a
-  denial to who calls him a Cylon. A pledge starts from the cards he has picked for the check, on his turn or ahead of
-  it (`input/cardsForCheck.ts`), as far as their colors count; the cards he is playing, which stand first once he is
-  asked for them, from all he has picked.
+  `usePlayedEntries`), and then a moment more, several one after another (`bring` in `live/chatStore.ts`): the bots
+  answer at once, and who waits for an answer would miss it. What was said before the page opened shows at once. It adds
+  no time to the playback or the game. They are never new or unread, and each player may hide them in this browser.
+- **Talking to the bots** is for a player they listen to: not a revealed Cylon, nor an eliminated player, nor an observer
+  (`useSpeaker`; `chat/tableTalk.tsx` holds what the chat's parts share). A line the bots at the table took for one of
+  theirs is marked, whoever said it (`ChatLine.understood`, judged by the server as it was said).
+- **The quick lines** (`chat/QuickLines.tsx`), a modal the chat's button and Q open, say one of the lines the bots
+  understand, sent as any message: he picks one, reads it as it will be said and confirms it. A choice he makes in a
+  line picks that line. They hold only what fits now (`momentOf` in `chat/lines.ts`), from what the player sees: a line
+  about a skill check from its Crisis Card on until his cards are in, one about a card before the check until those are
+  revealed (an offer only where he holds one, though it may then name another), "Strategic Planning" to who asked for
+  it while he holds it, "Strategic Planning" for his own roll, a claim after his look at a Loyalty Card, a denial to
+  who calls him a Cylon. An "Executive Order" he may ask for at any time ([bots.md](bots.md#answers-to-people)). A
+  pledge starts from the cards he has picked for the check, on his turn or ahead of it (`input/cardsForCheck.ts`), as
+  far as their colors count; the cards he is playing, which take its place once he is asked for them, from all he has
+  picked.
+- **The questions for the bots** end the quick lines where a bot answers: to everyone or to one bot,
+  also from a click on the bot's portrait in the chat; those about a skill check only while one can still be helped
+  (`questionsNow`).
+- **The type-ahead** (`completionOf` in `chat/typeAhead.ts`) offers the line he most likely began to type in the message box,
+  which Tab or a tap on it puts there, still to be sent. It takes the beginning of a line, some of its words in their
+  order, a slip in a longer one, and the counts of a pledge in short ("hi 1", "1h 2m"). It knows the lines that fit now,
+  and besides those of the quick lines the refusals, the "Executive Order" he may give, and at any time an accusation, a
+  suspicion and a denial. A word that isn't in a line rules it out, and a question completes to no statement, so it never
+  turns around what he typed.
+- **"Say it in the chat"** (`chat/SayCards.tsx`) stands in the picker of the cards for a skill check, where a bot that
+  speaks is at the table: confirming the cards says first what they are, "I'm playing ..." in his turn and "I'll add ..."
+  for cards ahead. It is checked until he unchecks it, and this browser keeps the choice for every game. He may change
+  the words, for these cards only: a hidden Cylon lies.
+- **The answers under a bot's line** (`repliesTo` in `chat/replies.ts`): the order it asked for or its refusal in his own
+  turn, a card it asked for that he holds, "I'm human" or the accusation back, and "We can pass this" to a "save". They
+  stand while they fit the moment (an accusation's until answered) and he hasn't given one.
 
 ## Catching up
 

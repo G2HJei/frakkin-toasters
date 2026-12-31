@@ -2812,6 +2812,12 @@
           "nullable" : false
         }
       }, {
+        "name" : "understood",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
         "name" : "seatChange",
         "type" : {
           "nullable" : true,
@@ -21177,7 +21183,22 @@
       "ROLL" : "Can somebody play Strategic Planning on my roll?",
       "CYLON" : "{character} is a Cylon",
       "HUMAN" : "{character} is human",
-      "DENIAL" : "I'm human"
+      "DENIAL" : "I'm human",
+      "ASK_ADD" : "Can anyone add more?",
+      "ASK_ADD_TO" : "{character}, can you add more?",
+      "ASK_SAVE" : "Should we save our cards?",
+      "ASK_SAVE_TO" : "{character}, should we save our cards?",
+      "ASK_SUSPECT" : "Who do you suspect?",
+      "ASK_SUSPECT_TO" : "{character}, who do you suspect?",
+      "ASK_PLAY" : "Can somebody play {card}?",
+      "ASK_PLAY_TO" : "{character}, can you play {card}?",
+      "CAN_PASS" : "We can pass this",
+      "SUSPECT" : "I suspect {character}",
+      "SUSPECT_NOBODY" : "I suspect nobody",
+      "GIVE_ORDER" : "I'll give {character} an Executive Order",
+      "WONT_ADD" : "I won't add more",
+      "WONT_PLAY" : "I won't play {card}",
+      "WONT_GIVE_ORDER" : "I won't give an Executive Order"
     },
     "brackets" : {
       "LOW" : 0,
@@ -21321,6 +21342,60 @@
     }, {
       "template" : "DENIAL",
       "text" : "I'm human"
+    }, {
+      "template" : "ASK_ADD",
+      "text" : "Can anyone add more?"
+    }, {
+      "template" : "ASK_ADD_TO",
+      "character" : "LAURA_ROSLIN",
+      "text" : "Laura Roslin, can you add more?"
+    }, {
+      "template" : "ASK_SAVE",
+      "text" : "Should we save our cards?"
+    }, {
+      "template" : "ASK_SAVE_TO",
+      "character" : "LAURA_ROSLIN",
+      "text" : "Laura Roslin, should we save our cards?"
+    }, {
+      "template" : "ASK_SUSPECT",
+      "text" : "Who do you suspect?"
+    }, {
+      "template" : "ASK_SUSPECT_TO",
+      "character" : "LAURA_ROSLIN",
+      "text" : "Laura Roslin, who do you suspect?"
+    }, {
+      "template" : "ASK_PLAY",
+      "card" : "JURY_RIGGED",
+      "text" : "Can somebody play Jury Rigged?"
+    }, {
+      "template" : "ASK_PLAY_TO",
+      "character" : "LAURA_ROSLIN",
+      "card" : "JURY_RIGGED",
+      "text" : "Laura Roslin, can you play Jury Rigged?"
+    }, {
+      "template" : "CAN_PASS",
+      "text" : "We can pass this"
+    }, {
+      "template" : "SUSPECT",
+      "character" : "SAUL_TIGH",
+      "text" : "I suspect Saul Tigh"
+    }, {
+      "template" : "SUSPECT_NOBODY",
+      "text" : "I suspect nobody"
+    }, {
+      "template" : "GIVE_ORDER",
+      "character" : "SAUL_TIGH",
+      "text" : "I'll give Saul Tigh an Executive Order"
+    }, {
+      "template" : "WONT_ADD",
+      "text" : "I won't add more"
+    }, {
+      "template" : "WONT_PLAY",
+      "card" : "JURY_RIGGED",
+      "text" : "I won't play Jury Rigged"
+    }, {
+      "template" : "WONT_GIVE_ORDER",
+      "text" : "I won't give an Executive Order"
     } ]
   },
   "messages" : {

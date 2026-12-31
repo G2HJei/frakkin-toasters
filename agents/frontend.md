@@ -318,8 +318,8 @@ doesn't.
   player's cards, an observer gets no input, two users race for the last seat; the host seats bots.
 - `live.spec.ts`: a live game's start waits for who is away; the asked player's time runs on every table while the
   others' stand; the host adds time.
-- `bots.spec.ts`: a practice game, which the last person's leave abandons; what the bots say in the chat, a line said
-  through its helper, and the bots' lines hidden; a seat left to a bot and taken back.
+- `bots.spec.ts`: a practice game, which the last person's leave abandons; what the bots say in the chat, a line typed
+  with its help, a bot that answers a question, and the bots' lines hidden; a seat left to a bot and taken back.
 - `sessions.spec.ts`: presence, chat, the notes, a player who goes away and whose seat a vote and the host hand over to
   the observer (without the notes its player saved), and the host's abandon.
 - `autoPass.spec.ts`: the settings' defaults are a new game's toggles.

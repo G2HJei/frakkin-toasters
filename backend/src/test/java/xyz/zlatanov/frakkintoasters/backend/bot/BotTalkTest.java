@@ -45,6 +45,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -134,6 +135,30 @@ class BotTalkTest extends BackendTest {
         settle();
         assertEquals(List.of("2: I'll play Guts and Initiative"), said());
         assertEquals(List.of(1, 2, 3), asked());
+    }
+
+    // The page shows which lines the bots took, whoever said them.
+    @Test
+    void aLineTheBotsTakeIsMarkedAsOne() {
+        val observer = createUser("Gaeta");
+        startCheck(List.of(), only(2, new Saying(Cue.Kind.CHAT, new Offer(GUTS_AND_INITIATIVE))));
+        lobby.join(game, observer, Lobby.Role.OBSERVER);
+
+        chat.post(game, observer, I_SOLO);
+        chat.post(game, host, "Good hunting");
+        chat.post(game, host, "Starbuck, can you play Jury Rigged?");
+        chat.post(game, host, "Boomer, can you play Jury Rigged?");
+        settle();
+
+        assertEquals(List.of("Starbuck, can you play Jury Rigged?", "I'll play Guts and Initiative"),
+                chat.history(game).messages().stream().filter(ChatLine::understood).map(ChatLine::text).distinct().toList());
+    }
+
+    @Test
+    void aTableWithoutBotsMarksNoLine() {
+        begin(List.of(createUser("Baltar"), createUser("Roslin"), createUser("Tigh")));
+
+        assertFalse(chat.post(game, host, I_SOLO).understood());
     }
 
     // The person answers while a bot thinks of what to say: it speaks of where the game stands then.
@@ -267,17 +292,37 @@ class BotTalkTest extends BackendTest {
         assertTheBotsAnsweredAfterThePerson();
     }
 
+    // Kara Thrace holds the card, but the check would send William Adama to the "Brig".
+    @Test
+    void theStandardBotsAnswerWhoAsksThemByName() {
+        startCheck(List.of(), Bot.standard());
+
+        chat.post(game, host, "Starbuck, can you play Jury Rigged?");
+        chat.post(game, host, "Adama, who do you suspect?");
+        settle();
+
+        assertEquals(Set.of("3: I won't play Jury Rigged", "4: I suspect nobody"), Set.copyOf(said()));
+    }
+
     private void startCheck(List<UUID> people, Talker... talkers) {
-        begin(people, talkers);
+        startCheck(people, Bot.of(talkers));
+    }
+
+    private void startCheck(List<UUID> people, Bot bot) {
+        begin(people, bot);
         answer(1, new AdmiralsQuartersEvent(1, 4));
         assertFalse(sessions.cached(game).orElseThrow().engine().pendingInput().isEmpty());
     }
 
     // The game before the person's action, with bots in the seats after the people's.
     private void begin(List<UUID> people, Talker... talkers) {
+        begin(people, Bot.of(talkers));
+    }
+
+    private void begin(List<UUID> people, Bot bot) {
         // the bots of a game another test left may still play, and would take these for their own
         settle();
-        driver.bots(preset -> Bot.of(talkers));
+        driver.bots(preset -> bot);
         host = createUser("Adama");
         game = lobby.host(host, "Talk").id();
         people.forEach(person -> lobby.join(game, person, Lobby.Role.PLAYER));
