@@ -218,9 +218,10 @@ key names the value, and what has an animation of its own has an empty mark. A n
 it.
 
 `flights.ts` reads which cards move from the facts: it pairs each fact that takes cards from a place with the next one
-that puts cards of its kind somewhere, and the elements marked `data-flight` are the places (`cardFlights.ts`). A card
-moves face up only for whom the facts show it. Nothing animates on a page just opened, in a background tab or with
-reduced motion.
+that puts cards of its kind somewhere (the Destiny deck takes the cards taken last, as a draw that empties it builds it
+anew before the drawn cards go where they go), and the elements marked `data-flight` are the places (`cardFlights.ts`).
+A card moves face up only for whom the facts show it. Nothing animates on a page just opened, in a background tab or
+with reduced motion.
 
 ## The board
 

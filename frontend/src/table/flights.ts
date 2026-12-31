@@ -104,13 +104,10 @@ export function flyingCards(entries: LogEntry[], options: FlightOptions): Flying
           move.cards.forEach((card) => waiting.push({ from: move.spot, kind: move.kind, card, deck: move.deck, fact }));
           continue;
         }
-        for (const card of move.cards) {
-          const at = waiting.findIndex((candidate) => candidate.kind === move.kind);
-          if (at < 0) {
-            break;
-          }
-          const [source] = waiting.splice(at, 1);
-          const one = flyingCard(source, move, card ?? source.card, options);
+        const sources = sourcesOf(move, waiting);
+        for (const [index, source] of sources.entries()) {
+          waiting.splice(waiting.indexOf(source), 1);
+          const one = flyingCard(source, move, move.cards[index] ?? source.card, options);
           // a deck's cards that go to a deck (the Destiny deck built anew, a card revealed and discarded) or stay in
           // their place (a skill check's card that changes its pile) don't fly
           if (one) {
@@ -121,6 +118,14 @@ export function flyingCards(entries: LogEntry[], options: FlightOptions): Flying
     }
   }
   return flying;
+}
+
+// The cards a fact puts somewhere are the ones that wait longest, but for the Destiny deck's, which are the last ones
+// taken: a draw that empties it builds it anew before the cards drawn from it go where they go.
+function sourcesOf(move: Move, waiting: Waiting[]): Waiting[] {
+  const ofKind = waiting.filter((one) => one.kind === move.kind);
+  const start = spotKey(move.spot) === 'draw-DESTINY' ? Math.max(0, ofKind.length - move.cards.length) : 0;
+  return ofKind.slice(start, start + move.cards.length);
 }
 
 export function flightGroups(cards: FlyingCard[]): FlyingCard[][] {

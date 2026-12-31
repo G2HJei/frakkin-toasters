@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { skillBackArt } from '../art/images';
 import type { FactProjection, GameProjection, InterimProjection, LogEntry, SkillCard } from '../wire/types';
 import { flyingCards, spotKey, type FlightOptions } from './flights';
 import { logStory, type LogLine } from './log/story';
@@ -43,6 +44,26 @@ const draw = (scopeId: number) =>
     shown({ kind: 'DeckFact.CardsDrawn', deck: 'POLITICS', cards: [POLITICS_2] }),
     shown({ kind: 'PlayerFact.CardsGained', playerNumber: 1, pile: 'SKILL', cards: [POLITICS_2] }),
   );
+
+describe('flyingCards', () => {
+  it('flies the Destiny cards of a check from the Destiny deck, also when drawing them builds it anew', () => {
+    const rebuilt = ['POLITICS', 'TREACHERY'].flatMap((deck) => [
+      hidden('DeckFact.CardsDrawn', { deck, count: 2 }),
+      hidden('DeckFact.CardsAddedOnTop', { deck: 'DESTINY', count: 2 }),
+    ]);
+    const intoCheck = scope(
+      1,
+      'PlayFromDestinyDeckEvent',
+      hidden('DeckFact.CardsDrawn', { deck: 'DESTINY', count: 1 }),
+      ...rebuilt,
+      hidden('DeckFact.CardsDrawn', { deck: 'DESTINY', count: 1 }),
+      hidden('SkillCheckFact.CardsPlaced', { skillCheckPile: 'CARDS', count: 2 }),
+    );
+    const cards = flyingCards([intoCheck], LIVE);
+    expect(cards.map((card) => `${spotKey(card.from)} > ${spotKey(card.to)}`)).toEqual(['draw-DESTINY > check', 'draw-DESTINY > check']);
+    expect(cards.map((card) => card.back)).toEqual([skillBackArt(), skillBackArt()]);
+  });
+});
 
 describe('beatsOf', () => {
   it('gives each line the cards whose move it tells, in the order of the lines', () => {
