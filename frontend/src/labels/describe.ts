@@ -3,7 +3,7 @@
 import { sentTo, type LeftOnNewCaprica } from './newCaprica';
 import { humanizeConstant, humanizeType } from './humanize';
 import { CHECK_STAGE_WORDS, CONSTANT_LABELS, TYPE_LABELS } from './overrides';
-import { ABILITY_EFFECTS, CARD_CHOICE_TITLES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES } from './templates';
+import { ABILITY_EFFECTS, CARD_CHOICE_TITLES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES, SHARED_TEMPLATES } from './templates';
 import { recordNamed, skillCardColor, typeNamed, type SourceRef, type TypeRef } from '../wire/schema';
 import type { Cargo, FactProjection, Followup, ShownCards } from '../wire/types';
 
@@ -1406,6 +1406,99 @@ function destroyedAt(from: string | null, area: string | null, where: (location:
 
 export function shipMovesParts(ships: Part[], move: ShipMove): Part[] {
   return capitalizedParts(merged([...countedShipParts(ships), ...markedParts(` ${ships.length === 1 ? move.one : move.many}`), ...move.tail]));
+}
+
+/** What one player of several gets or loses in a deed they share, with what of it the viewer sees. */
+export interface Share {
+  player: number;
+  name: Part;
+  count: number;
+  seen: Part[];
+}
+
+/**
+ * What several players get or lose alike, those of one count together: "Laura Roslin and Tom Zarek (You Are Not a Cylon)
+ * are dealt 1 Loyalty Card each, and William Adama 2".
+ */
+export function sharedParts(deed: string, shares: Share[], context: LabelContext): Part[] {
+  const groups = [...new Set(shares.map((share) => share.count))].map((count) => shares.filter((share) => share.count === count));
+  const said = groups.map((players, at) => {
+    const [{ count }] = players;
+    const names = joinParts(players.map(({ name, seen }) => (seen.length > 0 ? [name, { text: ' (' }, ...seen, { text: ')' }] : [name])));
+    const deedOf = at === 0 ? fillTemplate(SHARED_TEMPLATES[deed], { players, count }, deed, context) : [{ text: String(count) }];
+    return [...names, { text: ' ' }, ...deedOf, { text: players.length > 1 ? ' each' : '' }];
+  });
+  return merged(said.flatMap((parts, at) => (at === 0 ? parts : [{ text: at === said.length - 1 ? ', and ' : ', ' }, ...parts])));
+}
+
+/** What the fleet gains or loses of a resource, as its fact says it. */
+export interface FleetChange {
+  gained: boolean;
+  resource: string;
+  amount: number;
+}
+
+/** What the fleet gains and loses together, a resource once with its sum: "The fleet loses 1 food and gains 2 morale". */
+export function fleetChangesParts(changes: FleetChange[], context: LabelContext, subject = 'The fleet'): Part[] {
+  const sums: FleetChange[] = [];
+  for (const change of changes) {
+    const same = sums.find((sum) => sum.gained === change.gained && sum.resource === change.resource);
+    if (same) {
+      same.amount += change.amount;
+    } else {
+      sums.push({ ...change });
+    }
+  }
+  if (sums.length === 0) {
+    return [{ text: `${subject} loses nothing` }];
+  }
+  const amounts = (gained: boolean) =>
+    sums
+      .filter((sum) => sum.gained === gained)
+      .map((sum) => fillTemplate(gained ? '<+{amount} {resource|lower}>' : '<-{amount} {resource|lower}>', { ...sum }, gained ? 'BoardFact.ResourceIncreased' : 'BoardFact.ResourceDecreased', context));
+  const kinds = [...new Set(sums.map((sum) => sum.gained))].map((gained) => [{ text: gained ? 'gains ' : 'loses ' }, ...joinParts(amounts(gained))]);
+  return merged([{ text: `${subject} ` }, ...joinParts(kinds)]);
+}
+
+/** Two lines as one sentence: "The vipers return to the Reserves, and the Cylon ships move to the Cylon Fleet board". */
+export function andParts(first: Part[], second: Part[]): Part[] {
+  return merged([...first, { text: ', and ' }, ...second.map((part, index) => (index === 0 ? { ...part, text: inSentence(part.text) } : part))]);
+}
+
+/** The Admiral's pick and the fleet's arrival there: to who doesn't see the pick, only where the fleet went. */
+export function destinationTakenParts(pick: Record<string, unknown> | null, reached: Record<string, unknown>, context: LabelContext): Part[] {
+  return pick
+    ? fillTemplate('takes the fleet to {chosen}[ and puts {others} at the bottom]', pick, 'ChooseDestinationEvent', context)
+    : fillTemplate('takes the fleet to {card}', reached, 'GameFact.DestinationReached', context);
+}
+
+/** The ships of the Cylon Fleet board as they come to Galactica, by where: "Basestar at Space 1 and 3 raiders at Space 4". */
+export function cylonFleetArrivesParts(moves: Record<string, unknown>[], context: LabelContext): Part[] {
+  const areas = [...new Set(moves.map((move) => move.location))];
+  const arrivals = areas.map((location) => [
+    ...countedShips(moves.filter((move) => move.location === location).map((move) => move.shipId as number), context),
+    ...fillTemplate(' at {location}', { location }, 'ShipFact.ShipMoved', context),
+  ]);
+  return merged([...markedParts('The Cylon fleet <-arrives>: '), ...joinParts(arrivals)]);
+}
+
+/** The place a hit lands on, after the words of who has the ship take it: "has Pegasus take the damage: the Armory is hit". */
+export function placeHitParts(hit: Record<string, unknown>, context: LabelContext): Part[] {
+  return fillTemplate(`: ${FACT_TEMPLATES['BoardFact.LocationDamaged']}`, hit, 'BoardFact.LocationDamaged', context);
+}
+
+/** Cards by their names, one that is there three times or more counted: "Repair 1, Repair 1 and Evasive Maneuvers 2 ×3". */
+export function countedNames<T>(cards: T[], same: (one: T, other: T) => boolean, parts: (card: T) => Part[]): Part[] {
+  const kinds: { card: T; times: number }[] = [];
+  for (const card of cards) {
+    const seen = kinds.find((kind) => same(kind.card, card));
+    if (seen) {
+      seen.times++;
+    } else {
+      kinds.push({ card, times: 1 });
+    }
+  }
+  return joinParts(kinds.flatMap(({ card, times }) => (times >= 3 ? [[...parts(card), { text: ` ×${times}` }]] : Array.from({ length: times }, () => parts(card)))));
 }
 
 // The cards of a hidden fact by their kind: "2 Skill Cards (1 Politics, 1 Tactics)", "a Loyalty Card".

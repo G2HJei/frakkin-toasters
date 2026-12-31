@@ -413,7 +413,7 @@ describe('logStory', () => {
       ({ ...scope(scopeId, details.kind as string, null, ...facts), details }) as unknown as LogEntry;
     const lines = logStory(
       [
-        of(0, { kind: 'OweDrawEvent', playerNumber: 2, count: 2, optional: true }, shown({ kind: 'GameFact.DrawOwed', playerNumber: 2, draw: { count: 2, optional: true } })),
+        of(6, { kind: 'OweDrawEvent', playerNumber: 2, count: 2, optional: true }, shown({ kind: 'GameFact.DrawOwed', playerNumber: 2, draw: { count: 2, optional: true } })),
         of(5, { kind: 'PickDrawEvent', playerNumber: 3, selection: { TACTICS: 2 }, drawLimit: 'MAY_DRAW_2' }, shown({ kind: 'GameFact.DrawPicked', playerNumber: 3, colors: ['TACTICS', 'TACTICS'] }), shown({ kind: 'GameFact.DrawResolved', playerNumber: 3 }), {
           kind: 'Hidden',
           fact: 'PlayerFact.CardsGained',
@@ -856,12 +856,12 @@ describe('logStory', () => {
       const destroyed = shown({ kind: 'ShipFact.ShipMoved', shipId: 2001, from: 'GALACTICA_SPACE', to: 'REMOVED', location: null });
       const token = shown({ kind: 'DeckFact.CardsRemovedFromGame', deck: 'GALACTICA_DAMAGE', cards: ['FUEL'] });
 
-      expect(causes(crisis, event(2, 1, { kind: 'DestroyCivilianShipEvent', shipId: 2001, escortOffered: false }, destroyed, loses('POPULATION')))).toEqual(['Civilian ship']);
+      expect(causes(crisis, event(2, 1, { kind: 'LeaveNewCapricaEvent' }, destroyed, loses('POPULATION')))).toEqual(['Civilian ship']);
       expect(causes(crisis, event(2, 1, { kind: 'DamageGalacticaEvent' }, loses('FUEL'), token))).toEqual(['Galactica damage']);
       expect(causes(crisis, event(2, 1, { kind: 'ExecuteEvent', playerNumber: 2 }, loses('MORALE')))).toEqual(['Execution']);
     });
 
-    it('says that a civilian ship destroyed cost nothing, after the ship', () => {
+    it('says what a civilian ship destroyed cost on its line, or that it cost nothing', () => {
       const ship = (id: number, fuel: number, population: number) => ({ id, type: 'CIVILIAN', location: null, pilot: null, damage: [], cargo: { fuel, morale: 0, population } });
       const table = { ...tableContext({ destroyedShips: [ship(2001, 0, 0), ship(2002, 0, 1), ship(2003, 0, 0)] } as unknown as GameProjection, false, null), ...CONTEXT };
       const destroyed = (shipId: number, from = 'GALACTICA_SPACE') => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to: 'REMOVED', location: null });
@@ -869,25 +869,29 @@ describe('logStory', () => {
         logStory(entries, table)
           .flatMap((turn) => turn.steps.flatMap((step) => step.lines))
           .map((line) => [line.actor, lineText(line), line.source?.text ?? null]);
-      const nothing = [null, 'The fleet loses nothing', 'Civilian ship'];
-      const population = [null, 'The fleet loses 1 population', 'Civilian ship'];
       const destroy = { kind: 'DestroyCivilianShipEvent', shipId: 2001, escortOffered: false };
       const chosen = { kind: 'ChoiceLog', scopeId: 1, chooser: 2, option: { kind: 'Single', event: destroy }, at: null } as unknown as LogEntry;
 
-      expect(told(event(2, 1, destroy, destroyed(2001)))).toEqual([[null, 'Civilian ship is destroyed', null], nothing]);
-      expect(told(event(2, 1, { ...destroy, shipId: 2002 }, destroyed(2002), loses('POPULATION')))).toEqual([[null, 'Civilian ship is destroyed', null], population]);
-      expect(told(chosen, event(2, 1, destroy, destroyed(2001)))).toEqual([[2, 'destroys Civilian ship', null], nothing]);
+      expect(told(event(2, 1, destroy, destroyed(2001)))).toEqual([[null, 'Civilian ship is destroyed: the fleet loses nothing', null]]);
+      expect(told(event(2, 1, { ...destroy, shipId: 2002 }, destroyed(2002), loses('POPULATION')))).toEqual([[null, 'Civilian ship is destroyed: the fleet loses 1 population', null]]);
+      expect(told(chosen, event(2, 1, destroy, destroyed(2001)))).toEqual([[2, 'destroys Civilian ship: the fleet loses nothing', null]]);
       // one ship per scope, drawn from the deck
       expect(
         told(
           event(2, 1, { kind: 'DrawAndDestroyCivilianShipsEvent', count: 2 }, destroyed(2001, 'CIVILIAN_DECK')),
           event(3, 2, { kind: 'DrawAndDestroyCivilianShipsEvent', count: 1 }, destroyed(2002, 'CIVILIAN_DECK'), loses('POPULATION')),
         ),
-      ).toEqual([[null, 'Civilian ship is drawn and destroyed', null], nothing, [null, 'Civilian ship is drawn and destroyed', null], population]);
+      ).toEqual([
+        [null, 'Civilian ship is drawn and destroyed: the fleet loses nothing', null],
+        [null, 'Civilian ship is drawn and destroyed: the fleet loses 1 population', null],
+      ]);
       // every ship of the New Caprica board's stacks in one scope
       expect(
         told(event(2, 1, { kind: 'LeaveNewCapricaEvent' }, destroyed(2001, 'LOCKED_CIVILIAN_SHIPS'), destroyed(2002, 'LOCKED_CIVILIAN_SHIPS'), loses('POPULATION'), destroyed(2003, 'PREPARED_CIVILIAN_SHIPS'))).slice(1),
-      ).toEqual([nothing, population, nothing]);
+      ).toEqual([[null, 'The fleet loses 1 population', 'Civilian ship']]);
+      expect(told(event(2, 1, { kind: 'LeaveNewCapricaEvent' }, destroyed(2001, 'LOCKED_CIVILIAN_SHIPS'), destroyed(2003, 'PREPARED_CIVILIAN_SHIPS'))).slice(1)).toEqual([
+        [null, 'The fleet loses nothing', 'Civilian ship'],
+      ]);
     });
 
     it('says the card a gain came from, not the viper destroyed for it nor what an interrupt card answers', () => {
@@ -905,6 +909,181 @@ describe('logStory', () => {
 
       expect(causes(lastTurn, event(2, 1, { kind: 'StartTurnEvent' }), loss(3, 2))).toEqual([null]);
     });
+  });
+
+  describe('lines told together', () => {
+    const event = (scopeId: number, parentId: number, details: Record<string, unknown>, ...facts: FactProjection[]) =>
+      ({ ...scope(scopeId, String(details.kind), null, ...facts), parentId, details }) as unknown as LogEntry;
+    const at = (id: number, type: string) => ({ id, type, location: null, pilot: null, damage: [], cargo: null });
+    const table = {
+      ...tableContext({ galactica: { ships: [at(1001, 'BASESTAR'), at(1016, 'RAIDER'), at(1017, 'RAIDER'), at(1018, 'RAIDER'), at(2001, 'CIVILIAN'), at(7, 'VIPER')] } } as unknown as GameProjection, false, null),
+      ...CONTEXT,
+    };
+    const linesOf = (...entries: LogEntry[]) => logStory(entries, table).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+    const told = (...entries: LogEntry[]) => linesOf(...entries).map((line) => [line.actor, lineText(line)]);
+    const choice = (scopeId: number, chooser: number, option: unknown = null) => ({ kind: 'ChoiceLog', scopeId, chooser, option, at: null }) as unknown as LogEntry;
+    const window = (scopeId: number) => scope(scopeId, 'OpenInterruptWindowEvent', null);
+    const factsIn = (entries: LogEntry[]) => entries.flatMap((entry) => (entry.kind === 'ScopeLog' ? (entry.facts ?? []) : []));
+
+    describe('raiders that activate', () => {
+      const area = event(1, 0, { kind: 'ActivateRaiderAreaEvent', area: 'GALACTICA_SPACE_4', raiderShipIds: [1016] });
+      const raider = event(2, 1, { kind: 'ActivateRaiderEvent', raiderId: 1016 });
+      const attack = event(3, 2, { kind: 'AttackGalacticaEvent', cylonShipId: 1016 });
+
+      it('leaves out the area where what they do follows', () => {
+        const lines = told(area, raider, attack);
+        expect(lines).toHaveLength(1);
+        expect(lines[0][1]).toMatch(/attacks Galactica/);
+      });
+
+      it('keeps the area a player is asked about', () => {
+        expect(told(area, raider, choice(2, 2), attack).map(([, text]) => text)[0]).toBe('The raiders at Space 4 activate');
+      });
+    });
+
+    describe('the Cylon fleet', () => {
+      const advanced = shown({ kind: 'BoardFact.PursuitAdvanced' });
+      const arrives = (shipId: number, location: string) => shown({ kind: 'ShipFact.ShipMoved', shipId, from: 'CYLON_FLEET_SPACE', to: 'GALACTICA_SPACE', location });
+      const placed = event(1, 0, { kind: 'PlaceShipOnCylonFleetBoardResultEvent' }, shown({ kind: 'ShipFact.ShipMoved', shipId: 1016, from: 'CYLON_SUPPLY', to: 'CYLON_FLEET_SPACE', location: 'CYLON_FLEET_SPACE_3' }));
+
+      it('arrives in one line, by the space of each ship', () => {
+        const facts = [advanced, shown({ kind: 'BoardFact.PursuitReset' }), arrives(1001, 'GALACTICA_SPACE_1'), arrives(1016, 'GALACTICA_SPACE_4'), arrives(1017, 'GALACTICA_SPACE_4')];
+        const lines = linesOf(event(1, 0, { kind: 'AdvancePursuitTrackEvent' }, ...facts));
+
+        expect(lines.map((line) => [line.actor, lineText(line)])).toEqual([[null, 'The Cylon fleet arrives: Basestar at Space 1 and 2 raiders at Space 4']]);
+        expect(lines[0].told).toEqual(facts);
+      });
+
+      it('gets a ship and comes closer in one line, but not across an interrupt window', () => {
+        const pursuit = event(3, 0, { kind: 'AdvancePursuitTrackEvent' }, advanced);
+
+        expect(told(placed, pursuit)).toEqual([[null, 'Raider goes to Cylon Fleet space 3, and the Cylon pursuit advances']]);
+        expect(told(placed, window(2), pursuit)).toHaveLength(2);
+      });
+    });
+
+    describe('what several players get at once', () => {
+      const deal = (scopeId: number, playerNumber: number, ...cards: string[]) =>
+        event(scopeId, 0, { kind: 'DealLoyaltyCardsEvent', playerNumber, count: Math.max(cards.length, 1) }, cards.length > 0
+          ? shown({ kind: 'PlayerFact.CardsGained', playerNumber, pile: 'LOYALTY', cards })
+          : ({ kind: 'Hidden', fact: 'PlayerFact.CardsGained', playerNumber, pile: 'LOYALTY', count: 1 } as unknown as FactProjection));
+
+      it('says it once, with the cards the viewer sees and the count of the others', () => {
+        const entries = [deal(1, 1), deal(2, 2, 'YOU_ARE_NOT_A_CYLON'), deal(3, 3)];
+        const lines = linesOf(...entries);
+
+        expect(lines.map((line) => [line.actor, lineText(line)])).toEqual([[null, 'Player 1, Player 2 (You Are Not a Cylon) and Player 3 are dealt 1 Loyalty Card each']]);
+        expect(lines[0].told).toEqual(factsIn(entries));
+      });
+
+      it('tells apart the counts', () => {
+        expect(told(deal(1, 1), deal(2, 2, 'YOU_ARE_NOT_A_CYLON', 'YOU_ARE_NOT_A_CYLON'))[0][1]).toBe('Player 1 is dealt 1 Loyalty Card, and Player 2 (You Are Not a Cylon and You Are Not a Cylon) 2');
+      });
+
+      it("keeps apart what an answer or a window parts, and one player's own", () => {
+        const deals = (...entries: LogEntry[]) => told(...entries).filter(([, text]) => /dealt/.test(String(text)));
+        expect(deals(deal(1, 1), choice(1, 2), deal(2, 2))).toHaveLength(2);
+        expect(deals(deal(1, 1), window(2), deal(3, 2))).toHaveLength(2);
+        expect(deals(deal(1, 1), deal(2, 1))).toHaveLength(2);
+      });
+    });
+
+    describe('a jump', () => {
+      const reached = (scopeId: number, parentId: number, card: string) => event(scopeId, parentId, { kind: 'ResolveDestinationCardEvent', card }, shown({ kind: 'GameFact.DestinationReached', card, distance: 2 }));
+
+      it('says the destination chosen as the fleet reaches it', () => {
+        const picks = event(2, 1, { kind: 'ChooseDestinationEvent', playerNumber: 2, chosen: 'ICY_MOON', others: ['DEEP_SPACE'] });
+        const lines = told(picks, reached(3, 2, 'ICY_MOON'));
+
+        expect(lines).toHaveLength(1);
+        expect(lines[0][0]).toBe(2);
+        expect(lines[0][1]).toMatch(/^takes the fleet to Icy Moon/);
+        expect(told(picks, window(3), reached(4, 2, 'ICY_MOON'))).toHaveLength(2);
+      });
+
+      it('takes the ships off the board in one line, and says nothing of the track that starts over', () => {
+        const back = (shipId: number, from: string, to: string) => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to, location: null });
+        const lines = told(
+          event(1, 0, { kind: 'ReturnVipersToReservesEvent' }, back(7, 'GALACTICA_SPACE', 'RESERVES')),
+          event(2, 0, { kind: 'MoveCylonShipsToFleetBoardEvent' }, back(1016, 'GALACTICA_SPACE', 'CYLON_FLEET_SPACE')),
+          event(3, 0, { kind: 'ResetJumpPreparationEvent' }, shown({ kind: 'BoardFact.JumpPreparationReset' })),
+        );
+
+        expect(lines).toEqual([[null, 'The vipers return to the Reserves, and the Cylon ships move to the Cylon Fleet board']]);
+      });
+    });
+
+    describe('a send', () => {
+      const select = (scopeId: number, playerNumber: number, character: string) => scope(scopeId, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber, character }));
+      const moved = (to: string) => shown({ kind: 'PlayerFact.CharacterMoved', character: 'TOM_ZAREK', to });
+      const lost = event(5, 4, { kind: 'DiscardRandomSkillCardsEvent', playerNumber: 2, count: 1 }, { kind: 'Hidden', fact: 'PlayerFact.CardsLost', playerNumber: 2, pile: 'SKILL', count: 1 } as unknown as FactProjection);
+      const sends = (kind: string, card: string, event_: string, to: string, ...between: LogEntry[]) => {
+        const said = event(4, 0, { kind, playerNumber: 1, targetPlayerNumber: 2, ...(card ? { card } : {}) });
+        return linesOf(select(1, 2, 'TOM_ZAREK'), select(2, 1, 'LAURA_ROSLIN'), said, ...between, event(6, 4, { kind: event_, targetPlayerNumber: 2, location: null }, moved(to))).slice(2);
+      };
+
+      it.each([
+        ['CylonPowerSendToBrigEvent', 'SendToBrigEvent', 'BRIG', 'Brig'],
+        ['CylonPowerSendToSickbayEvent', 'SendToSickbayEvent', 'SICKBAY', 'Sickbay'],
+      ])('is told once: %s', (kind, sent, to, place) => {
+        const lines = sends(kind, '', sent, to);
+
+        expect(lines).toHaveLength(1);
+        expect(lines[0].actor).toBe(1);
+        expect(lineText(lines[0])).toContain(place);
+        expect(lines[0].told).toEqual([moved(to)]);
+      });
+
+      it('is told once after what came between, whose lines the move then follows', () => {
+        const lines = sends('CylonPowerSendToSickbayEvent', '', 'SendToSickbayEvent', 'SICKBAY', lost);
+
+        expect(lines.map((line) => line.actor)).toEqual([1, 2]);
+        expect(lines.flatMap((line) => line.told)).not.toContainEqual(moved('SICKBAY'));
+      });
+
+      it('says where he went when that is elsewhere than said', () => {
+        expect(sends('CylonPowerSendToSickbayEvent', '', 'SendToSickbayEvent', 'MEDICAL_CENTER')).toHaveLength(2);
+      });
+    });
+
+    it('says what a choice costs and brings the fleet on the line of the choice', () => {
+      const change = (kind: string, resource: string) => ({ kind, resource, amount: 1 });
+      const loses = change('LoseResourceEvent', 'MORALE');
+      const gains = change('GainResourceEvent', 'FUEL');
+      const picks = (...events: Record<string, unknown>[]) => choice(1, 2, { kind: 'AllOf', followups: events.map((one) => ({ kind: 'Single', event: one })) });
+      const convoy = event(1, 0, { kind: 'ResolveDestinationCardEvent', card: 'A_CIVILIAN_CONVOY' });
+      const lost = event(2, 1, loses, shown({ kind: 'BoardFact.ResourceDecreased', resource: 'MORALE', amount: 1 }));
+      const gained = event(3, 1, gains, shown({ kind: 'BoardFact.ResourceIncreased', resource: 'FUEL', amount: 1 }));
+      const after = (...entries: LogEntry[]) =>
+        linesOf(convoy, ...entries)
+          .filter((line) => line.entry !== convoy)
+          .map((line) => [line.actor, lineText(line), line.source ? partsText([line.source]) : null, line.told.length]);
+
+      expect(after(picks(loses, gains), lost, gained)).toEqual([[2, 'chooses: the fleet loses 1 morale and gains 1 fuel', 'A Civilian Convoy', 2]]);
+      // nothing has come of it yet
+      expect(after(picks(loses, gains))).toEqual([[2, 'chooses: The fleet loses 1 morale, then the fleet gains 1 fuel', null, 0]]);
+      // another effect chosen with it has the line of the choice say them all
+      expect(after(picks(loses, { kind: 'SendToSickbayEvent', targetPlayerNumber: 1 }), lost)).toHaveLength(2);
+    });
+
+    it('sums up what one cause costs the fleet, and tells apart two', () => {
+      const loses = (scopeId: number, parentId: number, resource: string, amount = 1) =>
+        event(scopeId, parentId, { kind: 'LoseResourceEvent', resource, amount }, shown({ kind: 'BoardFact.ResourceDecreased', resource, amount }));
+      const crisis = (scopeId: number, card: string) => event(scopeId, 0, { kind: 'ChooseCrisisSectionEvent', playerNumber: 1, card, section: 'TOP' });
+
+      expect(told(crisis(1, 'FOOD_SHORTAGE'), loses(2, 1, 'FOOD', 2), loses(3, 1, 'MORALE')).slice(1)).toEqual([[null, 'The fleet loses 2 food and 1 morale']]);
+      expect(told(crisis(1, 'FOOD_SHORTAGE'), loses(2, 1, 'FOOD', 2), window(3), loses(4, 1, 'MORALE')).slice(1)).toHaveLength(2);
+      expect(told(crisis(1, 'FOOD_SHORTAGE'), loses(2, 1, 'FOOD'), crisis(3, 'WITCH_HUNT'), loses(4, 3, 'MORALE'))).toHaveLength(4);
+    });
+  });
+
+  it('names a card drawn as often as it was drawn', () => {
+    const LEADERSHIP_1 = { type: 'EXECUTIVE_ORDER', value: 1 } as unknown as SkillCard;
+    const drawn = [LEADERSHIP_1, LEADERSHIP_1, POLITICS_2];
+    const draws = { ...scope(1, 'DrawSkillCardsEvent', null, shown({ kind: 'PlayerFact.CardsGained', playerNumber: 1, pile: 'SKILL', cards: drawn })), details: { kind: 'DrawSkillCardsEvent', playerNumber: 1, selection: { LEADERSHIP: 2, POLITICS: 1 }, drawLimit: null } };
+    const [line] = logStory([draws as unknown as LogEntry], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+    expect(lineText(line)).toBe('draws 2 Leadership and 1 Politics cards: Executive Order 1, Executive Order 1 and Consolidate Power 2');
   });
 
   describe('a hit and what comes of it', () => {
@@ -927,9 +1106,9 @@ describe('logStory', () => {
           .map(lineText);
       const destroyed = shown({ kind: 'ShipFact.ShipMoved', shipId: 1001, from: 'GALACTICA_SPACE', to: 'CYLON_SUPPLY', location: null });
 
-      expect(nuke(5, destroyed)).toEqual(['The nuke hits Basestar', 'Basestar is destroyed']);
+      expect(nuke(5, destroyed)).toEqual(['hits Basestar with the nuke', 'Basestar is destroyed']);
       // its damage tokens are lines of their own scopes
-      expect(nuke(2)).toEqual(['The nuke hits Basestar']);
+      expect(nuke(2)).toEqual(['hits Basestar with the nuke']);
     });
 
     it('tells the damage token that destroys a basestar before its destruction', () => {
@@ -1228,20 +1407,19 @@ describe('logStory', () => {
       it("takes the place of the Hangar Deck's line, which says less", () => {
         const lines = told(event(2, { kind: 'HangarDeckEvent', playerNumber: 1 }), launch(3, 2, 'SAMUEL_T_ANDERS', 'ASSAULT_RAPTOR'), grant(4, 'HANGAR_DECK'));
 
-        expect(lines.map(lineText)).toEqual(['launches himself in an Assault Raptor from the Reserves to Space 2', 'may take an action']);
+        expect(lines.map(lineText)).toEqual(['launches himself in an Assault Raptor from the Reserves to Space 2']);
         // a click lights the ship launched
         expect((lines[0].entry as { scopeId?: number }).scopeId).toBe(3);
         expect(lines[0].told.map((fact) => (fact.kind === 'Shown' ? fact.fact : null))).toContainEqual(launched);
       });
 
-      it("takes the place of an activation's line, the CAG's pilot action's too, whose action granted says he acts again", () => {
+      it("takes the place of an activation's line, the CAG's pilot action's too", () => {
         const cag = told(
           event(2, { kind: 'CagPilotActionEvent', playerNumber: 1, activation }, shown({ kind: 'GameFact.TurnLimitUsed', playerNumber: 1, limit: 'CAG_PILOT_ACTION' })),
           launch(3, 2, null),
           grant(4, 'CAG_TITLE'),
         );
-        expect(cag.map(lineText)).toEqual(['launches a Viper from the Reserves to Space 2', 'may take an action']);
-        expect(cag[1].source && partsText([cag[1].source])).toBe('CAG');
+        expect(cag.map(lineText)).toEqual(['launches a Viper from the Reserves to Space 2']);
 
         for (const kind of ['ActivateViperEvent', 'ActivateUnmannedViperEvent', 'GrantedViperActivationEvent']) {
           expect(told(event(2, { kind, playerNumber: 1, activation }), launch(3, 2, null)).map(lineText)).toEqual(['launches a Viper from the Reserves to Space 2']);
@@ -1271,17 +1449,85 @@ describe('logStory', () => {
         expect(lines.map(lineText)).toContain('launches himself in a Viper from the Reserves to Space 2');
       });
 
-      it('has no line for the grant of Maintenance Engineer or of an Executive Order, which the lines around it tell', () => {
-        const granted = (scopeId: number, parentId: number, playerNumber: number, grant: string, grantedBy: string) => queued(scopeId, parentId, { kind: 'GrantEvent', playerNumber, grant, grantedBy });
-        const engineer = told(event(2, { kind: 'MaintenanceEngineerEvent', playerNumber: 1 }), granted(3, 2, 1, 'ACTION', 'MAINTENANCE_ENGINEER'));
+      const granted = (scopeId: number, parentId: number, playerNumber: number, grant: string, grantedBy: string) => queued(scopeId, parentId, { kind: 'GrantEvent', playerNumber, grant, grantedBy });
+      const tagged = (lines: ReturnType<typeof told>) => lines.map((line) => [line.actor, lineText(line), line.source ? partsText([line.source]) : null]);
+      const moves = (scopeId: number, parentId: number, playerNumber: number) => queued(scopeId, parentId, { kind: 'MoveEvent', playerNumber, destination: 'ARMORY', discardCard: null });
+      const act = (scopeId: number, parentId: number, playerNumber: number) => queued(scopeId, parentId, { kind: 'ResearchLabEvent', playerNumber, skillCardColor: 'ENGINEERING' });
+
+      it('tags what a player does with a move or an action granted with what granted it, which has no line', () => {
+        const order = told(
+          selected(2, 2, 'LEE_APOLLO_ADAMA'),
+          event(3, { kind: 'ExecutiveOrderEvent', playerNumber: 1, card: { type: 'EXECUTIVE_ORDER', value: 1 }, targetPlayerNumber: 2 }),
+          {
+            kind: 'ChoiceLog',
+            scopeId: 3,
+            chooser: 2,
+            option: { kind: 'AllOf', followups: ['MOVE', 'ACTION'].map((grant) => ({ kind: 'Single', event: { kind: 'GrantEvent', playerNumber: 2, grant, grantedBy: 'EXECUTIVE_ORDER' } })) },
+            at: null,
+          } as unknown as LogEntry,
+          granted(4, 3, 2, 'MOVE', 'EXECUTIVE_ORDER'),
+          moves(5, 4, 2),
+          granted(6, 3, 2, 'ACTION', 'EXECUTIVE_ORDER'),
+          act(7, 6, 2),
+          // his own next action isn't the order's
+          act(8, 1, 2),
+        );
+
+        expect(tagged(order).slice(1)).toEqual([
+          [1, 'plays Executive Order 1 on Lee "Apollo" Adama', null],
+          [2, 'moves to the Armory', 'Executive Order'],
+          [2, 'draws an Engineering card at the Research Lab', 'Executive Order'],
+          [2, 'draws an Engineering card at the Research Lab', null],
+        ]);
+      });
+
+      it("doesn't tag the action Maintenance Engineer lets a player take, which the line above says he takes", () => {
+        const engineer = told(event(2, { kind: 'MaintenanceEngineerEvent', playerNumber: 1 }), granted(3, 2, 1, 'ACTION', 'MAINTENANCE_ENGINEER'), act(4, 3, 1));
+
+        expect(tagged(engineer)).toEqual([
+          [1, 'takes another action', 'Maintenance Engineer'],
+          [1, 'draws an Engineering card at the Research Lab', null],
+        ]);
+      });
+
+      it('tags each viper "Command" activates, which has no line of its own', () => {
+        const command = told(event(2, { kind: 'CommandEvent', playerNumber: 1 }), queued(3, 2, { kind: 'ActivateUnmannedViperEvent', playerNumber: 1, activation }), launch(4, 3, null), launch(5, 2, null));
+
+        expect(tagged(command)).toEqual([
+          [1, 'launches a Viper from the Reserves to Space 2', 'Command'],
+          [1, 'launches a Viper from the Reserves to Space 2', 'Command'],
+        ]);
+      });
+
+      it('has no line for a move and an action granted that the player passes', () => {
         const order = told(
           event(2, { kind: 'ExecutiveOrderEvent', playerNumber: 1, card: { type: 'EXECUTIVE_ORDER', value: 1 }, targetPlayerNumber: 2 }),
           granted(3, 2, 2, 'MOVE', 'EXECUTIVE_ORDER'),
           granted(4, 2, 2, 'ACTION', 'EXECUTIVE_ORDER'),
         );
 
-        expect(engineer.map(lineText)).toEqual(['takes another action']);
         expect(order.map(lineText)).toEqual(['plays Executive Order 1 on Player 2']);
+      });
+    });
+
+    describe('on a battlestar', () => {
+      const under = (parentId: number, entry: LogEntry) => ({ ...entry, parentId }) as LogEntry;
+      const attack = (value: number) => [
+        event(1, { kind: 'AttackGalacticaEvent', cylonShipId: 1001 }),
+        under(1, scope(2, 'OpenInterruptWindowEvent', null, shown({ kind: 'GameFact.DieRollStarted', rollFor: { kind: 'BASESTAR_ATTACK', steps: [4] }, roller: 2 }))),
+        under(1, scope(3, 'RollDieEvent', null, shown({ kind: 'GameFact.DieRolled', value }))),
+        under(1, scope(4, 'OpenInterruptWindowEvent', null)),
+        under(1, event(5, { kind: 'AttackGalacticaResultEvent', cylonShipId: 1001 })),
+      ];
+
+      it("doesn't say again that it is hit after the roll that says so", () => {
+        const lines = linesOf(...attack(4), under(5, event(6, { kind: 'DamageBattlestarEvent' }))).map(lineText);
+        expect(lines.at(-1)).toBe('The die shows 4: hit');
+      });
+
+      it('says that it is hit where no roll does', () => {
+        expect(linesOf(event(1, { kind: 'DamageBattlestarEvent' })).map(lineText)).toEqual(['Galactica is hit']);
+        expect(linesOf(...attack(4), event(6, { kind: 'DamageBattlestarEvent' })).map(lineText)).toContain('Galactica is hit');
       });
     });
 
@@ -1300,8 +1546,8 @@ describe('logStory', () => {
           3,
         );
 
-        expect(lines.map(lineText)).toEqual(['has Galactica take the damage', 'The Engine Room is hit', 'is injured and goes to Sickbay']);
-        expect(lines.map((line) => line.actor)).toEqual([2, null, 3]);
+        expect(lines.map(lineText)).toEqual(['has Galactica take the damage: the Engine Room is hit', 'is injured and goes to Sickbay']);
+        expect(lines.map((line) => line.actor)).toEqual([2, 3]);
       });
 
       it('says the same when nobody chose', () => {
@@ -1703,6 +1949,13 @@ describe('logStory', () => {
       const draws = { kind: 'DrawStartingTraumaEvent', playerNumber: 2 };
       expect(pictured([scoped(1, 0, draws, own('BENEVOLENT'), own('ANTAGONISTIC'), own('BENEVOLENT'))])).toEqual(['2: draws 3 starting trauma tokens: [BENEVOLENT][BENEVOLENT][ANTAGONISTIC]']);
       expect(pictured([scoped(1, 0, draws, faceDown(), faceDown(), faceDown())])).toEqual(['2: draws 3 starting trauma tokens: 3×[TRAUMA]']);
+    });
+
+    it('tells the starting tokens of several players in one line, with those the viewer sees', () => {
+      const draws = (playerNumber: number) => ({ kind: 'DrawStartingTraumaEvent', playerNumber });
+      const lines = logStory([scoped(1, 0, draws(1), faceDown(), faceDown(), faceDown()), scoped(2, 0, draws(2), own('BENEVOLENT'), own('ANTAGONISTIC'), own('BENEVOLENT'))], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+      expect(lines.map(lineText)).toEqual(['Player 1 and Player 2 (benevolent, benevolent and antagonistic) draw 3 starting trauma tokens each']);
     });
 
     it('tells a disaster among the starting tokens apart, and the tokens drawn after it', () => {

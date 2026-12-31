@@ -116,7 +116,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   PresidentTitleActionEvent: '{playerNumber} draws a Quorum Card',
   LaunchNukeEvent: '{playerNumber} launches a {!Token:NUKE}nuke at {area}',
   NukeResultEvent: 'The {!Token:NUKE}nuke hits {area}',
-  NukeBasestarEvent: 'The {!Token:NUKE}nuke hits {basestarId}',
+  NukeBasestarEvent: '{playerNumber} hits {basestarId} with the {!Token:NUKE}nuke',
   PassCagTitleEvent: '{playerNumber} {activation} and passes the {Title:CAG} title to {targetPlayerNumber}',
   CagPilotActionEvent: '{playerNumber} {activation} and acts again',
 
@@ -124,7 +124,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   FTLControlResultEvent: 'The jump from {Location:FTL_CONTROL} is resolved',
   WeaponsControlEvent: '{playerNumber} has Galactica fire at {cylonShipId}[ in {cylonShipId|area}]',
   CommunicationsEvent: '{playerNumber} looks at {civilianShipId1}[ and {civilianShipId2}] from {Location:COMMUNICATIONS}',
-  ResearchLabEvent: '{playerNumber} draws a {skillCardColor} card at {Location:RESEARCH_LAB}',
+  ResearchLabEvent: '{playerNumber} draws {skillCardColor|a} card at {Location:RESEARCH_LAB}',
   ArmoryEvent: '{playerNumber} attacks {centurionId} from {Location:ARMORY}',
   ArmoryResultEvent: "{Location:ARMORY}'s attack on {centurionId} is resolved",
   CommandEvent: '{playerNumber} activates {Location:COMMAND}',
@@ -256,7 +256,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   AssignVicePresidentEvent: '{playerNumber} plays {$card} and gives it to {holderPlayerNumber}',
   AuthorizationOfBrutalForceEvent: '{playerNumber} plays {$card} on {shipIds|count}',
   AuthorizationOfBrutalForceResultEvent: '{QuorumCard:AUTHORIZATION_OF_BRUTAL_FORCE} is resolved',
-  CivilianSelfDefenseEvent: '{playerNumber} plays {$card}: {civilianShipId}[ fights a {target}]',
+  CivilianSelfDefenseEvent: '{playerNumber} plays {$card}: {civilianShipId}[ fights {target|a}]',
   CivilianSelfDefenseResultEvent: '{QuorumCard:CIVILIAN_SELF_DEFENSE} is resolved',
   ConsultTheOracleEvent: '{playerNumber} plays {$card} on the {deck} deck',
   EnactProductionQuotasEvent: '{playerNumber} plays {$card}',
@@ -338,7 +338,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   RiskShipsEvent: '{playerNumber} risks ships at {risk}',
   RiskResultEvent: 'The risk at {risk} is resolved',
 
-  ResolveSuperCrisisCardEvent: 'Super Crisis: {card}',
+  ResolveSuperCrisisCardEvent: '{playerNumber} resolves {card}',
   ChooseSuperCrisisSectionEvent: '{playerNumber} chooses the {section|lower} option of {card}',
   DiscardSuperCrisisCardEvent: '{card} goes to the discard pile',
   HumanPrisonerTakeHandEvent: '{playerNumber} takes the Skill Cards of {targetPlayerNumber}',
@@ -366,7 +366,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   DamagePegasusEvent: 'Pegasus is <-damaged>',
   DestroyPegasusEvent: 'Pegasus is <-destroyed>',
   DamageBasestarEvent: '{basestarId} is <+damaged>',
-  CollateralDamageEvent: 'Collateral Damage: {playerNumber} <+destroys> {count} {count#raider} at {area}',
+  CollateralDamageEvent: '{playerNumber} <+destroys> {count} {count#raider} at {area} with Collateral Damage',
   DestroyBasestarEvent: '{basestarId} is <+destroyed>[ in {basestarId|area}]',
   DamageVipersEvent: '{count} {!ShipType:VIPER}{count#viper} {count#is/are} <-damaged>',
   DamageChosenViperEvent: '{playerNumber} has {humanFighterId} take the damage',
@@ -432,7 +432,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   CylonPowerDamageGalacticaEvent: '{playerNumber} draws Galactica damage tokens',
   CylonPowerDamagePilesEvent: '{playerNumber} has {revealerPlayerNumber} draw {pegasusTokens} Pegasus damage {pegasusTokens#token}',
   CylonPowerDecreaseJumpTrackEvent: '{playerNumber} moves the jump preparation track back',
-  CylonPowerDrawTreacheryEvent: 'Each human trades a Skill Card for a {SkillCardColor:TREACHERY} card',
+  CylonPowerDrawTreacheryEvent: '{playerNumber} has each human trade a Skill Card for a {SkillCardColor:TREACHERY} card',
   CylonPowerReduceMoraleEvent: '{playerNumber} lowers <-{Resource:MORALE|lower}>',
   CylonPowerSendToBrigEvent: '{playerNumber} sends {targetPlayerNumber} to {Location:BRIG}',
   CylonPowerSendToSickbayEvent: '{playerNumber} sends {targetPlayerNumber} to {Location:SICKBAY}',
@@ -475,7 +475,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   ResoluteEvent: '{playerNumber} acts at {location}',
   QuarantineEvent: '{playerNumber} looks at every civilian ship',
   QuarantineChoiceEvent: '{playerNumber} replaces {civilianShipId}',
-  IntimateEvent: '{playerNumber} takes a Skill Card from {targetPlayerNumber}, who draws a {deck} card',
+  IntimateEvent: '{playerNumber} takes a Skill Card from {targetPlayerNumber}, who draws {deck|a} card',
   AggressiveTacticsEvent: '{playerNumber} takes two actions',
   GlimpseTheFaceOfGodEvent: '{playerNumber} takes the top Destiny cards',
   GlimpseTheFaceOfGodPlaceEvent: '{playerNumber} puts {cards} on the Destiny deck',
@@ -582,7 +582,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   AllyTargetEvent: '{playerNumber} picks {targetPlayerNumber} for {card}',
   ResolveAllyRollEvent: 'The die roll for {card} takes effect',
   ReplaceAllyEvent: 'A new ally takes its place',
-  RemoveChosenAllyEvent: "The ally of {playerNumber}'s new character leaves the board",
+  RemoveChosenAllyEvent: '{playerNumber} is in play now, and the ally of that character leaves the board',
   RemoveAlliesEvent: 'The allies at {location} leave the board',
   ShuffleNotACylonInEvent: 'A {LoyaltyCard:NOT_CYLON} card is shuffled into the Loyalty deck',
   OfferMoveAnywhereEvent: '{playerNumber} may move anywhere',
@@ -710,6 +710,10 @@ export const CHOSEN_TEMPLATES: Record<string, string> = {
   ActivateRaiderAreaEvent: 'activates the {!ShipType:RAIDER}raiders at {area}',
   DamageGalacticaEvent: 'has Galactica take the <-damage>',
   DamagePegasusEvent: 'has Pegasus take the <-damage>',
+  AttackViperEvent: 'has {raiderId} attack {humanFighterId}[ in {humanFighterId|area}]',
+  DestroyCylonShipsEvent: '<+destroys> every Cylon ship at {area}',
+  // the "Quorum Chamber"'s second card, which only the President draws there
+  DrawQuorumCardEvent: 'draws a Quorum Card',
   TiebreakCardsBeforeSkillCheckEvent: 'keeps {keptCards}',
   TiebreakInterruptCardsEvent: 'keeps {keptCards}',
   FirstRerollEvent: 'lets {ability} reroll first',
@@ -733,6 +737,17 @@ export const CHOSEN_TEMPLATES: Record<string, string> = {
   PaidDiscardEvent: 'lets {discarderPlayerNumber} pay {cards}',
   ReluctantDiscardEvent: 'lets {discarderPlayerNumber} discard as asked',
   QuickThinkingEvent: 'takes {cardToRemove} out of the skill check with Quick Thinking',
+};
+
+/**
+ * What several players get or lose alike in events of their own, as one line: "William Adama and Tom Zarek are dealt 1
+ * Loyalty Card each". `players` are those of one `count`.
+ */
+export const SHARED_TEMPLATES: Record<string, string> = {
+  DealLoyaltyCardsEvent: '{players#is/are} dealt {count} Loyalty {count#Card}',
+  DiscardRandomSkillCardsEvent: '{players#discards/discard} {count} random Skill {count#Card}',
+  DrawStartingTraumaEvent: '{players#draws/draw} {count} starting trauma {count#token}',
+  PersonalVicesEvent: '{players#draws/draw} {count} {SkillCardColor:TREACHERY} {count#card}',
 };
 
 /**

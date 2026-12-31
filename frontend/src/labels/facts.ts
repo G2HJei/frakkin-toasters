@@ -14,6 +14,7 @@ import {
   playerPart,
   shipMove,
   shipMovesParts,
+  countedNames,
   countedShips,
   signed,
   SKILL_COLORS,
@@ -663,31 +664,7 @@ function cardsParts(cards: Cards, context: LabelContext): Part[] {
   if (cards.list.length === 0) {
     return [{ text: 'nothing' }];
   }
-  // the same card three times or more is counted: "You Are Not a Cylon ×19"
-  const counted: { card: unknown; times: number }[] = [];
-  for (const card of cards.list) {
-    const same = counted.find((entry) => sameCard(entry.card, card));
-    if (same) {
-      same.times++;
-    } else {
-      counted.push({ card, times: 1 });
-    }
-  }
-  const items = counted.flatMap(({ card, times }) => {
-    const parts = cardParts(card, cards.type, context);
-    if (times >= 3) {
-      return [[...parts, { text: ` ×${times}` }]];
-    }
-    return Array.from({ length: times }, () => parts);
-  });
-  const parts: Part[] = [];
-  items.forEach((item, index) => {
-    if (index > 0) {
-      parts.push({ text: index === items.length - 1 ? ' and ' : ', ' });
-    }
-    parts.push(...item);
-  });
-  return parts;
+  return countedNames(cards.list, sameCard, (card) => cardParts(card, cards.type, context));
 }
 
 function sentence(one: Draft, context: FactContext): Sentence {

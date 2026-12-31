@@ -13,6 +13,11 @@ export type ValueArt = (value: unknown, component: Component, record: RecordType
 const MAX_DEPTH = 4;
 
 export function recordArt(value: Fields | null | undefined, recordName?: string, override?: ValueArt): ArtRef[] {
+  return unique(recordArtCopies(value, recordName, override));
+}
+
+/** As `recordArt`, with an image as many times as the record names it: a hand may hold a card twice. */
+export function recordArtCopies(value: Fields | null | undefined, recordName?: string, override?: ValueArt): ArtRef[] {
   return walk(value, recordName, override, 0);
 }
 
@@ -25,7 +30,7 @@ function walk(value: Fields | null | undefined, recordName: string | undefined, 
   if (!record) {
     return [];
   }
-  return unique(record.components.flatMap((component) => valueArt(value[component.name], component.type, value, depth, override, component, record)));
+  return record.components.flatMap((component) => valueArt(value[component.name], component.type, value, depth, override, component, record));
 }
 
 function valueArt(value: unknown, type: TypeRef, siblings: Fields, depth: number, override?: ValueArt, component?: Component, record?: RecordType): ArtRef[] {
@@ -67,6 +72,10 @@ function pileCards(pile: string | undefined): string | null {
 }
 
 export function factArt(fact: FactProjection | null | undefined, override?: ValueArt): ArtRef[] {
+  return unique(factArtCopies(fact, override));
+}
+
+export function factArtCopies(fact: FactProjection | null | undefined, override?: ValueArt): ArtRef[] {
   if (!fact) {
     return [];
   }
@@ -74,7 +83,7 @@ export function factArt(fact: FactProjection | null | undefined, override?: Valu
     const back = deckBackArt(fact.deck ?? pileDeck(fact.pile));
     return back ? [back] : [];
   }
-  return recordArt(fact.fact as unknown as Fields | null, undefined, override);
+  return recordArtCopies(fact.fact as unknown as Fields | null, undefined, override);
 }
 
 export function optionArt(option: Followup | null | undefined): ArtRef[] {
@@ -108,6 +117,21 @@ export function choiceArt(options: (Followup | null)[]): ArtRef[] {
 
 function isCrisisCard(ref: ArtRef): boolean {
   return ref.key.startsWith('CrisisCard/') || ref.key.startsWith('SuperCrisisCard/');
+}
+
+/**
+ * The images of lists that name the same things, e.g. the facts of a draw: the card leaves the deck, then goes to a hand.
+ * A card is there as often as the list that has it most, as two copies in one list are two cards; anything else once.
+ */
+export function mergedArt(lists: ArtRef[][]): ArtRef[] {
+  return unique(lists.flat()).flatMap((ref) => {
+    const copies = isCardFace(ref) ? Math.max(...lists.map((list) => list.filter((other) => other.key === ref.key).length)) : 1;
+    return Array.from({ length: copies }, () => ref);
+  });
+}
+
+export function isCardFace(ref: ArtRef): boolean {
+  return ref.shape === 'card' && !ref.key.startsWith('Character/');
 }
 
 export function unique(refs: ArtRef[]): ArtRef[] {

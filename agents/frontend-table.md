@@ -82,19 +82,33 @@ line keeps the facts it tells (`told`). For a new event or fact:
   asked about and "Quick Thinking"'s card under the current player, `DECIDED_BY_CURRENT_PLAYER`). An event whose
   facts say everything (the steps, a skill check's mechanics, a roll, a result) is told by them (`toldByFacts`), those
   that change the table first (`isStoryFact`). Facts never show under a line: what its words don't say gets a line of its
-  own after it, as what the fleet gains or loses, a place hit (`placeHitOrInjured`), a ship destroyed
-  (`SAY_ONLY_THE_HIT`), the Loyalty Cards an execution reveals or the trauma tokens it discards.
+  own after it, as what the fleet gains or loses, a ship destroyed (`SAY_ONLY_THE_HIT`), the Loyalty Cards an
+  execution reveals or the trauma tokens it discards. The place a hit lands on goes on the line of who had the ship take
+  it (`TAKES_THE_DAMAGE`), and has a line of its own where nobody chose (`placeHitOrInjured`).
 - **What is left out**: a pass, so a step where nobody did anything has no header; a miracle ability left unused
   (`leavesMiracleUnused`), told as when nobody could use it; a scope that only asks; an event about no player that
-  changed nothing; what the lines around it tell already: a grant (`SAID_GRANTS`), a launch (`SAY_THE_LAUNCH`), a look
-  at the top card (`SAY_THE_LOOK`), the rest of an effect on ships taken one at a time (`ONE_AT_A_TIME`), and the
-  answers of several players at once (`TOLD_AFTER`), which the reveal, the window's close or the draws after them tell.
+  changed nothing; the jump preparation track that starts over after a jump; what the lines around it tell already: a
+  launch (`SAY_THE_LAUNCH`), a look at the top card (`SAY_THE_LOOK`), a send to the "Brig" or "Sickbay" that the line of
+  what sent him named (`sendSaid`), a battlestar hit after the roll that says so (`hitSaid`), the raiders of an area
+  that activate, unless a player is asked what they do (`areaSaid`), the rest of an effect on ships taken one at a time
+  (`ONE_AT_A_TIME`), and the answers of several players at once (`TOLD_AFTER`), which the reveal, the window's close or
+  the draws after them tell. What only lets a player act (`LETS_ACT`: a move or an action granted, the order of an
+  "Executive Order"'s two, "Command") has no line either: what he does with it is tagged with it, and one who passes
+  leaves no trace of it.
+- **Lines told together** (`table/log/joins.ts`): what several players get or lose alike (`SHARED_TEMPLATES`), with the
+  cards the viewer sees; what one cause does to the fleet, on the line of the civilian ship that cost it or of the
+  choice of it; the destination chosen and reached; the ships a jump takes off the board; a ship put on the Cylon Fleet
+  board and the pursuit it advances. The Cylon fleet's arrival is one line of its scope. A line that has shown doesn't
+  change with a later update, so nothing joins across an answer or an interrupt window (`parts`), but a launch, which
+  takes the place of the "Hangar Deck"'s line once its player has said where to. A window parts the lines around it
+  whether or not anyone could play there: whether he was asked is hidden from the others, and the join would tell.
 - **Names are as of the line**: the story follows the facts, so a line names the character a player had then, the area a
   ship was in (`followShipAreas`), who rolled the die, and the type of a ship the table no longer has (`learnedShips`).
   A ship is its type, never its id, and ships that moved alike are counted. A player shows as a revealed Cylon from the
   line of his reveal on (`cylonRevealed`), never in the lines before it.
 - **Hidden cards are counted** ("puts 2 cards into the skill check": the `{$count}` of a hidden template, from the
-  event's facts), by place where they go back on a deck; a card the viewer sees face up is named.
+  event's facts), by place where they go back on a deck; a card the viewer sees face up is named, as often as it is
+  there.
 - **Why**: what the fleet gains or loses is tagged with its cause (`table/log/resourceCause.ts`): what its own scope did
   (a civilian ship destroyed, the damage, an execution), else the nearest scope up its parents, within the turn, that
   names a card, an ability or a location. A line's tag names the card or ability it comes from when its words don't,

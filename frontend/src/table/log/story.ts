@@ -1,11 +1,15 @@
 // The log as a story: the scopes and choices of the journal as lines, by turn and step, each under the player it is
 // about. A choice is told by the event it picked, bookkeeping is left out, and an event whose facts say everything is
 // told by them.
-import { recordArt, unique, factArt, type ValueArt } from '../../art/refs';
+import { factArtCopies, isCardFace, mergedArt, recordArtCopies, type ValueArt } from '../../art/refs';
 import { deckBackArt, pilotArt, tokenArt, type ArtRef } from '../../art/images';
 import {
   chosenParts,
+  cardParts,
+  cardType,
   constantLabel,
+  countedNames,
+  cylonFleetArrivesParts,
   disasterDrawnParts,
   eventParts,
   fillTemplate,
@@ -17,11 +21,14 @@ import {
   LOSS_CAUSES,
   optionLabel,
   partsText,
+  placeHitParts,
   playerLabel,
+  playerPart,
   ragnarAnchorageParts,
   randomTraumaDiscardParts,
   rollModifiedParts,
-  shipMovesParts,
+  rollOutcomeParts,
+  type Share,
   type ShipMove,
   SKILL_CHECK_DISCARDED,
   skillCheckOutcomeParts,
@@ -31,22 +38,25 @@ import {
   timeAddedWords,
   startingTraumaParts,
   traumaDrawParts,
+  traumaTokenParts,
   treacheryShuffledParts,
   trialTokensParts,
   unnamedSource,
   UNDO_WORDS,
   waitRevealedParts,
   withoutSubject,
+  eventSource,
   type LabelContext,
   type Part,
   type RollLabel,
   type SeenToken,
 } from '../../labels/describe';
-import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
+import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
 import { isCylonCard, isMiracle, negativeAbility, recordNamed, skillCardColor, type SourceRef } from '../../wire/schema';
 import { ABILITY_EFFECTS } from '../../labels/templates';
 import type { FactProjection, Followup, LogEntry, ScopeLog, ShownCards, SkillCard, TimeAddedLog, UndoLog, WaitRevealedLog } from '../../wire/types';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
+import { addLine, fleetChanges, parts, type FleetLine, type Shared } from './joins';
 import { resourceCause } from './resourceCause';
 
 export interface LogLine {
@@ -75,6 +85,10 @@ export interface LogLine {
   art: ArtRef[];
   automatic: boolean;
   ships?: { names: Part[]; move: ShipMove };
+  shared?: Shared;
+  fleet?: FleetLine;
+  // it tells an attack's roll that hits
+  hits?: boolean;
   // the skill check it happens in, whose group of the log it shows in
   check?: CheckStory;
   // in that check: the line that only says it begins, which the group's title says; or a line of what the check did to
@@ -362,10 +376,47 @@ function firstOfOneAtATime(option: Followup | null | undefined, offeredBy: Scope
   return head.event as unknown as Record<string, unknown> | null;
 }
 
-// The grants the lines around them tell already: "Maintenance Engineer"'s by "takes another action", an Executive
-// Order's by "plays Executive Order 1 on Tom Zarek" (and the choice of a move, then an action), and each by the move or
-// action it lets the player take.
-const SAID_GRANTS = new Set(['MAINTENANCE_ENGINEER', 'EXECUTIVE_ORDER']);
+// What only lets a player act: a move or an action granted, and "Command", which activates 2 unmanned vipers. What he does
+// with it tells it, tagged with what let him, so one who passes leaves no trace of it.
+const LETS_ACT = new Set(['GrantEvent', 'CommandEvent']);
+// The grant whose tag says nothing new: "takes another action" is the line above.
+const UNTAGGED_GRANTS = new Set(['MAINTENANCE_ENGINEER']);
+
+// The part that names what let the player act in a scope: the nearest scope above it, but for those without a line.
+function letActBy(entry: ScopeLog, scopes: ReadonlyMap<number, ScopeLog>, untold: ReadonlySet<number>, context: FactContext): { player: number; source: Part } | null {
+  let scope = scopes.get(entry.parentId);
+  while (scope && untold.has(scope.scopeId) && !LETS_ACT.has(scope.event ?? '')) {
+    scope = scopes.get(scope.parentId);
+  }
+  const details = scope?.details as unknown as { playerNumber: number; grantedBy?: string } | null | undefined;
+  if (!scope || !details || !untold.has(scope.scopeId) || !LETS_ACT.has(scope.event ?? '') || UNTAGGED_GRANTS.has(details.grantedBy ?? '')) {
+    return null;
+  }
+  const source: SourceRef | null = scope.event === 'CommandEvent' ? { enum: 'Location', constant: 'COMMAND' } : eventSource(scope.event ?? '', details);
+  return source ? { player: details.playerNumber, source: sourcePart(source, context) } : null;
+}
+
+function withLetActBy(lines: StoryLine[], allowed: { player: number; source: Part } | null): StoryLine[] {
+  const at = allowed ? lines.findIndex((line) => line.actor === allowed.player && !line.toldByFacts) : -1;
+  if (!allowed || at < 0 || lines[at].source || partsText(lines[at].words).includes(allowed.source.text)) {
+    return lines;
+  }
+  return lines.map((line, index) => (index === at ? { ...line, source: allowed.source } : line));
+}
+
+// The order of the moves and actions granted at once ("Executive Order"), which the moves and actions tell.
+function onlyGrants(option: Followup | null | undefined): boolean {
+  return onlyOf(option, GRANTS);
+}
+
+function onlyOf(option: Followup | null | undefined, events: ReadonlySet<string>): boolean {
+  const options = option?.kind === 'AllOf' ? (option.followups ?? []) : [];
+  return options.length > 0 && options.every((one) => one?.kind === 'Single' && events.has(one.event?.kind ?? ''));
+}
+
+const GRANTS = new Set(['GrantEvent']);
+// An option of these alone says what the fleet loses and gains, which its line tells as it comes ("A Civilian Convoy").
+const FLEET_CHANGES = new Set(['LoseResourceEvent', 'GainResourceEvent']);
 
 // Events about a player that only ask him something: the answer is the story, unless they changed something.
 const ASKS = new Set([
@@ -621,6 +672,8 @@ function followRoll(roll: RollState | null, entry: ScopeLog): RollState | null {
   return { ...next, result, outcome: next.steps ? next.steps.filter((step) => step <= result).length : null };
 }
 
+const ATTACK_HITS = 'hit';
+
 const LOWEST_ROLL = 1;
 const HIGHEST_ROLL = 8;
 
@@ -628,14 +681,15 @@ const HIGHEST_ROLL = 8;
 // play; one that rerolls it ("Evasive Maneuvers") doesn't, as the new die's line says it.
 function withRoll(lines: StoryLine[], roll: RollState, rolledBefore: boolean, entry: ScopeLog, key: string, context: FactContext): StoryLine[] {
   const portrait = roll.roller ?? undefined;
-  const pictured = lines.map((line) => (line.told.some((fact) => DIE_SHOWN.has(factKind(fact))) ? { ...line, portrait } : line));
+  const hits = partsText(rollOutcomeParts(roll, context) ?? []) === ATTACK_HITS;
+  const pictured = lines.map((line) => (line.told.some((fact) => DIE_SHOWN.has(factKind(fact))) ? { ...line, portrait, hits } : line));
   const facts = entry.facts ?? [];
   const played = facts.flatMap((fact) => (fact.kind === 'Shown' && factKind(fact) === 'GameFact.DieRollCardPlayed' ? [(fact.fact as unknown as { card: string }).card] : []));
   const changed = rolledBefore && played.length > 0 && !played.includes('EVASIVE_MANOEUVRES') && !facts.some((fact) => DIE_SHOWN.has(factKind(fact)));
   if (!changed) {
     return pictured;
   }
-  return [...pictured, { entry, automatic: false, key, actor: null, portrait, words: rollModifiedParts(roll, context), source: null, told: [], art: [] }];
+  return [...pictured, { entry, automatic: false, key, actor: null, portrait, words: rollModifiedParts(roll, context), source: null, told: [], art: [], hits }];
 }
 
 function shownFact(entry: LogEntry, kind: string): Record<string, unknown> | null {
@@ -963,6 +1017,9 @@ function takeCard(cards: SkillCard[], card: unknown): boolean {
   return at >= 0;
 }
 
+// Who takes a hit, by the ship: the place its damage token hits goes on the line.
+const TAKES_THE_DAMAGE = new Set(['DamageGalacticaEvent', 'DamagePegasusEvent']);
+
 const DAMAGE_CHOSEN = new Set(['ChooseGalacticaDamageEvent', 'ChooseGalacticaDamageTokensEvent', 'ChooseBattlestarDamageTokensEvent']);
 
 // A draw of allies names each ally that joins the board: not the Ally deck it draws from, nor the allies set aside on
@@ -1019,17 +1076,26 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   const turns: TurnStory[] = [{ turn: 0, player: null, character: null, steps: [{ step: null, at: null, lines: [] }] }];
   // the skill check under way, whose group the lines go into
   let check: CheckState | null = null;
+  // each scope, for what its children continue
+  const scopes = new Map<number, ScopeLog>();
+  // the scopes without a line of their own
+  const untold = new Set<number>();
+  // whether the table waited for a card or an answer since the last line
+  let parted = false;
   const add = (line: StoryLine) => {
     const pictured = line.actor ?? line.portrait ?? null;
-    addLine(turns, { ...inCheck(line, check), ...(pictured !== null ? asThen(pictured, context) : { character: null }) });
+    const steps = turns[turns.length - 1].steps;
+    const whole = { ...inCheck(line, check), ...(pictured !== null ? asThen(pictured, context) : { character: null }) };
+    if (addLine(steps[steps.length - 1].lines, whole, parted, scopes, context)) {
+      parted = false;
+    }
   };
   // the player who picked the next scope's event in a choice
   let chosenBy: number | null = null;
   // the player who pays the cost of his action, until the discard it costs
   let costOf: number | null = null;
-  // each scope, for what its children continue
-  const scopes = new Map<number, ScopeLog>();
   entries.forEach((entry, index) => {
+    parted ||= parts(entry);
     if (entry.kind === 'UndoLog' || entry.kind === 'WaitRevealedLog' || entry.kind === 'TimeAddedLog') {
       const [key, words] = hostTrace(entry, context);
       const seat = entry.playerNumber ?? null;
@@ -1055,6 +1121,9 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
         // the answer to the decision follows and tells it
         return;
       }
+      if (onlyGrants(option)) {
+        return;
+      }
       if (event && leavesMiracleUnused(event)) {
         // a miracle ability left unused says nothing: what it picked is told as when nobody could use it
         return;
@@ -1077,6 +1146,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
         told: [],
         art: [],
         automatic: false,
+        ...(onlyOf(option, FLEET_CHANGES) ? { fleet: { before: [{ text: 'chooses' }], changes: [] } } : {}),
       });
       return;
     }
@@ -1124,10 +1194,13 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     });
     const queued = told.map((line) => {
       const ability = line.actor !== null && !line.source ? queuingAbility(entry, line.actor, scopes) : null;
-      return ability ? { ...line, source: abilityPart(ability, context) } : line;
+      return withShare(ability ? { ...line, source: abilityPart(ability, context) } : line, entry, context);
     });
+    if (told.length === 0) {
+      untold.add(entry.scopeId);
+    }
     const payer = entry.event === 'DiscardSkillCardsEvent' ? costOf : null;
-    const costed = payer !== null ? withCostSource(queued, payer, context) : queued;
+    const costed = withLetActBy(payer !== null ? withCostSource(queued, payer, context) : queued, letActBy(entry, scopes, untold, context));
     const rolled = roll ? withRoll(costed, roll, rolledBefore, entry, `roll-${entry.scopeId}-${index}`, context) : costed;
     const lines = check && entry.event === 'ShuffleAndDivideCardsEvent' ? withPiles(rolled, check.story) : rolled;
     const costs = costPaid(facts);
@@ -1188,18 +1261,14 @@ function withoutOwnPortrait(line: LogLine): LogLine {
 function withoutShownArt(line: LogLine, context: FactContext): LogLine {
   const shown = new Set([...line.words, ...(line.source ? [line.source] : [])].flatMap((part) => [part.art?.key, part.icon?.key]).filter((key) => key));
   const art = line.art.filter((ref) => !shown.has(ref.key));
-  const faces = unique(art.filter(isCardFace));
+  const faces = art.filter(isCardFace);
   if (faces.length === 0) {
     return art.length === line.art.length ? line : { ...line, art };
   }
   const text = partsText(line.words);
   const unnamed = faces.filter((ref) => !text.includes(ref.label));
-  const words = unnamed.length > 0 ? [...line.words, { text: ': ' }, ...joinParts(unnamed.map((ref) => [cardNamePart(ref, context)]))] : line.words;
+  const words = unnamed.length > 0 ? [...line.words, { text: ': ' }, ...countedNames(unnamed, (one, other) => one.key === other.key, (ref) => [cardNamePart(ref, context)])] : line.words;
   return { ...line, words, art: art.filter((ref) => !isCardFace(ref)) };
-}
-
-function isCardFace(ref: ArtRef): boolean {
-  return ref.shape === 'card' && !ref.key.startsWith('Character/');
 }
 
 function cardNamePart(ref: ArtRef, context: FactContext): Part {
@@ -1276,68 +1345,40 @@ function withLearnedShips(context: FactContext, learned: Map<number, string>): F
   };
 }
 
-function addLine(turns: TurnStory[], line: LogLine) {
-  const steps = turns[turns.length - 1].steps;
-  const lines = steps[steps.length - 1].lines;
-  const previous = lines[lines.length - 1];
-  if (previous && previous.actor === line.actor && previous.ships && line.ships && sameShipMove(previous.ships.move, line.ships.move)) {
-    const ships = { ...previous.ships, names: [...previous.ships.names, ...line.ships.names] };
-    lines[lines.length - 1] = { ...previous, ships, words: shipMovesParts(ships.names, ships.move), told: [...previous.told, ...line.told], art: [...previous.art, ...line.art] };
-  } else if (previous && saysTheLook(previous, line)) {
-    lines[lines.length - 1] = { ...previous, told: [...previous.told, ...line.told], art: unique([...previous.art, ...line.art]) };
-  } else if (!launchSaid(lines, line)) {
-    lines.push(line);
-  }
+// The cards a player gets or loses in the events several players have side by side (`SHARED_TEMPLATES`), by the fact that
+// moves them.
+const SHARED_CARDS: Record<string, string> = {
+  DealLoyaltyCardsEvent: 'PlayerFact.CardsGained',
+  PersonalVicesEvent: 'PlayerFact.CardsGained',
+  DiscardRandomSkillCardsEvent: 'PlayerFact.CardsLost',
+};
+
+// What a line can tell with the lines of the other players beside it, with the cards or tokens the viewer sees of it.
+function withShare(line: StoryLine, entry: ScopeLog, context: FactContext): StoryLine {
+  const share = line.actor !== null ? shareOf(line, line.actor, entry, context) : null;
+  return share ? { ...line, shared: { deed: entry.event ?? '', shares: [share] } } : line;
 }
 
-// The events that launch a viper by queuing the launch, whose line says it already. The Hangar Deck's says less
-// ("launches in a viper"), an activation's the same, the CAG's pilot action's also that he acts again, which the action it
-// grants says next: the launch's line, which names the ship, its pilot and where it goes from, takes their place.
-const SAY_LESS_THAN_THE_LAUNCH = new Set(['HangarDeckEvent', 'ActivateViperEvent', 'ActivateUnmannedViperEvent', 'GrantedViperActivationEvent', 'CagPilotActionEvent']);
-// The cards' and the CAG title's, which say it with the card played or the title passed: the launch joins their line.
-const SAY_THE_LAUNCH = new Set(['CombatVeteranEvent', 'ProtectTheFleetEvent', 'PassCagTitleEvent']);
-
-// Tells a launch on the line of the event that queued it, which said it: false where it is a line of its own.
-function launchSaid(lines: LogLine[], line: LogLine): boolean {
-  const launch = line.entry;
-  if (launch.kind !== 'ScopeLog' || launch.event !== 'LaunchViperEvent') {
-    return false;
+function shareOf(line: StoryLine, player: number, entry: ScopeLog, context: FactContext): Share | null {
+  const kind = entry.event ?? '';
+  const name = playerPart(player, context);
+  if (kind === 'DrawStartingTraumaEvent') {
+    // a disaster among the tokens splits the draw into lines of its own
+    if ((entry.facts ?? []).some((fact) => factKind(fact) === TRAUMA_REVEALED)) {
+      return null;
+    }
+    const [{ tokens }] = traumaRuns(line.told);
+    // the count says those that lie face down
+    return tokens.length > 0 ? { player, name, count: tokens.length, seen: traumaTokenParts(tokens.filter((token) => token !== null), context) } : null;
   }
-  // the CAG title passes first, on a line of its own ("Kara Thrace becomes CAG")
-  const at = lines.findLastIndex((said) => said.entry.kind === 'ScopeLog' && said.entry.scopeId === launch.parentId);
-  const said = lines[at];
-  const kind = said?.entry.kind === 'ScopeLog' ? (said.entry.event ?? '') : '';
-  if (!said || said.actor !== line.actor || said.toldByFacts) {
-    return false;
+  const moved = line.told.filter((fact) => factKind(fact) === SHARED_CARDS[kind]);
+  if (moved.length === 0) {
+    return null;
   }
-  if (SAY_LESS_THAN_THE_LAUNCH.has(kind) && at === lines.length - 1) {
-    const automatic = said.automatic || line.automatic;
-    lines[at] = { ...line, source: said.source ?? line.source, told: [...said.told, ...line.told], art: unique([...said.art, ...line.art]), automatic };
-    return true;
-  }
-  if (SAY_THE_LAUNCH.has(kind)) {
-    lines[at] = { ...said, told: [...said.told, ...line.told], art: unique([...said.art, ...line.art]) };
-    return true;
-  }
-  return false;
-}
-
-// The abilities and actions whose words say already that the player looks at the top card ("looks at the top Crisis
-// Card"): the look they queue joins their line.
-const SAY_THE_LOOK = new Set(['ReconEvent', 'HumanFleetLookAtTopCrisisCardEvent', 'HumanFleetLookAtTopDestinationCardEvent']);
-
-function saysTheLook(previous: LogLine, line: LogLine): boolean {
-  const said = previous.entry;
-  const look = line.entry;
-  return (
-    said.kind === 'ScopeLog' &&
-    look.kind === 'ScopeLog' &&
-    look.event === 'LookAtTopCardEvent' &&
-    look.parentId === said.scopeId &&
-    SAY_THE_LOOK.has(said.event ?? '') &&
-    !previous.toldByFacts &&
-    previous.actor === line.actor
-  );
+  const pile = kind === 'DealLoyaltyCardsEvent' ? 'LOYALTY' : 'SKILL';
+  const seen = moved.flatMap((fact) => (fact.kind === 'Shown' ? ((fact.fact as unknown as { cards: unknown[] | null }).cards ?? []) : []));
+  const hidden = moved.reduce((sum, fact) => sum + (fact.kind === 'Hidden' ? fact.count : 0), 0);
+  return { player, name, count: seen.length + hidden, seen: countedNames(seen, sameCard, (card) => cardParts(card, cardType(null, pile), context)) };
 }
 
 const TRAUMA_DRAWN = 'TraumaFact.TokenDrawn';
@@ -1481,19 +1522,28 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
         words: treacheryShuffledParts(shuffledIn, context),
         source: null,
         told: facts,
-        art: unique(facts.flatMap(lineArt)),
+        art: mergedArt(facts.map(lineArt)),
       },
     ];
+  }
+  // the ships of the Cylon Fleet board come as the pursuit reaches its end, and it starts over: one line says so
+  const arrivals = kind === 'AdvancePursuitTrackEvent' ? cylonFleetArrivals(facts) : [];
+  if (arrivals.length > 0) {
+    return [{ ...base, key, actor: null, words: cylonFleetArrivesParts(arrivals, context), source: null, toldByFacts: true, told: facts, art: [] }];
   }
   // Ragnar Anchorage names the types of the ships it repairs, which only its facts tell
   const repaired = kind === 'RagnarAnchorageEvent' ? repairedShips(facts) : [];
   if (repaired.length > 0) {
-    return [{ ...base, key, actor: null, words: ragnarAnchorageParts(repaired, context), source: null, told: facts, art: unique(facts.flatMap(lineArt)) }];
+    return [{ ...base, key, actor: null, words: ragnarAnchorageParts(repaired, context), source: null, told: facts, art: mergedArt(facts.map(lineArt)) }];
   }
   // the card the Admiral chose lies face up (rule 12.1.1 step 5), but the fleet never reaches "Misjump", and its facts tell
   // only a face-down discard and a draw
   if (kind === 'ResolveDestinationCardEvent' && details?.card === 'MISJUMP') {
     return [{ ...base, key, actor: null, words: eventParts(details, context), source: null, told: facts, art: [] }];
+  }
+  // every jump ends with it
+  if (kind === 'ResetJumpPreparationEvent') {
+    return [];
   }
   // a player who discards nothing does nothing
   if ((kind === 'DiscardSkillCardsEvent' || kind === 'DiscardQuorumCardsEvent') && details && ((details.cards as unknown[] | null) ?? []).length === 0) {
@@ -1545,7 +1595,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   if (kind === 'NoOpEvent') {
     return [];
   }
-  if (kind === 'GrantEvent' && SAID_GRANTS.has(String(details?.grantedBy))) {
+  if (LETS_ACT.has(kind) && sentences.length === 0) {
     return [];
   }
 
@@ -1577,14 +1627,16 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   };
   const destroysHitShip = (one: Sentence) => SAY_ONLY_THE_HIT.has(kind) && one.ships !== undefined;
   const ownLine = (one: Sentence) => toldApart(one) || losesTrauma(one, kind) || revealsUnnamedFinalFive(one, [...named, ...revealed]) || unnamedPlace(one) || destroysHitShip(one);
-  const ownLines = sentences.filter((one) => ownLine(one) && !said(one));
+  const hitPlace = chosen && TAKES_THE_DAMAGE.has(kind) ? shownFact(entry, 'BoardFact.LocationDamaged') : null;
+  const tellsHitPlace = (one: Sentence) => hitPlace !== null && one.facts.every((fact) => fact.kind === 'Shown' && (fact.fact as unknown) === hitPlace);
+  const ownLines = sentences.filter((one) => ownLine(one) && !said(one) && !tellsHitPlace(one));
   const starting = kind === 'StartGameEvent' ? startingPlayerLines(facts, key, base) : [];
   const apart = new Set([...ownLines.flatMap((one) => one.facts), ...starting.flatMap((one) => one.told)]);
   const loyaltyBack = ownLines.some(revealsLoyaltyCards) ? deckBackArt('LOYALTY') : null;
   const apartArt = new Set([...ownLines.flatMap((one) => one.facts.flatMap(lineArt)), ...(loyaltyBack ? [loyaltyBack] : [])].map((ref) => ref.key));
   const kept = facts.filter((fact) => !apart.has(fact));
   const pictured = ALLY_DRAWS.has(kind) ? kept.filter((fact) => factKind(fact) === ALLY_PLACED) : kept;
-  const keptArt = unique([...recordArt(details, undefined, LOG_VALUE_ART), ...pictured.flatMap(lineArt).filter((ref) => !apartArt.has(ref.key))]).filter((ref) => !(DAMAGE_CHOSEN.has(kind) && ref.key.startsWith('GalacticaDamage/')));
+  const keptArt = mergedArt([recordArtCopies(details, undefined, LOG_VALUE_ART), ...pictured.map((fact) => lineArt(fact).filter((ref) => !apartArt.has(ref.key)))]).filter((ref) => !(DAMAGE_CHOSEN.has(kind) && ref.key.startsWith('GalacticaDamage/')));
   return [
     {
       ...base,
@@ -1592,7 +1644,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
       actor,
       // "User123 chooses William Adama": his character is the one he chooses, and before that he bans one without any
       namesUser: kind === 'SelectCharacterEvent' || kind === 'BanCharacterEvent',
-      words: line,
+      words: hitPlace ? [...line, ...placeHitParts(hitPlace, context)] : line,
       source,
       told: kept,
       art: [...keptArt, ...tokensSpent(kept)],
@@ -1658,7 +1710,26 @@ function unnamedAbility(facts: FactProjection[], actor: number | null, words: Pa
 function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic: boolean }, scope: FactProjection[], context: FactContext): StoryLine {
   const ability = abilityOf(one, scope);
   const source = one.nothingLost ? { text: LOSS_CAUSES.civilianShip } : ability ? abilityPart(ability, context) : null;
-  return { ...base, key, actor: one.subject, words: sentenceParts(one, one.subject, context), source, toldByFacts: true, told: one.facts, art: [...unique(one.facts.flatMap(lineArt)), ...tokensSpent(one.facts)], ships: one.ships };
+  const changes = one.nothingLost ? [] : fleetChanges(one.facts);
+  return {
+    ...base,
+    key,
+    actor: one.subject,
+    words: sentenceParts(one, one.subject, context),
+    source,
+    toldByFacts: true,
+    told: one.facts,
+    art: [...mergedArt(one.facts.map(lineArt)), ...tokensSpent(one.facts)],
+    ships: one.ships,
+    ...(changes ? { fleet: { before: null, changes } } : {}),
+  };
+}
+
+// The ships that leave the Cylon Fleet board, none where the scope records anything but their arrival.
+function cylonFleetArrivals(facts: FactProjection[]): Record<string, unknown>[] {
+  const moves = facts.filter((fact) => factKind(fact) === 'ShipFact.ShipMoved');
+  const only = facts.every((fact) => fact.kind === 'Shown' && (moves.includes(fact) || factKind(fact) === 'BoardFact.PursuitAdvanced' || factKind(fact) === 'BoardFact.PursuitReset'));
+  return only ? moves.map((fact) => (fact as { fact: unknown }).fact as Record<string, unknown>) : [];
 }
 
 const MIRACLE_TOKEN_LOST = 'PlayerFact.MiracleTokenLost';
@@ -1692,7 +1763,7 @@ function lineArt(fact: FactProjection): ArtRef[] {
   if (kind === 'DeckFact.DeckShuffled' || kind === 'GameFact.DieRollCardPlayed' || kind.startsWith('TraumaFact.')) {
     return [];
   }
-  const art = factArt(fact, LOG_VALUE_ART);
+  const art = factArtCopies(fact, LOG_VALUE_ART);
   return kind === ALLY_PLACED ? art.filter((ref) => !ref.key.startsWith('Location/')) : art;
 }
 
