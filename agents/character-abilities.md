@@ -85,7 +85,8 @@ character pauses where it did.
     Destiny" (`SecretDestinyEvent`: `GameOps.discardRevealedCrisisCard`, then a new card is drawn and revealed), all
     through `CrisisCardReveals`. "Inspirational Leader" counts 1 strength cards positive on a Crisis Card's check
     while William Adama is the current and the acting player (`GameView.oneStrengthCountsPositive()`): they go on the
-    matching pile.
+    matching pile. Its use is recorded once the cards before the check are revealed, whatever goes in later
+    (`ResolveCardsBeforeSkillCheckEventProcessor`).
   - Choosing: "Amoral", "Choose a Different Path" and "Deceitful" in `CrisisCardFollowups` (see [Crisis Cards](crisis-cards.md#crisis-cards)),
     "Moral Compass" after a section choice (`MoralCompassEvent`, only on another player's choice), and after "Choose a
     Different Path", to either section (`ResolveDifferentPathEvent` lets the path stand; FAQ).

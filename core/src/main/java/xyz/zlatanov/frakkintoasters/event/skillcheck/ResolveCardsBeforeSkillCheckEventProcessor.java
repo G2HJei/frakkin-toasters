@@ -18,6 +18,7 @@ import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.eachPlayerFromThe
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playersFrom;
 import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.ASSIGN_CHIEF_OF_STAFF;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.FAST_LEARNER;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.INSPIRATIONAL_LEADER;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.POLITICS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.GUTS_AND_INITIATIVE;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.SUPPORT_THE_PEOPLE;
@@ -27,6 +28,10 @@ public class ResolveCardsBeforeSkillCheckEventProcessor extends EventProcessor<R
     @Override
     public Followup process() {
         showFastLearnersCards();
+        // it holds for the whole check, so everyone is told before any card goes in, whether or not it will turn one
+        if (game.oneStrengthCountsPositive()) {
+            ops.player(game.actingPlayer().number()).useAbility(INSPIRATIONAL_LEADER);
+        }
         val followUps = new ArrayList<Followup>();
         // "Each human player with 4 or less Skill Cards in hand may draw 2 Skill Cards."
         if (cardInPlay(SUPPORT_THE_PEOPLE)) {

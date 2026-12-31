@@ -15,12 +15,15 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import java.util.List;
 import java.util.stream.IntStream;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.MAY_DRAW_2;
 import static xyz.zlatanov.frakkintoasters.event.player.DrawsAtOnce.drawAtOnce;
 import static xyz.zlatanov.frakkintoasters.event.player.DrawsAtOnce.pick;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.INSPIRATIONAL_LEADER;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.ADMIRALS_QUARTERS;
 
@@ -135,6 +138,31 @@ class ResolveCardsBeforeSkillCheckEventProcessorTest extends EventTestHarness<Re
                         shuffleAndDivide()
                 )
         );
+    }
+
+    // "Inspirational Leader" is told before any card goes in, whether or not it will turn one.
+    @Test
+    void inspirationalLeaderIsUsedOnTheCheckOfACrisisCardWilliamAdamaDrew() {
+        player(1).removeCharacter();
+        player(1).character(WILLIAM_ADAMA);
+        game.endSkillCheck();
+        game.startSkillCheck(SkillCheckType.WATER_SABOTAGED);
+
+        execute(new ResolveCardsBeforeSkillCheckEvent());
+
+        assertTrue(game.turn().hasUsed(1, INSPIRATIONAL_LEADER));
+        assertFollowup(all(single(new PlayFromDestinyDeckEvent()), playCardsInto(), shuffleAndDivide()));
+    }
+
+    @Test
+    void inspirationalLeaderIsNotUsedOnALocationsCheck() {
+        player(1).removeCharacter();
+        player(1).character(WILLIAM_ADAMA);
+
+        execute(new ResolveCardsBeforeSkillCheckEvent());
+
+        assertFalse(game.turn().hasUsed(1, INSPIRATIONAL_LEADER));
+        assertFollowup(all(single(new PlayFromDestinyDeckEvent()), playCardsInto(), shuffleAndDivide()));
     }
 
     private static Followup playCardsInto() {

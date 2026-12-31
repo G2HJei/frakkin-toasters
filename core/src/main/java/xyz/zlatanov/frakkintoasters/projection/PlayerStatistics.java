@@ -27,8 +27,9 @@ import java.util.Map;
  * @param rollsChanged            how often a card or an ability of his changed what a die roll came to ({@link ChangedRolls})
  * @param startingTypes           the type of the character he chose in the setup
  * @param characters              the characters he played, each once per game
- * @param abilitiesUsed           the ones that act by themselves, and the negative ones, each time they took effect. One
- *                                that only forbids something never takes effect, so it isn't here
+ * @param abilitiesUsed           the ones that act by themselves, and the negative ones, each time they took effect
+ *                                ("Inspirational Leader" once per check it holds for, whatever its cards). One that only
+ *                                forbids something never takes effect, so it isn't here
  * @param locationChecksPassed    the passed skill checks of the locations he activated
  * @param populationLostToJumps   by the jumps he made early from "FTL Control", their Destination Cards aside
  * @param raptorsLostScouting     by "Launch Scout"

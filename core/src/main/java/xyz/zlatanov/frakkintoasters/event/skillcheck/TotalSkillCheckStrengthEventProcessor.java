@@ -11,7 +11,6 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
-import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.INSPIRATIONAL_LEADER;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile.MATCHING;
 
@@ -54,22 +53,12 @@ public class TotalSkillCheckStrengthEventProcessor extends EventProcessor<TotalS
 
     @Override
     public Followup process() {
-        if (inspires()) {
-            ops.player(game.actingPlayer().number()).useAbility(INSPIRATIONAL_LEADER);
-        }
         ops.skillCheck().totalStrength(strength(game));
         // no window when nobody could play "Declare Emergency" (PlayInterruptCardEventProcessor.canPlay)
         if (!DetermineSkillCheckResultEventProcessor.declareEmergencyChangesOutcome(game)) {
             return single(new DetermineSkillCheckResultEvent());
         }
         return all(new OpenInterruptWindowEvent(new AfterStrengthTotaled()), new DetermineSkillCheckResultEvent());
-    }
-
-    // "Inspirational Leader", where it turns a card of strength 1
-    private boolean inspires() {
-        val skillCheck = game.activeSkillCheck();
-        return game.oneStrengthCountsPositive() && skillCheck.dividedCards().stream()
-                .anyMatch(card -> skillCheck.pileOf(card, true) != skillCheck.pileOf(card, false));
     }
 
     // a non-matching card subtracts its strength, unless it counts positive in a check divided before such cards went to

@@ -637,13 +637,15 @@ function shownFact(entry: LogEntry, kind: string): Record<string, unknown> | nul
   return found?.kind === 'Shown' ? (found.fact as unknown as Record<string, unknown>) : null;
 }
 
-// The tiebreaks of the current player: the cards he keeps when two conflict, before a skill check or in an interrupt
-// window, who rerolls first, and the order of "Change of Plans" and "Intolerant", told under his name whether he chose or not.
-const KEPT_BY_CURRENT_PLAYER = new Set([
+// What the current player decides by events that name nobody, told under his name whether he chose or not: the tiebreaks
+// (the cards he keeps when two conflict, before a skill check or in an interrupt window, who rerolls first, and the order
+// of "Change of Plans" and "Intolerant") and the card he takes with "Quick Thinking".
+const DECIDED_BY_CURRENT_PLAYER = new Set([
   'TiebreakCardsBeforeSkillCheckEvent',
   'TiebreakInterruptCardsEvent',
   'FirstRerollEvent',
   'OrderChangeOfPlansEvent',
+  'QuickThinkingEvent',
 ]);
 
 // The facts that give a title, borrowed for a turn ("Manipulative") and given back too.
@@ -720,6 +722,8 @@ const CHECK_STEPS = new Set([
   // "Played before", as a tiebreak left them
   'RevealCardsBeforeSkillCheckEvent',
   'TiebreakCardsBeforeSkillCheckEvent',
+  // what holds for the whole check: "Inspirational Leader"
+  'ResolveCardsBeforeSkillCheckEvent',
   // the piles, and who put no card in: a line among all the check's lines, as the cards a player put in
   'PlayCardsIntoSkillCheckEvent',
   'PlayFromDestinyDeckEvent',
@@ -1067,7 +1071,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     }
     // that an ability of a check takes effect is the story, not that the current player picked it.
     // A tiebreak with one way to keep the cards asks nobody, and he keeps them all the same
-    const by = entry.event === 'ResolveSkillCheckAbilityEvent' ? null : chosenBy ?? (KEPT_BY_CURRENT_PLAYER.has(entry.event ?? '') ? turns[turns.length - 1].player : null);
+    const by = entry.event === 'ResolveSkillCheckAbilityEvent' ? null : chosenBy ?? (DECIDED_BY_CURRENT_PLAYER.has(entry.event ?? '') ? turns[turns.length - 1].player : null);
     const kinds = facts.map(factKind);
     const starts = kinds.includes(CHECK_STARTED);
     if (check && starts) {
@@ -1462,6 +1466,10 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   }
   // a player who discards nothing does nothing
   if ((kind === 'DiscardSkillCardsEvent' || kind === 'DiscardQuorumCardsEvent') && details && ((details.cards as unknown[] | null) ?? []).length === 0) {
+    return [];
+  }
+  // nor does one who takes no card with "Quick Thinking"
+  if (kind === 'QuickThinkingEvent' && details && !details.cardToRemove) {
     return [];
   }
   // an empty hand has no card to lose at random

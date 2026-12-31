@@ -258,7 +258,7 @@ describe('logStory', () => {
         [null, 'The Loyalty Cards are dealt', null],
         [1, 'gets 2 Loyalty Cards', 'Coward'],
       ]);
-      expect(told(event(1, 0, { kind: 'TotalSkillCheckStrengthEvent' }, used(1, 'INSPIRATIONAL_LEADER'), shown({ kind: 'SkillCheckFact.TotalStrengthDetermined', totalStrength: 9 })))[0]).toEqual([
+      expect(told(event(1, 0, { kind: 'ResolveCardsBeforeSkillCheckEvent' }, used(1, 'INSPIRATIONAL_LEADER')))[0]).toEqual([
         1,
         'counts Skill Cards of strength 1 as positive',
         'Inspirational Leader',
@@ -635,6 +635,26 @@ describe('logStory', () => {
       const prevented = check(shown({ kind: 'SkillCheckFact.FailResultPrevented' }));
       expect(prevented.map(lineText)).toContain('Iron Will prevents the fail result');
       expect(partsText(prevented[0].check!.outcome!)).toBe('fails, the fail is prevented by Iron Will');
+    });
+
+    it('says who takes a card out with "Quick Thinking", and nothing when he takes none', () => {
+      const turn = scope(60, 'StartTurnEvent', null, shown({ kind: 'GameFact.TurnStarted', turn: 1 }));
+      const thinks = (cardToRemove: SkillCard | null, ...facts: FactProjection[]) =>
+        linesOf([turn, { ...scope(61, 'QuickThinkingEvent', null, ...facts), details: { kind: 'QuickThinkingEvent', cardToRemove } } as unknown as LogEntry])
+          .filter((line) => line.entry.kind === 'ScopeLog' && line.entry.event === 'QuickThinkingEvent')
+          .map((line) => [line.actor, lineText(line)]);
+
+      expect(thinks(LAUNCH_SCOUT_2, removed(LAUNCH_SCOUT_2))).toEqual([[1, 'takes Launch Scout 2 out of the skill check with Quick Thinking']]);
+      expect(thinks(null)).toEqual([]);
+    });
+
+    it('leaves "Inspirational Leader", which holds for the whole check, out of what the check did to the game', () => {
+      const lines = linesOf([
+        scope(60, 'ResolveCrisisCardEvent', null, started('UNIDENTIFIED_SHIP')),
+        scope(61, 'ResolveCardsBeforeSkillCheckEvent', null, shown({ kind: 'PlayerFact.AbilityUsed', playerNumber: 1, ability: 'INSPIRATIONAL_LEADER' })),
+      ]);
+
+      expect(lines.map((line) => [lineText(line), line.checkPart]).at(-1)).toEqual(['counts Skill Cards of strength 1 as positive', undefined]);
     });
 
     it('says the Treachery cards a Reckless card draws into it are drawn for Reckless', () => {

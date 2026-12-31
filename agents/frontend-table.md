@@ -79,11 +79,11 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
 line keeps the facts it tells (`told`). For a new event or fact:
 
 - **What tells a line**: a choice is told by the event it picked, under the player who picked it (a tiebreak nobody was
-  asked about under the current player, `KEPT_BY_CURRENT_PLAYER`). An event whose facts say everything (the steps, a
-  skill check's mechanics, a roll, a result) is told by them (`toldByFacts`), those that change the table first
-  (`isStoryFact`). Facts never show under a line: what its words don't say gets a line of its own after it, as what the
-  fleet gains or loses, a place hit (`placeHitOrInjured`), a ship destroyed (`SAY_ONLY_THE_HIT`), the Loyalty Cards an
-  execution reveals or the trauma tokens it discards.
+  asked about and "Quick Thinking"'s card under the current player, `DECIDED_BY_CURRENT_PLAYER`). An event whose
+  facts say everything (the steps, a skill check's mechanics, a roll, a result) is told by them (`toldByFacts`), those
+  that change the table first (`isStoryFact`). Facts never show under a line: what its words don't say gets a line of its
+  own after it, as what the fleet gains or loses, a place hit (`placeHitOrInjured`), a ship destroyed
+  (`SAY_ONLY_THE_HIT`), the Loyalty Cards an execution reveals or the trauma tokens it discards.
 - **What is left out**: a pass, so a step where nobody did anything has no header; a miracle ability left unused
   (`leavesMiracleUnused`), told as when nobody could use it; a scope that only asks; an event about no player that
   changed nothing; what the lines around it tell already: a grant (`SAID_GRANTS`), a launch (`SAY_THE_LAUNCH`), a look

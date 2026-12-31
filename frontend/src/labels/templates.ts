@@ -732,7 +732,7 @@ export const CHOSEN_TEMPLATES: Record<string, string> = {
   ForcedDiscardEvent: 'lets {discarderPlayerNumber} discard as asked',
   PaidDiscardEvent: 'lets {discarderPlayerNumber} pay {cards}',
   ReluctantDiscardEvent: 'lets {discarderPlayerNumber} discard as asked',
-  QuickThinkingEvent: 'takes {cardToRemove} out of the skill check',
+  QuickThinkingEvent: 'takes {cardToRemove} out of the skill check with Quick Thinking',
 };
 
 /**
