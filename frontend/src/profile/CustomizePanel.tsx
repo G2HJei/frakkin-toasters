@@ -40,32 +40,32 @@ export function CustomizePanel({ profile, chosen, part, asked, onChange, onPart,
   }, [asked]);
   const change = (some: Partial<Customization>) => onChange({ ...chosen, ...some });
   return (
-    <section className="panel customize" aria-label="Customize" ref={panel}>
-      <div className="stats-stations" role="tablist">
-        {PARTS.map((one) => (
-          <button key={one.part} type="button" role="tab" className="link" aria-selected={one.part === part} onClick={() => onPart(one.part)}>
-            {one.name}
-          </button>
-        ))}
-      </div>
-      <Tips>
+    <Tips>
+      <section className="panel customize" aria-label="Customize" ref={panel}>
+        <div className="stats-stations" role="tablist">
+          {PARTS.map((one) => (
+            <button key={one.part} type="button" role="tab" className="link" aria-selected={one.part === part} onClick={() => onPart(one.part)}>
+              {one.name}
+            </button>
+          ))}
+        </div>
         <div className="customize-part" role="tabpanel" aria-label={PARTS.find((one) => one.part === part)?.name}>
           {part === 'portrait' && <Portraits profile={profile} chosen={chosen.portrait} onChoose={(portrait) => change({ portrait })} />}
           {part === 'achievements' && <Achievements profile={profile} chosen={chosen} change={change} />}
           {part === 'statistics' && <Facts profile={profile} chosen={chosen} change={change} />}
           {part === 'about' && <About chosen={chosen} change={change} />}
         </div>
-      </Tips>
-      <div className="actions">
-        <button type="button" className="primary" disabled={save.isPending} onClick={() => save.mutate(chosen, { onSuccess: onClose })}>
-          Save
-        </button>
-        <button type="button" disabled={save.isPending} onClick={onClose}>
-          Cancel
-        </button>
-        {save.error && <span className="error">{save.error.message}</span>}
-      </div>
-    </section>
+        <div className="actions">
+          <button type="button" className="primary" disabled={save.isPending} onClick={() => save.mutate(chosen, { onSuccess: onClose })}>
+            Save
+          </button>
+          <button type="button" disabled={save.isPending} onClick={onClose}>
+            Cancel
+          </button>
+          {save.error && <span className="error">{save.error.message}</span>}
+        </div>
+      </section>
+    </Tips>
   );
 }
 

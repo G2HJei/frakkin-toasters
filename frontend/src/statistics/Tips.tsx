@@ -13,7 +13,10 @@ interface Tip {
   y: number;
 }
 
-/** Shows what a mark in it tells (`data-tip`, its first line the heading): on hover, on a tap, and on a button's focus. */
+/**
+ * Shows what a mark in it tells (`data-tip`, its first line the heading): on hover, on a tap, and on a button's focus.
+ * It goes around a panel, not in one: a filter on the panel would misplace the tip, and the next panel would cover it.
+ */
 export function Tips({ children }: { children: ReactNode }) {
   const [tip, setTip] = useState<Tip | null>(null);
   const showing = useRef<Element | null>(null);
