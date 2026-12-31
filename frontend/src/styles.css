@@ -9529,6 +9529,16 @@ select:not([multiple]),
     --edge: var(--steel-300);
 }
 
+.status-chip.finished.humans {
+    --edge: var(--ok);
+    --fill: #10231a;
+}
+
+.status-chip.finished.cylons {
+    --edge: var(--cylon);
+    --fill: #28141a;
+}
+
 .status-chip.sandbox {
     --edge: var(--known);
 }

@@ -4,6 +4,7 @@ import { CharacterToken } from '../art/Art';
 import { WinnerMark } from '../art/Glyph';
 import { constantLabel } from '../labels/describe';
 import { endingLine, SEAT_OUTCOME_LABELS, seatOutcome } from '../labels/results';
+import type { Team } from '../wire/types';
 
 function gameFacts(game: { objective: string; playerCount: number | null; turn: number }, date: string | null): string {
   return [
@@ -50,6 +51,10 @@ export function OngoingGameItem({ game }: { game: OngoingGame }) {
   );
 }
 
+function EndingChip({ winner }: { winner: Team | null }) {
+  return <span className={`status-chip finished ${winner?.toLowerCase() ?? ''}`}>{endingLine(winner)}</span>;
+}
+
 /** A finished game a player played. Its name opens the table, which anyone may watch once the game is over. */
 export function FinishedGameItem({ game }: { game: FinishedGame }) {
   const outcome = seatOutcome(game.heldToTheEnd, game.won);
@@ -60,7 +65,7 @@ export function FinishedGameItem({ game }: { game: FinishedGame }) {
         <Link to={`/games/${game.id}`}>
           {game.name}
         </Link>
-        <span className="status-chip finished">{endingLine(game.winnerTeam)}</span>
+        <EndingChip winner={game.winnerTeam} />
       </div>
       <div className="game-facts muted">
         <SeatCharacter game={game} />
@@ -93,7 +98,7 @@ export function LastGameItem({ game }: { game: LastGame }) {
           </div>
           <div className="game-facts muted">{gameFacts(game, game.endedAt)}</div>
           <div className="game-actions">
-            <span className="status-chip finished">{endingLine(game.winnerTeam)}</span>
+            <EndingChip winner={game.winnerTeam} />
           </div>
         </li>
       </ul>
