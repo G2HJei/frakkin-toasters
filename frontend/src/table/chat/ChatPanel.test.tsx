@@ -236,6 +236,18 @@ describe('ChatPanel', () => {
     expect(screen.getByText("Gaeta left Saul Tigh's seat.")).toBeVisible();
   });
 
+  it('names the writer again above what he says right after he reveals as a Cylon', () => {
+    const fact = { kind: 'PlayerFact.LoyaltyCardRevealed', playerNumber: 2, card: 'CYLON_REDUCE_MORALE' };
+    const reveals = { ...SETUP[1], facts: [{ kind: 'Shown', fact }] } as unknown as LogEntry;
+    useGameStore.setState({ log: [...SETUP, reveals] });
+    const says = (id: number, after: number) => ({ ...said(id, 'u2', '2026-11-25T12:00:00Z', 2), after });
+    useChatStore.setState({ messages: [says(1, 2), says(2, 2), says(3, 3), says(4, 3)], names: { u2: 'Dee' } });
+    renderPanel();
+
+    const named = [1, 2, 3, 4].map((id) => screen.getByText(`message ${id}`).closest('li')!.querySelector('.chat-head') !== null);
+    expect(named).toEqual([true, false, true, false]);
+  });
+
   it('only names the writer in the lobby, where nobody plays a character yet', () => {
     useChatStore.setState({ messages: [line(1, 'Seat 2 is mine', 2), line(2, 'Watching', null)], names: { u1: 'Dee', u2: 'Bill' } });
     render(<ChatPanel head={<h2>Chat</h2>} writes myId="me" send={() => true} />);

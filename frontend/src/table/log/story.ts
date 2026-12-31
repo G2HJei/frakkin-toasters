@@ -43,7 +43,7 @@ import {
   type SeenToken,
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
-import { isMiracle, negativeAbility, recordNamed, skillCardColor, type SourceRef } from '../../wire/schema';
+import { isCylonCard, isMiracle, negativeAbility, recordNamed, skillCardColor, type SourceRef } from '../../wire/schema';
 import { ABILITY_EFFECTS } from '../../labels/templates';
 import type { FactProjection, Followup, LogEntry, ScopeLog, ShownCards, SkillCard, TimeAddedLog, UndoLog, WaitRevealedLog } from '../../wire/types';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
@@ -59,6 +59,8 @@ export interface LogLine {
   character: string | null;
   // who rolls the die it tells, where no name says it
   portrait?: number;
+  // the player in its portrait was a revealed Cylon when it happened: from the line of his reveal on
+  cylon?: boolean;
   // by the user in his seat instead of his character: the starting player and the choice of a character
   namesUser?: boolean;
   // the host who used one of his tools from his seat
@@ -85,6 +87,8 @@ export interface LogLine {
 export interface CheckCards {
   player: number;
   character: string | null;
+  // a revealed Cylon then
+  cylon?: boolean;
   cards: SkillCard[];
 }
 
@@ -92,6 +96,7 @@ export interface CheckCards {
 export interface CheckCount {
   player: number | null;
   character: string | null;
+  cylon?: boolean;
   count: number;
 }
 
@@ -106,7 +111,11 @@ export interface CheckPile {
  * others under nobody (`pilesByPlayer`).
  */
 export function checkPiles(matching: SkillCard[], notMatching: SkillCard[], faceUp: CheckCards[]): CheckPile[] {
-  const named = (groups: PlayedCards<SkillCard>[]) => groups.map((group) => ({ ...group, character: faceUp.find((one) => one.player === group.player)?.character ?? null }));
+  const named = (groups: PlayedCards<SkillCard>[]) =>
+    groups.map((group) => {
+      const by = faceUp.find((one) => one.player === group.player);
+      return { ...group, character: by?.character ?? null, cylon: by?.cylon };
+    });
   const [matchingBy, notMatchingBy] = pilesByPlayer([matching, notMatching], faceUp);
   return [
     { matching: true, cards: named(matchingBy) },
@@ -155,7 +164,7 @@ export interface CheckStory {
   // its end came, or the game ended in it
   over: boolean;
   // the character a location's check is about
-  target: { player: number; character: string | null } | null;
+  target: { player: number; character: string | null; cylon?: boolean } | null;
   // the cards played before it, as a tiebreak left them, by who played them
   before: CheckCards[];
   // the cards put in face up ("Investigative Committee"), by who put them in, which name the players of the piles' cards
@@ -664,6 +673,15 @@ export function characterChange(fact: FactProjection): { playerNumber: number; c
   return played && kind === CHARACTER_REMOVED ? { playerNumber: played.playerNumber, character: null } : null;
 }
 
+/** The player a fact reveals as a Cylon, who stays one for the rest of the game. */
+export function cylonRevealed(fact: FactProjection): number | null {
+  if (fact.kind !== 'Shown' || factKind(fact) !== 'PlayerFact.LoyaltyCardRevealed') {
+    return null;
+  }
+  const { playerNumber, card } = fact.fact as unknown as { playerNumber: number; card: string };
+  return isCylonCard(card) ? playerNumber : null;
+}
+
 function followCharacters(characters: Map<number, string>, facts: FactProjection[]) {
   for (const fact of facts) {
     const change = characterChange(fact);
@@ -804,7 +822,7 @@ function followCheck(state: CheckState, facts: FactProjection[], context: FactCo
     switch (shown.kind) {
       case 'SkillCheckFact.TargetChosen': {
         const player = shown.playerNumber as number;
-        check.target = { player, character: context.characterOf?.(player) ?? null };
+        check.target = { player, ...asThen(player, context) };
         break;
       }
       case 'SkillCheckFact.TotalStrengthDetermined':
@@ -846,7 +864,7 @@ function followFaceDown(check: CheckStory, facts: FactProjection[], context: Fac
     if (count <= 0) {
       return;
     }
-    check.faceDown.push({ player, character: player !== null ? (context.characterOf?.(player) ?? null) : null, count });
+    check.faceDown.push({ player, ...(player !== null ? asThen(player, context) : { character: null }), count });
   });
 }
 
@@ -929,8 +947,12 @@ function addCards(list: CheckCards[], player: number, cards: SkillCard[], contex
   if (own) {
     own.cards.push(...cards);
   } else {
-    list.push({ player, character: context.characterOf?.(player) ?? null, cards: [...cards] });
+    list.push({ player, ...asThen(player, context), cards: [...cards] });
   }
+}
+
+function asThen(player: number, context: FactContext): { character: string | null; cylon?: boolean } {
+  return { character: context.characterOf?.(player) ?? null, ...(context.revealedCylon?.(player) ? { cylon: true } : {}) };
 }
 
 function takeCard(cards: SkillCard[], card: unknown): boolean {
@@ -978,6 +1000,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   // journal from the setup, and the table's characters would name an executed player by the one he chose next
   const characters = new Map<number, string>();
   const characterOf = (playerNumber: number) => characters.get(playerNumber) ?? null;
+  const cylons = new Set<number>();
   // the space area of each ship in space when each line happened, by its moves: an escorted civilian ship is back in
   // the deck, which the table doesn't place
   const areas = new Map<number, string>();
@@ -988,6 +1011,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     ...learned,
     playerName: (playerNumber) => playerLabel(playerNumber, characterOf(playerNumber)),
     characterOf,
+    revealedCylon: (playerNumber) => cylons.has(playerNumber),
     playerOf: (character) => [...characters].find(([, played]) => played === character)?.[0] ?? null,
     shipArea: (id) => areas.get(id) ?? null,
     rollFor: () => roll,
@@ -997,7 +1021,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   let check: CheckState | null = null;
   const add = (line: StoryLine) => {
     const pictured = line.actor ?? line.portrait ?? null;
-    addLine(turns, { ...inCheck(line, check), character: pictured !== null ? characterOf(pictured) : null });
+    addLine(turns, { ...inCheck(line, check), ...(pictured !== null ? asThen(pictured, context) : { character: null }) });
   };
   // the player who picked the next scope's event in a choice
   let chosenBy: number | null = null;
@@ -1061,6 +1085,13 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     // the scope that gives a character names its player by it already ("User123 chooses William Adama"), the one that
     // takes it away still by the one he loses ("Sharon Valerii is executed")
     followCharacters(characters, facts.filter((fact) => factKind(fact) === CHARACTER_SELECTED));
+    // the line that reveals a Cylon shows him as one already
+    facts.forEach((fact) => {
+      const revealed = cylonRevealed(fact);
+      if (revealed !== null) {
+        cylons.add(revealed);
+      }
+    });
     const started = shownFact(entry, 'GameFact.TurnStarted');
     if (started) {
       turns.push({ turn: started.turn as number, player: entry.actor, character: entry.actor !== null ? characterOf(entry.actor) : null, steps: [{ step: null, at: null, lines: [] }] });

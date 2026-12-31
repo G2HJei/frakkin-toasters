@@ -19,7 +19,7 @@ export function Words({ parts }: { parts: Part[] }) {
           .join(' ');
         return (
           <span key={index} className={className || undefined} {...(part.art ? previewHandlers(part.art as ArtRef) : {})}>
-            {part.icon && <Icon icon={part.icon} />}
+            {part.icon && <Icon icon={part.icon} cylon={part.cylon} />}
             {part.stage ? <Staged text={part.text} stage={part.stage} /> : part.text}
           </span>
         );
@@ -38,14 +38,14 @@ function Staged({ text, stage }: { text: string; stage: NonNullable<Part['stage'
 }
 
 // The words name what it shows, so a screen reader skips it, unless it has a name of its own.
-function Icon({ icon }: { icon: PartIcon }) {
+function Icon({ icon, cylon = false }: { icon: PartIcon; cylon?: boolean }) {
   if (icon.tint) {
     const style = { '--icon': `url("${icon.url}")` } as CSSProperties;
     return <span className={`part-icon tint icon-${icon.shape}`} style={style} data-icon={icon.key} aria-hidden="true" />;
   }
   const image = (
     <img
-      className={`part-icon icon-${icon.shape}`}
+      className={`part-icon icon-${icon.shape}${cylon ? ' cylon' : ''}`}
       src={icon.url}
       alt={icon.label ?? ''}
       title={icon.label}

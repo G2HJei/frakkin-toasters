@@ -10,7 +10,7 @@ import { isNewTo, lastOfPeople, useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine } from '../../wire/types';
 import { useFollowBottom } from '../log/useFollowBottom';
-import { charactersSaid } from '../log/withChat';
+import { NOBODY, speakersOf, type Speaker } from '../log/withChat';
 import { NewMark } from '../NewMark';
 import { useTable } from '../tableContext';
 import { useTip } from '../Tip';
@@ -39,7 +39,7 @@ export function ChatPanel({ head, writes, myId, send, autoFocus = false }: ChatP
   const { scrollRef, contentRef, following, unseen, onScroll, toBottom } = useFollowBottom(lastOfPeople(messages));
   const firstNew = useChatStore((state) => state.messages.find((line) => isNewTo(line, state.seen, myId))?.id);
   const markSeen = useChatStore((state) => state.markSeen);
-  const characterOf = useCharactersSaid();
+  const speakerOf = useSpeakers();
 
   return (
     <section className="panel log chat" aria-label="chat">
@@ -54,7 +54,7 @@ export function ChatPanel({ head, writes, myId, send, autoFocus = false }: ChatP
                 {messages.map((line, at) => (
                   <Fragment key={line.id}>
                     {line.id === firstNew && <NewMark onSeen={markSeen} />}
-                    <ChatLineItem line={line} character={characterOf(line)} continued={line.id !== firstNew && continues(messages[at - 1], line)} />
+                    <ChatLineItem line={line} speaker={speakerOf(line)} continued={line.id !== firstNew && continues(messages[at - 1], line, speakerOf)} />
                   </Fragment>
                 ))}
               </ol>
@@ -190,38 +190,39 @@ function sitesOwn(line: ChatLine): boolean {
 }
 
 /** The caller knows what lies between them: a line of the log, the red line. */
-export function continues(before: ChatLine | undefined, line: ChatLine): boolean {
+export function continues(before: ChatLine | undefined, line: ChatLine, speakerOf: (line: ChatLine) => Speaker): boolean {
   if (!before || !before.at || !line.at || sitesOwn(before) !== sitesOwn(line)) {
     return false;
   }
   if (!sitesOwn(line) && (before.userId !== line.userId || before.playerNumber !== line.playerNumber)) {
     return false;
   }
+  // under its own portrait once he revealed as a Cylon or plays another character
+  if (!sitesOwn(line) && (speakerOf(before).cylon !== speakerOf(line).cylon || speakerOf(before).character !== speakerOf(line).character)) {
+    return false;
+  }
   const gap = Date.parse(line.at) - Date.parse(before.at);
   return gap >= 0 && gap < GROUPED_WITHIN;
 }
 
-/**
- * The character each message's seat played when its writer said it, at the table (`charactersSaid`); none in the
- * lobby, where nobody plays one yet.
- */
-export function useCharactersSaid(): (line: ChatLine) => string | null {
+/** Who said each message, as he was then, at the table (`speakersOf`); nobody in the lobby, where no one plays yet. */
+export function useSpeakers(): (line: ChatLine) => Speaker {
   const atTable = useTable().game != null;
   const log = useGameStore((state) => state.log);
-  return useMemo(() => (atTable ? charactersSaid(log) : () => null), [atTable, log]);
+  return useMemo(() => (atTable ? speakersOf(log) : () => NOBODY), [atTable, log]);
 }
 
 /** The site's own line carries its name and "admin"; a seat line's words tell who took or left which seat. */
-export function ChatLineItem({ line, character: said, continued = false }: { line: ChatLine; character: string | null; continued?: boolean }) {
+export function ChatLineItem({ line, speaker, continued = false }: { line: ChatLine; speaker: Speaker; continued?: boolean }) {
   const writer = useChatStore((state) => (line.userId ? state.names[line.userId] : undefined));
   const site = sitesOwn(line);
   const className = site ? 'chat-line admin' : line.bot ? 'chat-line bot' : 'chat-line';
   // the site's own lines carry its name on the play page too
   const name = site ? 'Frakkin Toasters' : (writer ?? '');
-  const character = site ? null : said;
+  const character = site ? null : speaker.character;
   const portrait = character ? characterArt(character) : null;
   // a lobby's seat line has no seat: the start closes them up
-  const text = line.seatChange ? seatChangeText(line.seatChange, writer ?? 'Someone', line.playerNumber === null ? null : playerLabel(line.playerNumber, said)) : line.text;
+  const text = line.seatChange ? seatChangeText(line.seatChange, writer ?? 'Someone', line.playerNumber === null ? null : playerLabel(line.playerNumber, speaker.character)) : line.text;
   const words = (
     <>
       <span className="chat-text">
@@ -244,7 +245,7 @@ export function ChatLineItem({ line, character: said, continued = false }: { lin
   const token = site ? <img src="/logo.svg" alt="" /> : portrait ? <ArtImg art={portrait} /> : <span className="initial">{name.slice(0, 1) || '?'}</span>;
   return (
     <li className={className}>
-      <SpeakersToken line={line} character={character}>
+      <SpeakersToken line={line} character={character} cylon={!site && speaker.cylon}>
         {token}
       </SpeakersToken>
       <div className="line-body">
@@ -280,14 +281,14 @@ function UnderstoodMark() {
 }
 
 // a bot who answers questions is asked by a click on its portrait
-function SpeakersToken({ line, character, children }: { line: ChatLine; character: string | null; children: ReactNode }) {
+function SpeakersToken({ line, character, cylon, children }: { line: ChatLine; character: string | null; cylon: boolean; children: ReactNode }) {
   const talk = useTableTalk();
   if (!talk || !line.bot || !talk.bots.some((bot) => bot.number === line.playerNumber && bot.character === character)) {
-    return <span className="line-token">{children}</span>;
+    return <span className={cylon ? 'line-token cylon' : 'line-token'}>{children}</span>;
   }
   const label = `Ask ${constantLabel('Character', character)}`;
   return (
-    <TipButton name={label} className="line-token ask" aria-label={label} onClick={() => useQuickLines.getState().show(character)}>
+    <TipButton name={label} className={cylon ? 'line-token ask cylon' : 'line-token ask'} aria-label={label} onClick={() => useQuickLines.getState().show(character)}>
       {children}
     </TipButton>
   );

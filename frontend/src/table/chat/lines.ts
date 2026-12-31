@@ -2,8 +2,8 @@
 // person. Their wording is core's (LineText, the wire schema's `talk`), as the bots read it back.
 import { answeredIntoCheck, CARDS_INTO } from '../../input/SkipCheckCards';
 import { factKind } from '../../labels/facts';
-import { characterType, enumValues, schema } from '../../wire/schema';
-import type { ChatLine, GameProjection, LogEntry, LoyaltyCard, PlayerProjection, SkillCard, SkillCheckProjection } from '../../wire/types';
+import { characterType, enumValues, isCylonCard, schema } from '../../wire/schema';
+import type { ChatLine, GameProjection, LogEntry, PlayerProjection, SkillCard, SkillCheckProjection } from '../../wire/types';
 
 export const TALK = schema.talk ?? { templates: {}, brackets: {}, cards: {}, soloCards: [], locations: {}, characters: {}, samples: [] };
 
@@ -246,10 +246,6 @@ function sawOne(log: LogEntry[], player: number): boolean {
 
 function isClaim(line: ChatLine, character: string): boolean {
   return line.text === lineText({ template: 'CYLON', character }) || line.text === lineText({ template: 'HUMAN', character });
-}
-
-function isCylonCard(card: LoyaltyCard): boolean {
-  return card.startsWith('CYLON_');
 }
 
 export function said(line: ChatLine): boolean {

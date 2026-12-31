@@ -59,6 +59,50 @@ describe('logStory', () => {
     expect(lines[0].told).not.toContain(passes);
   });
 
+  it('shows a player as a revealed Cylon from the line of his reveal on, wherever a line pictures him', () => {
+    const selects = (scopeId: number, playerNumber: number, character: string) =>
+      scope(scopeId, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber, character }));
+    const moves = (scopeId: number) =>
+      ({ ...scope(scopeId, 'MoveEvent', null, shown({ kind: 'PlayerFact.CharacterMoved', character: 'LAURA_ROSLIN', to: 'ARMORY' })), actor: 2, details: null }) as LogEntry;
+    const waits = { kind: 'WaitRevealedLog', playerNumber: 1, waitedFor: [1, 2], at: null } as LogEntry;
+    const reveals = (scopeId: number, playerNumber: number, card: string) =>
+      ({
+        ...scope(scopeId, 'RevealCylonEvent', null, shown({ kind: 'PlayerFact.LoyaltyCardRevealed', playerNumber, card })),
+        actor: playerNumber,
+        details: { kind: 'RevealCylonEvent', playerNumber, card },
+      }) as unknown as LogEntry;
+    const lines = logStory([selects(1, 1, 'WILLIAM_ADAMA'), selects(2, 2, 'LAURA_ROSLIN'), moves(3), waits, reveals(4, 2, 'CYLON_REDUCE_MORALE'), moves(5), waits], { ...CONTEXT, iconOf: partIcon })
+      .flatMap((turn) => turn.steps.flatMap((step) => step.lines))
+      .slice(2);
+    const cylonsNamed = (line: (typeof lines)[number]) => line.words.filter((part) => part.cylon).map((part) => part.text);
+
+    expect(lines.map((line) => [line.actor, line.cylon ?? false, cylonsNamed(line)])).toEqual([
+      [2, false, []],
+      [1, false, []],
+      [2, true, []],
+      [2, true, []],
+      [1, false, ['Laura Roslin']],
+    ]);
+  });
+
+  it('shows who put cards into a skill check as a revealed Cylon only once he was one', () => {
+    const puts = (scopeId: number) =>
+      scope(
+        scopeId,
+        'PlayCardsIntoSkillCheckEvent',
+        null,
+        shown({ kind: 'PlayerFact.CardsLost', playerNumber: 1, pile: 'SKILL', cards: [POLITICS_2] }),
+        shown({ kind: 'SkillCheckFact.CardsPlaced', pile: 'CARDS', cards: [POLITICS_2] }),
+      );
+    const starts = (scopeId: number) => scope(scopeId, 'StartSkillCheckEvent', null, shown({ kind: 'SkillCheckFact.SkillCheckStarted', type: null }));
+    const ends = (scopeId: number) => scope(scopeId, 'EndSkillCheckEvent', null, shown({ kind: 'SkillCheckFact.SkillCheckEnded' }));
+    const reveals = scope(4, 'RevealCylonEvent', null, shown({ kind: 'PlayerFact.LoyaltyCardRevealed', playerNumber: 1, card: 'CYLON_REDUCE_MORALE' }));
+    const lines = logStory([starts(1), puts(2), ends(3), reveals, starts(5), puts(6), ends(7)], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+    const checks = [...new Set(lines.flatMap((line) => line.check ?? []))];
+
+    expect(checks.map((check) => check.faceDown.map((one) => [one.player, one.cylon ?? false]))).toEqual([[[1, false]], [[1, true]]]);
+  });
+
   it('tells a ban by the user who makes it, with the character banned', () => {
     const banned = shown({ kind: 'GameFact.CharacterBanned', playerNumber: 2, character: 'CAVIL' });
     const ban = { ...scope(1, 'BanCharacterEvent', null, banned), details: { kind: 'BanCharacterEvent', playerNumber: 2, character: 'CAVIL' } } as unknown as LogEntry;

@@ -22,6 +22,8 @@ export interface LabelContext {
   iconOf?(enumName: string, constant: unknown): PartIcon | null;
   // the character a player plays (the log)
   characterOf?(playerNumber: number): string | null;
+  // whether a player was a revealed Cylon when the words happened (the log)
+  revealedCylon?(playerNumber: number): boolean;
   playerOf?(character: string): number | null;
   // the location a player stands on now, where the table knows it: the Movement step's pause shows it
   locationOf?(playerNumber: number): string | null;
@@ -74,6 +76,8 @@ export interface Part {
   tone?: Tone;
   // the player a name stands for, so a line of the log can leave out its own player
   player?: number | null;
+  // that player was a revealed Cylon when the words happened
+  cylon?: boolean;
   keepsPortrait?: boolean;
   skillColor?: string | null;
   skillCard?: string | null;
@@ -517,7 +521,8 @@ export function valueParts(value: unknown, type: TypeRef | undefined, context: L
     case 'enum': {
       const part = withIcon({ text: constantLabel(type.name ?? '', value as string), art: context.artOf?.(value, type) ?? null }, context.iconOf?.(type.name ?? '', value));
       if (type.name === 'Character') {
-        return [{ ...part, player: context.playerOf?.(value as string) ?? null }];
+        const player = context.playerOf?.(value as string) ?? null;
+        return [{ ...part, player, ...cylonThen(player, context) }];
       }
       if ((type.name === 'SkillCardColor' || type.name === 'DeckId') && SKILL_COLORS.has(value as string)) {
         return [{ ...part, skillColor: value as string }];
@@ -554,13 +559,17 @@ export function playerLabel(playerNumber: number, character: string | null | und
 
 /** A player by his character's name, where the context knows his character (the log). */
 export function playerPart(playerNumber: number, context: LabelContext): Part {
-  const part: Part = { text: context.playerName(playerNumber), player: playerNumber };
+  const part: Part = { text: context.playerName(playerNumber), player: playerNumber, ...cylonThen(playerNumber, context) };
   const character = context.characterOf?.(playerNumber);
   if (!character) {
     return part;
   }
   const type: TypeRef = { t: 'enum', nullable: false, name: 'Character' };
   return withIcon({ ...part, art: context.artOf?.(character, type) ?? null }, context.iconOf?.('Character', character));
+}
+
+function cylonThen(playerNumber: number | null, context: LabelContext): Pick<Part, 'cylon'> {
+  return playerNumber !== null && context.revealedCylon?.(playerNumber) ? { cylon: true } : {};
 }
 
 const TITLE: TypeRef = { t: 'enum', nullable: false, name: 'Title' };

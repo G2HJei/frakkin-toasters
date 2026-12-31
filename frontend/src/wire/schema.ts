@@ -193,6 +193,10 @@ export function characterType(character: string | null | undefined): string | nu
   return character && characters?.kind === 'enum' ? (characters.types?.[character] ?? null) : null;
 }
 
+export function isCylonCard(card: string): boolean {
+  return card.startsWith('CYLON_');
+}
+
 export function startingResources(resource: string): { level: number; redZone: number; lowest: number; highest: number } {
   return schema.startingResources?.[resource] ?? { level: 0, redZone: 0, lowest: 0, highest: 0 };
 }

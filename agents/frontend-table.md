@@ -91,7 +91,8 @@ line keeps the facts it tells (`told`). For a new event or fact:
   answers of several players at once (`TOLD_AFTER`), which the reveal, the window's close or the draws after them tell.
 - **Names are as of the line**: the story follows the facts, so a line names the character a player had then, the area a
   ship was in (`followShipAreas`), who rolled the die, and the type of a ship the table no longer has (`learnedShips`).
-  A ship is its type, never its id, and ships that moved alike are counted.
+  A ship is its type, never its id, and ships that moved alike are counted. A player shows as a revealed Cylon from the
+  line of his reveal on (`cylonRevealed`), never in the lines before it.
 - **Hidden cards are counted** ("puts 2 cards into the skill check": the `{$count}` of a hidden template, from the
   event's facts), by place where they go back on a deck; a card the viewer sees face up is named.
 - **Why**: what the fleet gains or loses is tagged with its cause (`table/log/resourceCause.ts`): what its own scope did
@@ -117,9 +118,10 @@ line keeps the facts it tells (`told`). For a new event or fact:
 ## The chat
 
 One chat for everyone at the table (`table/chat/ChatPanel.tsx`), from the lobby on; whoever only watches a finished game
-reads it. A line names its writer by the character his seat played when he said it (`charactersSaid` in
+reads it. A line names its writer by the character his seat played when he said it (`speakersOf` in
 `table/log/withChat.ts`, by the facts of the entries before it), so one said before an execution keeps the executed
-character. The site's own lines (`admin`: a warning, a seat taken or left, `labels/seatChange.ts`) name no writer.
+character, and shows him as a revealed Cylon only if he said it after his reveal. The site's own lines (`admin`: a
+warning, a seat taken or left, `labels/seatChange.ts`) name no writer.
 
 It shows apart or in the log, as the user picked (`chat/chatPlace.tsx`). In the log a message goes after the last line
 of the entries that came before it (`placeChat`, by its `after`; one without a place, of the lobby or from before an

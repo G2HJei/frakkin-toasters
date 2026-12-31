@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatLine, FactProjection, LogEntry } from '../../wire/types';
 import type { LogLine } from './story';
-import { charactersSaid, placeChat } from './withChat';
+import { placeChat, speakersOf } from './withChat';
 
 function line(key: string, at: string | null): LogLine {
   const entry = { kind: 'ScopeLog', scopeId: 1, parentId: 0, actor: 1, event: 'NoOpEvent', details: null, facts: [], automatic: false, at } as LogEntry;
@@ -66,20 +66,20 @@ describe('placeChat', () => {
   });
 });
 
-describe('charactersSaid', () => {
+describe('speakersOf', () => {
   const played = (at: string | null, kind: string, playerNumber: number, character: string) =>
     ({ ...line('x', at).entry, facts: [{ kind: 'Shown', fact: { kind, playerNumber, character } } as unknown as FactProjection] }) as LogEntry;
   const selected = (at: string | null, playerNumber: number, character: string) => played(at, 'PlayerFact.CharacterSelected', playerNumber, character);
   const removed = (at: string, playerNumber: number, character: string) => played(at, 'PlayerFact.CharacterRemoved', playerNumber, character);
 
   it("names each message by the character its seat played when it was said: none before he chose and after his execution, until he chose the next", () => {
-    const characterOf = charactersSaid([
+    const speakerOf = speakersOf([
       selected('2026-12-07T13:45:00Z', 2, 'SHARON_VALERII'),
       selected('2026-12-07T13:46:00Z', 1, 'WILLIAM_ADAMA'),
       removed('2026-12-07T14:00:00Z', 2, 'SHARON_VALERII'),
       selected('2026-12-07T14:05:00Z', 2, 'SAUL_TIGH'),
     ]);
-    const at = (said: string | null) => characterOf(message(1, said));
+    const at = (said: string | null) => speakerOf(message(1, said)).character;
 
     expect(at('2026-12-07T13:40:00Z')).toBeNull();
     expect(at('2026-12-07T13:59:59Z')).toBe('SHARON_VALERII');
@@ -87,18 +87,29 @@ describe('charactersSaid', () => {
     expect(at('2026-12-07T14:00:00.500Z')).toBeNull();
     expect(at('2026-12-07T14:06:00Z')).toBe('SAUL_TIGH');
     expect(at(null)).toBe('SAUL_TIGH');
-    expect(characterOf({ ...message(2, '2026-12-07T13:50:00Z'), playerNumber: 1 })).toBe('WILLIAM_ADAMA');
-    expect(characterOf({ ...message(3, '2026-12-07T13:50:00Z'), playerNumber: null })).toBeNull();
+    expect(speakerOf({ ...message(2, '2026-12-07T13:50:00Z'), playerNumber: 1 }).character).toBe('WILLIAM_ADAMA');
+    expect(speakerOf({ ...message(3, '2026-12-07T13:50:00Z'), playerNumber: null }).character).toBeNull();
   });
 
   it('goes by the entries the server says came before a message', () => {
     const at = '2026-12-07T13:45:00Z';
-    const characterOf = charactersSaid([selected(at, 2, 'SHARON_VALERII'), removed(at, 2, 'SHARON_VALERII'), selected(at, 2, 'SAUL_TIGH')]);
+    const speakerOf = speakersOf([selected(at, 2, 'SHARON_VALERII'), removed(at, 2, 'SHARON_VALERII'), selected(at, 2, 'SAUL_TIGH')]);
 
-    expect([0, 1, 2, 3].map((after) => characterOf({ ...message(1, at), after }))).toEqual([null, 'SHARON_VALERII', null, 'SAUL_TIGH']);
+    expect([0, 1, 2, 3].map((after) => speakerOf({ ...message(1, at), after }).character)).toEqual([null, 'SHARON_VALERII', null, 'SAUL_TIGH']);
   });
 
   it('counts a choice without a time, from before the times were kept, as before every message', () => {
-    expect(charactersSaid([selected(null, 2, 'KARA_THRACE')])(message(1, '2026-12-01T10:00:00Z'))).toBe('KARA_THRACE');
+    expect(speakersOf([selected(null, 2, 'KARA_THRACE')])(message(1, '2026-12-01T10:00:00Z')).character).toBe('KARA_THRACE');
+  });
+
+  it('takes a writer for a revealed Cylon only in what he said after his reveal, and no one for another card revealed', () => {
+    const at = '2026-12-07T13:45:00Z';
+    const reveals = (playerNumber: number, card: string) =>
+      ({ ...line('x', at).entry, facts: [{ kind: 'Shown', fact: { kind: 'PlayerFact.LoyaltyCardRevealed', playerNumber, card } } as unknown as FactProjection] }) as LogEntry;
+    const speakerOf = speakersOf([selected(at, 1, 'WILLIAM_ADAMA'), selected(at, 2, 'SHARON_VALERII'), reveals(1, 'NOT_CYLON'), reveals(2, 'CYLON_REDUCE_MORALE')]);
+    const cylon = (playerNumber: number, after: number) => speakerOf({ ...message(1, at), playerNumber, after }).cylon;
+
+    expect([2, 3, 4, 5].map((after) => cylon(2, after))).toEqual([false, false, true, true]);
+    expect([2, 3, 4, 5].map((after) => cylon(1, after))).toEqual([false, false, false, false]);
   });
 });

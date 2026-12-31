@@ -10,14 +10,14 @@ import { isNewTo, lastOfPeople, useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine, LogEntry, SkillCard } from '../../wire/types';
 import { useShownMessages } from '../chat/botLines';
-import { ChatCompose, ChatLineItem, continues, useCharactersSaid } from '../chat/ChatPanel';
+import { ChatCompose, ChatLineItem, continues, useSpeakers } from '../chat/ChatPanel';
 import { storyLines, usePlayback } from '../playback';
 import { NewMark } from '../NewMark';
 import { revealSkillBacks, revealSkillCards, sectionsByPlayer, useRevealHandlers, type RevealCard, type RevealSection } from '../reveal';
 import { useTable } from '../tableContext';
 import { checkPiles, faceDownBy, type CheckCount, type CheckPile, type CheckStory, type LogLine, type TurnStory } from './story';
 import { useFollowBottom } from './useFollowBottom';
-import { placeChat } from './withChat';
+import { placeChat, type Speaker } from './withChat';
 
 export interface LogPanelProps {
   toggle?: ReactNode;
@@ -59,7 +59,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
       .sort((a, b) => a.id - b.id);
     return { leading, after, last };
   }, [story, hidden, messages, log]);
-  const characterSaid = useCharactersSaid();
+  const speakerOf = useSpeakers();
   const chatSeen = useChatStore((state) => state.seen);
   const firstUnseen = useMemo(() => {
     if (seenBefore === null) {
@@ -94,7 +94,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
     onSeen,
     entering,
     said: said.after,
-    characterSaid,
+    speakerOf,
     keep,
     played,
     // the lines after it go and come again at the end
@@ -111,7 +111,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
           <div ref={contentRef}>
             {said.leading.length > 0 && (
               <ol className="lines">
-                <Said messages={said.leading} characterOf={characterSaid} firstUnseen={firstUnseen} onSeen={onSeen} />
+                <Said messages={said.leading} speakerOf={speakerOf} firstUnseen={firstUnseen} onSeen={onSeen} />
               </ol>
             )}
             {turns.map((turn, index) => (
@@ -161,7 +161,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
             ))}
             {said.last.length > 0 && (
               <ol className="lines">
-                <Said messages={said.last} characterOf={characterSaid} firstUnseen={firstUnseen} onSeen={onSeen} />
+                <Said messages={said.last} speakerOf={speakerOf} firstUnseen={firstUnseen} onSeen={onSeen} />
               </ol>
             )}
           </div>
@@ -204,8 +204,7 @@ interface LineView {
   onSeen?(): void;
   entering: string | null;
   said: ReadonlyMap<string, ChatLine[]>;
-  // the character a message's seat played when it was said
-  characterSaid(message: ChatLine): string | null;
+  speakerOf(message: ChatLine): Speaker;
   keep(element: HTMLElement | null): () => void;
   // the lines the table can go back to, and play on from
   played: ReadonlySet<string>;
@@ -234,7 +233,7 @@ function LineItem({ line, view }: { line: LogLine; view: LineView }) {
   return (
     <>
       <LineWithMark line={line} view={view} entering={line.key === view.entering} />
-      <Said messages={view.said.get(line.key)} characterOf={view.characterSaid} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />
+      <Said messages={view.said.get(line.key)} speakerOf={view.speakerOf} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />
     </>
   );
 }
@@ -316,7 +315,7 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
                 line.checkPart === 'start' ? (
                   <Fragment key={line.key}>
                     {line.key === view.firstUnseen && <NewMark onSeen={view.onSeen} />}
-                    <Said messages={view.said.get(line.key)} characterOf={view.characterSaid} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />
+                    <Said messages={view.said.get(line.key)} speakerOf={view.speakerOf} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />
                   </Fragment>
                 ) : (
                   <LineItem key={line.key} line={line} view={view} />
@@ -337,7 +336,7 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
           )}
         </div>
       </li>
-      {!open && lines.map((line) => <Said key={line.key} messages={view.said.get(line.key)} characterOf={view.characterSaid} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />)}
+      {!open && lines.map((line) => <Said key={line.key} messages={view.said.get(line.key)} speakerOf={view.speakerOf} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />)}
     </>
   );
 }
@@ -355,7 +354,7 @@ function CheckOverview({ check }: { check: CheckStory }) {
         <div className="target">
           <dt>{SKILL_CHECK_ROWS.target}</dt>
           <dd>
-            <CheckPlayer player={check.target.player} character={check.target.character} />
+            <CheckPlayer player={check.target.player} character={check.target.character} cylon={check.target.cylon} />
             <span className="actor">{playerLabel(check.target.player, check.target.character)}</span>
           </dd>
         </div>
@@ -428,10 +427,10 @@ function faceDownReveal(id: string, list: CheckCount[]): RowReveal {
   return { id, title: SKILL_CHECK_POPOVERS.faceDown, sections };
 }
 
-function CardsByPlayer({ list }: { list: { player: number | null; character: string | null; cards: SkillCard[] }[] }) {
+function CardsByPlayer({ list }: { list: { player: number | null; character: string | null; cylon?: boolean; cards: SkillCard[] }[] }) {
   return list.map((one) => (
     <span key={one.player ?? 'nobody'} className="check-by">
-      {one.player !== null && <CheckPlayer player={one.player} character={one.character} inRow />}
+      {one.player !== null && <CheckPlayer player={one.player} character={one.character} cylon={one.cylon} inRow />}
       <CardImages cards={one.cards} />
     </span>
   ));
@@ -444,7 +443,7 @@ function CountsByPlayer({ list }: { list: CheckCount[] }) {
     const words = `${one.count} Skill Card${one.count === 1 ? '' : 's'}`;
     return (
       <span key={one.player ?? 'nobody'} className="check-by">
-        {one.player !== null && <CheckPlayer player={one.player} character={one.character} inRow />}
+        {one.player !== null && <CheckPlayer player={one.player} character={one.character} cylon={one.cylon} inRow />}
         <span className="check-cards" role="img" aria-label={words} title={known ? undefined : words}>
           {back ? Array.from({ length: one.count }, (_, at) => <ArtImg key={at} art={back} preview={false} />) : words}
         </span>
@@ -471,11 +470,11 @@ function PileRows({ id, piles }: { id: string; piles: CheckPile[] }) {
   ));
 }
 
-function CheckPlayer({ player, character, inRow = false }: { player: number; character: string | null; inRow?: boolean }) {
+function CheckPlayer({ player, character, cylon = false, inRow = false }: { player: number; character: string | null; cylon?: boolean; inRow?: boolean }) {
   const portrait = character ? characterArt(character) : null;
   const name = playerLabel(player, character);
   return (
-    <span className="check-player" title={inRow ? undefined : name}>
+    <span className={cylon ? 'check-player cylon' : 'check-player'} title={inRow ? undefined : name}>
       {portrait ? <ArtImg art={portrait} preview={!inRow} /> : <span className="initial">{name.slice(0, 1)}</span>}
     </span>
   );
@@ -512,13 +511,13 @@ function ReplayButton({ onClick }: { onClick(): void }) {
   );
 }
 
-function Said({ messages = [], characterOf, firstUnseen, onSeen }: { messages?: ChatLine[]; characterOf(message: ChatLine): string | null; firstUnseen: string | null; onSeen?(): void }) {
+function Said({ messages = [], speakerOf, firstUnseen, onSeen }: { messages?: ChatLine[]; speakerOf(message: ChatLine): Speaker; firstUnseen: string | null; onSeen?(): void }) {
   return messages.map((message, at) => {
     const unseenFromHere = saidKey(message) === firstUnseen;
     return (
       <Fragment key={saidKey(message)}>
         {unseenFromHere && <NewMark onSeen={onSeen} />}
-        <ChatLineItem line={message} character={characterOf(message)} continued={!unseenFromHere && continues(messages[at - 1], message)} />
+        <ChatLineItem line={message} speaker={speakerOf(message)} continued={!unseenFromHere && continues(messages[at - 1], message, speakerOf)} />
       </Fragment>
     );
   });
@@ -560,7 +559,7 @@ function Line({ line, entering, onReplay }: { line: LogLine; entering: boolean; 
   }
   return (
     <li ref={ref} className={line.actor !== null ? 'scope' : 'scope game'} data-line={line.key}>
-      <span className="line-token">
+      <span className={line.cylon ? 'line-token cylon' : 'line-token'}>
         {hostGlyph ? <Glyph name={hostGlyph} /> : token && <ArtImg art={token} />}
       </span>
       <div className="line-body">

@@ -2554,6 +2554,16 @@ details[open] > summary::before {
     vertical-align: -0.3em;
 }
 
+.part-icon.icon-portrait.cylon,
+:is(.table-page, .room) .line-token.cylon :is(img, .initial),
+.table-page .log .check-player.cylon {
+    box-shadow: 0 0 0 2px var(--cylon);
+}
+
+.part-icon.icon-portrait.cylon {
+    margin: 0 3px;
+}
+
 .table-page :is(.log, .option) .tone-good {
     color: #6fd36b;
     font-weight: 600;
@@ -6866,6 +6876,11 @@ button.playable.picked .art {
     display: flex;
     flex-direction: column;
     gap: 8px;
+}
+
+/* the scroll view would cut a Cylon's ring off */
+.table-page .chat-lines {
+    padding: 2px;
 }
 
 :is(.table-page, .room) .chat-line {

@@ -4,7 +4,7 @@
 // recorded at or before it. A line without a time, from a game stored before the times were kept, counts as before every
 // message.
 import type { ChatLine, LogEntry } from '../../wire/types';
-import { characterChange, type LogLine } from './story';
+import { characterChange, cylonRevealed, type LogLine } from './story';
 
 export interface ChatPlaces {
   // said before the first line: in the lobby, or before anything the log tells
@@ -32,29 +32,47 @@ export function placeChat(lines: LogLine[], messages: ChatLine[], log: LogEntry[
   return { leading, after };
 }
 
+/** Who said a message, as he was then. */
+export interface Speaker {
+  character: string | null;
+  // he had revealed as a Cylon
+  cylon: boolean;
+}
+
+export const NOBODY: Speaker = { character: null, cylon: false };
+
 /**
- * The character the seat of a message's writer played when he said it: by the facts that gave and took it in the
- * entries before the message, as the log places it. The table's characters would name the messages of an executed
- * player by the one he chose next, and the lobby's by the one chosen at the setup.
+ * The character the seat of a message's writer played when he said it, and whether he was a revealed Cylon: by the
+ * facts in the entries before the message, as the log places it. The table's characters would name the messages of an
+ * executed player by the one he chose next, and the lobby's by the one chosen at the setup.
  */
-export function charactersSaid(entries: LogEntry[]): (message: ChatLine) => string | null {
+export function speakersOf(entries: LogEntry[]): (message: ChatLine) => Speaker {
   const byTime = placer(entries.map((entry) => timeOf(entry.at, -Infinity)));
   // each seat's characters, by how many entries come before the one that gave or took each
   const played = new Map<number, { from: number; character: string | null }[]>();
+  // how many entries the log had once each seat revealed as a Cylon
+  const revealed = new Map<number, number>();
   entries.forEach((entry, at) => {
     for (const fact of entry.kind === 'ScopeLog' ? (entry.facts ?? []) : []) {
       const change = characterChange(fact);
       if (change) {
         played.set(change.playerNumber, [...(played.get(change.playerNumber) ?? []), { from: at + 1, character: change.character }]);
       }
+      const cylon = cylonRevealed(fact);
+      if (cylon !== null && !revealed.has(cylon)) {
+        revealed.set(cylon, at + 1);
+      }
     }
   });
   return (message) => {
     if (message.playerNumber === null) {
-      return null;
+      return NOBODY;
     }
     const before = message.after ?? byTime(timeOf(message.at, Infinity));
-    return played.get(message.playerNumber)?.findLast((change) => change.from <= before)?.character ?? null;
+    return {
+      character: played.get(message.playerNumber)?.findLast((change) => change.from <= before)?.character ?? null,
+      cylon: (revealed.get(message.playerNumber) ?? Infinity) <= before,
+    };
   };
 }
 
