@@ -2,7 +2,7 @@
 // about. A choice is told by the event it picked, bookkeeping is left out, and an event whose facts say everything is
 // told by them.
 import { factArtCopies, isCardFace, mergedArt, recordArtCopies, type ValueArt } from '../../art/refs';
-import { deckBackArt, pilotArt, tokenArt, type ArtRef } from '../../art/images';
+import { deckBackArt, deckPlaceArt, pilotArt, tokenArt, type ArtRef } from '../../art/images';
 import {
   chosenParts,
   cardParts,
@@ -28,6 +28,7 @@ import {
   randomTraumaDiscardParts,
   rollModifiedParts,
   rollOutcomeParts,
+  saysDeckPlace,
   type Share,
   type ShipMove,
   SKILL_CHECK_DISCARDED,
@@ -53,6 +54,7 @@ import {
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
 import { isCylonCard, isMiracle, negativeAbility, recordNamed, skillCardColor, type SourceRef } from '../../wire/schema';
+import { raidersAttackParts } from '../../labels/raiderAttacks';
 import { ABILITY_EFFECTS } from '../../labels/templates';
 import type { FactProjection, Followup, LogEntry, ScopeLog, ShownCards, SkillCard, TimeAddedLog, UndoLog, WaitRevealedLog } from '../../wire/types';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
@@ -89,12 +91,25 @@ export interface LogLine {
   fleet?: FleetLine;
   // it tells an attack's roll that hits
   hits?: boolean;
+  roll?: RollTold;
+  // it tells a raider's attack: the words for several like it
+  attack?: Part[];
+  // the lines that played out and that it tells in their place (`raiderAttacks.ts`)
+  folded?: LogLine[];
   // the skill check it happens in, whose group of the log it shows in
   check?: CheckStory;
   // in that check: the line that only says it begins, which the group's title says; or a line of what the check did to
   // the game, which shows under its overview
   checkPart?: 'start' | 'effect';
   piles?: CheckPile[];
+}
+
+/** What a die shows, or what a card played on it once it showed (`modified`) makes of it. */
+export interface RollTold {
+  face: number;
+  result: number;
+  outcome: Part[] | null;
+  modified: boolean;
 }
 
 /** A player's cards in a skill check, named by the character he played then. */
@@ -681,15 +696,18 @@ const HIGHEST_ROLL = 8;
 // play; one that rerolls it ("Evasive Maneuvers") doesn't, as the new die's line says it.
 function withRoll(lines: StoryLine[], roll: RollState, rolledBefore: boolean, entry: ScopeLog, key: string, context: FactContext): StoryLine[] {
   const portrait = roll.roller ?? undefined;
-  const hits = partsText(rollOutcomeParts(roll, context) ?? []) === ATTACK_HITS;
-  const pictured = lines.map((line) => (line.told.some((fact) => DIE_SHOWN.has(factKind(fact))) ? { ...line, portrait, hits } : line));
+  const outcome = rollOutcomeParts(roll, context);
+  const hits = partsText(outcome ?? []) === ATTACK_HITS;
+  const told = (modified: boolean): RollTold | undefined =>
+    typeof roll.value === 'number' ? { face: roll.value, result: roll.result ?? roll.value, outcome, modified } : undefined;
+  const pictured = lines.map((line) => (line.told.some((fact) => DIE_SHOWN.has(factKind(fact))) ? { ...line, portrait, hits, roll: told(false) } : line));
   const facts = entry.facts ?? [];
   const played = facts.flatMap((fact) => (fact.kind === 'Shown' && factKind(fact) === 'GameFact.DieRollCardPlayed' ? [(fact.fact as unknown as { card: string }).card] : []));
   const changed = rolledBefore && played.length > 0 && !played.includes('EVASIVE_MANOEUVRES') && !facts.some((fact) => DIE_SHOWN.has(factKind(fact)));
   if (!changed) {
     return pictured;
   }
-  return [...pictured, { entry, automatic: false, key, actor: null, portrait, words: rollModifiedParts(roll, context), source: null, told: [], art: [], hits }];
+  return [...pictured, { entry, automatic: false, key, actor: null, portrait, words: rollModifiedParts(roll, context), source: null, told: [], art: [], hits, roll: told(true) }];
 }
 
 function shownFact(entry: LogEntry, kind: string): Record<string, unknown> | null {
@@ -1231,7 +1249,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   return turns
     .map((turn) => ({
       ...turn,
-      steps: turn.steps.filter((step) => step.lines.length > 0).map((step) => ({ ...step, lines: step.lines.map((line) => withoutShownArt(withoutOwnPortrait(line), table)) })),
+      steps: turn.steps.filter((step) => step.lines.length > 0).map((step) => ({ ...step, lines: step.lines.map((line) => withDeckPlace(withoutShownArt(withoutOwnPortrait(line), table))) })),
     }))
     .filter((turn) => turn.turn > 0 || turn.steps.some((step) => step.lines.length > 0));
 }
@@ -1269,6 +1287,12 @@ function withoutShownArt(line: LogLine, context: FactContext): LogLine {
   const unnamed = faces.filter((ref) => !text.includes(ref.label));
   const words = unnamed.length > 0 ? [...line.words, { text: ': ' }, ...countedNames(unnamed, (one, other) => one.key === other.key, (ref) => [cardNamePart(ref, context)])] : line.words;
   return { ...line, words, art: art.filter((ref) => !isCardFace(ref)) };
+}
+
+// one mark couldn't say which of several cards went where
+function withDeckPlace(line: LogLine): LogLine {
+  const { onTop, toBottom } = cardsPutBack(line.told);
+  return onTop + toBottom === 1 && saysDeckPlace(line.words) ? { ...line, art: [deckPlaceArt(onTop === 1 ? 'DECK_TOP' : 'DECK_BOTTOM'), ...line.art] } : line;
 }
 
 function cardNamePart(ref: ArtRef, context: FactContext): Part {
@@ -1652,6 +1676,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
       source,
       told: kept,
       art: [...keptArt, ...tokensSpent(kept)],
+      attack: (details && raidersAttackParts(kind, details, context)) ?? undefined,
     },
     ...ownLines.map((one, at) => toldLine(one, `${key}-apart-${at}`, base, facts, context)),
     ...starting,

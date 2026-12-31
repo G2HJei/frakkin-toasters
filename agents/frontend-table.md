@@ -102,6 +102,12 @@ line keeps the facts it tells (`told`). For a new event or fact:
   change with a later update, so nothing joins across an answer or an interrupt window (`parts`), but a launch, which
   takes the place of the "Hangar Deck"'s line once its player has said where to. A window parts the lines around it
   whether or not anyone could play there: whether he was asked is hidden from the others, and the join would tell.
+- **The raiders' attacks** (`table/log/raiderAttacks.ts`, its words in `labels/raiderAttacks.ts`) that played out are one
+  line each with their roll, the cards played on it and what it did, and the ones alike in a row are one together, up to
+  the first that does more than miss. A click on it opens the lines it stands for. The story and the playback keep every
+  line: `LogPanel.tsx` folds what it shows, each time anew, an attack only once a line after it shows, so a line folded
+  never comes apart. It goes by the lines alone, never by whether anyone was asked between them. A replay from the line
+  starts at its first one. The attacks in a skill check stay in its group as they are.
 - **Names are as of the line**: the story follows the facts, so a line names the character a player had then, the area a
   ship was in (`followShipAreas`), who rolled the die, and the type of a ship the table no longer has (`learnedShips`).
   A ship is its type, never its id, and ships that moved alike are counted. A player shows as a revealed Cylon from the

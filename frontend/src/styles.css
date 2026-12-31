@@ -6045,8 +6045,59 @@ button.playable.picked .art {
     transition: transform 150ms ease-out;
 }
 
-.table-page .log .check.open .check-chevron {
+.table-page .log :is(.check, .attacks).open > :is(.check-head, .attacks-head) .check-chevron {
     transform: rotate(90deg);
+}
+
+.table-page .log .lines > li.attacks {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0;
+}
+
+.table-page .log .attacks-head {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    column-gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.table-page .log .attacks-head .line-token {
+    justify-content: center;
+    color: var(--dradis-glow);
+}
+
+.table-page .log .attacks-head:hover,
+.table-page .log .attacks-head:focus-visible {
+    background: rgba(143, 208, 255, 0.06);
+}
+
+.table-page .log .lines > li.attacks > .replay-line {
+    align-self: end;
+    margin-bottom: 5px;
+}
+
+@media (hover: hover) {
+    .table-page .log .lines > li.attacks:has(> .attacks-body:hover) > .replay-line:not(:focus-visible) {
+        opacity: 0;
+    }
+}
+
+.table-page .log .attacks-body {
+    grid-column: 1 / -1;
+}
+
+.table-page .log .attacks-body > .lines {
+    margin: 0 0 4px 10px;
+    padding-left: 8px;
+    border-left: 2px solid rgba(143, 208, 255, 0.3);
 }
 
 .table-page .log .check-head:disabled .check-chevron {

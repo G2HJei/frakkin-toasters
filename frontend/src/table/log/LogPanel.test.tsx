@@ -2,10 +2,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
+import { journal, rolls, scopeOf, shown } from '../../test/journal';
 import type { ChatLine, LogEntry } from '../../wire/types';
-import { idlePlayback, usePlayback } from '../playback';
+import { idlePlayback, storyLines, usePlayback } from '../playback';
 import { LogPanel, type LogPanelProps } from './LogPanel';
-import type { LogLine, TurnStory } from './story';
+import { logStory, type LogLine, type TurnStory } from './story';
 
 function entry(at: string): LogEntry {
   return { kind: 'ScopeLog', scopeId: 1, parentId: 0, actor: 1, event: 'NoOpEvent', details: null, facts: [], automatic: false, at };
@@ -169,3 +170,88 @@ describe('LogPanel with the chat in it', () => {
   });
 });
 
+describe('LogPanel with the attacks of raiders that played out', () => {
+  const RAIDER = { kind: 'RAIDER_ATTACK', steps: [8], source: null };
+  const attacks = (face: number) => scopeOf(1, { kind: 'AttackGalacticaEvent', cylonShipId: 1001 }, [], rolls(1, RAIDER, face));
+  const losesFuel = scopeOf(1, { kind: 'LoseResourceEvent', resource: 'FUEL', amount: 1 }, [shown({ kind: 'BoardFact.ResourceDecreased', resource: 'FUEL', amount: 1 })]);
+  const ROW = /^Raiders attack Galactica: 4 and 6, both miss$/;
+  const ATTACK = /^Raider attacks Galactica$/;
+
+  // two attacks, each with its roll, and a line after them
+  function play(): { log: LogEntry[]; lines: LogLine[] } {
+    const log = journal(attacks(4), attacks(6), losesFuel);
+    const story = logStory(log, { playerName: (playerNumber) => `Player ${playerNumber}`, shipName: () => 'Raider', shipType: () => 'RAIDER' });
+    useGameStore.setState({ log });
+    usePlayback.setState({ ...idlePlayback, story });
+    return { log, lines: storyLines(story) };
+  }
+
+  const row = () => screen.getByRole('button', { name: /attacks? Galactica/ });
+
+  it('tells them in one line once a line after them shows', () => {
+    const { lines } = play();
+    usePlayback.setState({ hidden: new Set([lines[4].key]), entering: lines[3].key });
+    renderLog({ chat: undefined });
+    expect(items()).toEqual([expect.stringMatching(/^Raider attacks Galactica: 4 misses$/), expect.stringMatching(ATTACK), 'The die shows 6: miss']);
+
+    act(() => usePlayback.setState({ hidden: new Set<string>(), entering: lines[4].key }));
+    expect(items()).toEqual([expect.stringMatching(ROW), 'The fleet loses 1 fuel']);
+  });
+
+  it('opens and closes the lines it stands for on a click', () => {
+    play();
+    renderLog({ chat: undefined });
+    expect(row()).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(row());
+    expect(row()).toHaveAttribute('aria-expanded', 'true');
+    expect(items().slice(1)).toEqual([expect.stringMatching(ATTACK), 'The die shows 4: miss', expect.stringMatching(ATTACK), 'The die shows 6: miss', 'The fleet loses 1 fuel']);
+
+    fireEvent.click(row());
+    expect(items()).toEqual([expect.stringMatching(ROW), 'The fleet loses 1 fuel']);
+  });
+
+  it('replays them from the first, or from any of the lines it opens', () => {
+    const { lines } = play();
+    const replay = vi.fn();
+    usePlayback.setState({ played: new Set(lines.map((one) => one.key)), replay });
+    renderLog({ chat: undefined });
+    const replays = () => screen.getAllByRole('button', { name: 'Replay from here' });
+
+    fireEvent.click(replays()[0]);
+    expect(replay).toHaveBeenLastCalledWith(lines[0].key);
+
+    fireEvent.click(row());
+    fireEvent.click(replays()[3]);
+    expect(replay).toHaveBeenLastCalledWith(lines[2].key);
+  });
+
+  it('keeps them as one while a replay goes back to the line after them, not to one of theirs', () => {
+    const { lines } = play();
+    usePlayback.setState({ hidden: new Set([lines[4].key]), wentBack: true });
+    renderLog({ chat: undefined });
+    expect(items()).toEqual([expect.stringMatching(ROW)]);
+
+    act(() => usePlayback.setState({ hidden: new Set([lines[1], lines[2], lines[3], lines[4]].map((one) => one.key)) }));
+    expect(items()).toEqual([expect.stringMatching(ATTACK)]);
+  });
+
+  it('shows what was said between them after them and the red line above them, and each in its place once open', () => {
+    const { log, lines } = play();
+    const between = log.indexOf(lines[1].entry) + 1;
+    useChatStore.setState({ messages: [{ ...message(1, '2026-12-07T13:55:00Z', 'Frak'), after: between }], seen: 1 });
+    renderLog({ seenBefore: between });
+    expect(items()).toEqual(['new', expect.stringMatching(ROW), expect.stringContaining('Frak'), 'The fleet loses 1 fuel']);
+
+    fireEvent.click(row());
+    expect(items().slice(1)).toEqual([
+      expect.stringMatching(ATTACK),
+      'The die shows 4: miss',
+      expect.stringContaining('Frak'),
+      'new',
+      expect.stringMatching(ATTACK),
+      'The die shows 6: miss',
+      'The fleet loses 1 fuel',
+    ]);
+  });
+});

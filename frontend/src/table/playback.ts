@@ -45,6 +45,8 @@ interface PlaybackState {
   // the lines still to come
   hidden: ReadonlySet<string>;
   entering: string | null;
+  // a replay went back, and has yet to show its first line: every line that shows has played out
+  wentBack: boolean;
   // null until TablePlayback runs: the live game shows then
   shown: Shown | null;
   paused: boolean;
@@ -60,6 +62,7 @@ export const idlePlayback = {
   told: Infinity,
   hidden: new Set<string>() as ReadonlySet<string>,
   entering: null as string | null,
+  wentBack: false,
   shown: null as Shown | null,
   paused: false,
   played: new Set<string>() as ReadonlySet<string>,

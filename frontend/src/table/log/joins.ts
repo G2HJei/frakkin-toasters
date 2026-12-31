@@ -34,7 +34,7 @@ export interface FleetLine {
   changes: FleetChange[];
 }
 
-type Scopes = ReadonlyMap<number, ScopeLog>;
+export type Scopes = ReadonlyMap<number, ScopeLog>;
 
 const PARTING = new Set(['OpenInterruptWindowEvent', 'ReopenInterruptWindowEvent', 'NoOpEvent']);
 
@@ -77,7 +77,7 @@ function withFacts(said: LogLine, line: LogLine): LogLine {
   return { ...said, told: [...said.told, ...line.told], art: mergedArt([said.art, line.art]) };
 }
 
-function eventOf(line: LogLine): string {
+export function eventOf(line: LogLine): string {
   return line.entry.kind === 'ScopeLog' ? (line.entry.event ?? '') : '';
 }
 
@@ -91,7 +91,7 @@ function shownIn(line: LogLine, kind: string): Record<string, unknown> | null {
 }
 
 // Whether a line's event comes of another scope, whatever lies between them.
-function comesOf(line: LogLine, fits: (scope: ScopeLog) => boolean, scopes: Scopes): boolean {
+export function comesOf(line: LogLine, fits: (scope: ScopeLog) => boolean, scopes: Scopes): boolean {
   let scope = line.entry.kind === 'ScopeLog' ? scopes.get(line.entry.parentId) : undefined;
   while (scope && !fits(scope)) {
     scope = scopes.get(scope.parentId);

@@ -1178,6 +1178,11 @@ export interface HiddenCounts {
   toBottom: number;
 }
 
+/** Whether the words of a line say that a card goes on top of a deck or to its bottom. */
+export function saysDeckPlace(words: Part[]): boolean {
+  return / (on top|(at|to) the bottom)\b/.test(partsText(words));
+}
+
 export function hiddenEventParts(kind: string, actor: number | null, context: LabelContext, counts: Partial<HiddenCounts> = {}): Part[] {
   const template = HIDDEN_TEMPLATES[kind];
   if (template && actor !== null) {

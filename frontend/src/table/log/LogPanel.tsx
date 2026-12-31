@@ -2,7 +2,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
 import { ArtImg, ArtStrip } from '../../art/Art';
 import { Glyph, type GlyphName } from '../../art/Glyph';
 import { characterArt, skillBackArt, skillCardArt } from '../../art/images';
-import { Words } from '../../art/Words';
+import { partArt, partIcon, Words } from '../../art/Words';
 import { PassIcon } from '../../input/ArtSlot';
 import { dateAndTime, timeOfDay } from '../../labels/clock';
 import { constantLabel, playerLabel, SKILL_CHECK_POPOVERS, SKILL_CHECK_ROWS, skillCardLabel } from '../../labels/describe';
@@ -15,6 +15,7 @@ import { storyLines, usePlayback } from '../playback';
 import { NewMark } from '../NewMark';
 import { revealSkillBacks, revealSkillCards, sectionsByPlayer, useRevealHandlers, type RevealCard, type RevealSection } from '../reveal';
 import { useTable } from '../tableContext';
+import { foldAttacks, keysOf, scopesOf } from './raiderAttacks';
 import { checkPiles, faceDownBy, type CheckCount, type CheckPile, type CheckStory, type LogLine, type TurnStory } from './story';
 import { useFollowBottom } from './useFollowBottom';
 import { placeChat, type Speaker } from './withChat';
@@ -48,7 +49,15 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
   const hidden = usePlayback((state) => state.hidden);
   const entering = usePlayback((state) => state.entering);
   const played = usePlayback((state) => state.played);
+  const wentBack = usePlayback((state) => state.wentBack);
+  const table = useTable();
   const turns = useMemo(() => shownStory(story, hidden), [story, hidden]);
+  // over the whole story: an attack folds once none of its lines is still to come
+  const folded = useMemo(() => {
+    const last = wentBack ? undefined : storyLines(turns).at(-1)?.key;
+    const waiting = new Set([...hidden, ...[last, entering].filter((key) => key != null)]);
+    return shownStory(foldAttacks(story, waiting, scopesOf(log), { ...table, iconOf: partIcon, artOf: partArt }), hidden);
+  }, [story, turns, hidden, entering, wentBack, log, table]);
   // each message after the last line recorded before it, in the whole story: one after a line still to come shows
   // at the end until the line comes, below the lines that come before it
   const said = useMemo(() => {
@@ -114,7 +123,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
                 <Said messages={said.leading} speakerOf={speakerOf} firstUnseen={firstUnseen} onSeen={onSeen} />
               </ol>
             )}
-            {turns.map((turn, index) => (
+            {folded.map((turn, index) => (
               <details key={`${turn.turn}-${index}`} className="turn" open>
                 <summary>
                   {turn.turn === 0 ? 'Setup' : `Turn ${turn.turn}`}
@@ -150,6 +159,8 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
                             done={run.check.over && !waiting.has(run.check.key)}
                             view={view}
                           />
+                        ) : run.lines[0].folded ? (
+                          <AttackGroup key={run.lines[0].key} line={run.lines[0]} lines={run.lines[0].folded} view={view} />
                         ) : (
                           <LineItem key={run.lines[0].key} line={run.lines[0]} view={view} />
                         ),
@@ -238,6 +249,77 @@ function LineItem({ line, view }: { line: LogLine; view: LineView }) {
   );
 }
 
+// The head of lines that open under it keeps its place on the screen as they come and go: `hold` goes before the change.
+function useHead(open: boolean, view: LineView) {
+  const headRef = useRef<HTMLButtonElement>(null);
+  const restore = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    restore.current?.();
+    restore.current = null;
+  }, [open]);
+  const hold = () => {
+    restore.current = view.keep(headRef.current);
+  };
+  return { headRef, hold };
+}
+
+function Chevron() {
+  return (
+    <svg className="check-chevron" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 5l7 7-7 7" />
+    </svg>
+  );
+}
+
+// The raiders' attacks that played out, told in one line; a click opens the lines it stands for under it.
+function AttackGroup({ line, lines, view }: { line: LogLine; lines: LogLine[]; view: LineView }) {
+  const [open, setOpen] = useState(false);
+  const { headRef, hold } = useHead(open, view);
+  const bodyId = useId();
+  const unseenFolded = !open && view.firstUnseen !== null && keysOf(line).includes(view.firstUnseen);
+  return (
+    <>
+      {unseenFolded && <NewMark onSeen={view.onSeen} />}
+      <li className={open ? 'attacks open' : 'attacks'}>
+        <button
+          ref={headRef}
+          type="button"
+          className="attacks-head"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          title={open ? 'Show it in one line' : 'Show all its lines'}
+          onClick={() => {
+            hold();
+            setOpen(!open);
+          }}
+        >
+          <span className="line-token">
+            <Chevron />
+          </span>
+          <span className="line-body">
+            {line.actor !== null && <span className="actor">{playerLabel(line.actor, line.character)} </span>}
+            <span className="event">
+              <Words parts={line.words} />
+            </span>
+            <ArtStrip refs={line.art} />
+          </span>
+        </button>
+        {view.played.has(line.key) && <ReplayButton onClick={() => view.replay(line.key)} />}
+        <div id={bodyId} className="attacks-body">
+          {open && (
+            <ol className="lines">
+              {lines.map((one) => (
+                <LineItem key={one.key} line={one} view={view} />
+              ))}
+            </ol>
+          )}
+        </div>
+      </li>
+      {!open && lines.map((one) => <Said key={one.key} messages={view.said.get(one.key)} speakerOf={view.speakerOf} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />)}
+    </>
+  );
+}
+
 const FOLD_AFTER = 1500;
 
 // A skill check's lines under its title, open while the check runs, when it can't be closed. Once it is over and its
@@ -249,8 +331,7 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
   // it folded on its own, or the user opened or closed it: it doesn't fold on its own (again)
   const [settled, setSettled] = useState(done && !enters);
   const itemRef = useRef<HTMLLIElement>(null);
-  const headRef = useRef<HTMLButtonElement>(null);
-  const restore = useRef<(() => void) | null>(null);
+  const { headRef, hold } = useHead(open, view);
   const bodyId = useId();
   const titleEnters = useRef(lines.some((line) => line.checkPart === 'start' && line.key === view.entering));
   useLayoutEffect(() => {
@@ -274,12 +355,8 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
     }, FOLD_AFTER);
     return () => window.clearTimeout(timer);
   }, [done, settled]);
-  useLayoutEffect(() => {
-    restore.current?.();
-    restore.current = null;
-  }, [open]);
   const toggle = () => {
-    restore.current = view.keep(headRef.current);
+    hold();
     setSettled(true);
     setOpen(!open);
   };
@@ -301,9 +378,7 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
           title={!done ? 'The skill check is under way' : open ? 'Show what the skill check came to' : 'Show all the lines of the skill check'}
           onClick={toggle}
         >
-          <svg className="check-chevron" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 5l7 7-7 7" />
-          </svg>
+          <Chevron />
           <span className="check-name">
             <Words parts={check.title} />
           </span>

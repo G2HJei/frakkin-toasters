@@ -214,6 +214,7 @@ function show(run: Run, beat: Beat, ahead: Beat[]) {
     shown: { game: beat.game, previous: shown?.game ?? null, facts: beat.facts, version: (shown?.version ?? 0) + 1 },
     hidden: linesOf(ahead),
     entering: beat.line?.key ?? null,
+    wentBack: false,
     played: new Set(run.player.played),
   }));
 }
@@ -224,6 +225,7 @@ function rewind(run: Run, game: GameProjection, ahead: Beat[]) {
     shown: { game, previous: null, facts: [], version: (shown?.version ?? 0) + 1 },
     hidden: linesOf(ahead),
     entering: null,
+    wentBack: true,
     played: new Set(run.player.played),
   }));
 }
@@ -277,7 +279,7 @@ function take(run: Run, { words, sandbox }: { words: FactContext; sandbox: boole
     if (usePlayback.getState().shown?.game !== state.game) {
       show(run, { line: null, besides: [], cards: [], facts: messages.flatMap(({ entries }) => entries.flatMap(factsOf)), game: state.game }, []);
     }
-    usePlayback.setState({ story, told: state.log.length, hidden: new Set<string>(), entering: null, played: new Set<string>(), paused: false });
+    usePlayback.setState({ story, told: state.log.length, hidden: new Set<string>(), entering: null, wentBack: false, played: new Set<string>(), paused: false });
     return;
   }
   const beats: Beat[] = [];
