@@ -10440,13 +10440,9 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     margin-left: auto;
 }
 
-.room :is(.start-cylon, .starts-cylon) {
+.room .start-cylon {
     flex: none;
     margin-left: auto;
-}
-
-.room :is(.start-cylon, .starts-cylon) + .host-tools {
-    margin-left: 0;
 }
 
 .site .start-cylon:not(.link) {

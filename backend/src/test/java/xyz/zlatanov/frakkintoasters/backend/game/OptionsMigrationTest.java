@@ -43,7 +43,8 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.single;
  * V61 moves the games of format 76, which all had the Personal Goals and the Final Five, to the format with options, and
  * V63 those of format 78, whose players banned until none was to spare, to a number of bans each. V68 and V69 let
  * the started games of format 82 go on waiting for interrupt cards, and an open lobby not, V70 stops the running ones
- * from waiting, and V71 has their windows open again for what is left. They run on a schema of their own, from V60.
+ * from waiting, and V71 has their windows open again for what is left. V84 keeps of the player who starts as a Cylon
+ * whether he is the host in the first seat. They run on a schema of their own, from V60.
  */
 class OptionsMigrationTest extends BackendTest {
 
@@ -236,6 +237,34 @@ class OptionsMigrationTest extends BackendTest {
 
         assertEquals(engine.journal().entries(), store.load(game).journal().entries());
         assertEquals(86, bundles().find(game).orElseThrow().formatVersion());
+    }
+
+    @Test
+    void theHostInTheFirstSeatGoesOnStartingAsACylonAndNobodyElseDoes() {
+        migrate("83");
+        val store = new JournalStore(scratchJdbc, codec);
+        val lobbies = List.of(bundle("LOBBY", null), bundle("LOBBY", null));
+        val running = List.of(bundle("RUNNING", 89), bundle("RUNNING", 89));
+        for (int seat = 1; seat <= 2; seat++) {
+            for (val game : List.of(lobbies.get(seat - 1), running.get(seat - 1))) {
+                scratchJdbc.update("INSERT INTO participant (game_bundle_id, user_id, player_number, last_seen_at, starting_cylon) "
+                        + "VALUES (?, ?, ?, now(), true)", game, host, seat);
+            }
+            store.append(running.get(seat - 1), 1, GameEngine.start(3, 1L, ObjectiveCard.KOBOL).journal().entries(), Instant.now());
+            assertEquals(1, scratchJdbc.update("UPDATE journal_entry SET entry = jsonb_set(entry, '{fact,options}', ?::jsonb) "
+                            + "WHERE entry -> 'fact' ->> 'kind' = 'GameFact.GameStarted' AND game_bundle_id = ?",
+                    "{\"startingCylon\": " + seat + "}", running.get(seat - 1)));
+        }
+
+        migrate("84");
+
+        val starts = GameOptions.builder().startAsCylon(true).build();
+        val expected = List.of(starts, GameOptions.DEFAULT);
+        assertEquals(expected, lobbies.stream().map(game -> bundles().find(game).orElseThrow().options()).toList());
+        assertEquals(expected, running.stream().map(game -> bundles().find(game).orElseThrow().options()).toList());
+        assertEquals(expected.stream().map(options -> new GameStarted(3, ObjectiveCard.KOBOL, options)).toList(),
+                running.stream().map(game -> store.load(game).journal().facts().getFirst()).toList());
+        assertEquals(90, bundles().find(running.getFirst()).orElseThrow().formatVersion());
     }
 
     private GameBundles bundles() {

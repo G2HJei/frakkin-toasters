@@ -23,7 +23,6 @@ const room = (changes: Partial<Room> = {}): Room => ({
     objective: 'KOBOL',
     options: DEFAULT_OPTIONS,
     optionsProblem: null,
-    startingCylon: null,
     closedSeats: 0,
     pace: 'PBEM',
     minutesPerPlayer: 60,
@@ -197,7 +196,7 @@ describe("the game's options", () => {
             personalGoals: true,
             finalFive: true,
             waitForInterrupts: true,
-            startingCylon: null,
+            startAsCylon: false,
         };
         renderRoom('host', room({practice: true, objective, options: own}));
 
@@ -657,43 +656,38 @@ describe('the room', () => {
         expect(screen.queryByLabelText('Add a bot')).toBeNull();
     });
 
-    describe('who starts as a Cylon', () => {
-        const players: Participant[] = [
-            host,
-            {userId: 'b2', name: 'Wary Bot 2', playerNumber: 2, bot: 'WARY'},
-            {userId: 'tigh', name: 'Tigh', playerNumber: 3},
-        ];
-        const start = (name: string) => screen.findByRole('button', {name: `Start Cylon: ${name}`});
+    describe('starting as a Cylon', () => {
+        const tigh: Participant = {userId: 'tigh', name: 'Tigh', playerNumber: 2};
+        const start = {name: 'Start Cylon'};
 
-        it('is one player of a practice game, whom the host picks at any seat', async () => {
-            const sender = vi.fn(() => true);
+        it('is the host\'s to pick in a practice game, whatever he does to the options', async () => {
+            const sender = vi.fn((_message: unknown) => true);
             useRoomStore.getState().setSender(sender);
-            renderRoom('host', room({practice: true, players, startingCylon: 2}));
+            renderRoom('host', room({practice: true, players: [host, tigh]}));
 
-            expect(await start('Wary Bot 2')).toHaveAttribute('aria-pressed', 'true');
-            expect(await start('Adama')).toHaveAttribute('aria-pressed', 'false');
-            expect(screen.getAllByRole('button', {name: /^Start Cylon/})).toHaveLength(3);
+            await screen.findByRole('button', {name: 'Cancel the game'});
+            fireEvent.click(screen.getByRole('button', start));
+            expect(screen.getByRole('button', start)).toHaveAttribute('aria-pressed', 'true');
+            fireEvent.click(screen.getByRole('button', {name: 'Recommended practice settings'}));
+            fireEvent.click(screen.getByRole('button', start));
 
-            fireEvent.click(await start('Adama'));
-            expect(sender).toHaveBeenLastCalledWith({type: 'startingCylon', playerNumber: 1});
-            fireEvent.click(await start('Wary Bot 2'));
-            expect(sender).toHaveBeenLastCalledWith({type: 'startingCylon', playerNumber: null});
+            expect(sender.mock.calls.map(([message]) => (message as { options: GameOptions }).options.startAsCylon))
+                .toEqual([true, true, false]);
         });
 
-        it('is told to the others, who pick nobody', async () => {
-            renderRoom('tigh', room({practice: true, players, startingCylon: 2}));
+        it.each([true, false])('is told to the others, who can\'t pick it: %s', async (startAsCylon) => {
+            renderRoom('tigh', room({practice: true, players: [host, tigh], options: {...DEFAULT_OPTIONS, startAsCylon}}));
 
             await screen.findByRole('button', {name: 'Leave'});
-            const rows = within(screen.getByRole('region', {name: 'seats'})).getAllByRole('listitem');
-            expect(rows.map((row) => within(row).queryByText('Starts Cylon') !== null).slice(0, 3)).toEqual([false, true, false]);
-            expect(screen.queryByRole('button', {name: /^Start Cylon/})).toBeNull();
+            expect(screen.queryAllByText('Starts as a Cylon')).toHaveLength(startAsCylon ? 1 : 0);
+            expect(screen.queryByRole('button', start)).toBeNull();
         });
 
-        it('is nobody in any other game', async () => {
-            renderRoom('host', room({players}));
+        it('is nobody\'s in any other game', async () => {
+            renderRoom('host', room({players: [host, tigh]}));
 
-            await screen.findByRole('button', {name: 'Start with 3 players (1 bot)'});
-            expect(screen.queryByRole('button', {name: /^Start Cylon/})).toBeNull();
+            await screen.findByRole('button', {name: 'Start with 2 players'});
+            expect(screen.queryByRole('button', start)).toBeNull();
         });
     });
 

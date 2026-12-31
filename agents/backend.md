@@ -208,7 +208,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   Card, `game_bundle.objective` (`V10`), only in the lobby; `start` passes it to `GameSessions.start`), `options`
   (`{options}`: the `GameOptions` whole, `game_bundle.options` (`V61`), passed on alike; refused when no game could start
   with them, while bans too many for the players who sit there only hold up the `start`, and `Room.optionsProblem` says
-  why), `pace`
+  why; `startAsCylon` only in a practice game, whose `start` is refused unless the host holds the first seat then, and
+  `Room.options` leaves it out once the game started), `pace`
   (`{pace, minutesPerPlayer}`: the game type, `GameBundle.Pace`, `PBEM` by default or `LIVE`, with the 30, 60, 120 or
   180 minutes each player of a live game has for the whole of it, `V57`; only in the lobby, and a practice game and a
   sandbox are always `PBEM`; the `start` of a live game is refused, naming who is missing, while a person seated has no
@@ -216,12 +217,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   (`{count}`: how many of the lobby's seats the host closes, to cap the game, `game_bundle.closed_seats` (`V33`), read
   with the row each change locks, so it needs no cache: the closed ones are the highest free seats, so the count says
   which, and a join or a bot takes the lowest open one; 3 seats at least, never fewer than it seats; only in the lobby,
-  whose start makes the players the game's seats), `startingCylon` (`{playerNumber}`, `null` for nobody: the one player of
-  a practice game's lobby who starts as a Cylon, a bot too; `participant.starting_cylon` (`V78`), so it goes with him as
-  the start closes the seats up and is dropped once he leaves his; `Room.startingCylon` shows it to everyone in the lobby
-  and to nobody once the game started, `start` passes it on in the `GameOptions`, and `options` refuses one that
-  names him), `rematch` a finished game (a new lobby named "Rematch: …" with the
-  final holders in the same seats, the same objective, options, starting Cylon, game type and as many closed seats,
+  whose start makes the players the game's seats), `rematch` a finished game (a new lobby named "Rematch: …" with the
+  final holders in the same seats, the same objective, options, game type and as many closed seats,
   `rematch_id` on the old one), and `undo` at the table
   (see `sandbox/` below). A refusal is a `ResponseStatusException`, whose reason the socket sends back. A finished
   game keeps who was in it (`requireNotOver`): `join`, `leave`, `kick`, `takeSeat`, `vote` and `withdrawVote` are
@@ -293,7 +290,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `frakkin.socket-silence`, 60 s, so its user shows as away, and with `4009` (`IDLE`) one whose user didn't touch the
   game for `frakkin.socket-idle`, 30 minutes: any message but a ping is his, and a ping with `active` (he used the page
   since the last one)); the room's commands (`join {as}`, `leave`, `start`,
-  `kick`, `cancel`, `takeSeat`, `vote`, `withdrawVote`, `rematch`, `objective`, `options`, `pace`, `startingCylon`, `closeSeats`: a change reaches everyone as the room, a refusal
+  `kick`, `cancel`, `takeSeat`, `vote`, `withdrawVote`, `rematch`, `objective`, `options`, `pace`, `closeSeats`: a change reaches everyone as the room, a refusal
   only the connection, as `refused` with why); and at the table only (`rejected` `INVALID` without a viewer):
   `status`, `history`, `submit` (token, event: an answer to the pending decision, or an `AnytimeEvent`, which
   `GameSessions` runs ahead of it, with the player of the connection, the one it names in a sandbox), `choose` (token,
@@ -483,7 +480,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   opens anew after a play; `OptionsMigrationTest` runs both; `V72__format_87.sql`, from 86: the ability among the answers
   to the question for the cards, which old answers leave out; `V79__format_88.sql`, from 87: the option `startingCylon`,
   which old games leave out; `V80__format_89.sql`, from 88: where "Headstrong" makes a discard random, which old games
-  leave out, as they do every use of an ability that acts by itself), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
+  leave out, as they do every use of an ability that acts by itself; `V84__format_90.sql`, from 89: `startAsCylon` for
+  `startingCylon` where that was the host in the first seat, which `OptionsMigrationTest` runs), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
   too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`;
   `V55__format_74.sql`, from 73: `AllyFact.AllyEncountered.placedBy`, taken from the encounter's ally's latest
   earlier `TokenPlacedOnAlly` in the same game, which `AllyPlacerMigrationTest` runs on a schema of its own from the

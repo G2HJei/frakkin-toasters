@@ -32,7 +32,6 @@ const room: Room = {
   objective: 'KOBOL',
   options: DEFAULT_OPTIONS,
   optionsProblem: null,
-  startingCylon: null,
   closedSeats: 0,
   pace: 'PBEM',
   minutesPerPlayer: 60,

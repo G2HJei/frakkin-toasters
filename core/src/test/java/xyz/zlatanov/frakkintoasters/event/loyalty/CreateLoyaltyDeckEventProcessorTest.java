@@ -5,8 +5,8 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.GameOptions;
@@ -131,36 +131,17 @@ class CreateLoyaltyDeckEventProcessorTest extends EventTestHarness<CreateLoyalty
         assertFollowup(new RevealMutineerEvent(1, true));
     }
 
-    // wherever he sits, behind Baltar with his two cards and a Cylon Leader without one, from the deck the rules give
+    // from the deck the rules give
     @ParameterizedTest
-    @ValueSource(ints = {1, 3, 4})
-    void thePlayerWhoStartsAsACylonIsDealtACylonCard(int startingCylon) {
-        setUpGame(startingCylon(4, startingCylon));
-        player(1).character(GAIUS_BALTAR);
-        player(2).character(CAVIL);
-        player(3).character(KARA_STARBUCK_THRACE);
-        player(4).character(LAURA_ROSLIN);
+    @CsvSource({"3, false, 1, 6", "4, true, 1, 6", "5, false, 2, 9", "6, true, 2, 9"})
+    void theHostWhoStartsAsACylonIsDealtACylonCard(int playerCount, boolean withCylonLeader, int cylonCards, int notACylonCards) {
+        setUpGame(Game.builder(playerCount).options(GameOptions.builder().startAsCylon(true).build()).build());
+        pickCharacters(withCylonLeader);
 
         execute(event);
 
-        assertTrue(player(startingCylon).loyaltyCards().cards().getFirst().isCylon());
-        assertEquals(List.of(2, 0, 1, 1), game.players().stream().map(p -> p.loyaltyCards().size()).toList());
-        assertLoyalties(7, 1, false);
-    }
-
-    @Test
-    void inAGameOfTwoCylonCardsAnotherPlayerMayBeDealtTheOther() {
-        setUpGame(startingCylon(5, 5));
-        pickCharacters(false);
-
-        execute(event);
-
-        assertTrue(player(5).loyaltyCards().cards().getFirst().isCylon());
-        assertLoyalties(9, 2, false);
-    }
-
-    private static Game startingCylon(int players, int startingCylon) {
-        return Game.builder(players).options(GameOptions.builder().startingCylon(startingCylon).build()).build();
+        assertTrue(player(1).loyaltyCards().cards().getFirst().isCylon());
+        assertLoyalties(notACylonCards, cylonCards, false);
     }
 
     void pickCharacters(boolean pickCylonLeader) {

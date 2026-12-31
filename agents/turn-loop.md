@@ -88,7 +88,7 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
 `GameOptions` (`state/`) is what the host changes of the rules, beside the objective: `GameEngine.start(playerCount, seed,
 objective, options)`, `GameOptions.DEFAULT` without them (nothing changed, and neither the Personal Goals nor the Final
 Five in the Loyalty deck, and no wait for every player's interrupt cards). `GameStarted` journals them, `GameView.options()` reads them, and every viewer sees them
-(`GameProjection.options`) but `startingCylon`. `GameOptions.problem(playerCount)` says why a game can't start with them, and the engine
+(`GameProjection.options`) but `startAsCylon`. `GameOptions.problem(playerCount)` says why a game can't start with them, and the engine
 refuses to; the lobby asks the same.
 
 - Bans: `CharacterPool` holds the characters left and how many players find one: the Cylon Leaders count as one, and so
@@ -111,8 +111,7 @@ refuses to; the lobby asks the same.
 - `waitForInterrupts`: an interrupt window waits for everyone who can play a card or an ability for it (rule 13.3);
   without it the first one played closes the window. Either way it opens again for what is still possible once that has
   resolved ([interrupts.md](interrupts.md)).
-- `startingCylon` (a player's number, `null` without one): "Start Cylon" of a practice game's lobby. A "You Are a Cylon"
-  card lies where the Loyalty deck deals him his first card (`LoyaltyDeckOps.placeCylonCardAt`), so he is dealt it with
-  everyone else's and nothing in the deal tells who he is; the deck is the one the rules give, and another Cylon card in
-  it lies anywhere else. He chooses no Cylon Leader at the setup, and whoever chooses before him leaves him a human
-  and, in a 7 player game, the Leader's place to somebody else (`SelectCharacterEventProcessor.suitsStartingCylon`).
+- `startAsCylon`: "Start Cylon" of a practice game's lobby, for the host, who is player 1. A "You Are a Cylon" card lies
+  on top of the Loyalty deck (`LoyaltyDeckOps.create`), whose first card is dealt to player 1; the deck is the one the
+  rules give, and another Cylon card in it lies anywhere under it. He is the first player (`GameOps.chooseFirstPlayer`)
+  and chooses no Cylon Leader (`SelectCharacterEventProcessor`): choosing before the others, he always finds a human.

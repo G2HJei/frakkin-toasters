@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.IntStream;
 
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.LOYALTY;
@@ -50,24 +49,25 @@ public class LoyaltyDeckOps extends AbstractOps {
     public LoyaltyDeckOps create(int notCylonDraws, int cylonDraws, boolean withMutineer) {
         List<LoyaltyCard> notACylonLoyalties = draw(LOYALTY_NOT_CYLON, notCylonDraws);
         record(new CardsAddedOnTop(LOYALTY, notACylonLoyalties));
-        record(new CardsAddedOnTop(LOYALTY, drawCylonLoyalties(cylonDraws)));
+        val cylonLoyalties = drawCylonLoyalties(cylonDraws);
+        record(new CardsAddedOnTop(LOYALTY, cylonLoyalties));
         if (withMutineer) {
             record(new CardsAddedOnTop(LOYALTY, List.of(MUTINEER)));
         }
-        shuffle(LOYALTY);
+        if (game.options().startAsCylon()) {
+            shuffleUnder(cylonLoyalties.getFirst());
+        } else {
+            shuffle(LOYALTY);
+        }
         return this;
     }
 
-    /**
-     * A "You Are a Cylon" card of the shuffled deck trades places with the card at the position, from the top. Any of them:
-     * the top one would leave the others deeper in the deck than a shuffle does.
-     */
-    public LoyaltyDeckOps placeCylonCardAt(int position) {
-        val order = new ArrayList<>(game.decks().<LoyaltyCard>deck(LOYALTY).cards());
-        val cylonCards = IntStream.range(0, order.size()).filter(at -> order.get(at).isCylon()).boxed().toList();
-        Collections.swap(order, position, game.randomness().shuffled(cylonCards).getFirst());
+    // Player 1 is dealt the first card. A single shuffle, as without the option, or the log would tell of it.
+    private void shuffleUnder(LoyaltyCard top) {
+        val order = new ArrayList<>(game.randomness().shuffled(game.decks().<LoyaltyCard>deck(LOYALTY).cards()));
+        order.remove(top);
+        order.addFirst(top);
         record(new DeckShuffled(LOYALTY, order));
-        return this;
     }
 
     /**

@@ -19,7 +19,7 @@ const SEATS = [1, 2, 3, 4, 5, 6, 7];
 // the server's Lobby.MIN_PLAYERS: the host closes no seat past it
 const MIN_SEATS = 3;
 
-const STARTS_CYLON = 'Always dealt a "You Are a Cylon" card, and can\'t pick a Cylon Leader';
+const STARTS_CYLON = 'The host is always dealt a "You Are a Cylon" card and goes first, but can\'t pick a Cylon Leader';
 
 export interface RoomPageProps {
     room: Room;
@@ -38,7 +38,9 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
     const refused = useRoomStore((state) => state.refused);
     const connected = connection === 'open';
     const type = useDraft<GameType>(room, sameType, refused, connected, ({pace, minutesPerPlayer}) => act({type: 'pace', pace, minutesPerPlayer}));
-    const options = useDraft(room.options, sameOptions, refused, connected, (options) => act({type: 'options', options}));
+    const options = useDraft(room.options, (one, other) => sameOptions(one, other) && one.startAsCylon === other.startAsCylon,
+        refused, connected, (options) => act({type: 'options', options}));
+    const {startAsCylon} = options.shown;
     const file = useFilePopover();
     const settingsRefusal = type.refusal ?? options.refusal;
     const myId = me.data?.id;
@@ -79,21 +81,6 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                     {rank && <span className="participant-rank">{rank}</span>}
                 </span>
             </span>
-        );
-    };
-
-    // one player at most: a click on another one's button moves it there, a click on his own takes it back
-    const startCylon = (player: Participant) => {
-        const picked = player.playerNumber === room.startingCylon;
-        if (!room.practice || !isHost) {
-            return picked && <span className="badge alert starts-cylon" title={STARTS_CYLON}>Starts Cylon</span>;
-        }
-        return (
-            <button type="button" className="start-cylon" aria-pressed={picked} aria-label={`Start Cylon: ${player.name}`}
-                    title={STARTS_CYLON}
-                    onClick={() => act({type: 'startingCylon', playerNumber: picked ? null : player.playerNumber})}>
-                Start Cylon
-            </button>
         );
     };
 
@@ -188,7 +175,15 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                                     {player && presence(player)} {player ? name(player) :
                                     <span className="muted">{isClosed ? 'closed' : 'free'}</span>}
                                     {player?.userId === room.hostUserId ? <span className="badge">host</span> : null}
-                                    {player && startCylon(player)}
+                                    {room.practice && player?.userId === room.hostUserId && (isHost ? (
+                                        <button type="button" className="start-cylon" aria-pressed={startAsCylon}
+                                                title={STARTS_CYLON}
+                                                onClick={() => options.change({...options.shown, startAsCylon: !startAsCylon})}>
+                                            Start Cylon
+                                        </button>
+                                    ) : startAsCylon && (
+                                        <span className="badge alert start-cylon" title={STARTS_CYLON}>Starts as a Cylon</span>
+                                    ))}
                                     {player && hostTools(player)}
                                     {isHost && seat === closable && (
                                         <span className="host-tools">
@@ -233,7 +228,7 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                     refusal={settingsRefusal}
                     onObjective={(objective) => act({type: 'objective', objective})}
                     onType={type.change}
-                    onOptions={options.change}
+                    onOptions={(picked) => options.change({...picked, startAsCylon})}
                 />
                 <RoomChat myId={myId} writes={seated || observing} onSay={onSay}/>
             </div>

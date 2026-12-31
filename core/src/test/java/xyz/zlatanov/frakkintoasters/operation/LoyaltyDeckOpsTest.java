@@ -55,24 +55,23 @@ class LoyaltyDeckOpsTest extends TestHarness {
         assertTrue(notCylon().stream().allMatch(card -> card.personalGoalResource() == null));
     }
 
-    // The other "You Are a Cylon" card lies anywhere in the rest of the deck, as after a shuffle: with the top one placed
-    // the others would lie deeper, and too few players would be dealt one.
+    // The other "You Are a Cylon" card lies anywhere under the top one, as after a shuffle: with the uppermost of the two
+    // put on top it would lie deeper, and too few players would be dealt it.
     @Test
-    void aPlacedCylonCardLeavesTheOthersWhereAShuffleWould() {
+    void theCylonCardOnTopLeavesTheOtherWhereAShuffleWould() {
         val otherAt = new int[11];
         for (int i = 0; i < 3000; i++) {
-            setUpGame();
-            ops.loyaltyDeck().createNotACylon().create(9, 2, false).placeCylonCardAt(3);
+            setUpGame(Game.builder().options(GameOptions.builder().startAsCylon(true).build()).build());
+            ops.loyaltyDeck().createNotACylon().create(9, 2, false);
 
             val cards = game.decks().<LoyaltyCard>deck(DeckId.LOYALTY).cards();
             assertEquals(11, cards.size());
             val cylonCards = IntStream.range(0, 11).filter(at -> cards.get(at).isCylon()).boxed().toList();
             assertEquals(2, cylonCards.size());
-            assertTrue(cylonCards.contains(3));
-            otherAt[cylonCards.getFirst() == 3 ? cylonCards.getLast() : cylonCards.getFirst()]++;
+            assertEquals(0, cylonCards.getFirst());
+            otherAt[cylonCards.getLast()]++;
         }
-        IntStream.range(0, 11).filter(at -> at != 3)
-                .forEach(at -> assertEquals(300, otherAt[at], 100, Arrays.toString(otherAt)));
+        IntStream.range(1, 11).forEach(at -> assertEquals(300, otherAt[at], 100, Arrays.toString(otherAt)));
     }
 
     private List<LoyaltyCard> notCylon() {

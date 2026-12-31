@@ -404,8 +404,9 @@ public class GameOps extends AbstractOps {
     }
 
     public int chooseFirstPlayer() {
-        // The current player token is a random player (rule A3.7.1).
-        int first = game.randomness().nextInt(1, game.allPlayers().size() + 1);
+        // The current player token is a random player (rule A3.7.1). Whoever starts as a Cylon goes first, so he chooses
+        // his character before the others can leave him only a Cylon Leader.
+        int first = game.options().startAsCylon() ? 1 : game.randomness().nextInt(1, game.allPlayers().size() + 1);
         changeCurrentPlayer(first);
         return first;
     }

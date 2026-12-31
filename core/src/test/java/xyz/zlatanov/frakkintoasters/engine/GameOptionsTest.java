@@ -123,17 +123,16 @@ class GameOptionsTest {
         }
     }
 
-    // From any seat, whoever chooses first, and with as few characters as the bans may leave.
+    // With as few characters as the bans may leave, too.
     @ParameterizedTest
     @ValueSource(ints = {3, 4, 5, 6, 7})
-    void thePlayerWhoStartsAsACylonFindsACharacterAndIsDealtTheCard(int players) {
+    void theHostWhoStartsAsACylonFindsACharacterAndIsDealtTheCard(int players) {
         for (int seed = 0; seed < 40; seed++) {
-            val startingCylon = seed % players + 1;
             engine = GameEngine.start(players, seed, ObjectiveCard.KOBOL,
-                    MixedOptions.of(players, seed).toBuilder().startingCylon(startingCylon).build());
-            answerWhile(seed, () -> engine.view().player(startingCylon).loyaltyCards().isEmpty());
+                    MixedOptions.of(players, seed).toBuilder().startAsCylon(true).build());
+            answerWhile(seed, () -> engine.view().player(1).loyaltyCards().isEmpty());
 
-            val player = engine.view().player(startingCylon);
+            val player = engine.view().player(1);
             assertNotEquals(CharacterType.CYLON_LEADER, player.character().type());
             // not the first any more once he is Baltar and drew another for the Mutineer card
             assertTrue(player.loyaltyCards().cards().stream().anyMatch(LoyaltyCard::isCylon), "seed " + seed);
@@ -141,28 +140,24 @@ class GameOptionsTest {
         }
     }
 
-    // Neither the options nor the deal tell: the same game with another starting Cylon looks the same to an observer.
+    // Neither the options nor the deal tell: a game without the option where player 1 goes first looks the same, but for
+    // the civilian ships' random ids.
     @Test
-    void nobodyAtTheTableIsToldWhoStartsAsACylon() {
-        val logs = new HashSet<LiveUpdateProjection>();
-        for (int startingCylon = 1; startingCylon <= 3; startingCylon++) {
-            start(3, GameOptions.builder().startingCylon(startingCylon).build());
+    void nobodyAtTheTableIsToldThatTheHostStartsAsACylon() {
+        val logs = new HashSet<String>();
+        for (val startAsCylon : List.of(true, false)) {
+            val options = GameOptions.builder().startAsCylon(startAsCylon).build();
+            engine = Stream.iterate(0, seed -> seed + 1).map(seed -> GameEngine.start(3, seed, ObjectiveCard.KOBOL, options))
+                    .filter(started -> started.view().turn().currentPlayerNumber() == 1).findFirst().orElseThrow();
             answerWhile(1, () -> engine.view().player(1).loyaltyCards().isEmpty());
 
-            logs.add(LiveUpdateProjection.of(engine.journal().entries(), 0, Viewer.observer()));
+            logs.add(LiveUpdateProjection.of(engine.journal().entries(), 0, Viewer.observer()).toString()
+                    .replaceAll("shipId=\\d+", "shipId"));
             for (int viewer = 1; viewer <= 3; viewer++) {
-                assertNull(GameProjection.of(engine.view(), engine.pendingInput(), Viewer.player(viewer)).options().startingCylon());
+                assertFalse(GameProjection.of(engine.view(), engine.pendingInput(), Viewer.player(viewer)).options().startAsCylon());
             }
         }
         assertEquals(1, logs.size());
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {0, 4})
-    void aStartingCylonWithoutASeatStartsNoGame(int startingCylon) {
-        val options = GameOptions.builder().startingCylon(startingCylon).build();
-
-        assertThrows(InvalidActionException.class, () -> start(3, options));
     }
 
     private void start(int players, GameOptions options) {

@@ -199,12 +199,12 @@ different answer changes only the code named. The Kobol and the Earth objective 
     "You Are a Cylon" card has to be in the Loyalty deck's draw pile.
   - The balanced Motive Cards are the two of the setup. The one the Sleeper Agent phase deals is any.
   - "Truly blind jump" buries the 2 cards as they lie, unseen.
-  - The player who starts as a Cylon (practice games) gets a random "You Are a Cylon" card as his first Loyalty Card;
+  - The host who starts as a Cylon (practice games) gets a random "You Are a Cylon" card as his first Loyalty Card;
     Baltar's second one is any, as always. The deck keeps its cards, so in a game of 2 such cards another player may be
     dealt the other.
-  - He chooses no Cylon Leader, so the players before him can't take the last human, and in a 7 player game, which needs
-    a Leader, the last of them to choose has to be the Leader if nobody else is.
-  - The lobby shows who he is to everyone there, the table to nobody, the bots included.
+  - He chooses no Cylon Leader, and he is the first player, not a random one: he chooses before the others can take the
+    last human or, in a 7 player game, leave him to be the Leader it needs.
+  - The lobby shows it to everyone there, the table to nobody, the bots included.
 - Raiders activate one space area at a time in the current player's order; basestars and heavy raiders clockwise,
   where the order can't change the outcome: he is only asked which heavy raiders board when there are fewer centurions
   left than heavy raiders at the viper launch icons. The raiders' order is asked only where it can change what a raider does: an
