@@ -36,7 +36,7 @@
 //   [a|b]            a when every field it names has a value (a list: an element), otherwise b, or nothing; a
 //                    {!field} in a is a condition alone: [{!discardAcceptProphecy}discards …|gives up …]; [a|b|c]
 //                    the first of a and b that has them, otherwise c
-//   <+words>         good news for the fleet, green in the log; <-words> bad news, red. Fields inside take the tone,
+//   <+words>         good news for the fleet, <-words> bad news. Fields inside take the tone,
 //                    and the words of a {field?a:b} or a {field=A:a} may have their own
 // An event about a player starts with {playerNumber}, so the log can name him once above several of his lines.
 

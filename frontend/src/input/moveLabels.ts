@@ -1,7 +1,7 @@
 // The words of a move: a group's title (the action, the card, the location), what tells its moves apart, and what a
 // shape asks to pick. Names only, never a card's printed text.
 import { leftBehindText } from '../labels/newCaprica';
-import { componentValueLabel, constantLabel, OPTION_TEMPLATES, optionEventParts, optionLabel, partsText, typeLabel, type LabelContext } from '../labels/describe';
+import { componentValueLabel, constantLabel, OPTION_TEMPLATES, optionEventParts, optionLabel, optionParts, partsText, typeLabel, type LabelContext, type Part as WordPart } from '../labels/describe';
 import { humanizeType } from '../labels/humanize';
 import { PART_LABELS, SEND_LABELS, TYPE_LABELS } from '../labels/overrides';
 import { recordNamed, type TypeRef } from '../wire/schema';
@@ -211,6 +211,10 @@ function partThing(type: TypeRef): string | null {
   return null;
 }
 
+export function moveParts(move: Move, context: LabelContext): WordPart[] {
+  return move.event ? optionEventParts(move.event, context) : optionParts(move.followup, context);
+}
+
 export function moveSentence(move: Move, context: LabelContext): string {
-  return move.event ? partsText(optionEventParts(move.event, context)) : optionLabel(move.followup, context);
+  return partsText(moveParts(move, context));
 }

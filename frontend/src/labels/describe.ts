@@ -1225,38 +1225,48 @@ export function unnamedSource(kind: string, event: Record<string, unknown> | nul
  * An option of a choice, as a button says it: "Pass" for a NoOpEvent, the action a decision asks for, the parts of
  * an AllOf one after the other ("Move, then take an action"), otherwise the event's sentence.
  */
-export function optionLabel(option: Followup | null | undefined, context: LabelContext): string {
+export function optionParts(option: Followup | null | undefined, context: LabelContext): Part[] {
   if (!option) {
-    return '—';
+    return [{ text: '—' }];
   }
   switch (option.kind) {
     case 'None':
-      return 'Nothing';
+      return [{ text: 'Nothing' }];
     case 'Single': {
       const event = option.event as unknown as Record<string, unknown> | null;
       if (event?.kind === 'PlayerDecisionEvent') {
-        return typeLabel(String(event.action));
+        return [{ text: typeLabel(String(event.action)) }];
       }
-      return partsText(optionEventParts(event, context));
+      return optionEventParts(event, context);
     }
     case 'AllOf':
-      // a part that says nothing, e.g. the rest of Dee's moves, has no "then"
-      return (option.followups ?? [])
-        .map((part) => optionLabel(part, context))
-        .filter((label) => label !== '')
-        .map((label, index) => (index === 0 ? label : lowerFirst(label)))
-        .join(', then ');
+      return chained(option.followups ?? [], ', then ', context);
     case 'OneOf':
-      return (option.options ?? []).map((part, index) => (index === 0 ? optionLabel(part, context) : lowerFirst(optionLabel(part, context)))).join(' or ');
+      return chained(option.options ?? [], ' or ', context);
     default:
-      return JSON.stringify(option);
+      return [{ text: JSON.stringify(option) }];
   }
+}
+
+export function optionLabel(option: Followup | null | undefined, context: LabelContext): string {
+  return partsText(optionParts(option, context));
+}
+
+function chained(options: (Followup | null)[], word: string, context: LabelContext): Part[] {
+  return options
+    .map((option) => optionParts(option, context))
+    // one that says nothing, e.g. the rest of Dee's moves, has no "then"
+    .filter((parts) => partsText(parts) !== '')
+    .flatMap((parts, index) => (index === 0 ? parts : [{ text: word }, ...lowerFirst(parts)]));
 }
 
 const LOWER_AFTER_THEN = new Set(['Take', 'Move', 'Pass', 'Choose', 'Play', 'Draw', 'Discard', 'Let', 'Put', 'Keep', 'Resolve', 'Activate', 'Launch', 'Attack', 'Roll', 'Have', 'Place', 'Escort', 'The', 'A', 'An', 'Nothing']);
 
-function lowerFirst(text: string): string {
-  return LOWER_AFTER_THEN.has(text.split(' ')[0]) ? text.charAt(0).toLowerCase() + text.substring(1) : text;
+function lowerFirst(parts: Part[]): Part[] {
+  if (!LOWER_AFTER_THEN.has(partsText(parts).split(' ')[0])) {
+    return parts;
+  }
+  return parts.map((part, index) => (index === 0 ? { ...part, text: part.text.charAt(0).toLowerCase() + part.text.substring(1) } : part));
 }
 
 export function factLabel(fact: FactProjection | null | undefined, context: LabelContext): string {

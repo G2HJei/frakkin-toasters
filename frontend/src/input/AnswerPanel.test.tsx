@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnswerPanel, choiceCardKeys } from './AnswerPanel';
 import { useSelection } from './selection';
+import { NO_CONTEXT, optionParts, partsText } from '../labels/describe';
 import { Table, tableContext } from '../table/tableContext';
 import type { GameProjection } from '../wire/types';
 import { placeEvent, placements } from '../test/placements';
@@ -1144,6 +1145,20 @@ describe("a Cylon Leader's answers", () => {
 
     expect(screen.getByRole('button', { name: 'Launch 2 raiders and a heavy raider from each basestar' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Activate the raiders' })).toBeInTheDocument();
+  });
+
+  // "A Civilian Convoy": 1 morale for 1 fuel
+  it('word an option of several events in one sentence, which keeps what is good and bad news in it', () => {
+    const lose = { kind: 'Single', event: { kind: 'LoseResourceEvent', resource: 'MORALE', amount: 1 } };
+    const gain = { kind: 'Single', event: { kind: 'GainResourceEvent', resource: 'FUEL', amount: 1 } };
+    const trade = { kind: 'AllOf', followups: [lose, gain] };
+    const pass = { kind: 'Single', event: { kind: 'NoOpEvent', playerNumber: 1 } };
+    renderPanel(game({ kind: 'Choose', player: 1, options: [trade, pass], answers: [], topic: null, passToggles: [], pass: null }));
+
+    expect(screen.getByRole('button', { name: 'The fleet loses 1 morale, then the fleet gains 1 fuel' })).toBeInTheDocument();
+    const told = (tone: string) => partsText(optionParts(trade as never, NO_CONTEXT).filter((part) => part.tone === tone));
+    expect(told('bad')).toBe('1 morale');
+    expect(told('good')).toBe('1 fuel');
   });
 
   it('word declining "For Love" as an order', () => {

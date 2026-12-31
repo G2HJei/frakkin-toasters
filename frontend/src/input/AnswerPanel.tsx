@@ -4,7 +4,7 @@ import {type ArtRef, CARD_ENUMS, characterArt, dieArt, placeArt, skillCardArt} f
 import {choiceArt, unique} from '../art/refs';
 import {actionArt, isMiracleArt, isNoOp, moveArt, partValueArt, sourceArt} from './answerArt';
 import {ArtSlot, NextIcon} from './ArtSlot';
-import {CARD_CHOICE_TITLES, componentValueLabel, constantLabel, optionEventParts, skillCardLabel, typeLabel} from '../labels/describe';
+import {CARD_CHOICE_TITLES, componentValueLabel, constantLabel, skillCardLabel, typeLabel} from '../labels/describe';
 import {CARD_LEFT_NOTES, TARGET_WORDS} from '../labels/overrides';
 import {pauseTitles} from '../labels/pause';
 import {partArt, Words} from '../art/Words';
@@ -31,6 +31,7 @@ import {
   cardsOrAbility,
   groupTitle,
   moveDetail,
+  moveParts,
   moveSentence,
   partHeading,
   partLabels,
@@ -316,10 +317,7 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
                     <button key={option} type="button" className={`option answer-row${pass ? ' pass' : ''}`} disabled={pass && held}
                             aria-label={moveSentence(move, table)} onClick={() => (pass ? sendPass : onMove)(move)} {...hoverProps(move)}>
                         <ArtSlot refs={art} pass={pass}/>
-                        <span>{move.event ? <Words parts={optionEventParts(move.event, {
-                            ...table,
-                            artOf: partArt
-                        })}/> : moveSentence(move, table)}</span>
+                        <span><Words parts={moveParts(move, {...table, artOf: partArt})}/></span>
                     </button>
                 );
                 return pass ? <PassRow key={option}>{button}</PassRow> : button;
