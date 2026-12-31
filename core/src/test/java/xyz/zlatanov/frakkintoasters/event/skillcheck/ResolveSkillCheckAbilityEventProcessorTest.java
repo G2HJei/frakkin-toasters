@@ -53,7 +53,6 @@ class ResolveSkillCheckAbilityEventProcessorTest extends EventTestHarness<Resolv
                 arguments(EXPLOIT_A_WEAKNESS, single(new PlayerDecisionEvent<>(1, ExploitAWeaknessEvent.class))),
                 arguments(PERSONAL_VICES, single(new PersonalVicesEvent())),
                 arguments(VIOLENT_OUTBURSTS, single(new ViolentOutburstsEvent())),
-                arguments(PROTECT_THE_FLEET, single(new PlayerDecisionEvent<>(1, ProtectTheFleetEvent.class))),
                 arguments(RED_TAPE, single(new RedTapeEvent())),
                 arguments(TRUST_INSTINCTS, single(new TrustInstinctsEvent()))
         );
@@ -142,6 +141,26 @@ class ResolveSkillCheckAbilityEventProcessorTest extends EventTestHarness<Resolv
         execute(new ResolveSkillCheckAbilityEvent(FORCE_THEIR_HAND));
 
         assertEquals(List.of(FORCE_THEIR_HAND), skillCheck.resolvedAbilities());
+    }
+
+    @Test
+    void shouldAskForProtectTheFleetWith3PilotingStrengthInTheCheck() {
+        inTheCheck(PROTECT_THE_FLEET);
+        skillCheck.nonMatchingPile().addOnTop(new SkillCard(3, MAXIMUM_FIREPOWER));
+
+        execute(new ResolveSkillCheckAbilityEvent(PROTECT_THE_FLEET));
+
+        assertFollowup(single(new PlayerDecisionEvent<>(1, ProtectTheFleetEvent.class)));
+    }
+
+    @Test
+    void shouldNotAskForProtectTheFleetWithLessPilotingStrength() {
+        inTheCheck(PROTECT_THE_FLEET);
+        skillCheck.nonMatchingPile().addOnTop(new SkillCard(2, MAXIMUM_FIREPOWER));
+
+        execute(new ResolveSkillCheckAbilityEvent(PROTECT_THE_FLEET));
+
+        assertFollowup(Followup.NONE);
     }
 
     @Test

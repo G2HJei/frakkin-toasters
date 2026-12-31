@@ -60,6 +60,7 @@ import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.ship.*;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -177,7 +178,7 @@ class GalacticaAwayTest extends NewCapricaHarness {
                 named("an unmanned viper's activation", t -> ActivateViperEventProcessor.canActivateUnmanned(t.game)),
                 named("Combat Veteran", t -> SkillCardPlays.canPlay(t.game, t.player(1), COMBAT_VETERAN)),
                 named("Unorthodox Plan", t -> SkillCardPlays.canPlay(t.game, t.player(1), UNORTHODOX_PLAN)),
-                named("Protect the Fleet", t -> skillCheckAbilityFollowup(t.game, PROTECT_THE_FLEET) != NONE),
+                named("Protect the Fleet", GalacticaAwayTest::asksForProtectTheFleet),
                 named("the nuke", t -> LaunchNukeEventProcessor.canAct(t.game, t.player(2))),
                 named("the CAG's title", t -> PassCagTitleEventProcessor.canAct(t.game, t.player(1))),
                 named("Panic", t -> t.canPlay(PANIC)),
@@ -202,6 +203,14 @@ class GalacticaAwayTest extends NewCapricaHarness {
         ops.newCaprica().start();
 
         assertFalse(offer.test(this));
+    }
+
+    private boolean asksForProtectTheFleet() {
+        game.startSkillCheck(SkillCheckType.ADMIRALS_QUARTERS).nonMatchingPile()
+                .addOnTop(new SkillCard(0, PROTECT_THE_FLEET), new SkillCard(3, MAXIMUM_FIREPOWER));
+        val asks = skillCheckAbilityFollowup(game, PROTECT_THE_FLEET) != NONE;
+        game.endSkillCheck();
+        return asks;
     }
 
     // From afar neither, through "Resolute" or "Organized" (FAQ), also where an action would still do something, e.g. in

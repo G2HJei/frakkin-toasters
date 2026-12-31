@@ -241,9 +241,9 @@ public class FollowupUtils {
             case EXPLOIT_A_WEAKNESS -> single(new PlayerDecisionEvent<>(player.number(), ExploitAWeaknessEvent.class));
             case PERSONAL_VICES -> single(new PersonalVicesEvent());
             case VIOLENT_OUTBURSTS -> single(new ViolentOutburstsEvent());
-            case PROTECT_THE_FLEET -> game.galacticaAway()
-                    ? Followup.NONE // no viper activates (rule 14.4)
-                    : single(new PlayerDecisionEvent<>(player.number(), ProtectTheFleetEvent.class));
+            case PROTECT_THE_FLEET -> ProtectTheFleetEventProcessor.mayActivate(game)
+                    ? single(new PlayerDecisionEvent<>(player.number(), ProtectTheFleetEvent.class))
+                    : Followup.NONE;
             case RED_TAPE -> single(new RedTapeEvent());
             case TRUST_INSTINCTS -> single(new TrustInstinctsEvent());
             case INSTALL_UPGRADES,
