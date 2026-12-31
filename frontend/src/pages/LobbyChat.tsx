@@ -22,7 +22,7 @@ export function LobbyChat({ online }: { online: ListedUser[] }) {
   };
 
   return (
-    <section className="panel cf lobby-chat" aria-label="Chat">
+    <section className="panel lobby-chat" aria-label="Chat">
       <div className="panel-head">
         <h2>Chat</h2>
         {online.length > 0 && <span className="online-count muted">{online.length} online</span>}

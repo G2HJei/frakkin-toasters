@@ -438,7 +438,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                   </div>
                 )}
                 <div className="table-side left" hidden={mobile && panel !== 'turn'}>
-                  <div className={`panel cf turn-input ${asks ? 'your-move' : ''}`.trim()}>
+                  <div className={`panel turn-input ${asks ? 'your-move' : ''}`.trim()}>
                     <TurnTab name={name} connection={connection} room={room} />
                     <div className="turn-scroll">
                       <TurnPanel playback={!mobile} />

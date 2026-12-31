@@ -41,7 +41,7 @@ export function LoginPage() {
     const error = loginError(params.get('error'));
     return (
         <main className="page login">
-            <section className="panel cf login-panel">
+            <section className="panel login-panel">
                 <img className="login-logo" src="/logo.svg" alt=""/>
                 <h1>Log in or register</h1>
                 <p className="muted">Log in to host, join and watch games, or to play a sandbox.</p>

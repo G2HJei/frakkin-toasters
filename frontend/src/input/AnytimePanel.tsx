@@ -19,7 +19,7 @@ export function AnytimePanel({ onSubmit }: AnytimePanelProps) {
   }
   const sandbox = sandboxUser(table);
   return (
-    <section className="panel cf anytime-panel" aria-label="at any time">
+    <section className="panel anytime-panel" aria-label="at any time">
       <h2>At any time</h2>
       {actors.map(({ player, moves }) => (
         <div key={player} role="group" aria-label={table.playerName(player)}>

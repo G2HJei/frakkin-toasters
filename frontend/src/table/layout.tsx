@@ -29,11 +29,10 @@ const KEY = 'frakkin:layout';
 export type Space = 0 | 1 | 2 | 3;
 
 const BOARD_RATIO = 2003 / 2317;
-// the columns' least widths, gaps and padding (styles.css: 1040px for .table-main.wide, 688px for .table-main), and a
-// little to spare
-const WIDE = 1052;
-const SIDES = 700;
-const AUTO_WIDE = 1180;
+// the columns' least widths (styles.css: 980px for .table-main.wide, 640px for .table-main), and a little to spare
+const WIDE = 992;
+const SIDES = 652;
+const AUTO_WIDE = 1120;
 
 const NEEDS: Record<Layout, Space> = { wide: 2, sides: 1, 'zoom-board': 1, mobile: 0, stacked: 0 };
 

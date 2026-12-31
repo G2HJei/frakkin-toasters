@@ -36,7 +36,7 @@ export function NewSandboxPage() {
         <p className="muted">You play every seat and see everything, and you can undo, set up scenarios and export the journal.</p>
       </header>
       <form
-        className="panel cf form-panel"
+        className="panel form-panel"
         onSubmit={(event) => {
           event.preventDefault();
           create.mutate(
@@ -78,7 +78,7 @@ export function NewSandboxPage() {
         </button>
         {create.error && <p className="error">{create.error.message}</p>}
       </form>
-      <div className="panel cf form-panel">
+      <div className="panel form-panel">
         <label className="field">
           <span className="field-name">Import a journal</span>
           <input

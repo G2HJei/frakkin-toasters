@@ -134,7 +134,7 @@ interface GamePanelProps {
 
 function GamePanel({ title, filter, tools, children }: GamePanelProps) {
   return (
-    <section className="panel cf" aria-label={title}>
+    <section className="panel" aria-label={title}>
       <div className="panel-head">
         <h2>{title}</h2>
         {filter}

@@ -42,7 +42,7 @@ export function ChatPanel({ head, writes, myId, send, autoFocus = false }: ChatP
   const characterOf = useCharactersSaid();
 
   return (
-    <section className="panel cf log chat" aria-label="chat">
+    <section className="panel log chat" aria-label="chat">
       {head}
       <div className="log-view">
         <div className="log-body chat-body" ref={scrollRef} onScroll={onScroll}>

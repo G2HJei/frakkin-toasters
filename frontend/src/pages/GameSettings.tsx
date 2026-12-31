@@ -43,7 +43,7 @@ export function GameSettings({ objective, type, practice, options, isHost, refus
   const recommended = recommendedPracticeOptions(objective);
   const isRecommended = sameOptions(options, recommended);
   return (
-    <section className="panel cf game-settings" aria-label="game settings">
+    <section className="panel game-settings" aria-label="game settings">
       <h2>Game settings</h2>
       <fieldset className="settings-top" disabled={!isHost}>
         {!practice && (

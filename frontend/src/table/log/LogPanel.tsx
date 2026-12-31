@@ -104,7 +104,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
     },
   };
   return (
-    <section className="panel cf log" aria-label="log">
+    <section className="panel log" aria-label="log">
       {toggle}
       <div className="log-view">
         <div className="log-body" ref={scrollRef} onScroll={onScroll}>

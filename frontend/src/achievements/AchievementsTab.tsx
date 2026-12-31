@@ -37,7 +37,7 @@ export function AchievementsTab({ standings, mine }: { standings: Standing[]; mi
       <div className="achievements">
         {ranks && <Rank standing={ranks} mine={mine} />}
         {open && (
-          <section className="panel cf" aria-label="Achievements">
+          <section className="panel" aria-label="Achievements">
             <div className="achievements-head">
               <div className="stats-stations" role="tablist">
                 {groups.map(({ name }) => (
@@ -77,7 +77,7 @@ function Rank({ standing: { tier, count }, mine }: { standing: Standing; mine: b
   const rank = RANKS[tier - 1];
   const pin = rankPinArt(rank ?? RANKS[0]).url;
   return (
-    <section className={rank ? 'panel cf rank' : 'panel cf rank locked'} aria-label="Rank">
+    <section className={rank ? 'panel rank' : 'panel rank locked'} aria-label="Rank">
       <div className="rank-now">
         <img src={pin} alt="" />
         <h2>{rank ?? 'No rank yet'}</h2>

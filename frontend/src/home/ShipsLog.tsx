@@ -187,7 +187,7 @@ export function ShipsLog() {
             </button>
           ))}
         </div>
-        <div className="ships-log-sheet cf">
+        <div className="panel ships-log-sheet">
           {/* every day takes the place of the longest, so the page below stays where it is as the log plays */}
           {LOG.map((entry, at) => (
             <article key={at} className="ships-log-entry" aria-label={`Day ${at + 1}`} aria-hidden={at !== day}>

@@ -165,7 +165,7 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
             {room.optionsProblem && <p className="error" role="status">{room.optionsProblem}</p>}
             {refused && refused !== settingsRefusal && <p className="error">{refused}</p>}
             <div className="room-panels">
-                <section className="panel cf seats-panel" aria-label="seats">
+                <section className="panel seats-panel" aria-label="seats">
                     <div className="seats-head">
                         <h2>Seats</h2>
                         {!seated && (

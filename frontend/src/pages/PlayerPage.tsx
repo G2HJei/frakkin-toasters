@@ -92,7 +92,7 @@ function Games({ profile: { ongoing, games } }: { profile: Profile }) {
   return (
     <>
       {ongoing.length > 0 && (
-        <section className="panel cf" aria-label="Ongoing games">
+        <section className="panel" aria-label="Ongoing games">
           <div className="panel-head">
             <h2>Ongoing games</h2>
           </div>
@@ -104,7 +104,7 @@ function Games({ profile: { ongoing, games } }: { profile: Profile }) {
         </section>
       )}
       {games.length > 0 && (
-        <section className="panel cf" aria-label="Finished games">
+        <section className="panel" aria-label="Finished games">
           <div className="panel-head">
             <h2>Finished games</h2>
           </div>

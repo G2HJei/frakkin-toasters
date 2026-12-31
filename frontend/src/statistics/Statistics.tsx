@@ -120,7 +120,7 @@ export function StatisticsPanels({ statistics, site, ofSite = false, filters }: 
   if (own.games.table.games === 0) {
     return (
       <Tips>
-        <section className="panel cf" aria-label="Results">
+        <section className="panel" aria-label="Results">
           <p className="muted">No finished games here yet.</p>
           <Facts facts={gameFacts(shown)} />
         </section>
@@ -129,13 +129,13 @@ export function StatisticsPanels({ statistics, site, ofSite = false, filters }: 
   }
   return (
     <Tips>
-      <section className="panel cf stats-results" aria-label="Results">
+      <section className="panel stats-results" aria-label="Results">
         <Results shown={shown} />
         <Dradis shown={shown} average={average} each={each.filter(({ games }) => games.playedIn > 0)} station={station} onPick={open} />
         <PlayedGames shown={shown} />
       </section>
       {parts[station].length > 0 && (
-        <section className="panel cf stats-play" aria-label="Play" ref={panel}>
+        <section className="panel stats-play" aria-label="Play" ref={panel}>
           <div className="stats-stations" role="tablist">
             {STATIONS.filter((one) => parts[one.station].length > 0).map(({ station: one, name }) => (
               <button key={one} type="button" role="tab" className="link" aria-selected={one === station} onClick={() => open(one)}>

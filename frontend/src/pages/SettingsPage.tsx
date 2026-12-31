@@ -47,7 +47,7 @@ export function SettingsPage() {
             <div className="settings-columns">
                 <div>
                     <form
-                        className="panel cf form-panel"
+                        className="panel form-panel"
                         onSubmit={(event) => {
                             event.preventDefault();
                             update.mutate({name: shown});
@@ -75,7 +75,7 @@ export function SettingsPage() {
                         </div>
                         {update.error && <p className="error">{update.error.message}</p>}
                     </form>
-                    <section id="notifications" className="panel cf form-panel notification-settings"
+                    <section id="notifications" className="panel form-panel notification-settings"
                              aria-labelledby="notifications-title">
                         <h2 id="notifications-title" className="label">Notifications</h2>
                         <NotificationSwitches/>
@@ -125,7 +125,7 @@ function AutoPassDefaults() {
         update.mutate(next, {onSettled: () => setChanged(null)});
     };
     return (
-        <section className="panel cf form-panel auto-pass-defaults" aria-label="Auto-pass defaults">
+        <section className="panel form-panel auto-pass-defaults" aria-label="Auto-pass defaults">
             <h2 className="label">Auto-pass defaults</h2>
             <p className="muted">
                 This is your default auto-pass setup. It is applied to every new game you join.

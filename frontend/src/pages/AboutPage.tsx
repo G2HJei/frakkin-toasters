@@ -23,7 +23,7 @@ export function AboutPage() {
                 <p className="flavor">So say we all.</p>
             </header>
 
-            <section className="panel cf prose" aria-labelledby="about-site">
+            <section className="panel prose" aria-labelledby="about-site">
                 <h2 id="about-site">Frakkin Toasters</h2>
                 <p>
                     A free, non-commercial fan project: the Battlestar Galactica board game in the browser, so the
@@ -46,7 +46,7 @@ export function AboutPage() {
                 </p>
             </section>
 
-            <section id="terms" className="panel cf prose" aria-labelledby="terms-title">
+            <section id="terms" className="panel prose" aria-labelledby="terms-title">
                 <h2 id="terms-title">Terms of Service</h2>
                 <p className="muted small">Last updated {UPDATED}.</p>
                 <ol>
@@ -86,7 +86,7 @@ export function AboutPage() {
                 </ol>
             </section>
 
-            <section id="privacy" className="panel cf prose" aria-labelledby="privacy-title">
+            <section id="privacy" className="panel prose" aria-labelledby="privacy-title">
                 <h2 id="privacy-title">Privacy Policy</h2>
                 <p className="muted small">Last updated {UPDATED}.</p>
                 <dl>
@@ -154,7 +154,7 @@ export function AboutPage() {
                 </dl>
             </section>
 
-            <section id="credits" className="panel cf prose" aria-labelledby="credits-title">
+            <section id="credits" className="panel prose" aria-labelledby="credits-title">
                 <h2 id="credits-title">Credits</h2>
                 <p>Thanks to Aerrie, Pixie, Meester, Digicube and EtTuBaguette for their help with the development.</p>
             </section>

@@ -81,7 +81,7 @@ export function YourMove() {
   return (
     <section className="home-page home-move" aria-label="Your move">
       <div className="home-move-inner home-inner">
-        <div className="move-panel cf">
+        <div className="panel move-panel">
           <p className="move-player">
             <img className="home-portrait" src={characterArt('WILLIAM_ADAMA')?.url} alt="William Adama" />
             <img className="move-title-icon" src={titleIcon('ADMIRAL')} alt="" />

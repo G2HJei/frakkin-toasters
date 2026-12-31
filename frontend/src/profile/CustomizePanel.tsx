@@ -40,7 +40,7 @@ export function CustomizePanel({ profile, chosen, part, asked, onChange, onPart,
   }, [asked]);
   const change = (some: Partial<Customization>) => onChange({ ...chosen, ...some });
   return (
-    <section className="panel cf customize" aria-label="Customize" ref={panel}>
+    <section className="panel customize" aria-label="Customize" ref={panel}>
       <div className="stats-stations" role="tablist">
         {PARTS.map((one) => (
           <button key={one.part} type="button" role="tab" className="link" aria-selected={one.part === part} onClick={() => onPart(one.part)}>

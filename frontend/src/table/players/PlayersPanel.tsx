@@ -82,7 +82,7 @@ function PlayerMat({ player, preview = false }: { player: PlayerProjection; prev
   const { offer, onTarget } = useAnswering();
   const key = `player:${player.number}`;
   const lit = offer.targets.has(key);
-  const classes = ['player', 'mat', 'cf', acting ? 'acting' : '', player.revealedCylon ? 'cylon' : '', player.eliminated ? 'eliminated' : '', lit ? 'target' : '', offer.picked.has(key) ? 'picked' : '']
+  const classes = ['player', 'mat', preview ? 'cf' : '', acting ? 'acting' : '', player.revealedCylon ? 'cylon' : '', player.eliminated ? 'eliminated' : '', lit ? 'target' : '', offer.picked.has(key) ? 'picked' : '']
     .join(' ')
     .trim();
   return (
