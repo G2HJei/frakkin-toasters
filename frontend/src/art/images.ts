@@ -11,12 +11,20 @@ import { rankPinSvg } from './rankPin';
 
 export type ArtShape = 'card' | 'token' | 'pilot' | 'location' | 'ship' | 'damage' | 'dial' | 'track' | 'back' | 'icon';
 
+/** What of an image shows, in fractions of it: from `x` and `y` on, as wide as `width`. */
+export interface Cut {
+  x: number;
+  y: number;
+  width: number;
+}
+
 export interface ArtRef {
   key: string;
   url: string;
   label: string;
   shape: ArtShape;
   preview: string[];
+  cut?: Cut;
 }
 
 function art(path: string, label: string, shape: ArtShape, previewPaths: string[] = [path]): ArtRef | null {
@@ -95,6 +103,13 @@ export function locationArt(location: Constant): ArtRef | null {
   }
   const parts = (LOCATION_PARTS[location] ?? [location]).map((part) => `Location/${part}`);
   return art(parts[0], constantLabel('Location', location), 'location', parts);
+}
+
+const HAZARDOUS = ['BRIG', 'SICKBAY', 'DETENTION', 'MEDICAL_CENTER', 'HUB_DESTROYED', 'RESURRECTION_SHIP'];
+
+/** The picture on a location's card, without its text. */
+export function locationCut(location: string): Cut {
+  return HAZARDOUS.includes(location) ? { x: 0.13, y: 0.085, width: 0.74 } : { x: 0.08, y: 0.06, width: 0.84 };
 }
 
 export function shipArt(type: Constant): ArtRef | null {
@@ -242,15 +257,12 @@ export function stepIconArt(step: TurnStep): ArtRef {
   return { key: `StepIcon/${step}`, url: `data:image/svg+xml,${encodeURIComponent(svg)}`, label: constantLabel('GameStep', step), shape: 'icon', preview: [] };
 }
 
-function glyphArt(key: string, name: GlyphName, label: string, preview: string[] = []): ArtRef {
-  return { key, url: `data:image/svg+xml,${encodeURIComponent(glyphSvg(name, ICON_COLOR))}`, label, shape: 'icon', preview };
+function glyphArt(key: string, name: GlyphName, label: string): ArtRef {
+  return { key, url: `data:image/svg+xml,${encodeURIComponent(glyphSvg(name, ICON_COLOR))}`, label, shape: 'icon', preview: [] };
 }
 
-export function locationPinArt(location?: Constant): ArtRef {
-  if (!location) {
-    return glyphArt('Glyph/LOCATION', 'LOCATION', 'Location');
-  }
-  return glyphArt(`Glyph/LOCATION/${location}`, 'LOCATION', constantLabel('Location', location), locationArt(location)?.preview);
+export function locationPinArt(): ArtRef {
+  return glyphArt('Glyph/LOCATION', 'LOCATION', 'Location');
 }
 
 const HEXAGON = [
@@ -281,6 +293,11 @@ export function spaceAreaArt(location: Constant): ArtRef | null {
     `<mask id="c"><rect width="30" height="16" fill="#fff"/><path d="${cuts}" stroke="#000" stroke-width="1.3"/></mask>` +
     `<g mask="url(#c)">${pieces.join('')}</g></svg>`;
   return { key: `SpaceArea/${location}`, url: `data:image/svg+xml,${encodeURIComponent(svg)}`, label: constantLabel('Location', location), shape: 'icon', preview: [] };
+}
+
+export function placeArt(location: Constant): ArtRef | null {
+  const card = locationArt(location);
+  return spaceAreaArt(location) ?? (location && card ? { ...card, cut: locationCut(location) } : null);
 }
 
 export function deckPlaceArt(place: 'DECK_TOP' | 'DECK_BOTTOM'): ArtRef {

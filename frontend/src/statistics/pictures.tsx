@@ -5,6 +5,7 @@ import {
   dieArt,
   jumpIconArt,
   locationArt,
+  locationCut,
   MUTINEER_ICON,
   shipArt,
   skillTypeArt,
@@ -12,16 +13,11 @@ import {
   tokenArt,
   traumaArt,
   type ArtRef,
+  type Cut,
 } from '../art/images';
+import { cutStyle } from '../art/Art';
 import type { FleetFigure, ObjectiveFigure, OfficeFigure, ResultFigure, SpaceFigure, TokenRow, TroubleFigure } from '../labels/statistics';
 import type { Location, ObjectiveCard } from '../wire/types';
-
-/** What of an image shows, in fractions of it: from `x` and `y` on, as wide as `width`. */
-export interface Cut {
-  x: number;
-  y: number;
-  width: number;
-}
 
 export interface Picture {
   url: string | undefined;
@@ -31,12 +27,8 @@ export interface Picture {
 export const cut = (x: number, y: number, width: number): Cut => ({ x, y, width });
 const of = (art: ArtRef | null, part?: Cut): Picture => ({ url: art?.url, cut: part });
 
-const LOCATION = cut(0.08, 0.06, 0.84);
-const HAZARD = cut(0.13, 0.085, 0.74);
-const HAZARDOUS: Location[] = ['BRIG', 'SICKBAY', 'DETENTION', 'MEDICAL_CENTER', 'HUB_DESTROYED', 'RESURRECTION_SHIP'];
-
 export function locationPicture(location: Location): Picture {
-  return of(locationArt(location), HAZARDOUS.includes(location) ? HAZARD : LOCATION);
+  return of(locationArt(location), locationCut(location));
 }
 
 export function skillCardPicture(type: string): Picture {
@@ -114,12 +106,10 @@ export const TOKEN_PICTURES: Record<TokenRow['key'], Picture> = {
   ALLIES: of(deckBackArt('ALLY'), cut(0.1, 0.11, 0.8)),
 };
 
-const share = (part: number) => `${(100 * part).toFixed(1)}%`;
-
 export function Cutting({ picture: { url, cut: part }, lazy = true }: { picture: Picture; lazy?: boolean }) {
   return (
     <span className={part ? 'stats-picture' : 'stats-picture whole'} aria-hidden>
-      {url && <img src={url} alt="" loading={lazy ? 'lazy' : 'eager'} style={part && { width: share(1 / part.width), translate: `${share(-part.x)} ${share(-part.y)}` }} />}
+      {url && <img src={url} alt="" loading={lazy ? 'lazy' : 'eager'} style={part && cutStyle(part)} />}
     </span>
   );
 }

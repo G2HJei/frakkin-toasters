@@ -10,6 +10,7 @@ import {
   enumArt,
   isTitleName,
   locationPinArt,
+  placeArt,
   resourceIconArt,
   shipArt,
   stepIconArt,
@@ -79,12 +80,12 @@ const KIND_ART: Record<string, () => Found[]> = {
   HubDestroyedEvent: () => [back('SUPER_CRISIS')],
   DontTrustAnyoneEvent: () => [back('SUPER_CRISIS')],
   VisionsEvent: () => [back('LOYALTY')],
-  ReturnToResurrectionShipEvent: () => [titleArt('INFILTRATING'), locationPinArt('RESURRECTION_SHIP')],
+  ReturnToResurrectionShipEvent: () => [titleArt('INFILTRATING'), placeArt('RESURRECTION_SHIP')],
   ForLoveEvent: () => [skillColorBackArt('TREACHERY')],
   ForLoveOnPaidDiscardEvent: () => [skillColorBackArt('TREACHERY')],
 };
 
-const placeArt = (event: Answer): Found[] => [
+const deckPlacesArt = (event: Answer): Found[] => [
   ...(Array.isArray(event.top) && event.top.length > 0 ? [deckPlaceArt('DECK_TOP')] : []),
   ...(Array.isArray(event.bottom) && event.bottom.length > 0 ? [deckPlaceArt('DECK_BOTTOM')] : []),
 ];
@@ -97,9 +98,9 @@ const ACTIVATION_ART: Record<string, () => Found[]> = {
 };
 
 const EVENT_ART: Record<string, (event: Answer) => Found[]> = {
-  PlaceCrisisCardsEvent: placeArt,
-  PlaceDestinationCardsEvent: placeArt,
-  PlaceMissionCardsEvent: placeArt,
+  PlaceCrisisCardsEvent: deckPlacesArt,
+  PlaceDestinationCardsEvent: deckPlacesArt,
+  PlaceMissionCardsEvent: deckPlacesArt,
   PrimacyEvent: (event) => [
     event.removedBasestarId === null || event.removedBasestarId === undefined ? shipArt('BASESTAR') : null,
     ...(event.placeRaidersAndCivilianShip ? [shipArt('RAIDER'), shipArt('CIVILIAN')] : []),
@@ -114,8 +115,6 @@ const BRIDGE_ABILITY_ART: Record<string, () => Found[]> = {
   BASESTAR_OR_RAIDERS: () => [shipArt('BASESTAR'), shipArt('RAIDER')],
   GALACTICA_DAMAGE: () => [back('GALACTICA_DAMAGE')],
 };
-
-const PLACED_BY_KIND = new Set(['MoveEvent', 'LeaveBrigEvent']);
 
 const ACTION_ART: Record<string, () => Found[]> = {
   ActivateViperEvent: () => [shipArt('VIPER')],
@@ -160,7 +159,7 @@ export function moveArt(move: Move | undefined, table: TableContext): ArtRef[] {
             ...sourceArt(event.kind),
             ...playedCardArt(event.kind),
             ...locationActionArt(event.kind),
-            ...recordArt(event, undefined, answerValueArt(table, event.kind)),
+            ...recordArt(event, undefined, answerValueArt(table)),
           ],
     ),
     ...pickArt(move),
@@ -189,10 +188,6 @@ export function isMiracleArt(art: ArtRef): boolean {
   return art.key === miracleArt()?.key;
 }
 
-export function staysOnEachAnswer(art: ArtRef): boolean {
-  return isMiracleArt(art) || art.key === movement()?.key;
-}
-
 export function partValueArt(value: unknown, name: string, type: TypeRef, table: TableContext): ArtRef[] {
   if (value === null || value === undefined) {
     return [];
@@ -203,7 +198,7 @@ export function partValueArt(value: unknown, name: string, type: TypeRef, table:
   return present([...shown, ...miracle]);
 }
 
-function answerValueArt(table: TableContext, kind?: string): ValueArt {
+function answerValueArt(table: TableContext): ValueArt {
   return (value, component, record) => {
     const type = component.type;
     if (type.t === 'enum' && typeof value === 'string') {
@@ -212,7 +207,7 @@ function answerValueArt(table: TableContext, kind?: string): ValueArt {
           if (component.name === 'moveLocation') {
             return present([movement()]);
           }
-          return kind && PLACED_BY_KIND.has(kind) ? [] : [locationPinArt(value)];
+          return present([placeArt(value)]);
         case 'Title':
           return present([isTitleName(value) ? titleIconArt(value) : null]);
         case 'CharacterAbility':
@@ -266,7 +261,7 @@ function playedCardArt(kind: string): ArtRef[] {
 
 function locationActionArt(kind: string): ArtRef[] {
   const location = recordNamed(kind)?.location;
-  return location ? [locationPinArt(location)] : [];
+  return present([placeArt(location)]);
 }
 
 // "Meticulous" back to where any Infiltration ends spends nothing: only another Cylon location takes the token

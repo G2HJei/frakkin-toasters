@@ -416,6 +416,19 @@ details[open] > summary::before {
     max-width: none;
 }
 
+.art-cut {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1.6;
+}
+
+.art-cut > img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+}
+
 .tile.card-tile {
     position: relative;
     padding: 0;
@@ -568,6 +581,13 @@ details[open] > summary::before {
     display: flex;
     gap: 0.5rem;
     margin-bottom: 0.5rem;
+}
+
+.choice-subject .art-ship {
+    height: 34px;
+    border-radius: 0;
+    box-shadow: none;
+    clip-path: none;
 }
 
 .field-art {
@@ -3700,11 +3720,6 @@ details[open] > summary::before {
     margin-left: 0;
 }
 
-.group-title .art-strip [data-art^='Glyph/LOCATION'] {
-    width: 1.2em;
-    height: 1.2em;
-}
-
 .card-choice .group-title {
     font-weight: 400;
 }
@@ -3805,6 +3820,11 @@ details[open] > summary::before {
 .art-slot .art-damage {
     height: 28px;
     border-radius: 0;
+}
+
+.art-slot .art-cut {
+    width: 50px;
+    height: auto;
 }
 
 .art-slot .art-token[data-art^='Character/'] {

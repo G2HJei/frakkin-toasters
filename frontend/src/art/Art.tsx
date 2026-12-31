@@ -2,7 +2,7 @@
 // the pending input says there at once what a click on it does (`TargetHint`).
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
-import { characterArt, deckBackArt, skillBackArt, type ArtRef } from './images';
+import { characterArt, deckBackArt, skillBackArt, type ArtRef, type Cut } from './images';
 import { closesOnClick, isTap, tapOpener } from './closeOnClick';
 import { usePlaceNear, type Point } from './nearPointer';
 import { constantLabel } from '../labels/describe';
@@ -216,6 +216,12 @@ export function CharacterToken({ character, cylon, eliminated = false }: { chara
   );
 }
 
+const share = (part: number) => `${(100 * part).toFixed(1)}%`;
+
+export function cutStyle({ x, y, width }: Cut) {
+  return { width: share(1 / width), translate: `${share(-x)} ${share(-y)}` };
+}
+
 function isScaledDown(image: HTMLImageElement): boolean {
   return image.width < image.naturalWidth;
 }
@@ -244,6 +250,18 @@ export function ArtImg({ art, className = '', preview = true, lazy = true, motio
     },
     [key],
   );
+  if (art.cut) {
+    return (
+      <span
+        className={`art art-${art.shape} art-cut ${className}`.trim()}
+        data-art={art.key}
+        data-motion={motion}
+        {...(preview ? previewHandlers(art, undefined, (shown) => (showing.current = shown)) : {})}
+      >
+        <img src={art.url} alt={art.label} loading={lazy ? 'lazy' : 'eager'} draggable={false} style={cutStyle(art.cut)} />
+      </span>
+    );
+  }
   return (
     <img
       src={art.url}

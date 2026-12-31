@@ -394,7 +394,7 @@ export const TYPE_LABELS: Record<string, string> = {
   DiscardFromDestinyDeckEvent: 'Discard 2 cards from the Destiny deck',
   DefendPresidencyEvent: 'Defend the presidency',
   CylonFleetEvent: 'Cylon Fleet',
-  // a location of several actions: each by what it does, its pin naming the location
+  // a location of several actions: each by what it does, its picture naming the location
   HumanFleetInfiltrateEvent: 'Infiltrate Galactica',
   HumanFleetLookAtTopCrisisCardEvent: 'Look at the top Crisis Card, then draw 2 Skill Cards',
   HumanFleetLookAtTopDestinationCardEvent: 'Look at the top Destination Card, then draw 2 Skill Cards',

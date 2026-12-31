@@ -12,9 +12,10 @@ import {
   titleIconArt,
   tokenArt,
   type ArtRef,
+  type Cut,
 } from '../art/images';
 import { isCharacterAchievement, RANKS, type Deed } from '../labels/achievements';
-import { cut, type Cut, type Picture } from '../statistics/pictures';
+import { cut, type Picture } from '../statistics/pictures';
 import type { Achievement } from '../wire/types';
 
 const QUORUM = cut(0.06, 0.14, 0.88);

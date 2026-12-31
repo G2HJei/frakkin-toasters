@@ -270,8 +270,6 @@ describe('the answers', () => {
 
     expect(container.querySelectorAll('button.chip')).toHaveLength(0);
     expect(screen.getByRole('group', { name: 'Discard card' })).toHaveTextContent(/^Discard 2 cards to activate/);
-    // the location's name at its pin
-    expect(container.querySelector('.group-title [data-art^="Glyph/LOCATION"]')).toBeInTheDocument();
     const send = screen.getByRole('button', { name: 'Activate' });
     fireEvent.click(screen.getByRole('button', { name: 'Bait 0' }));
     expect(send).toBeDisabled();
@@ -1111,6 +1109,27 @@ describe("a Cylon Leader's answers", () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove Basestar · Space 5–6, then place 3 raiders in front and a civilian ship behind' }));
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: primacy(8, true) }), primacy(8, true));
     expect(screen.queryByRole('button', { name: /^(yes|no|none)$/ })).toBeNull();
+  });
+
+  // too few raiders left for both areas (rule 13.4): 3 of them, in every split the engine offers
+  it('list each split of the battle ships whole, never its areas and counts apart', () => {
+    const split = (location: string, count: number, otherLocation: string | null, otherCount: number) => ({ kind: 'PlaceBattleShipsEvent', shipType: 'RAIDER', location, count, otherLocation, otherCount });
+    const splits = [
+      split('GALACTICA_SPACE_5_6', 3, null, 0),
+      split('GALACTICA_SPACE_5_6', 2, 'GALACTICA_SPACE_3', 1),
+      split('GALACTICA_SPACE_5_6', 1, 'GALACTICA_SPACE_3', 2),
+      split('GALACTICA_SPACE_3', 3, null, 0),
+    ];
+    const { onMove } = renderPanel(choice(splits));
+
+    expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
+      'The raiders arrive: 3 at Space 5–6',
+      'The raiders arrive: 2 at Space 5–6 and 1 at Space 3',
+      'The raiders arrive: 1 at Space 5–6 and 2 at Space 3',
+      'The raiders arrive: 3 at Space 3',
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'The raiders arrive: 1 at Space 5–6 and 2 at Space 3' }));
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ option: 2, event: splits[2] }), splits[2]);
   });
 
   it('name an ability by the name its sheet prints', () => {

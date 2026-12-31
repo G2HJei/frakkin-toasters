@@ -675,6 +675,8 @@ export const OPTION_TEMPLATES: Record<string, string> = {
   ReluctantDiscardEvent: 'Let {discarderPlayerNumber} discard as asked',
   // the basestar it takes off the board ends its clause, as two of them read "Basestar · Space 1"
   PrimacyEvent: '[Remove {removedBasestarId}|Place a basestar in front of Galactica][{!placeRaidersAndCivilianShip}, then place 3 raiders in front and a civilian ship behind]',
+  // the same sentence, here so that each split of the ships is listed whole
+  PlaceBattleShipsEvent: EVENT_TEMPLATES.PlaceBattleShipsEvent,
   CylonFleetEvent:
     '[{!typeToActivate}{typeToActivate=RAIDER:Activate the raiders|HEAVY_RAIDER:Activate the heavy raiders and centurions|*:Activate the basestars}|Launch 2 raiders and a heavy raider from each basestar]',
   BasestarBridgeEvent: bridgeAbility('firstAbility'),

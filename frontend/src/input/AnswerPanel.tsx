@@ -1,8 +1,8 @@
 import {createContext, type ReactNode, useContext, useRef, useState} from 'react';
 import {ArtImg, ArtStrip, CardBack} from '../art/Art';
-import {type ArtRef, CARD_ENUMS, characterArt, dieArt, locationPinArt, skillCardArt} from '../art/images';
+import {type ArtRef, CARD_ENUMS, characterArt, dieArt, placeArt, skillCardArt} from '../art/images';
 import {choiceArt, unique} from '../art/refs';
-import {actionArt, isNoOp, moveArt, partValueArt, sourceArt, staysOnEachAnswer} from './answerArt';
+import {actionArt, isMiracleArt, isNoOp, moveArt, partValueArt, sourceArt} from './answerArt';
 import {ArtSlot, NextIcon} from './ArtSlot';
 import {CARD_CHOICE_TITLES, componentValueLabel, constantLabel, optionEventParts, skillCardLabel, typeLabel} from '../labels/describe';
 import {CARD_LEFT_NOTES, TARGET_WORDS} from '../labels/overrides';
@@ -467,7 +467,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
     const product = !answeredWhole(group.kind) && picksByPart(group.moves, parts);
     const title = groupTitle(group, table);
     const arts = group.moves.map((move) => moveArt(move, table));
-    const shared = arts[0]?.filter((ref) => !staysOnEachAnswer(ref) && arts.every((refs) => refs.some((candidate) => candidate.key === ref.key))) ?? [];
+    const shared = arts[0]?.filter((ref) => !isMiracleArt(ref) && arts.every((refs) => refs.some((candidate) => candidate.key === ref.key))) ?? [];
     const bare = arts.some((refs) => refs.every((ref) => shared.some((candidate) => candidate.key === ref.key)));
     const portrait = shared.filter((ref) => sourceArt(group.kind ?? '').some((source) => source.key === ref.key));
     const ownWithout = (moved: ArtRef[]) => arts.every((refs) => refs.some((ref) => !moved.some((candidate) => candidate.key === ref.key)));
@@ -475,9 +475,8 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
     const hand = handTiles(group, varying, table);
     const common = hand ? (arts[0]?.filter((ref) => arts.every((refs) => refs.some((candidate) => candidate.key === ref.key))) ?? []) : bare ? (ownWithout(portrait) ? portrait : []) : shared;
     const own = arts.map((refs) => refs.filter((ref) => !common.some((candidate) => candidate.key === ref.key)));
-    const location = recordNamed(group.kind ?? '')?.location;
-    const pin = location ? locationPinArt(location) : null;
-    const titled = pin && !common.some((ref) => ref.key === pin.key) ? [pin, ...common] : common;
+    const place = placeArt(recordNamed(group.kind ?? '')?.location);
+    const titled = place && !common.some((ref) => ref.key === place.key) ? [place, ...common] : common;
     const start = (move: Move) => (move.pick ? useSelection.getState().startPick(move) : onMove(move));
 
     const lone = group.moves.length === 1 ? moveDetail(group.moves[0], before ?? shownComponents(group.moves[0]), table) : null;
