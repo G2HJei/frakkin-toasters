@@ -6,6 +6,20 @@ import {DISCORD_URL, REPOSITORY_URL} from './Site';
 const FANTASY_FLIGHT_URL = 'https://www.fantasyflightgames.com';
 const UPDATED = '28 December 2026';
 
+const THANKED = [
+    {id: 'c471ea45-6a63-48f8-8a0b-e461db614049', name: 'Aerrie'},
+    {id: 'ee8396bc-936c-4f56-bde9-535bf93f4cad', name: 'digicube'},
+    {id: 'b7793c82-4235-43e6-8705-4582f75548b0', name: 'EtTuBaguette'},
+    {id: '433c4d85-7fbe-4438-a285-ec882bbf3d29', name: 'Gezgin/Creative'},
+    {id: '21162442-c458-4db4-9b8a-9222028cbad3', name: 'HighChronicler'},
+    {id: 'edceedb4-5416-4c25-8b99-a6040737f78a', name: 'jhsa'},
+    {id: '61104d6e-4bc1-4281-b058-e0da02c674bf', name: 'Meester'},
+    {id: 'dda7f3ff-f894-487d-b0ba-c373fd884ee1', name: 'Melly'},
+    {id: '51698456-afc6-4e51-a674-fee93fb93bd9', name: 'Pixie'},
+    {id: '5934f531-cb36-46d0-9fde-5df5d3ccac50', name: 'Sir_Alex'},
+    {id: '5e64a916-d285-48bf-91af-122217780ff2', name: 'TheLivingArt'},
+];
+
 export function AboutPage() {
     usePageTitle('About');
     const {hash} = useLocation();
@@ -94,7 +108,8 @@ export function AboutPage() {
                     <dd>
                         Your account: your email address (the one Google or Discord gives for your account, or the one
                         you log in with), which provider you log in with (Google or Discord) and its id for your
-                        account, your display name, your settings and which notifications you want, and what you choose for
+                        account, your display name, your settings and which notifications you want, and what you choose
+                        for
                         your page: a portrait, a short bio and your time zone, if you add them. Nothing else of your
                         Google or Discord profile, not your picture either. For each app you installed on a phone or
                         tablet and turned push notifications on in, the address its browser gave us to send them to. The
@@ -125,7 +140,8 @@ export function AboutPage() {
                         When a game waits for you while you are away, we email you through our mail provider, with the
                         game's name, unless you turn it off in
                         your <Link to="/settings#notifications">settings</Link>. Push notifications say the same. They
-                        come only to an app you turned them on in, through its browser's push service (Google's, Apple's,
+                        come only to an app you turned them on in, through its browser's push service (Google's,
+                        Apple's,
                         Mozilla's or Microsoft's), which gets them encrypted and can't read them.
                     </dd>
                     <dt>Login providers</dt>
@@ -147,8 +163,11 @@ export function AboutPage() {
                     </dd>
                     <dt>Your rights</dt>
                     <dd>
-                        You can change your name in your <Link to="/settings">settings</Link>. To get a copy of your data,
-                        have it corrected or deleted, use the <a href={DISCORD_URL} target="_blank" rel="noreferrer">contact</a> link. You may also complain to
+                        You can change your name in your <Link to="/settings">settings</Link>. To get a copy of your
+                        data,
+                        have it corrected or deleted, use the <a href={DISCORD_URL} target="_blank"
+                                                                 rel="noreferrer">contact</a> link. You may also
+                        complain to
                         your data protection authority.
                     </dd>
                 </dl>
@@ -156,7 +175,14 @@ export function AboutPage() {
 
             <section id="credits" className="panel prose" aria-labelledby="credits-title">
                 <h2 id="credits-title">Credits</h2>
-                <p>Thanks to Aerrie, Pixie, Meester, Digicube and EtTuBaguette for their help with the development.</p>
+                <p>A big thank you for their considerable help during the testing of Frakking Toasters goes to:</p>
+                <ul>
+                    {THANKED.map(({id, name}) => (
+                        <li key={id}>
+                            <Link to={`/users/${id}`}>{name}</Link>
+                        </li>
+                    ))}
+                </ul>
             </section>
         </main>
     );

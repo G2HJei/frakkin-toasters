@@ -11272,6 +11272,15 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     padding-left: 1.4rem;
 }
 
+.prose ul {
+    margin: 0;
+    padding-left: 1.4rem;
+}
+
+.prose ul li::marker {
+    color: var(--amber);
+}
+
 .prose ol li::marker {
     color: var(--amber);
     font-family: var(--display);
