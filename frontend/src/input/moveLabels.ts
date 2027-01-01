@@ -3,18 +3,37 @@
 import { leftBehindText } from '../labels/newCaprica';
 import { componentValueLabel, constantLabel, fillTemplate, OPTION_TEMPLATES, optionEventParts, optionLabel, optionParts, partsText, typeLabel, type LabelContext, type Part as WordPart } from '../labels/describe';
 import { humanizeType } from '../labels/humanize';
-import { PART_LABELS, SEND_LABELS, TYPE_LABELS } from '../labels/overrides';
+import { ACT_LABELS, CONFIRM_LABELS, PART_LABELS, SEND_LABELS, TYPE_LABELS } from '../labels/overrides';
 import { TITLE_TEMPLATES } from '../labels/templates';
 import { recordNamed, type TypeRef } from '../wire/schema';
 import type { Pick } from '../wire/types';
 import { isServerFilled } from './eventModel';
-import type { Move, MoveGroup } from './answers';
+import type { Answer, Move, MoveGroup } from './answers';
+import type { Act } from './outcome';
 import type { Part } from './parts';
 import type { Place } from './placements';
 
 /** What the button of a picker says: what it does, where "Confirm" says too little. */
 export function sendLabel(kind: string | null | undefined): string {
   return SEND_LABELS[kind ?? ''] ?? (recordNamed(kind ?? '')?.location ? 'Activate' : 'Confirm');
+}
+
+export function isCardPlay(event: Answer): boolean {
+  const record = recordNamed(event.kind);
+  return !!record && (!!record.quorumCard || !!record.mutinyCard || record.interfaces.includes('SkillCardEvent'));
+}
+
+/** What the button that confirms a click on the board says. */
+export function confirmLabel(move: Move, act: Act | null): string {
+  const event = move.event;
+  const own = CONFIRM_LABELS[event?.kind ?? ''];
+  if (own) {
+    return own;
+  }
+  if (event?.kind === 'PlayInterruptCardEvent' && ((event.ability ?? null) !== null || ((event.cards ?? []) as unknown[]).length > 0)) {
+    return (event.ability ?? null) !== null ? 'Use' : 'Play';
+  }
+  return event && isCardPlay(event) ? 'Play' : act ? ACT_LABELS[act] : sendLabel(event?.kind);
 }
 
 /**

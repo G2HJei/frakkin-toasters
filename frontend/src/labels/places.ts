@@ -58,6 +58,11 @@ export function withPlaces(template: string, kind: string, value: Record<string,
     : template;
 }
 
+/** Where a character at `location` is sent to the "Brig": "Detention" on New Caprica (rule 9.8.2). */
+export function brigFrom(location: string | null | undefined): string {
+  return NEW_CAPRICA_LOCATIONS.has(location ?? '') ? 'DETENTION' : 'BRIG';
+}
+
 /** Where the "Resurrection Ship" is: the "Medical Center" while Galactica is away, else "Hub Destroyed" once it is. */
 export function resurrectionLocation(galacticaAway: boolean, hubDestroyed: boolean): string {
   return galacticaAway ? 'MEDICAL_CENTER' : hubDestroyed ? 'HUB_DESTROYED' : 'RESURRECTION_SHIP';

@@ -8,7 +8,7 @@ const PLACE = /^(location|destination|area|spaceLocation)$/;
 const PLAYER = /^(player|targetPlayer|otherPlayer)(Number)?$/;
 const TRACK = /^BoardFact\.(Pursuit|JumpPreparation|BoardingParty)/;
 
-const GALACTICA = '.board-svg [data-piece="galactica"]';
+export const GALACTICA = '.board-svg [data-piece="galactica"]';
 
 const SPOT = 'spot';
 const FADE = 250;
@@ -93,7 +93,7 @@ export function attackOf(line: LogLine): Attack | null {
   }
 }
 
-function shipSpot(id: number): string {
+export function shipSpot(id: number): string {
   return `.board-svg [data-motion="ship:${id}"]`;
 }
 

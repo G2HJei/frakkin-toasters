@@ -22,7 +22,9 @@ import { PlaybackBar } from '../table/PlaybackBar';
 import { askedIn, TablePlayback } from '../table/TablePlayback';
 import { ArtPreview } from '../art/Art';
 import { AnswerPopover } from '../input/AnswerPopover';
-import { afterPick, AnsweringContext, goesOnOnBoard, offerOf, pickOffer, useHoverRelease, withHovered, type Answering } from '../input/boardAnswers';
+import { AnsweringContext, offerOf, pickOffer, useHoverRelease, withAsked, withHovered, type Answering } from '../input/boardAnswers';
+import { clickTarget } from '../input/boardClicks';
+import { ConfirmMove } from '../input/ConfirmMove';
 import { AutoPassDialog } from '../input/AutoPassDialog';
 
 import { ChatPanel } from '../table/chat/ChatPanel';
@@ -325,6 +327,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const picking = useSelection((state) => state.picking);
   const pickedShips = useSelection((state) => state.pickedShips);
   const hovered = useSelection((state) => state.hovered);
+  const asking = useSelection((state) => state.asking);
   useHoverRelease();
 
   // a move picks an option, submits an answer, or picks the option and answers the decision it asks next
@@ -340,28 +343,18 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
     }
   };
 
-  // the board and the mats: what the moves left name lights up; a click picks it, and sends the only move left. An open
-  // picker of ships answers on the board instead: a click on one of its ships picks it into the picker.
+  // the board and the mats: what the moves left name lights up, and a click picks it. An open picker of ships answers on
+  // the board instead: a click on one of its ships picks it into the picker.
   const answering = useMemo<Answering>(() => {
     const shipPick = pickOffer(picking, pickedShips, picked);
     return {
-      offer: withHovered(shipPick ?? offerOf(all, picked), hovered),
+      offer: withAsked(withHovered(shipPick ?? offerOf(all, picked), hovered), asking?.move ?? null),
       onTarget: (target, anchor) => {
-        const selection = useSelection.getState();
         if (shipPick && target.type === 'ship') {
-          selection.pickShip(target.id);
+          useSelection.getState().pickShip(target.id);
           return;
         }
-        const { send: only } = afterPick(all, selection.picked, target);
-        if (only && !only.pick) {
-          selection.clear();
-          sendMove(only, only.event);
-          return;
-        }
-        selection.pick(target, goesOnOnBoard(all, selection.picked, target) ? null : anchor);
-        if (only) {
-          selection.startPick(only);
-        }
+        clickTarget(all, target, anchor, (move) => sendMove(move, move.event));
       },
       onStack: (ids, anchor) => useSelection.getState().chooseInStack(ids, anchor),
       onUnpick: (target) =>
@@ -369,7 +362,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
     };
     // sendMove reads the latest token and version
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, picked, picking, pickedShips, hovered, token, version]);
+  }, [all, picked, picking, pickedShips, hovered, asking, token, version]);
 
   // a new game answers the decision a move chose its option for, while it still takes it; the panel stays busy until
   // the game after that answer comes (a rejection clears it too)
@@ -514,6 +507,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
             )}
             <RevealLayer />
             <AnswerPopover onMove={sendMove} />
+            <ConfirmMove onMove={sendMove} />
             <ReferenceDrawer />
             <ResultsDialog gameId={gameId} room={room} myId={myId} />
             <ProblemDrawer send={(text) => send({ type: 'reportProblem', text })} />

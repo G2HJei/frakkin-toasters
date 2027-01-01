@@ -18,6 +18,7 @@ export function AnswerPopover({ onMove }: { onMove(move: Move, event: Answer | n
   const anchor = useSelection((state) => state.anchor);
   const picking = useSelection((state) => state.picking);
   const stack = useSelection((state) => state.stack);
+  const asking = useSelection((state) => state.asking);
   const { offer } = useAnswering();
   const all = moves(table.game?.input);
   const left = inBoardOrder(withoutAlike(narrow(all, picked), table), table);
@@ -25,7 +26,7 @@ export function AnswerPopover({ onMove }: { onMove(move: Move, event: Answer | n
   const onBoard = left.filter((move) => !isNoOp(move)).every((move) => targetsOf(move).some((target) => offer.targets.has(targetKey(target))));
   // ships picked as the elements of a picker's part show pressed in the panel, and the board takes the next one
   const shown =
-    stack === null && picked.length > 0 && anchor !== null && picking === null && left.length > 1 && !onBoard && shipPartGroup(all, picked) === null;
+    stack === null && asking === null && picked.length > 0 && anchor !== null && picking === null && left.length > 1 && !onBoard && shipPartGroup(all, picked) === null;
   const ref = useRef<HTMLDivElement>(null);
   usePlaceNear(ref, stack ? stack.anchor : shown ? anchor : null);
   if (stack) {

@@ -1,6 +1,7 @@
 // What the board and the mats offer of the pending input: the locations, ships and players the moves left name, the
 // "Act" chip of each location action among them, and the asked player's cards that start a move. A click picks the
-// target (selection.ts): one move left is sent, several stay in the panel and a popover next to the click.
+// target (selection.ts): one move left is sent once it is confirmed (boardClicks.tsx), several stay in the panel and a
+// popover next to the click.
 import { createContext, useContext, useEffect } from 'react';
 import { recordNamed } from '../wire/schema';
 import type { TableContext } from '../table/tableContext';
@@ -120,6 +121,15 @@ export function withHovered(offer: Offer, hovered: Move | null): Offer {
   }
   const targets = new Map([...offer.targets].filter(([key]) => !keys.includes(key)));
   return { ...offer, targets, picked: new Set([...offer.picked, ...keys]) };
+}
+
+/**
+ * The offer while a click waits for its confirmation: what its move names shows as picked. Everything stays lit, as a
+ * click on another target asks about that one instead.
+ */
+export function withAsked(offer: Offer, asked: Move | null): Offer {
+  const keys = asked ? boardTargets(asked, asked.event?.kind ?? null).map(targetKey) : [];
+  return keys.length === 0 ? offer : { ...offer, picked: new Set([...offer.picked, ...keys]) };
 }
 
 // an answer's row tells the board what it names while the pointer or the focus is on it

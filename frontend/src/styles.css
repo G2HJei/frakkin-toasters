@@ -1853,7 +1853,8 @@ details[open] > summary::before {
     fill: none;
 }
 
-.board-svg .character image {
+.board-svg .character image,
+.outcome .ghost.standee {
     clip-path: polygon(16.09% 0, 83.91% 0, 100% 10.94%, 100% 100%, 0 100%, 0 10.94%);
 }
 
@@ -4388,6 +4389,105 @@ details[open] > summary::before {
     max-height: calc(100vh - 16px);
     overflow: auto;
     padding: 10px 12px;
+}
+
+.confirm-move {
+    z-index: 61;
+    max-width: min(340px, calc(100vw - 16px));
+}
+
+.confirm-move p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+.confirm-move .actions {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 0;
+}
+
+.confirm-move.bare {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    overflow: visible;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.8));
+}
+
+.table-page .confirm-move .actions :is(.primary, .link) {
+    white-space: nowrap;
+}
+
+.table-page .confirm-move.bare .actions .link {
+    padding: 0 11px;
+}
+
+@media (pointer: coarse) {
+    .table-page .confirm-move .actions :is(.primary, .link) {
+        height: 42px;
+    }
+
+    .table-page .confirm-move.bare .actions .link {
+        padding: 0 16px;
+    }
+}
+
+.outcome {
+    --outcome: var(--dradis-glow);
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    animation: outcome-in 160ms ease-out;
+}
+
+.outcome.attack {
+    --outcome: #ff6a5c;
+}
+
+@keyframes outcome-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.outcome .way line {
+    stroke: var(--outcome);
+    stroke-width: 2.5;
+    stroke-dasharray: 7 5;
+}
+
+.outcome .way polygon {
+    fill: var(--outcome);
+}
+
+.outcome .way,
+.outcome .reticle {
+    filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.9));
+}
+
+.outcome .reticle :is(circle, line) {
+    fill: none;
+    stroke: var(--outcome);
+    stroke-width: 2.5;
+}
+
+.outcome .ghost {
+    opacity: 0.8;
+    filter: drop-shadow(0 0 5px var(--outcome));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .outcome {
+        animation: none;
+    }
 }
 
 .target-hint {

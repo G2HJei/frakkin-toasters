@@ -10,6 +10,15 @@ export interface Anchor {
   y: number;
 }
 
+/** The move a click on the board or a mat would send, which waits for its confirmation. */
+export interface Asking {
+  // a number of its own per click: one on the same target asks anew
+  id: number;
+  move: Move;
+  target: Target;
+  anchor: Anchor | null;
+}
+
 interface SelectionState {
   version: number;
   picked: Target[];
@@ -25,6 +34,8 @@ interface SelectionState {
   // the answer under the pointer or the focus in the panel or a popover, whose ships, areas and players the board shows
   // as picked: what a click on it would pick
   hovered: Move | null;
+  // the picks stay under it: a cancel is back where the click was made
+  asking: Asking | null;
   hover(move: Move | null): void;
   pick(target: Target, anchor?: Anchor | null): void;
   // takes one pick away wherever it is, e.g. a ship the panel's picker lets go of
@@ -36,8 +47,12 @@ interface SelectionState {
   back(): void;
   clear(): void;
   startPick(move: Move | null): void;
+  ask(move: Move, target: Target, anchor: Anchor | null): void;
+  cancel(): void;
   sync(version: number): void;
 }
+
+let asked = 0;
 
 export const useSelection = create<SelectionState>((set, get) => ({
   version: 0,
@@ -47,6 +62,7 @@ export const useSelection = create<SelectionState>((set, get) => ({
   pickedShips: [],
   stack: null,
   hovered: null,
+  asking: null,
   hover: (move) => {
     if (get().hovered !== move) {
       set({ hovered: move });
@@ -84,11 +100,13 @@ export const useSelection = create<SelectionState>((set, get) => ({
     const picked = get().picked.slice(0, -1);
     set({ picked, anchor: picked.length > 0 ? get().anchor : null, hovered: null });
   },
-  clear: () => set({ picked: [], anchor: null, picking: null, pickedShips: [], stack: null, hovered: null }),
+  clear: () => set({ picked: [], anchor: null, picking: null, pickedShips: [], stack: null, hovered: null, asking: null }),
   startPick: (move) => set({ picking: move, pickedShips: [], stack: null, hovered: null }),
+  ask: (move, target, anchor) => set({ asking: { id: ++asked, move, target, anchor }, stack: null, hovered: null }),
+  cancel: () => set({ asking: null }),
   sync: (version) => {
     if (get().version !== version) {
-      set({ version, picked: [], anchor: null, picking: null, pickedShips: [], stack: null, hovered: null });
+      set({ version, picked: [], anchor: null, picking: null, pickedShips: [], stack: null, hovered: null, asking: null });
     }
   },
 }));

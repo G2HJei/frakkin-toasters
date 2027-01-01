@@ -1,6 +1,6 @@
 // The pending input as moves: every way the asked viewer can answer it, from the legal answers the engine sends with
-// it. The panel, the board and the mats show the same moves; a click narrows them by what it names, and one move left
-// is sent. The browser adds no rule: a move is an answer the engine listed, or a shape whose filling the engine judges.
+// it. The panel, the board and the mats show the same moves; a click narrows them by what it names, until one is left
+// to send. The browser adds no rule: a move is an answer the engine listed, or a shape whose filling the engine judges.
 import { recordNamed, type TypeRef } from '../wire/schema';
 import type { Followup, InputProjection, LegalAnswers, Pick, SkillCard } from '../wire/types';
 import { isServerFilled } from './eventModel';

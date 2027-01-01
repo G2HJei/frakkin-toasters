@@ -46,7 +46,8 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
 - **The mats** (`players/PlayersPanel.tsx`): the viewer's own first, then the others in turn order. A seat the Trial
   eliminated stays, with the character its player left with.
 - **The settings** (`settings/SettingsDialog.tsx`) hold what changes the game for everyone, which a sandbox's watcher
-  doesn't have, and what only this browser shows (the layout, the playback's speed, the chat's place, the bots' lines).
+  doesn't have, and what only this browser does (the layout, the playback's speed, the confirmation of board clicks,
+  the chat's place, the bots' lines).
   - The host's tools in a standard game (`session/HostToolbar.tsx`): the undo, and the reveal of who the game waits for,
     only while the live game's input is a `Waiting`, a secret pause of others. Neither once the game is over.
   - The seats (`session/SessionPanel.tsx`), while the game runs, send room commands (`roomStore`'s `act`): take a vacant
@@ -291,10 +292,18 @@ the panel ([Answers](frontend.md#answers)).
   location action and the asked player's cards that start a move (`Playable` on his mat). What every move left names
   while each names something else there shows as picked, not lit (the ship "Communications" moves, its two areas lit).
   An ally is a target by its token, a trauma token's kind by its button on the Crossroads board (`BOARD_CARDS`).
-- **A click picks the target**: the only move left is sent, a shape opens its picker in the panel, and several stay in
-  the panel and in `AnswerPopover` beside the click. No popover when every one but a pass is lit on the board, when the
-  action goes on on the board (`goesOnOnBoard`), or for ships that a picker's part takes (`shipPartGroup`). A click on a
-  picked ship takes the pick back (`onUnpick`).
+- **A click picks the target** (`clickTarget` in `input/boardClicks.tsx`): the only move left is asked about, a shape
+  opens its picker in the panel, and several stay in the panel and in `AnswerPopover` beside the click. No popover when
+  every one but a pass is lit on the board, when the action goes on on the board (`goesOnOnBoard`), or for ships that a
+  picker's part takes (`shipPartGroup`). A click on a picked ship takes the pick back (`onUnpick`).
+- **Nothing is sent on a click alone**: the move waits in the selection's `asking` until `ConfirmMove` confirms it, by
+  its button or Enter. Escape, "Cancel" and a click anywhere else take it back to the picks there were; a click on
+  another target asks about that one, and a new question clears it. An answer picked in the panel or in the popover is
+  sent at once, as it says what it does. `outcomeOf` (`input/outcome.ts`) says what the move does on the board, which
+  `boardDrawing.ts` finds places for; words tell the rest: a move with no outcome (an event `OUTCOMES` doesn't list, a
+  board that isn't shown) and one that does more (a card played or discarded). An event that gets its answers on the
+  board and does something visible there has its line in `OUTCOMES`. The player can turn it off ("Confirm board
+  clicks" in the settings, kept in this browser), and a click then sends.
 - **A stack** of a space area with a lit ship is one target, as its ships lie too close to click one. Any stack but
   civilian ships is alike (one type, no pilot, no damage), so a click picks its first lit ship; one of civilian ships
   with several lit asks which, by number.

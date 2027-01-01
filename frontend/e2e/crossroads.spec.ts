@@ -59,7 +59,10 @@ test('a sandbox at 7 distance goes into the Crossroads phase and plays it throug
     const own = board.locator('.cr-button:enabled, .cr-pick');
     if ((await board.isVisible()) && (await own.count()) > 0) {
       const at = random(await own.count());
-      await step(page, () => own.nth(at).click());
+      await step(page, async () => {
+        await own.nth(at).click();
+        await page.locator('.confirm-move .primary').click();
+      });
       onTheBoard++;
     } else {
       await step(page, () => answer(page, random));

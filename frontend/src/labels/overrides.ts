@@ -291,6 +291,46 @@ export const SEND_LABELS: Record<string, string> = {
   ChooseBattlestarDamageTokensEvent: 'Resolve',
 };
 
+/** What a click on the board does, on the button that confirms it, where `ACT_LABELS` says it wrong or not at all. */
+export const CONFIRM_LABELS: Record<string, string> = {
+  LaunchNukeEvent: 'Launch a nuke',
+  NukeBasestarEvent: 'Hit it',
+  MainBatteriesEvent: 'Fire',
+  PlaceCivilianShipEvent: 'Place',
+  EvacuateCivilianShipEvent: 'Evacuate',
+  MoveFromBrigEvent: 'Free',
+  AttorneyEvent: 'Free',
+  SendToBrigEvent: 'Send',
+  ChooseCharacterForBrigEvent: 'Send',
+  CylonPowerSendToBrigEvent: 'Send',
+  SendToSickbayEvent: 'Send',
+  CylonPowerSendToSickbayEvent: 'Send',
+  SendHumanOnNewCapricaEvent: 'Send',
+  DestroyCivilianShipEvent: 'Destroy',
+  DestroyHeavyRaiderEvent: 'Destroy',
+  DestroyBasestarEvent: 'Destroy',
+  DestroyOccupationForceEvent: 'Destroy',
+  DestroyShipsInAreaEvent: 'Destroy',
+  DestroyCylonShipsEvent: 'Destroy',
+  CollateralDamageEvent: 'Destroy',
+  GasGiantEvent: 'Destroy',
+  ScanRaidersEvent: 'Remove',
+  DamageBasestarEvent: 'Damage',
+  DamageChosenBasestarEvent: 'Damage',
+  DamageChosenViperEvent: 'Damage',
+  PlayCrossroadsTokenEvent: 'Play',
+  CrossroadsTargetEvent: 'Pick',
+  ChooseTrialEliminationEvent: 'Eliminate',
+};
+
+/** What the board draws of a move (`input/outcome.ts`), as the button that confirms it says it. */
+export const ACT_LABELS: Record<'launch' | 'move' | 'escort' | 'attack', string> = {
+  launch: 'Launch',
+  move: 'Move',
+  escort: 'Escort',
+  attack: 'Attack',
+};
+
 /**
  * The choices among drawn cards that offer only some of them: what the others, which lie beside the ones to pick, say
  * of themselves (`cardsLeft`).
