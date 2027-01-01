@@ -138,6 +138,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
   until one is repaired.
 - Several Final Five cards seen at once resolve in the order the current player picks. "You Are Executed" leaves the
   game before the execution, so that execution doesn't resolve it again. A look at one's own cards triggers nothing.
+- The unrevealed Personal Goals take their resources at every ending, also when the Cylons have already won: the cards
+  say "by the end of the game", while rule 16.2 has them examined "if the humans may have won". It changes no winning
+  team, only the resources a Cylon Leader's Motive Cards read after it (rule 16.3.1).
 - A hidden Cylon may reveal a Personal Goal, a revealed one can't. "Selfish" takes at least 20 strength. "Sacrifice"
   counts the damaged vipers and the destroyed vipers and assault raptors, the Mark VIIs that start damaged included.
 - "Each revealed Cylon" on a card includes a Cylon Leader who isn't Infiltrating (rule 6.2.1): "Footage Transmitted"

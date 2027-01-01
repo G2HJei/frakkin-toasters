@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.event.action.title.OrderGalacticaToLeaveEven
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveSuperCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.EliminatePlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.FinishTrialEvent;
+import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.EndGameEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.WinChecks;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlResultEvent;
@@ -86,6 +87,8 @@ final class GameStory {
     // the Admiral who ordered Galactica to leave New Caprica, and the leaving until its scope closes
     private Integer                                    orderedToLeave;
     private Leaving                                    leaving;
+    // the resources at 0 as the Cylons won, before the unrevealed Personal Goals took theirs, which lost nothing any more
+    private List<Resource>                             depletedBefore;
 
     /**
      * A jump before the track's end, until its Destination Card is told.
@@ -160,6 +163,7 @@ final class GameStory {
             case LeaveNewCapricaEvent ignored -> leaving = new Leaving(
                     game.boards().newCaprica().lockedShips().size() + game.boards().newCaprica().preparedShips().size(),
                     new EnumMap<>(Resource.class));
+            case CylonsWinEvent ignored -> depletedBefore = depleted(game);
             case SleeperAgentPhaseEvent ignored ->
                     tell(Moment.builder().kind(MomentKind.SLEEPER_AGENT_PHASE).distance(game.distanceTraveled()));
             case null, default -> {
@@ -273,7 +277,7 @@ final class GameStory {
     }
 
     private void lose(GameView game, Resource resource, int amount) {
-        if (scopes.event() instanceof EndGameEvent) {
+        if (scopes.event() instanceof EndGameEvent || scopes.event() instanceof CylonsWinEvent) {
             return; // the unrevealed Personal Goals' price, which no turn cost
         }
         val lost = lostOnTurn.computeIfAbsent(turn, ignored -> new TurnLosses());
@@ -363,8 +367,8 @@ final class GameStory {
         return scopes.event() instanceof EndGameEvent && WinChecks.humansFallShort(game) ? Ending.CYLON_HANDICAP : null;
     }
 
-    private static List<Resource> depleted(GameView game) {
-        return Arrays.stream(Resource.values())
+    private List<Resource> depleted(GameView game) {
+        return depletedBefore != null ? depletedBefore : Arrays.stream(Resource.values())
                 .filter(resource -> game.boards().galactica().level(resource) <= 0).toList();
     }
 

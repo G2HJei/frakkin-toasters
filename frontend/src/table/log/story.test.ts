@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { partArt, partIcon } from '../../art/Words';
 import { eventParts, partsText, rollOutcomeParts, type RollLabel } from '../../labels/describe';
-import { factSentences } from '../../labels/facts';
+import { factKind, factSentences } from '../../labels/facts';
 import type { FactProjection, GameProjection, LogEntry, SkillCard } from '../../wire/types';
 import { tableContext } from '../tableContext';
 import { faceDownBy, lineText, logStory } from './story';
@@ -156,6 +156,18 @@ describe('logStory', () => {
       [null, undefined, "The players voted to add 30 minutes to everyone's time"],
     ]);
     expect(new Set(lines.map((line) => line.key)).size).toBe(3);
+  });
+
+  it.each(['EndGameEvent', 'CylonsWinEvent'])('says at the end that the Personal Goals took a resource, whoever wins (%s)', (kind) => {
+    const facts = [
+      shown({ kind: 'BoardFact.ResourceDecreased', resource: 'MORALE', amount: 1 }),
+      shown({ kind: 'GameFact.GameEnded', winner: 'CYLONS', winnerPlayerNumbers: [] }),
+    ];
+    const end = { ...scope(1, kind, null, ...facts), details: { kind } } as unknown as LogEntry;
+    const lines = logStory([end], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+    const lost = lines.filter((line) => line.told.some((fact) => factKind(fact) === 'BoardFact.ResourceDecreased'));
+
+    expect(lost.map((line) => [lineText(line), line.source && partsText([line.source])])).toEqual([['The fleet loses 1 morale', 'Personal Goal']]);
   });
 
   describe('cards put back on a deck', () => {

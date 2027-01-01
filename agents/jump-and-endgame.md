@@ -44,7 +44,7 @@ Caprica, "Auto Jump" brings Galactica back instead while it is away, and the tra
   (the projections show it faceup). The player loses the titles, draws a Mutiny Card and, when dealt it facedown, another
   Loyalty Card.
 - `EndGameEvent` follows rules 16.1 and 16.2: each unrevealed Personal Goal of a human reduces its resource by 1
-  (`LoyaltyCard.personalGoalResource`), and the Cylons win if a resource is 0, or by the handicap of a game with
+  (`EndGame.takePersonalGoals`, `LoyaltyCard.personalGoalResource`), and the Cylons win if a resource is 0, or by the handicap of a game with
   `GameOptions.cylonHandicap` (`WinChecks.humansFallShort`): a "You Are a Cylon" card is still in the Loyalty deck, and
   a resource is at 1, 5 Galactica locations are damaged or a centurion is one space from the end. It changes no level,
   so the Motive Cards read them as they are, and only the winning team. Every ending goes through
@@ -86,9 +86,11 @@ another ship takes the discard. Its locations (`location/demetrius/`) are never 
 - `WinChecks` (`event/endgame/`) holds the Cylon wins that happen at once (rule 16.1): a centurion at the end of the
   Boarding Party track, and 6 damaged Galactica locations. The engine asks after every event, and `ScopeClosed` records
   the result with the event's followup, so restore never runs the checks. The resource check stays in `EndTurnEvent`.
-- `CylonsWinEvent` ends the game for the Cylons through `EndGame.end` (the `GameEnded` fact), and `GameView.outcome()` gives the winning `Team`,
-  which `Finished(winner)` reports, and `GameView.winners()` the players who won. A test script that plays to the end has to end the game, e.g. with a
-  `CylonsWinEvent`.
+- `CylonsWinEvent` ends the game for the Cylons: the unrevealed Personal Goals take their resources as at the final
+  jump, which a Cylon Leader's Motive Cards wait for (rule 16.3.1, choices.md), and then `EndGame.end` (the
+  `GameEnded` fact). What the goals empty then isn't what lost the game (`GameStory.depletedBefore`).
+  `GameView.outcome()` gives the winning `Team`, which `Finished(winner)` reports, and `GameView.winners()` the players
+  who won. A test script that plays to the end has to end the game, e.g. with a `CylonsWinEvent`.
 - Titles in the "Brig" (rules 4.4.2.3 and 4.4.3.2; "Detention" takes none, rule 9.8.2): `DetermineNextAdmiralEvent` and `DetermineNextCagEvent` pick the
   highest in line outside the "Brig", and when every human is in it, the highest in line there.
   `LineOfSuccessionSelector.nextInLine` skips revealed Cylons, and `calcNextInLine` leaves a title given away with the

@@ -41,6 +41,7 @@ function ownCause(entry: ScopeLog): string | null {
     case 'EliminatePlayerEvent':
       return LOSS_CAUSES.elimination;
     case 'EndGameEvent':
+    case 'CylonsWinEvent':
       return LOSS_CAUSES.personalGoal;
   }
   for (const fact of entry.facts ?? []) {

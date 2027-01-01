@@ -81,6 +81,15 @@ public final class Endings {
         if (winner.get() == Team.HUMANS) {
             return reached && depleted.isEmpty() ? Optional.of(humansWin(game.objective())) : Optional.empty();
         }
+        // These two and the last character end the game at once, and then the Personal Goals may still empty a resource.
+        val galactica = game.boards().galactica();
+        val damaged = LocationsArea.GALACTICA.locations().stream().filter(galactica::isDamaged).count();
+        if (damaged >= DAMAGED_LOCATIONS_TO_DESTROY_GALACTICA) {
+            return Optional.of(Ending.GALACTICA_DESTROYED);
+        }
+        if (galactica.boardingPartyTrack().containsValue(BoardingParty.HUMANS_LOSE)) {
+            return Optional.of(Ending.BOARDED);
+        }
         // the Trial eliminated the last human (rule 15.4.1, choices.md)
         if (game.crossroads() != null && game.players().stream().noneMatch(PlayerView::isHuman)) {
             return Optional.of(Ending.NO_HUMAN_LEFT);
@@ -91,22 +100,12 @@ public final class Endings {
         if (reached && WinChecks.humansFallShort(game)) {
             return Optional.of(Ending.CYLON_HANDICAP);
         }
-        if (depleted.isPresent()) {
-            return depleted;
-        }
-        val galactica = game.boards().galactica();
-        val damaged = LocationsArea.GALACTICA.locations().stream().filter(galactica::isDamaged).count();
-        if (damaged >= DAMAGED_LOCATIONS_TO_DESTROY_GALACTICA) {
-            return Optional.of(Ending.GALACTICA_DESTROYED);
-        }
-        if (galactica.boardingPartyTrack().containsValue(BoardingParty.HUMANS_LOSE)) {
-            return Optional.of(Ending.BOARDED);
-        }
-        if (Arrays.stream(Character.values()).noneMatch(character -> SelectCharacterEventProcessor.canBeSelected(game,
-                character))) {
+        if (game.players().stream().anyMatch(player -> player.character() == null)
+                && Arrays.stream(Character.values()).noneMatch(character ->
+                SelectCharacterEventProcessor.canBeSelected(game, character))) {
             return Optional.of(Ending.NO_CHARACTER_LEFT);
         }
-        return Optional.empty();
+        return depleted;
     }
 
     // the final jump's distance, or New Caprica left behind on the Admiral's order (rule 14.6)

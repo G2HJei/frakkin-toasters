@@ -50,6 +50,16 @@ class EndingsTest extends TestHarness {
         assertEquals(Optional.of(BOARDED), Endings.classify(game));
     }
 
+    // The Cylons have won by then, and the unrevealed Personal Goals still take their resources.
+    @Test
+    void aResourceThePersonalGoalsEmptyAfterwardsIsNotTheEnding() {
+        LocationsArea.GALACTICA.locations().stream().limit(6).forEach(galacticaBoard::damage);
+        ops.galactica().decreaseResource(Resource.FOOD, galacticaBoard.food());
+        ops.endGame(CYLONS, List.of());
+
+        assertEquals(Optional.of(GALACTICA_DESTROYED), Endings.classify(game));
+    }
+
     @Test
     void theHumansReachKobol() {
         reachKobol();

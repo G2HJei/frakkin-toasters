@@ -306,6 +306,21 @@ class GameReporterTest {
         assertNull(end().ending());
     }
 
+    // An unrevealed Personal Goal takes its resource once the Cylons have won, and the last of it lost them nothing.
+    @Test
+    void aResourceAPersonalGoalEmptiesAfterTheCylonsWonIsNotWhatLostTheGame() {
+        val goal = all(new CreateLoyaltyDeckEvent(), new GiveLoyaltyCardToPlayerEvent(2, LoyaltyCard.NOT_CYLON_SELFISH));
+        start(all(setUp(), goal, all(new LoseResourceEvent(Resource.FUEL, 7), new LoseResourceEvent(Resource.MORALE, 10)), CYLONS_WIN));
+        assertEquals(0, report().resources().getLast().fuel());
+        assertEquals(Ending.RESOURCES_DEPLETED, end().ending());
+        assertEquals(List.of(Resource.MORALE), end().depleted());
+
+        start(all(setUp(), goal, single(new LoseResourceEvent(Resource.FUEL, 7)), CYLONS_WIN));
+        assertEquals(0, report().resources().getLast().fuel());
+        assertNull(end().ending());
+        assertEquals(7, story(MomentKind.WORST_TURN).getFirst().losses().get(Resource.FUEL));
+    }
+
     // The last of each resource counts, not what is lost of it after.
     @Test
     void theEndNamesTheCardsThatLostTheGame() {
