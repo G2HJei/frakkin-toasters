@@ -78,6 +78,7 @@ final class TalkSchema {
             case ORDER_PLAY_CARD -> new OrderRequest(new Promise(Promise.Kind.PLAY_CARD));
             case ORDER_USE_LOCATION -> new OrderRequest(new Promise(Promise.Kind.USE_LOCATION, Location.PRESIDENTS_OFFICE));
             case ORDER_LEAVE_SICKBAY -> new OrderRequest(new Promise(Promise.Kind.LEAVE_SICKBAY));
+            case ORDER_LEAVE_MEDICAL_CENTER -> new OrderRequest(new Promise(Promise.Kind.LEAVE_MEDICAL_CENTER));
             case ROLL -> new RollRequest();
             case CYLON -> new Claim(Character.KARA_STARBUCK_THRACE, true);
             case HUMAN -> new Claim(Character.SAUL_TIGH, false);

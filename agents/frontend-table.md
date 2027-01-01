@@ -87,7 +87,7 @@ line keeps the facts it tells (`told`). For a new event or fact:
   it (`TAKES_THE_DAMAGE`), and has a line of its own where nobody chose (`placeHitOrInjured`).
 - **What is left out**: a pass, so a step where nobody did anything has no header; a miracle ability left unused
   (`leavesMiracleUnused`), told as when nobody could use it; a scope that only asks; an event about no player that
-  changed nothing; the jump preparation track that starts over after a jump; what the lines around it tell already: a
+  changed nothing; a send that came too late to do anything (`comesTooLate`); the jump preparation track that starts over after a jump; what the lines around it tell already: a
   launch (`SAY_THE_LAUNCH`), a look at the top card (`SAY_THE_LOOK`), a send to the "Brig" or "Sickbay" that the line of
   what sent him named (`sendSaid`), a battlestar hit after the roll that says so (`hitSaid`), the raiders of an area
   that activate, unless a player is asked what they do (`areaSaid`), the rest of an effect on ships taken one at a time

@@ -10853,7 +10853,7 @@
     },
     "MomentKind" : {
       "kind" : "enum",
-      "values" : [ "JUMPED", "LEGENDARY_DISCOVERY", "MISSION_COMPLETED", "SLEEPER_AGENT_PHASE", "CYLON_CIVIL_WAR", "CYLON_REVEALED", "SUPER_CRISIS", "BRIGGED", "EXECUTED", "ELIMINATED", "PERSONAL_GOAL_REVEALED", "MOTIVE_CARD_REVEALED", "MIRACLE_USED", "NUKE_LAUNCHED", "BASESTAR_DESTROYED", "GALACTICA_BOARDED", "PEGASUS_DESTROYED", "LEFT_NEW_CAPRICA", "WORST_TURN", "GAME_ENDED" ]
+      "values" : [ "JUMPED", "LEGENDARY_DISCOVERY", "MISSION_COMPLETED", "SLEEPER_AGENT_PHASE", "CYLON_CIVIL_WAR", "CYLON_REVEALED", "SUPER_CRISIS", "BRIGGED", "DETAINED", "EXECUTED", "ELIMINATED", "PERSONAL_GOAL_REVEALED", "MOTIVE_CARD_REVEALED", "MIRACLE_USED", "NUKE_LAUNCHED", "BASESTAR_DESTROYED", "GALACTICA_BOARDED", "PEGASUS_DESTROYED", "LEFT_NEW_CAPRICA", "WORST_TURN", "GAME_ENDED" ]
     },
     "MoralCompassEvent" : {
       "kind" : "record",
@@ -21159,6 +21159,7 @@
       "ORDER_PLAY_CARD" : "Give me an Executive Order: I'll play a card",
       "ORDER_USE_LOCATION" : "Give me an Executive Order: I'll use {location}",
       "ORDER_LEAVE_SICKBAY" : "Give me an Executive Order: I'll leave Sickbay",
+      "ORDER_LEAVE_MEDICAL_CENTER" : "Give me an Executive Order: I'll leave the Medical Center",
       "ROLL" : "Can somebody play Strategic Planning on my roll?",
       "CYLON" : "{character} is a Cylon",
       "HUMAN" : "{character} is human",
@@ -21307,6 +21308,9 @@
     }, {
       "template" : "ORDER_LEAVE_SICKBAY",
       "text" : "Give me an Executive Order: I'll leave Sickbay"
+    }, {
+      "template" : "ORDER_LEAVE_MEDICAL_CENTER",
+      "text" : "Give me an Executive Order: I'll leave the Medical Center"
     }, {
       "template" : "ROLL",
       "text" : "Can somebody play Strategic Planning on my roll?"

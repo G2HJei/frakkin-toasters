@@ -58,6 +58,8 @@ describe('momentLabel', () => {
   });
 
   it('names what a moment came from', () => {
+    expect(label({ kind: 'BRIGGED', character: 'TOM_ZAREK' })).toBe('Tom Zarek is sent to the “Brig” from the Admiral\'s Quarters');
+    expect(label({ kind: 'DETAINED', character: 'TOM_ZAREK' })).toBe('Tom Zarek is sent to Detention from the Admiral\'s Quarters');
     expect(label({ kind: 'EXECUTED', character: 'TOM_ZAREK', causes: [cause({ location: 'AIRLOCK' })] })).toBe('Tom Zarek is executed (Airlock)');
     expect(label({ kind: 'EXECUTED', character: 'TOM_ZAREK', causes: [cause({ quorumCard: 'EXECUTE_PRISONER' })] })).toBe('Tom Zarek is executed (Execute Prisoner)');
     expect(label({ kind: 'BASESTAR_DESTROYED', causes: [cause({ mission: 'ATTACK_ON_THE_COLONY' })] })).toBe('A basestar is destroyed (Attack on the Colony)');

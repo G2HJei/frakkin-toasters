@@ -1,9 +1,10 @@
 // The words of a move: a group's title (the action, the card, the location), what tells its moves apart, and what a
 // shape asks to pick. Names only, never a card's printed text.
 import { leftBehindText } from '../labels/newCaprica';
-import { componentValueLabel, constantLabel, OPTION_TEMPLATES, optionEventParts, optionLabel, optionParts, partsText, typeLabel, type LabelContext, type Part as WordPart } from '../labels/describe';
+import { componentValueLabel, constantLabel, fillTemplate, OPTION_TEMPLATES, optionEventParts, optionLabel, optionParts, partsText, typeLabel, type LabelContext, type Part as WordPart } from '../labels/describe';
 import { humanizeType } from '../labels/humanize';
 import { PART_LABELS, SEND_LABELS, TYPE_LABELS } from '../labels/overrides';
+import { TITLE_TEMPLATES } from '../labels/templates';
 import { recordNamed, type TypeRef } from '../wire/schema';
 import type { Pick } from '../wire/types';
 import { isServerFilled } from './eventModel';
@@ -59,7 +60,8 @@ export function groupTitle(group: MoveGroup, context: LabelContext): string {
   if (record?.interfaces.includes('SkillCardEvent') && card?.type) {
     return constantLabel('SkillCardType', card.type);
   }
-  return typeLabel(group.kind);
+  const title = TITLE_TEMPLATES[group.kind];
+  return title && first?.event ? partsText(fillTemplate(title, first.event, group.kind, context)) : typeLabel(group.kind);
 }
 
 export function moveDetail(move: Move, components: string[], context: LabelContext): string {

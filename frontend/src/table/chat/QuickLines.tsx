@@ -11,7 +11,7 @@ import { Segmented } from '../settings/Setting';
 import { TableDialog } from '../TableDialog';
 import { CardCounters } from './CardCounters';
 import { LineChoice, LinePill } from './LinePill';
-import { countsText, holds, lineText, locationsOf, othersOf, pledgeOf, promisesOf, TALK, type LineKind, type Pledged, type SimpleTemplate, type TalkLine } from './lines';
+import { countsText, holds, leavesInjured, lineText, locationsOf, othersOf, pledgeOf, promisesOf, TALK, type LineKind, type Pledged, type SimpleTemplate, type TalkLine } from './lines';
 import { questionsNow, type Question } from './replies';
 import { useTableTalk, type TableTalk } from './tableTalk';
 import { questionLine, soloCards } from './typeAhead';
@@ -287,7 +287,7 @@ function linesOf(kind: LineKind, { game, me, moment }: TableTalk, cards: Paramet
     case 'ORDER': {
       const promises = promisesOf(me);
       const locations = locationsOf(game);
-      const promise = promises.find((one) => one === choices.promise) ?? (me.location === 'SICKBAY' ? 'ORDER_LEAVE_SICKBAY' : 'ORDER');
+      const promise = promises.find((one) => one === choices.promise) ?? leavesInjured(me) ?? 'ORDER';
       const location = choices.location ?? (me.location && locations.includes(me.location) ? me.location : locations[0]);
       const words = (
         <>

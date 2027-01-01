@@ -418,10 +418,10 @@ export const EVENT_TEMPLATES: Record<string, string> = {
 
   RevealCylonEvent: '{playerNumber} reveals {card}',
   RevealCylonOnExecutionEvent: '{playerNumber} reveals {card}',
-  FinishCylonRevealEvent: '{playerNumber} goes to {Location:RESURRECTION_SHIP}',
+  FinishCylonRevealEvent: '{playerNumber} {$stays?stays at:goes to} {Location:RESURRECTION_SHIP}',
   GiveTitlesToNextInLineEvent: 'The titles of {playerNumber} go to the next in line',
   GiveLoyaltyCardsEvent: '{playerNumber} hands the Loyalty Cards to {recipientPlayerNumber}',
-  ReturnToResurrectionShipEvent: '{playerNumber} ends the Infiltration on {Location:RESURRECTION_SHIP}',
+  ReturnToResurrectionShipEvent: '{playerNumber} ends the Infiltration at {Location:RESURRECTION_SHIP}',
   RevealMotiveCardEvent: '{playerNumber} reveals {card}',
   RevealPersonalGoalEvent: '{playerNumber} reveals {card}[, discarding {discards}]',
   LookAtLoyaltyCardEvent: '{playerNumber} looks at a Loyalty Card of {targetPlayerNumber}',
@@ -534,7 +534,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   MeticulousEvent: '{playerNumber} ends the Infiltration at {location}',
   EndRemoteActionEvent: '{playerNumber} is done acting from afar',
   EndCapricaCrisisEvent: 'The Crisis Card played at Caprica is done',
-  EndInfiltrationEvent: '{playerNumber} goes back to {Location:RESURRECTION_SHIP}',
+  EndInfiltrationEvent: '{playerNumber} {$stays?stays at:goes back to} {Location:RESURRECTION_SHIP}',
 
   PutCrisisCardOnTopEvent: 'Setup: {card} on top of the Crisis deck',
   PutDestinationCardOnTopEvent: 'Setup: {card} on top of the Destination deck',
@@ -688,6 +688,12 @@ export const OPTION_TEMPLATES: Record<string, string> = {
   ShipyardEvent: '[Evacuate a civilian ship to {launchArea}|Prepare a civilian ship]',
   PlaceLockedShipEvent: '{top?Put it back on top:Put it at the bottom}',
   MeticulousEvent: '{location=RESURRECTION_SHIP:Return to|HUB_DESTROYED:Return to|MEDICAL_CENTER:Return to|*:Go to} {location}{location=RESURRECTION_SHIP:|HUB_DESTROYED:|MEDICAL_CENTER:|*: and take another action}',
+};
+
+/** The titles of the groups of answers that name a place, which their first answer settles (`withPlaces`). */
+export const TITLE_TEMPLATES: Record<string, string> = {
+  ReturnToResurrectionShipEvent: 'Return to {Location:RESURRECTION_SHIP}',
+  MoveFromBrigEvent: 'Free someone from {Location:BRIG}',
 };
 
 /** The name of a choice among cards (`input/AnswerPanel.tsx`, `CardChoice`). */

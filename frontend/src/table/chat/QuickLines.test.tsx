@@ -220,7 +220,7 @@ describe('the quick lines', () => {
     expect(within(within(helper()).getByLabelText('the character')).getAllByRole('option')).toHaveLength(1);
   });
 
-  it('promise to leave "Sickbay" only from there', () => {
+  it('promise to leave "Sickbay" or the "Medical Center" only from there', () => {
     const { show } = renderChat();
     open();
     expect(within(helper()).queryByRole('option', { name: "I'll leave Sickbay" })).toBeNull();
@@ -228,6 +228,11 @@ describe('the quick lines', () => {
     show(game({}, { location: 'SICKBAY' }));
 
     expect(line("Give me an Executive Order: I'll leave Sickbay")).toBeInTheDocument();
+
+    show(game({}, { location: 'MEDICAL_CENTER' }));
+
+    expect(line("Give me an Executive Order: I'll leave the Medical Center")).toBeInTheDocument();
+    expect(within(helper()).queryByRole('option', { name: "I'll leave Sickbay" })).toBeNull();
   });
 
   it('start from the card somebody asked for', () => {

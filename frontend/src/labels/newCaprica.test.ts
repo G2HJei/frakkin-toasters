@@ -5,12 +5,11 @@ import { deckRows, stackSections } from '../table/board/decks';
 import { tableContext } from '../table/tableContext';
 import type { GameProjection, InputProjection, Moment } from '../wire/types';
 import { eventLabel, type LabelContext } from './describe';
-import { leftBehindText, sentTo } from './newCaprica';
+import { leftBehindText } from './newCaprica';
 import { momentLabel } from './results';
 import { rule, ruleFor } from './rules';
 
 const context = { playerName: (player: number) => `Player ${player}` } as unknown as LabelContext;
-const standing = (where: Record<number, string>): LabelContext => ({ ...context, locationOf: (player) => where[player] ?? null });
 
 describe("the Admiral's order to leave New Caprica", () => {
   it('says what it leaves behind', () => {
@@ -42,24 +41,6 @@ describe("the Admiral's order to leave New Caprica", () => {
     expect(table.leftOnNewCaprica?.()).toEqual({ ships: 5, humans: 2 });
     expect(moveDetail(order, ['playerNumber'], table)).toBe('leaves 5 ships and 2 humans on New Caprica');
     expect(tableContext({ ...game, newCaprica: { ...game.newCaprica, step: null } } as GameProjection, false, 1).leftOnNewCaprica?.()).toBeNull();
-  });
-});
-
-describe('the words of a send under New Caprica', () => {
-  it('name "Detention" and the "Medical Center" for a target on New Caprica, the "Brig" and "Sickbay" elsewhere', () => {
-    const onNewCaprica = standing({ 2: 'RESISTANCE_HQ' });
-    const onGalactica = standing({ 2: 'COMMAND' });
-
-    expect(eventLabel({ kind: 'SendToSickbayEvent', targetPlayerNumber: 2 }, onNewCaprica)).toContain('Medical Center');
-    expect(eventLabel({ kind: 'SendToBrigEvent', targetPlayerNumber: 2, location: null }, onNewCaprica)).toContain('Detention');
-    expect(eventLabel({ kind: 'CylonPowerSendToBrigEvent', playerNumber: 1, targetPlayerNumber: 2 }, onNewCaprica)).toContain('Detention');
-    expect(eventLabel({ kind: 'SendToSickbayEvent', targetPlayerNumber: 2 }, onGalactica)).toContain('Sickbay');
-    expect(eventLabel({ kind: 'SendToBrigEvent', targetPlayerNumber: 2, location: null }, onGalactica)).toContain('Brig');
-  });
-
-  it('leave the other words alone', () => {
-    const template = '{playerNumber} leaves {Location:BRIG}';
-    expect(sentTo(template, 'LeaveBrigEvent', { playerNumber: 2 }, () => 'DETENTION')).toBe(template);
   });
 });
 

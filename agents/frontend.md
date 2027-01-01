@@ -135,9 +135,12 @@ the player it names ("Choose the top option of Riots").
   a choice's options, which may tell what he holds, so the others read its topic, or what it asks where the topic
   doesn't say (`CHOICES`), led by the abilities and the Quorum Cards in play it offers (`WaitingFor.offers`). A secret
   input says only that someone may play a card, and what for by its topic (`SECRET_TOPICS`, `SECRET_WINDOWS`).
-- `newCaprica.ts`: `sentTo`, which `fillTemplate` asks so that the words of a send name "Detention" and the "Medical
-  Center" for a target on New Caprica (an option names no place before it runs), and the Admiral's order's detail. The
-  context's `objective` makes `EndGameEvent` "The game ends" there, where no final jump ends it.
+- `places.ts`: `withPlaces`, which `fillTemplate` asks for the place the rules put in another's stead, as the events
+  name none: "Detention" and the "Medical Center" for a target on New Caprica, and for the "Resurrection Ship" the
+  "Medical Center" while Galactica is away, or "Hub Destroyed". It asks the context where the player stands
+  (`locationOf`, `resurrectionLocation`): the table answers with the game as it is, the log as it was at the line.
+- `newCaprica.ts` words the Admiral's order's detail. The context's `objective` makes `EndGameEvent` "The game ends"
+  there, where no final jump ends it.
 - `results.ts` words the results, `statistics.ts` a player's counts there and over his games, `rules.ts` the [reference](frontend-table.md#reference), `gameOptions.ts` the options,
   `achievements.ts` the achievements, `connection.ts` a connection that is down, `tips.ts` the tips shown while the game waits for someone else.
 

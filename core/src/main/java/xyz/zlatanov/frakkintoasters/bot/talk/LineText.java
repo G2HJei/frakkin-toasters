@@ -66,6 +66,7 @@ public final class LineText {
         ORDER_PLAY_CARD("Give me an Executive Order: I'll play a card"),
         ORDER_USE_LOCATION("Give me an Executive Order: I'll use {location}"),
         ORDER_LEAVE_SICKBAY("Give me an Executive Order: I'll leave Sickbay"),
+        ORDER_LEAVE_MEDICAL_CENTER("Give me an Executive Order: I'll leave the Medical Center"),
         ROLL("Can somebody play Strategic Planning on my roll?"),
         CYLON("{character} is a Cylon"),
         HUMAN("{character} is human"),
@@ -242,6 +243,7 @@ public final class LineText {
                 case PLAY_CARD -> Template.ORDER_PLAY_CARD.text();
                 case USE_LOCATION -> Template.ORDER_USE_LOCATION.filled(name(location));
                 case LEAVE_SICKBAY -> Template.ORDER_LEAVE_SICKBAY.text();
+                case LEAVE_MEDICAL_CENTER -> Template.ORDER_LEAVE_MEDICAL_CENTER.text();
             };
             case RollRequest ignored -> Template.ROLL.text();
             case Claim(var character, var cylon) -> (cylon ? Template.CYLON : Template.HUMAN).filled(name(character));
@@ -351,6 +353,7 @@ public final class LineText {
             case ORDER_USE_LOCATION -> unquoted(named).map(LOCATION_FORMS::get)
                     .map(location -> new OrderRequest(new Promise(Promise.Kind.USE_LOCATION, location)));
             case ORDER_LEAVE_SICKBAY -> Optional.of(new OrderRequest(new Promise(Promise.Kind.LEAVE_SICKBAY)));
+            case ORDER_LEAVE_MEDICAL_CENTER -> Optional.of(new OrderRequest(new Promise(Promise.Kind.LEAVE_MEDICAL_CENTER)));
             case ROLL -> Optional.of(new RollRequest());
             case CYLON -> character(named, inGame).map(character -> new Claim(character, true));
             case HUMAN -> character(named, inGame).map(character -> new Claim(character, false));

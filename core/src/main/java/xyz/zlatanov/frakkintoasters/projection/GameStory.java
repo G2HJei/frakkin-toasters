@@ -57,6 +57,7 @@ import java.util.TreeMap;
 
 import static xyz.zlatanov.frakkintoasters.projection.GameReporter.playerOf;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.DETENTION;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.BLIND_JUMP;
 
 /**
@@ -198,10 +199,10 @@ final class GameStory {
                 emptiedBy.put(resource, cause(game));
             }
         }
-        if (fact instanceof PlayerFact.CharacterMoved(var character, var to) && to == BRIG) {
+        if (fact instanceof PlayerFact.CharacterMoved(var character, var to) && (to == BRIG || to == DETENTION)) {
             val player = playerOf(game, character);
             if (player != null && isSentByTheAdmiralsQuarters(game, player)) {
-                tell(by(game, MomentKind.BRIGGED, player));
+                tell(by(game, to == BRIG ? MomentKind.BRIGGED : MomentKind.DETAINED, player));
             }
         }
     }

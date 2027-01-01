@@ -1122,7 +1122,7 @@ public final class BotMemory {
                         || MutinyCardEvent.class.isAssignableFrom(scope.event()));
                 case USE_LOCATION -> scope.details() instanceof LocationEvent used
                         && used.location() == order.promise.location();
-                case LEAVE_SICKBAY -> !sickbay(order.target);
+                case LEAVE_SICKBAY, LEAVE_MEDICAL_CENTER -> !sickbay(order.target);
             };
         }
         if (scope.event() == GrantEvent.class && scope.actor() == order.target) {
@@ -1137,7 +1137,7 @@ public final class BotMemory {
         return switch (promise.kind()) {
             case ESCORT -> inSpace(civilianShips);
             case ATTACK -> inSpace(cylonShips);
-            case LEAVE_SICKBAY -> sickbay(player);
+            case LEAVE_SICKBAY, LEAVE_MEDICAL_CENTER -> sickbay(player);
             case PLAY_CARD -> true;
             // whoever gave the order may have left it nothing to do
             case USE_LOCATION -> switch (promise.location()) {

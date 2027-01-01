@@ -1592,6 +1592,99 @@ describe('logStory', () => {
         expect([...brig, ...sickbay].map(lineText)).toEqual(['William Adama is sent to Detention', 'William Adama goes to the Medical Center']);
       });
 
+      describe('whose words name another place', () => {
+        const moved = (character: string, to: string) => shown({ kind: 'PlayerFact.CharacterMoved', character, to });
+        const SETTLED = event(10, { kind: 'NewCapricaPhaseEvent' }, shown({ kind: 'NewCapricaFact.PhaseStarted' }), moved('TOM_ZAREK', 'RESISTANCE_HQ'), moved('CAVIL', 'OCCUPATION_AUTHORITY'));
+        const RETURNED = event(11, { kind: 'GalacticaReturnsEvent' }, shown({ kind: 'NewCapricaFact.GalacticaReturned' }));
+        const HUB_DESTROYED = event(12, { kind: 'FlipCylonOverlayEvent' }, shown({ kind: 'BoardFact.CylonOverlayFlipped' }));
+        const told = (before: LogEntry[], ...entries: LogEntry[]) => {
+          const start = [selected(1, 1, 'CAVIL'), selected(2, 2, 'TOM_ZAREK'), ...before];
+          return linesOf(...start, ...entries)
+            .slice(linesOf(...start).length)
+            .map(lineText);
+        };
+        const child = (scopeId: number, parentId: number, details: Record<string, unknown>, ...facts: FactProjection[]) => ({ ...event(scopeId, details, ...facts), parentId }) as LogEntry;
+
+        it.each([
+          ['in any game', [], 'RESURRECTION_SHIP', 'the Resurrection Ship'],
+          ['once the hub is destroyed', [HUB_DESTROYED], 'HUB_DESTROYED', 'Hub Destroyed'],
+          ['while Galactica is away', [SETTLED], 'MEDICAL_CENTER', 'the Medical Center'],
+          ['after its return', [SETTLED, RETURNED], 'RESURRECTION_SHIP', 'the Resurrection Ship'],
+        ])('tells where a Cylon executed or back from an Infiltration goes, %s', (_, before, to, place) => {
+          const executed = [
+            event(20, { kind: 'RevealCylonOnExecutionEvent', playerNumber: 2, card: 'CYLON_REDUCE_MORALE' }, shown({ kind: 'PlayerFact.LoyaltyCardRevealed', playerNumber: 2, card: 'CYLON_REDUCE_MORALE' })),
+            child(21, 20, { kind: 'FinishCylonRevealEvent', playerNumber: 2, drawsSuperCrisisCard: false }, moved('TOM_ZAREK', to)),
+          ];
+          const ended = shown({ kind: 'PlayerFact.InfiltrationEnded', playerNumber: 1 });
+
+          expect(told(before, ...executed)[1]).toBe(`goes to ${place}`);
+          expect(told(before, event(20, { kind: 'ReturnToResurrectionShipEvent', playerNumber: 1 }, ended, moved('CAVIL', to)))).toEqual([`ends the Infiltration at ${place}`]);
+          expect(told(before, event(20, { kind: 'EndInfiltrationEvent', playerNumber: 1 }, ended, moved('CAVIL', to)))).toEqual([`goes back to ${place}`]);
+        });
+
+        it('says that a Cylon who is in the "Medical Center" already stays there', () => {
+          const injured = event(13, { kind: 'SendToSickbayEvent', targetPlayerNumber: 2 }, moved('TOM_ZAREK', 'MEDICAL_CENTER'));
+          const gained = shown({ kind: 'PlayerFact.CardsGained', playerNumber: 2, pile: 'SUPER_CRISIS', cards: ['BOMB_ON_COLONIAL_1'] });
+          const finish = event(20, { kind: 'FinishCylonRevealEvent', playerNumber: 2, drawsSuperCrisisCard: true }, gained);
+
+          expect(told([SETTLED, injured], finish)[0]).toContain('stays at the Medical Center');
+        });
+
+        it('leaves the place to the answer where "Meticulous" asks for it', () => {
+          const meticulous = { kind: 'MeticulousEvent', playerNumber: 1, location: 'SHIPYARD' };
+          const lines = told(
+            [SETTLED],
+            event(20, { kind: 'ReturnToResurrectionShipEvent', playerNumber: 1 }),
+            { kind: 'ChoiceLog', scopeId: 20, chooser: 1, option: { kind: 'Single', event: meticulous }, at: null } as unknown as LogEntry,
+            child(21, 20, meticulous, shown({ kind: 'PlayerFact.InfiltrationEnded', playerNumber: 1 }), moved('CAVIL', 'SHIPYARD')),
+          );
+          expect(lines).toEqual(['ends the Infiltration at the Shipyard']);
+        });
+
+        it('tells once where a reveal sends someone, by where he stood then', () => {
+          const sent = [
+            event(20, { kind: 'CylonPowerSendToBrigEvent', playerNumber: 1, targetPlayerNumber: 2 }),
+            child(21, 20, { kind: 'SendToBrigEvent', targetPlayerNumber: 2, location: null }, moved('TOM_ZAREK', 'DETENTION')),
+            event(22, { kind: 'MoveFromBrigEvent', targetPlayerNumber: 2, destination: 'SHIPYARD' }, moved('TOM_ZAREK', 'SHIPYARD')),
+            event(23, { kind: 'MoveEvent', playerNumber: 2, destination: 'COMMAND' }, moved('TOM_ZAREK', 'COMMAND')),
+            event(24, { kind: 'CylonPowerSendToBrigEvent', playerNumber: 1, targetPlayerNumber: 2 }),
+            child(25, 24, { kind: 'SendToBrigEvent', targetPlayerNumber: 2, location: null }, moved('TOM_ZAREK', 'BRIG')),
+          ];
+          const lines = told([SETTLED], ...sent);
+
+          expect(lines).toHaveLength(4);
+          expect(lines[0]).toBe('sends Tom Zarek to Detention');
+          expect(lines[1]).toContain('leaves Detention for the Shipyard');
+          expect(lines[3]).toBe('sends Tom Zarek to the Brig');
+        });
+
+        it('sends a pilot to the "Brig", though he launched from New Caprica', () => {
+          const pilots = event(
+            14,
+            { kind: 'AlertViperPilotEvent', playerNumber: 2, viperId: 7 },
+            shown({ kind: 'ShipFact.ShipMoved', shipId: 7, from: 'RESERVES', to: 'GALACTICA_SPACE', location: 'GALACTICA_SPACE_5_6' }),
+            shown({ kind: 'PlayerFact.CharacterRemovedFromBoards', character: 'TOM_ZAREK' }),
+            shown({ kind: 'ShipFact.PilotChanged', shipId: 7, pilot: 'TOM_ZAREK' }),
+          );
+          expect(told([SETTLED, RETURNED, pilots], event(20, { kind: 'AdmiralsQuartersEvent', playerNumber: 1, targetPlayer: 2 }))[0]).toContain('to the Brig');
+          expect(told([SETTLED, RETURNED], event(20, { kind: 'AdmiralsQuartersEvent', playerNumber: 1, targetPlayer: 2 }))[0]).toContain('to Detention');
+        });
+
+        it('says nothing of a send that comes too late', () => {
+          const romo = selected(3, 3, 'ROMO_LAMPKIN');
+          const late = event(20, { kind: 'KleptomaniaBrigEvent', playerNumber: 3 });
+          const at = (to: string) => event(15, { kind: 'SendToBrigEvent', targetPlayerNumber: 3, location: null }, moved('ROMO_LAMPKIN', to));
+          const revealed = event(16, { kind: 'RevealCylonEvent', playerNumber: 3, card: 'CYLON_REDUCE_MORALE' }, shown({ kind: 'PlayerFact.LoyaltyCardRevealed', playerNumber: 3, card: 'CYLON_REDUCE_MORALE' }));
+          const replaced = selected(17, 3, 'LAURA_ROSLIN');
+
+          expect(told([romo, at('COMMAND')], late)).toEqual(['goes to the Brig at the end of the turn']);
+          expect(told([romo, at('BRIG')], late)).toEqual([]);
+          expect(told([romo, at('COMMAND'), revealed], late)).toEqual([]);
+          expect(told([romo, at('COMMAND'), replaced], late)).toEqual([]);
+          expect(told([], event(20, { kind: 'EndInfiltrationEvent', playerNumber: 1 }))).toEqual([]);
+        });
+      });
+
       it("doesn't tell again the place the words name", () => {
         const chosen = linesOf(event(1, { kind: 'ChooseGalacticaDamageEvent', playerNumber: 1, resolved: 'ENGINE_ROOM' }, hit, injured));
         const sacrifice = linesOf(event(1, { kind: 'SacrificeEvent', playerNumber: 1, shipIds: [1001] }, shown({ kind: 'PlayerFact.CharacterMoved', character: 'KARA_STARBUCK_THRACE', to: 'SICKBAY' })));

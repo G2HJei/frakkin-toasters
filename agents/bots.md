@@ -697,7 +697,7 @@ people at the table know as much as the bots do.
 | `Offer` | "I'll play {card}" |
 | `Save` | "Let's save our cards: we can't pass this" and "Let's save our cards: failing this costs little" |
 | `CanPass` | "We can pass this", which takes a "save" back |
-| `OrderRequest` | "Give me an Executive Order", with a `Promise` "...: I'll escort the civilian ships", "attack the Cylon ships", "play a card", "use {location}" or "leave Sickbay" |
+| `OrderRequest` | "Give me an Executive Order", with a `Promise` "...: I'll escort the civilian ships", "attack the Cylon ships", "play a card", "use {location}" or "leave Sickbay" ("the Medical Center" on New Caprica) |
 | `GiveOrder` | "I'll give {character} an Executive Order" |
 | `RollRequest` | "Can somebody play Strategic Planning on my roll?" |
 | `Claim` | "{character} is a Cylon", "{character} is human" |

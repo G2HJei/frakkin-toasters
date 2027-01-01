@@ -54,6 +54,7 @@ import {
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
 import { isCylonCard, isMiracle, negativeAbility, recordNamed, skillCardColor, type SourceRef } from '../../wire/schema';
+import { imprisoned, resurrectionLocation } from '../../labels/places';
 import { raidersAttackParts } from '../../labels/raiderAttacks';
 import { ABILITY_EFFECTS } from '../../labels/templates';
 import type { FactProjection, Followup, LogEntry, ScopeLog, ShownCards, SkillCard, TimeAddedLog, UndoLog, WaitRevealedLog } from '../../wire/types';
@@ -447,7 +448,23 @@ const ASKS = new Set([
   'OweDrawEvent',
   'PaidDiscardEvent',
   'ReluctantDiscardEvent',
+  // where "Meticulous" may take him elsewhere, it asks where he goes
+  'ReturnToResurrectionShipEvent',
 ]);
+
+// Whether an event finds nothing left to do: the Infiltration it ends is over, or whom it sends to the "Brig" is in it or
+// in "Detention" already, a revealed Cylon, or executed since ("Kleptomania" went with his character).
+function comesTooLate(kind: string, player: number | null, facts: FactProjection[], context: FactContext): boolean {
+  if (kind === 'EndInfiltrationEvent') {
+    return facts.length === 0;
+  }
+  if (player === null || (kind !== 'SleeperAgentEvent' && kind !== 'KleptomaniaBrigEvent')) {
+    return false;
+  }
+  const character = context.characterOf?.(player);
+  const replaced = kind === 'KleptomaniaBrigEvent' && !!character && negativeAbility(character) !== 'KLEPTOMANIA';
+  return replaced || !!context.revealedCylon?.(player) || imprisoned(context.locationOf?.(player));
+}
 
 // The facts that change the table, told before the rest, which is mechanics (cards drawn and discarded, decks
 // shuffled).
@@ -761,6 +778,51 @@ function followCharacters(characters: Map<number, string>, facts: FactProjection
       characters.set(change.playerNumber, change.character);
     } else if (change) {
       characters.delete(change.playerNumber);
+    }
+  }
+}
+
+// What the facts so far say of where the characters stand, which decides where one is sent: on New Caprica "Detention" is
+// the "Brig". "Bomb on Colonial 1" alone moves its characters to "Sickbay" without a fact of theirs.
+interface Places {
+  standing: Map<string, string>;
+  // the ship of each character who pilots one
+  piloting: Map<string, number>;
+  galacticaAway: boolean;
+  hubDestroyed: boolean;
+}
+
+function followPlaces(places: Places, facts: FactProjection[]) {
+  for (const fact of facts) {
+    if (fact.kind !== 'Shown' || !fact.fact) {
+      continue;
+    }
+    const shown = fact.fact as unknown as Record<string, unknown>;
+    const character = shown.character as string;
+    switch (shown.kind) {
+      case 'PlayerFact.CharacterMoved':
+        places.standing.set(character, shown.to as string);
+        places.piloting.delete(character);
+        break;
+      case 'PlayerFact.CharacterRemovedFromBoards':
+      case 'PlayerFact.CharacterRemoved':
+        places.standing.delete(character);
+        places.piloting.delete(character);
+        break;
+      case 'ShipFact.PilotChanged':
+        if (shown.pilot) {
+          places.piloting.set(shown.pilot as string, shown.shipId as number);
+        }
+        break;
+      case 'NewCapricaFact.PhaseStarted':
+        places.galacticaAway = true;
+        break;
+      case 'NewCapricaFact.GalacticaReturned':
+        places.galacticaAway = false;
+        break;
+      case 'BoardFact.CylonOverlayFlipped':
+        places.hubDestroyed = true;
+        break;
     }
   }
 }
@@ -1079,6 +1141,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   // the space area of each ship in space when each line happened, by its moves: an escorted civilian ship is back in
   // the deck, which the table doesn't place
   const areas = new Map<number, string>();
+  const places: Places = { standing: new Map(), piloting: new Map(), galacticaAway: false, hubDestroyed: false };
   // the die roll under way, which the window before it starts, as the facts so far leave it: its lines say what it
   // comes to
   let roll: RollState | null = null;
@@ -1089,6 +1152,11 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     revealedCylon: (playerNumber) => cylons.has(playerNumber),
     playerOf: (character) => [...characters].find(([, played]) => played === character)?.[0] ?? null,
     shipArea: (id) => areas.get(id) ?? null,
+    locationOf: (playerNumber) => {
+      const character = characterOf(playerNumber) ?? '';
+      return places.standing.get(character) ?? areas.get(places.piloting.get(character) ?? -1) ?? null;
+    },
+    resurrectionLocation: () => resurrectionLocation(places.galacticaAway, places.hubDestroyed),
     rollFor: () => roll,
   };
   const turns: TurnStory[] = [{ turn: 0, player: null, character: null, steps: [{ step: null, at: null, lines: [] }] }];
@@ -1244,6 +1312,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
       }
     }
     followShipAreas(areas, facts);
+    followPlaces(places, facts);
     chosenBy = null;
   });
   return turns
@@ -1623,7 +1692,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   if (kind === 'NoOpEvent') {
     return [];
   }
-  if (LETS_ACT.has(kind) && sentences.length === 0) {
+  if ((LETS_ACT.has(kind) && sentences.length === 0) || comesTooLate(kind, actor, facts, context)) {
     return [];
   }
 
@@ -1700,6 +1769,8 @@ function factsForWords(details: Record<string, unknown>, facts: FactProjection[]
     $location: repairedLocation(facts),
     // "Efficient" has Dee look at every civilian ship, whichever ones her event names
     $lookedAt: looked === 1 ? 'a' : looked || null,
+    // a Cylon sent to the "Medical Center" may stand there already
+    $stays: !facts.some((fact) => factKind(fact) === 'PlayerFact.CharacterMoved'),
     ...(details.kind === 'CylonPowerDamagePilesEvent'
       ? {
           $galacticaTokens: tokensDrawn(facts, 'GALACTICA_DAMAGE'),

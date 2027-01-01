@@ -118,7 +118,9 @@ public sealed interface Line {
             ATTACK,
             PLAY_CARD,
             USE_LOCATION,
-            LEAVE_SICKBAY
+            LEAVE_SICKBAY,
+            // New Caprica's "Sickbay" (FAQ errata)
+            LEAVE_MEDICAL_CENTER
         }
 
         public Promise {

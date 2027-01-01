@@ -78,6 +78,8 @@ export function momentParts(moment: Moment, context: LabelContext): Part[] {
       return sentence(who, ' plays the Super Crisis Card ', namedPart('SuperCrisisCard', moment.superCrisis, context));
     case 'BRIGGED':
       return sentence(who, ' is sent to the ', namedPart('Location', 'BRIG', context, '“Brig”'), ' from the ', namedPart('Location', 'ADMIRALS_QUARTERS', context));
+    case 'DETAINED':
+      return sentence(who, ' is sent to ', namedPart('Location', 'DETENTION', context), ' from the ', namedPart('Location', 'ADMIRALS_QUARTERS', context));
     case 'EXECUTED':
       return sentence(who, ' is executed', fromParts(moment, context));
     case 'ELIMINATED':

@@ -147,6 +147,18 @@ class OrderTalkTest {
     }
 
     @Test
+    void anInjuredPlayerPromisesToLeaveThePlaceHeIsIn() {
+        assertEquals(new Promise(Kind.LEAVE_SICKBAY), use(admiral(0).at(ANASTASIA_DEE_DUALLA, SICKBAY)).promise());
+
+        val table = admiral(ObjectiveCard.NEW_CAPRICA, 0);
+        table.setUp(ops -> ops.newCaprica().start());
+        table.at(ANASTASIA_DEE_DUALLA, MEDICAL_CENTER);
+        assertEquals(new Promise(Kind.LEAVE_MEDICAL_CENTER), use(table).promise());
+        assertEquals("Give me an Executive Order: I'll leave the Medical Center",
+                LineText.write(new OrderRequest(use(table).promise())));
+    }
+
+    @Test
     void whoCanScoutForFuelPromisesToPlayTheCard() {
         assertEquals(new Promise(Kind.PLAY_CARD),
                 use(admiral(0).fuel(2).hand(ANASTASIA_DEE_DUALLA, card(6, SCOUTING_FOR_FUEL))).promise());

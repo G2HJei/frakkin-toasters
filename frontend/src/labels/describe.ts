@@ -1,6 +1,7 @@
 // The wording of the game: a name for every enum constant and type, and the sentences of events, facts and options
 // (`templates.ts`). A template names fields in braces; a value is worded by its type in the schema.
-import { sentTo, type LeftOnNewCaprica } from './newCaprica';
+import type { LeftOnNewCaprica } from './newCaprica';
+import { withPlaces } from './places';
 import { humanizeConstant, humanizeType } from './humanize';
 import { CHECK_STAGE_WORDS, CONSTANT_LABELS, TYPE_LABELS } from './overrides';
 import { ABILITY_EFFECTS, CARD_CHOICE_TITLES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES, SHARED_TEMPLATES } from './templates';
@@ -25,8 +26,10 @@ export interface LabelContext {
   // whether a player was a revealed Cylon when the words happened (the log)
   revealedCylon?(playerNumber: number): boolean;
   playerOf?(character: string): number | null;
-  // the location a player stands on now, where the table knows it: the Movement step's pause shows it
+  // the location a player stands on: now, which the Movement step's pause shows, or in the log before the words happened
   locationOf?(playerNumber: number): string | null;
+  // where the "Resurrection Ship" sends a Cylon: now, or in the log when the words happened
+  resurrectionLocation?(): string;
   // the space area a ship was in when the words happened, where the log knows it; in the answers a civilian ship's
   // area now, which its name says otherwise
   shipArea?(id: number): string | null;
@@ -993,7 +996,7 @@ function chooseAlternative(segment: string, fill: Fill): string {
 export function fillTemplate(template: string, value: Record<string, unknown>, recordName: string, context: LabelContext): Part[] {
   const fill: Fill = { value, recordName, context };
   // the optional segments first, so their placeholders fill like the others
-  const chosen = sentTo(template, recordName, value, context.locationOf).replace(/\[([^\]]*)]/g, (_, segment: string) => chooseAlternative(segment, fill));
+  const chosen = withPlaces(template, recordName, value, context).replace(/\[([^\]]*)]/g, (_, segment: string) => chooseAlternative(segment, fill));
   const placed = new Set([...chosen.matchAll(PLACEHOLDER)].filter((match) => match[2] === 'area' && shipAreaOf(fill, match[1]) !== null).map((match) => match[1]));
   const placeless: Fill = { ...fill, context: withoutPlaces(context) };
   const parts: Part[] = [];

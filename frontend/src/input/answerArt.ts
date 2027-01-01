@@ -80,7 +80,7 @@ const KIND_ART: Record<string, () => Found[]> = {
   HubDestroyedEvent: () => [back('SUPER_CRISIS')],
   DontTrustAnyoneEvent: () => [back('SUPER_CRISIS')],
   VisionsEvent: () => [back('LOYALTY')],
-  ReturnToResurrectionShipEvent: () => [titleArt('INFILTRATING'), placeArt('RESURRECTION_SHIP')],
+  ReturnToResurrectionShipEvent: () => [titleArt('INFILTRATING')],
   ForLoveEvent: () => [skillColorBackArt('TREACHERY')],
   ForLoveOnPaidDiscardEvent: () => [skillColorBackArt('TREACHERY')],
 };
@@ -156,6 +156,7 @@ export function moveArt(move: Move | undefined, table: TableContext): ArtRef[] {
         : [
             ...kindArt(event.kind),
             ...present(EVENT_ART[event.kind]?.(event) ?? []),
+            ...present(event.kind === 'ReturnToResurrectionShipEvent' ? [placeArt(table.resurrectionLocation?.())] : []),
             ...sourceArt(event.kind),
             ...playedCardArt(event.kind),
             ...locationActionArt(event.kind),

@@ -24,6 +24,7 @@ export type SimpleTemplate =
   | 'ORDER_ATTACK'
   | 'ORDER_PLAY_CARD'
   | 'ORDER_LEAVE_SICKBAY'
+  | 'ORDER_LEAVE_MEDICAL_CENTER'
   | 'ROLL'
   | 'DENIAL'
   | 'ASK_ADD'
@@ -161,9 +162,15 @@ export function othersOf(game: GameProjection, me: PlayerProjection): string[] {
 
 const PROMISES: (SimpleTemplate | 'ORDER_USE_LOCATION')[] = ['ORDER', 'ORDER_ESCORT', 'ORDER_ATTACK', 'ORDER_PLAY_CARD', 'ORDER_USE_LOCATION'];
 
+/** The promise to leave "Sickbay" or the "Medical Center", null for whoever is in neither. */
+export function leavesInjured(me: PlayerProjection): SimpleTemplate | null {
+  return me.location === 'SICKBAY' ? 'ORDER_LEAVE_SICKBAY' : me.location === 'MEDICAL_CENTER' ? 'ORDER_LEAVE_MEDICAL_CENTER' : null;
+}
+
 /** What he can promise for an "Executive Order", the first without a promise. */
 export function promisesOf(me: PlayerProjection): (SimpleTemplate | 'ORDER_USE_LOCATION')[] {
-  return me.location === 'SICKBAY' ? [...PROMISES, 'ORDER_LEAVE_SICKBAY'] : PROMISES;
+  const leaves = leavesInjured(me);
+  return leaves ? [...PROMISES, leaves] : PROMISES;
 }
 
 /** The locations a promise may name, of the boards of this game. */

@@ -189,6 +189,8 @@ public record GameReport(Team winner,
         SUPER_CRISIS,
         // by the pass of the "Admiral's Quarters"' skill check
         BRIGGED,
+        // the same for a character on New Caprica, who goes to "Detention" (rule 9.8.2)
+        DETAINED,
         EXECUTED,
         // by the Trial
         ELIMINATED,

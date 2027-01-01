@@ -82,6 +82,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
@@ -91,6 +92,7 @@ import static xyz.zlatanov.frakkintoasters.projection.GameReporter.playerOf;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.CYLON_FLEET;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.DETENTION;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.MEDICAL_CENTER;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.CONFLICTED_LOYALTIES;
@@ -223,6 +225,13 @@ final class PlayTally {
                 if (player != null && !game.imprisoned(game.player(player)) && !inSetup()) {
                     val byVote = GameStory.isSentByTheAdmiralsQuarters(game, player);
                     count(player, play -> byVote ? play.brigByVote(1) : play.brigOtherwise(1));
+                }
+            }
+            // a Cylon is there for the "Resurrection Ship" (rule 9.8.3), which no "Sickbay" effect sends him to
+            case PlayerFact.CharacterMoved(var character, var to) when to == MEDICAL_CENTER -> {
+                val player = playerOf(game, character);
+                if (player != null && game.player(player).isHuman() && !game.locate(character).equals(Optional.of(to)) && !inSetup()) {
+                    count(player, play -> play.sentToSickbay(1));
                 }
             }
             case PlayerFact.CardsGained(int player, var pile, var cards) when pile == PlayerPile.LOYALTY -> {

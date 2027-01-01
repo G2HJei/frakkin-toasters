@@ -68,6 +68,7 @@ import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.AddReachedDestinationEvent;
+import xyz.zlatanov.frakkintoasters.event.sandbox.BringGalacticaBackEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.DamageLocationEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.GiveLoyaltyCardToPlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.MoveCharacterEvent;
@@ -226,6 +227,33 @@ class GameReporterTest {
         assertEquals(List.of(KARA_STARBUCK_THRACE), story(MomentKind.BRIGGED).stream().map(Moment::character).toList());
         assertEquals(2, total(statistics(1).cardsIntoChecks()));
         assertEquals(0, statistics(1).skillCardsDiscarded());
+    }
+
+    // Rule 9.8.2: from New Caprica he goes to "Detention".
+    @Test
+    void theAdmiralsQuartersSendACharacterOnNewCapricaToDetention() {
+        val cards = Map.of(1, List.of(new SkillCard(3, EXECUTIVE_ORDER), new SkillCard(5, EXECUTIVE_ORDER)));
+        engine = TestEngines.start(3, 42, ObjectiveCard.NEW_CAPRICA, new ScriptEvent(all(
+                setUp(GAIUS_BALTAR_ALT, KARA_STARBUCK_THRACE),
+                single(new StackDestinyDeckEvent(List.of(new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(1, LAUNCH_SCOUT)))),
+                all(cards.get(1).stream().map(card -> new GiveSkillCardEvent(1, card)).toArray(Event[]::new)),
+                all(new NewCapricaPhaseEvent(), new MoveCharacterEvent(KARA_STARBUCK_THRACE, RESISTANCE_HQ),
+                        new BringGalacticaBackEvent(), new MoveCharacterEvent(GAIUS_BALTAR_ALT, ADMIRALS_QUARTERS)),
+                single(new PlayerDecisionEvent<>(1, ActionEvent.class)),
+                CYLONS_WIN)));
+
+        engine.submit(1, new AdmiralsQuartersEvent(1, 3));
+        for (val player : List.of(2, 3, 1)) {
+            engine.submit(player, new PlayCardsBeforeSkillCheckEvent(player));
+        }
+        for (val player : List.of(2, 3, 1)) {
+            engine.submit(player, new PlayCardsIntoSkillCheckEvent(player, cards.getOrDefault(player, List.of())));
+        }
+        playOut();
+
+        assertEquals(List.of(KARA_STARBUCK_THRACE), story(MomentKind.DETAINED).stream().map(Moment::character).toList());
+        assertEquals(List.of(), story(MomentKind.BRIGGED));
+        assertEquals(1, statistics(3).brigByVote());
     }
 
     // Tactics count positive at the "Admiral's Quarters", Engineering negative.

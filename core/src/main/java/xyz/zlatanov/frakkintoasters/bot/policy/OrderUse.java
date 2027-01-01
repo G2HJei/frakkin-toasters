@@ -56,7 +56,8 @@ record OrderUse(Promise promise, double worth) {
         val acts = new ArrayList<Act>();
         if (ActionValues.sickbay(here)) {
             // he moves out and acts there
-            acts.add(new Act(new Promise(Kind.LEAVE_SICKBAY), values.rescued(here)));
+            acts.add(new Act(new Promise(here == Location.MEDICAL_CENTER ? Kind.LEAVE_MEDICAL_CENTER : Kind.LEAVE_SICKBAY),
+                    values.rescued(here)));
         } else {
             val there = act(values, me);
             acts.addAll(Collections.nCopies(ActionValues.onceATurn(here) ? 1 : ACTIONS, there));
@@ -153,7 +154,7 @@ record OrderUse(Promise promise, double worth) {
             case PLAY_CARD -> event instanceof SkillCardEvent || event instanceof QuorumCardEvent
                     || event instanceof MutinyCardEvent;
             case USE_LOCATION -> event instanceof LocationEvent used && used.location() == promise.location();
-            case LEAVE_SICKBAY -> event instanceof MoveEvent && ActionValues.sickbay(situation.me().location());
+            case LEAVE_SICKBAY, LEAVE_MEDICAL_CENTER -> event instanceof MoveEvent && ActionValues.sickbay(situation.me().location());
         };
     }
 
@@ -179,7 +180,7 @@ record OrderUse(Promise promise, double worth) {
                 case WEAPONS_CONTROL, MAIN_BATTERIES, PEGASUS_CIC -> board.cylonShipCount() > 0;
                 default -> true;
             };
-            case LEAVE_SICKBAY -> ActionValues.sickbay(here);
+            case LEAVE_SICKBAY, LEAVE_MEDICAL_CENTER -> ActionValues.sickbay(here);
         };
     }
 

@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { resurrectionLocation } from '../labels/places';
 import { constantLabel, NO_CONTEXT, playerLabel, shortName, type LabelContext } from '../labels/describe';
 import type { Character, GameProjection, PlayerProjection, ShipProjection, SkillCard } from '../wire/types';
 
@@ -100,6 +101,8 @@ export function tableContext(
     hostSeat,
     players: () => players.map((player) => ({ number: player.number, label: playerName(player.number) })),
     locationOf: (playerNumber) => players.find((candidate) => candidate.number === playerNumber)?.location ?? null,
+    resurrectionLocation: () =>
+      resurrectionLocation(game?.newCaprica?.step === 'OCCUPIED', (game?.galactica?.locations ?? []).some(({ location }) => location === 'HUB_DESTROYED')),
     leftOnNewCaprica: () => {
       const newCaprica = game?.newCaprica;
       if (!newCaprica?.step) {

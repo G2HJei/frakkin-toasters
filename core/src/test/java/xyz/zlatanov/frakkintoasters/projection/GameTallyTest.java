@@ -29,6 +29,7 @@ import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.DischargeOfAFirearmEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.EndInfiltrationEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.LaunchScoutEvent;
 import xyz.zlatanov.frakkintoasters.event.board.LoseResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ManipulativeEvent;
@@ -39,6 +40,7 @@ import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.EndGameEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.colonialone.PresidentsOfficeEvent;
+import xyz.zlatanov.frakkintoasters.event.location.cylon.HumanFleetInfiltrateEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.CreateLoyaltyDeckEvent;
@@ -94,11 +96,14 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.summingInt;
@@ -309,6 +314,45 @@ public class GameTallyTest {
         assertEquals(Map.of(Side.HUMAN, 1), tally().seats().get(2).eliminated());
         assertEquals(Map.of(Side.CYLON, 1), tally().seats().get(3).eliminated());
         assertEquals(Map.of(Side.CYLON_LEADER, 1), tally().seats().get(4).eliminated());
+    }
+
+    // The "Medical Center" is the "Resurrection Ship" too while Galactica is away (rule 9.8.3).
+    @Test
+    void theMedicalCenterCountsAsSickbayButForACylonWhoResurrects() {
+        engine = onNewCaprica(4, all(setUp(CAPRICA_SIX),
+                        all(new SelectCharacterEvent(4, SAUL_TIGH), new MoveCharacterEvent(CAPRICA_SIX, HUMAN_FLEET), new HumanFleetInfiltrateEvent(1, COMMAND),
+                                new GiveLoyaltyCardToPlayerEvent(3, CYLON_DAMAGE_GALACTICA))),
+                // a second time changes nothing, as she is there already
+                all(new SendToSickbayEvent(2), new SendToSickbayEvent(2), new EndInfiltrationEvent(1)),
+                single(new RevealCylonEvent(3, CYLON_DAMAGE_GALACTICA)),
+                CYLONS_WIN);
+        playOut();
+
+        val board = engine.view();
+        List.of(CAPRICA_SIX, LAURA_ROSLIN, KARA_STARBUCK_THRACE)
+                .forEach(character -> assertEquals(Optional.of(MEDICAL_CENTER), board.locate(character)));
+        assertEquals(List.of(0, 1, 0, 0), Stream.of(1, 2, 3, 4).map(player -> play(player).sentToSickbay()).toList());
+    }
+
+    @Test
+    void aTurnBegunInDetentionOrTheMedicalCenterIsNotCounted() {
+        for (val send : List.of(new SendToBrigEvent(1), new SendToSickbayEvent(1))) {
+            // the only turn: with a resource at 0 the Cylons win as it ends
+            engine = onNewCaprica(3, all(setUp(WILLIAM_ADAMA), TITLES), all(send, new ChangeResourceEvent(Resource.FUEL, -8)),
+                    single(new StartTurnEvent()));
+            playOut();
+
+            assertEquals(1, tally().report().turns());
+            assertEquals(0, play(1).turnsStartedInBrig() + play(1).turnsStartedInSickbay());
+            assertTrue((send instanceof SendToBrigEvent ? play(1).brigOtherwise() : play(1).sentToSickbay()) > 0);
+        }
+    }
+
+    private static GameEngine onNewCaprica(int players, Followup setUp, Followup... then) {
+        val script = new ArrayList<Followup>(List.of(setUp, all(new SetUpGalacticaEvent(), new SetUpNewCapricaEvent()),
+                single(new NewCapricaPhaseEvent())));
+        script.addAll(List.of(then));
+        return TestEngines.start(players, 42, ObjectiveCard.NEW_CAPRICA, new ScriptEvent(all(script.toArray(Followup[]::new))));
     }
 
     // Galactica's leaving destroys what is left on both stacks.
@@ -563,7 +607,8 @@ public class GameTallyTest {
             assertEquals(tally.report().story().stream().filter(moment -> moment.kind() == MomentKind.EXECUTED).count(),
                     total(all.executions()), name);
             assertEquals(0, all.executions().getOrDefault(ExecutionMeans.OTHER, 0), name);
-            assertEquals(tally.report().story().stream().filter(moment -> moment.kind() == MomentKind.BRIGGED).count(),
+            assertEquals(tally.report().story().stream().filter(moment -> moment.kind() == MomentKind.BRIGGED
+                            || moment.kind() == MomentKind.DETAINED).count(),
                     all.brigByVote(), name);
             assertEquals(1, tally.game().games(), name);
             assertEquals(tally.report().winner() == Team.HUMANS ? 1 : 0, tally.game().humanWins(), name);

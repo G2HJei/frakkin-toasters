@@ -98,7 +98,7 @@ the frontend owns the wording.
     start of the Sleeper Agent phase with the distance it began at (after the jump or card that reached it), the
     Cylon Civil War, Cylon reveals, Personal Goals and Motive Cards revealed by choice, miracle abilities used with the
     card they were used on (a "Blind Jump" by its jump), Super Crisis Cards, who the
-    Admiral's Quarters sent to the "Brig", executions, eliminations, nukes with what they destroyed, basestars destroyed
+    Admiral's Quarters sent to the "Brig" or "Detention", executions, eliminations, nukes with what they destroyed, basestars destroyed
     otherwise, the first boarding of Galactica with the furthest any centurion got in the game, Pegasus destroyed, the
     turn that cost the most resources (from 3 on, told at its end), and the end with how it came to it (`Ending`).
     Executions, basestars, the boarding, Pegasus, the worst turn and the end name what they came from (`Cause`): the end

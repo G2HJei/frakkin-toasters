@@ -40,7 +40,9 @@ import java.util.Map;
  * @param turnsWithTitleHidden    the ones of those that began with him a Cylon nobody had seen revealed
  * @param mutineer                how often he got the Mutineer card
  * @param brigByVote              by a passed "Admiral's Quarters" skill check. "Detention" is a "Brig" here
- * @param turnsStartedInBrig      his own turns that began in the "Brig"
+ * @param turnsStartedInBrig      his own turns that began in the "Brig" itself, none in "Detention"
+ * @param sentToSickbay           or to the "Medical Center", but not as a Cylon who resurrects there
+ * @param turnsStartedInSickbay   his own turns that began in "Sickbay" itself, none in the "Medical Center"
  * @param eliminated              by the Trial
  * @param becameCylon             each time he got a "You Are a Cylon" card without holding one
  * @param revealTurns             the turns of the game he was {@code revealed} on, added up

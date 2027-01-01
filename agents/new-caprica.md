@@ -207,9 +207,11 @@ cards and rules are silent are in `choices.md` ("New Caprica"). The BSG Campaign
   Abilities](character-abilities.md)). "Friends in Low Places" changes "Detention"'s check instead of the "Brig"'s while
   Zarek is on New Caprica.
 - The bots weigh "Detention" as the "Brig" and the "Medical Center" as "Sickbay" (`TargetPolicy`).
-- The log tells a send by its `CharacterMoved`, so the place is right there. The words of an option that sends someone
-  name "Detention" or the "Medical Center" for a target on New Caprica (`labels/newCaprica.ts`, `sentTo`); those of a
-  reveal or a Leader's return still say the "Resurrection Ship", as they do on "Hub Destroyed".
+- The statistics count a send to either as one to the "Brig" or "Sickbay" (`PlayTally`), but not a Cylon who resurrects
+  in the "Medical Center", nor the turns that begin in the two.
+- An event's words that send someone to the "Brig" or "Sickbay", free him from there, or send a Cylon to the
+  "Resurrection Ship" name the place these rules put in its stead, in the log and on the options alike
+  (`labels/places.ts`, `withPlaces`, [Frontend](frontend.md)). A new event of that kind goes into its tables.
 
 ## What each viewer sees
 
