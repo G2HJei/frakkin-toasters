@@ -252,7 +252,7 @@ describe('the play page', () => {
     expect(within(mine.getByRole('link', { name: 'Toaster drill' }).closest('li')!).getByText('practice')).toBeVisible();
   });
 
-  it('tells the type of every game', async () => {
+  it('tells the type of every game, and which of them are lobbies', async () => {
     const live = game('g2', 'Pegasus', 'STANDARD', true, { pace: 'LIVE' });
     const byEmail = game('g3', 'Galactica', 'STANDARD', false);
     const drill = game('p1', 'Toaster drill', 'STANDARD', true, { practice: true });
@@ -268,12 +268,12 @@ describe('the play page', () => {
     const all = within(screen.getByRole('region', { name: 'All games' }));
     await mine.findByRole('link', { name: 'Pegasus' });
     const chips = (list: typeof all, name: string) =>
-      [...list.getByRole('link', { name }).closest('.game-name')!.querySelectorAll('.status-chip')].map((chip) => chip.textContent);
+      [...list.getByRole('link', { name }).closest('li')!.querySelectorAll('.status-chip')].map((chip) => chip.textContent);
 
     expect(chips(mine, 'Pegasus')).toEqual(['live']);
     expect(chips(mine, 'Toaster drill')).toEqual(['practice']);
     expect(chips(mine, 'Scenario')).toEqual(['sandbox']);
-    expect(chips(all, 'Caprica')).toEqual(['live']);
+    expect(chips(all, 'Caprica')).toEqual(['lobby', 'live']);
     expect(chips(all, 'Pegasus')).toEqual(['live']);
     expect(chips(all, 'Galactica')).toEqual(['pbem']);
     expect(chips(all, 'Scenario')).toEqual([]);

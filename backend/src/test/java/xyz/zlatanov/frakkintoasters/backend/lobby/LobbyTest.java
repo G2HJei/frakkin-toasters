@@ -489,6 +489,9 @@ class LobbyTest extends BackendTest {
         val live = started(createUser("Cain"), "Live");
         setPace(live, Pace.LIVE);
         hoursAgo(live, "updated_at", 3);
+        val liveLobby = lobby.host(createUser("Tigh"), "Live lobby").id();
+        setPace(liveLobby, Pace.LIVE);
+        hoursAgo(liveLobby, "updated_at", 3);
         jdbc.sql("""
                         INSERT INTO game_bundle (id, name, status, host_user_id, created_at, updated_at, mode)
                         SELECT gen_random_uuid(), 'Newer ' || n, 'LOBBY', :host, now(), now(),
@@ -503,12 +506,16 @@ class LobbyTest extends BackendTest {
         assertTrue(ids(games.open()).contains(mine));
         assertEquals(mySandbox, ids(games.sandboxes()).getLast(), "everyone's by their last change, mine not first");
         assertTrue(ids(games.running()).contains(live), "nor does the cut take a live game");
+        assertTrue(ids(games.open()).contains(liveLobby), "nor a live lobby");
     }
 
     @Test
     void theListShowsTheNewestLobbiesFirstAndTheRunningGamesByTheirLastMoveTheLiveOnesFirst() {
         val older = lobby.host(createUser("Zarek"), "Older").id();
         val newer = lobby.host(createUser("Cain"), "Newer").id();
+        val liveLobby = lobby.host(createUser("Fisk"), "Live lobby").id();
+        setPace(liveLobby, Pace.LIVE);
+        hoursAgo(liveLobby, "created_at", 3);
         val movedLast = started(createUser("Tigh"), "Moved last");
         val movedFirst = started(createUser("Helo"), "Moved first");
         val live = started(createUser("Gaeta"), "Live");
@@ -529,9 +536,25 @@ class LobbyTest extends BackendTest {
 
         val games = lobby.games(createUser("Hoshi"));
 
-        assertEquals(List.of(newer, older), ids(games.open()).stream().filter(List.of(older, newer)::contains).toList());
+        val open = List.of(liveLobby, newer, older);
+        assertEquals(open, ids(games.open()).stream().filter(open::contains).toList());
         val running = List.of(live, liveMovedFirst, movedLast, movedFirst);
         assertEquals(running, ids(games.running()).stream().filter(running::contains).toList());
+    }
+
+    @Test
+    void myGamesShowTheLiveOnesFirst() {
+        val me = createUser("Hoshi");
+        val byEmail = lobby.host(me, "By email").id();
+        val live = started(me, "Live");
+        setPace(live, Pace.LIVE);
+        val liveLobby = lobby.host(me, "Live lobby").id();
+        setPace(liveLobby, Pace.LIVE);
+        hoursAgo(byEmail, "updated_at", 0);
+        hoursAgo(live, "updated_at", 2);
+        hoursAgo(liveLobby, "updated_at", 1);
+
+        assertEquals(List.of(liveLobby, live, byEmail), ids(lobby.games(me).mine()));
     }
 
     @Test

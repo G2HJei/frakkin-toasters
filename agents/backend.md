@@ -182,10 +182,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the app with the `dev` profile, log in in one tab, and in each other tab open `/?as=<name>` (or "Another user in
   this tab" in the user menu, or "This tab only" on the login page); incognito windows and other browsers work with the
   plain dev login too (Chrome's incognito windows share one cookie jar between them).
-- `lobby/` - `/api/games`: list (the games still to play: every open lobby, the newest first, every running one, the
-  live games first and each by its last move, the latest first, and everyone's sandboxes, the user's own in each too; and `mine`, the games he holds a seat of and
-  his sandboxes, not one he only observes; the list's cut at 200 games takes neither one of his nor a running live
-  one; each with its objective, its type (`pace`), when it was created and its last move (`updatedAt`), the character the user's seat plays and whom a running standard game waits for (`waitingFor`, when it is one player:
+- `lobby/` - `/api/games`: list (the games still to play: every open lobby, the newest first, every running one by
+  its last move, the latest first, and everyone's sandboxes, the user's own in each too; and `mine`, the games he holds a seat of and
+  his sandboxes, not one he only observes; the live games first in every list; the list's cut at 200 games takes one of
+  his or a live one last; each with its objective, its type (`pace`), when it was created and its last move (`updatedAt`), the character the user's seat plays and whom a running standard game waits for (`waitingFor`, when it is one player:
   the seat, its holder, none while it is vacant, and its character; and `waitingForCount`, how many it waits for in the
   open, 0 in a secret wait; both characters from `seat_result`), its players of its seats (a lobby's 7 less the closed
   ones, a running game's its player count), its vacant ones, a lobby's too, and `newChat`: someone else, or the site,

@@ -9607,10 +9607,6 @@ select:not([multiple]),
     --edge: var(--amber);
 }
 
-.status-chip.running {
-    --edge: var(--dradis-glow);
-}
-
 .status-chip.finished {
     --edge: var(--steel-300);
 }

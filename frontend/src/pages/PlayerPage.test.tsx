@@ -134,7 +134,6 @@ describe("a user's page", () => {
     const ongoing = await screen.findByRole('region', { name: 'Ongoing games' });
     const [game] = within(ongoing).getAllByRole('listitem');
     expect(within(game).getByRole('link', { name: 'Game g5' })).toHaveAttribute('href', '/games/g5');
-    expect(within(game).getByText('running')).toBeVisible();
     expect(within(game).getByText(/Sharon "Boomer" Valerii · Earth · 4 players · turn 6/)).toBeVisible();
     // a running game hides who is a Cylon and who wins
     expect(game.querySelector('.history-portrait')).not.toHaveClass('cylon');

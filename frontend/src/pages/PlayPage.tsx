@@ -160,8 +160,6 @@ function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; n
             <Link className="game-link" to={`/games/${game.id}`}>
               {game.name}
             </Link>
-            {mine && game.mode === 'SANDBOX' && <span className="status-chip sandbox">sandbox</span>}
-            {game.mode === 'STANDARD' && <TypeChip game={game} />}
           </div>
           <div className="game-facts muted">
             <GameFacts game={game} now={now} />
@@ -174,7 +172,8 @@ function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; n
             )}
             {game.waitingForMe && game.mode === 'STANDARD' && <span className="badge alert">your move</span>}
             {game.vacantSeats > 0 && <span className="badge alert">{game.vacantSeats === 1 ? 'vacant seat' : `${game.vacantSeats} vacant seats`}</span>}
-            <span className={`status-chip ${game.status.toLowerCase()}`}>{game.status.toLowerCase()}</span>
+            {game.status === 'LOBBY' && <span className="status-chip lobby">lobby</span>}
+            {(mine || game.mode === 'STANDARD') && <TypeChip game={game} />}
           </div>
         </li>
       ))}
@@ -183,6 +182,9 @@ function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; n
 }
 
 function TypeChip({ game }: { game: GameSummary }) {
+  if (game.mode === 'SANDBOX') {
+    return <span className="status-chip sandbox">sandbox</span>;
+  }
   if (game.practice) {
     return <span className="status-chip practice">practice</span>;
   }

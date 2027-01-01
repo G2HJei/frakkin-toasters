@@ -85,7 +85,7 @@ test('a live game: a start with everyone here, a clock that runs for whoever is 
 
   // the play page lists it first, as a live game
   await roslin.goto('/play');
-  const first = roslin.getByRole('region', { name: 'All games' }).getByRole('listitem').filter({ hasText: 'running' }).first();
+  const first = roslin.getByRole('region', { name: 'Running games' }).getByRole('listitem').first();
   await expect(first).toContainText(game);
   await expect(first.locator('.status-chip.live')).toHaveText('live');
 });

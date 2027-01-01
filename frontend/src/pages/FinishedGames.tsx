@@ -41,7 +41,6 @@ export function OngoingGameItem({ game }: { game: OngoingGame }) {
         <Link to={`/games/${game.id}`}>
           {game.name}
         </Link>
-        <span className="status-chip running">running</span>
       </div>
       <div className="game-facts muted">
         <SeatCharacter game={game} />
