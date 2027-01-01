@@ -9,8 +9,8 @@ import { SettingsPage } from './SettingsPage';
 
 const strategic = 'SkillCardType:STRATEGIC_PLANNING';
 
-// the defaults the server keeps, and the PUTs it got
-function stubServer(defaults: Record<string, string>) {
+// the defaults the server keeps, and the PUTs it got; `linked`: the providers that log him in, of Google and Discord
+function stubServer(defaults: Record<string, string>, linked: string[] = []) {
   const saved: unknown[] = [];
   vi.stubGlobal(
     'fetch',
@@ -25,6 +25,12 @@ function stubServer(defaults: Record<string, string>) {
       }
       if (path === '/api/me/auto-pass') {
         return new Response(JSON.stringify(defaults), { status: 200 });
+      }
+      if (path === '/api/login/providers') {
+        return new Response(JSON.stringify({ providers: ['google', 'discord'], devLogin: false, email: true }), { status: 200 });
+      }
+      if (path === '/api/me/logins') {
+        return init?.method === 'POST' ? new Response(null, { status: 204 }) : new Response(JSON.stringify(linked), { status: 200 });
       }
       if (path === '/api/me/notifications') {
         return new Response(JSON.stringify({ sound: true, push: false, email: true, pushApps: 0 }), { status: 200 });
@@ -46,6 +52,32 @@ function renderPage(at = '/settings') {
     </QueryClientProvider>,
   );
 }
+
+describe('the logins in the settings', () => {
+  const posts = () => vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'POST').map(([path]) => path);
+
+  it("link a provider that doesn't log the user in yet, once the server knows that he asked", async () => {
+    document.cookie = 'XSRF-TOKEN=token';
+    stubServer({}, ['google']);
+    const assign = vi.fn(() => expect(posts()).toEqual(['/api/me/logins']));
+    vi.stubGlobal('location', { ...window.location, assign });
+    renderPage();
+    const logins = await screen.findByRole('region', { name: 'Logins' });
+
+    expect(await within(logins).findByRole('group', { name: 'Google' })).toHaveTextContent('Linked');
+    expect(within(logins).queryByRole('button', { name: 'Link Google' })).toBeNull();
+    fireEvent.click(within(logins).getByRole('button', { name: 'Link Discord' }));
+
+    await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith('/oauth2/authorization/discord'));
+  });
+
+  it("say why an account wasn't linked", async () => {
+    stubServer({});
+    renderPage('/settings?error=taken');
+
+    expect(await screen.findByText(/logs in another user here/)).toBeInTheDocument();
+  });
+});
 
 describe('the notifications in the settings', () => {
   it("are where a mail's link scrolls to", async () => {

@@ -1,6 +1,14 @@
 import {useEffect, useState} from 'react';
 import {useLocation} from 'react-router';
-import {useAutoPassDefaults, useMe, useNotificationSettings, useUpdateAutoPassDefaults, useUpdateMe} from '../api/queries';
+import {
+  useAutoPassDefaults,
+  useLinkedLogins,
+  useLogins,
+  useMe,
+  useNotificationSettings,
+  useUpdateAutoPassDefaults,
+  useUpdateMe
+} from '../api/queries';
 import {ArtPreview} from '../art/Art';
 import {characterSheetArt} from '../art/images';
 import {
@@ -18,6 +26,7 @@ import {constantLabel} from '../labels/describe';
 import {useHoldReload} from '../live/newBuild';
 import {NotificationSwitches} from '../notifications/NotificationSwitches';
 import {enumValues} from '../wire/schema';
+import {LinkedLogins} from './LinkedLogins';
 import {usePageTitle} from './pageTitle';
 
 export function SettingsPage() {
@@ -28,9 +37,9 @@ export function SettingsPage() {
     const shown = name ?? me.data?.name ?? '';
     useHoldReload(shown.trim() !== (me.data?.name ?? ''));
     const {hash} = useLocation();
-    const filled = [useNotificationSettings(), useAutoPassDefaults()].every((query) => !query.isPending);
-    // The router doesn't scroll to an anchor by itself: a notification mail links to #notifications. Once the panels are
-    // filled, as the page is too short to scroll before.
+    const filled = [useLogins(), useLinkedLogins(), useNotificationSettings(), useAutoPassDefaults()].every((query) => !query.isPending);
+    // The router doesn't scroll to an anchor by itself: a notification mail links to #notifications, and a provider comes
+    // back to #logins. Once the panels are filled, as the page is too short to scroll before.
     useEffect(() => {
         if (hash && filled) {
             document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -75,6 +84,7 @@ export function SettingsPage() {
                         </div>
                         {update.error && <p className="error">{update.error.message}</p>}
                     </form>
+                    <LinkedLogins/>
                     <section id="notifications" className="panel form-panel notification-settings"
                              aria-labelledby="notifications-title">
                         <h2 id="notifications-title" className="label">Notifications</h2>

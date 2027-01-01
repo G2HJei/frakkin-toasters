@@ -92,6 +92,9 @@ The server keeps two connections per user: only the two game tabs opened last ar
   `reconnecting`: it tries 3 times, after 1, 3 and 6 s (`RETRY_AFTER`, counted anew once one opens), then it is
   `disconnected`. A connection that `isDown` (`disconnected`, `replaced`, `idle`) stops the page with a modal
   (`pages/ConnectionLost.tsx`, which Escape doesn't close) that offers "Reconnect".
+- **A page without a socket** asks the server who is logged in as it opens (`useMe`), and tries as often as the socket does
+  (`UNTIL_ANSWERED`), then shows the same modal (`ServerLost`): only a 401 means that nobody is logged in
+  (`me.data === null`; `undefined` is no answer yet).
 - **A new build without a socket** (`newBuild.ts`'s `useReloadOnNewBuild`, in `Site`, and in `TablePage` once
   `disconnected`): the page reads the stamp of `/index.html` as it opens (a browser that restores a tab may take it from
   its cache unasked), when the user comes back to the tab and every 30 s while the tab is visible, and reloads for
@@ -233,7 +236,8 @@ backdrop in the page, not in the top layer (`showModal`, a native popover), so t
   registering confirms that the user owns the game), `RoadmapPage` (`WAYPOINTS`: the plans after Kobol, the built ones
   `reached`), `LoginPage` (a provider, or the email and the code mailed to it; `?error=unverified-email` says why a
   provider's login came back).
-- **Logged in** (a 401 goes to the login page):
+- **Logged in** (a 401 goes to the login page, a server that doesn't answer never does:
+  [The live connection](#the-live-connection)):
   - `PlayPage` (`/play`): my games (the ones I hold a seat of and my sandboxes, not one I only observe), the site's last
     game played to its end, once there is one, and all games
     (open lobbies and active sandboxes, each only while there are any, and running games). A running game says whom it waits for, but nobody while it asks in
@@ -259,6 +263,7 @@ backdrop in the page, not in the top layer (`showModal`, a native popover), so t
   - `LobbyChat` (everyone's, polled every 10 s while the tab shows) with who is online, `UsersPage` (its address
     names the page and the search, which the server does as he types), `PlayerPage` (a
     user's games and results, and his statistics and his achievements each in a tab, which the address names; a running game tells nothing its table hides), `StatisticsPage` (the site's), `SettingsPage` (the name, the
+    providers that log him in and those to link at `#logins` (`LinkedLogins`), the
     [notifications](#notifications) at `#notifications`, which a mail links to, the auto-pass defaults),
     `NewSandboxPage` (players, objective, seed, options, or an exported journal to import).
   - The achievements (`src/achievements/`, worded in `labels/achievements.ts`): on his own page a user sees every one, how

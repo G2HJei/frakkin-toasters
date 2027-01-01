@@ -9569,6 +9569,21 @@ select:not([multiple]),
     border-top: 1px solid rgba(143, 208, 255, 0.2);
 }
 
+.linked-logins .linked-login {
+    display: flex;
+    align-self: stretch;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+}
+
+.linked-logins .linked-login-name {
+    flex: 1;
+    font: 600 14px/1.2 var(--display);
+    letter-spacing: 0.04em;
+    color: var(--steel-100);
+}
+
 .notification-switch {
     position: relative;
     display: flex;

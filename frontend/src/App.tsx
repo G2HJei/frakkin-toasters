@@ -4,6 +4,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router';
 import { NOTIFICATIONS, useMe } from './api/queries';
 import { syncPush } from './notifications/push';
 import { AboutPage } from './pages/AboutPage';
+import { ServerLost } from './pages/ConnectionLost';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { NewSandboxPage } from './pages/NewSandboxPage';
@@ -61,7 +62,10 @@ function useSyncPush() {
 function LoggedIn() {
   const me = useMe();
   if (me.isPending) {
-    return <p className="muted page">Loading…</p>;
+    return <p className="muted page">{me.failureCount > 0 ? 'Reconnecting…' : 'Loading…'}</p>;
+  }
+  if (me.isLoadingError) {
+    return <ServerLost onReconnect={() => void me.refetch()} />;
   }
   if (!me.data) {
     return <Navigate to="/login" replace />;

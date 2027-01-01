@@ -3,21 +3,11 @@ import {Link, Navigate, useNavigate, useSearchParams} from 'react-router';
 import {useQueryClient} from '@tanstack/react-query';
 import {setTabUser} from '../api/devTab';
 import {useDevLogin, useEmailLogin, useLogins, useMe, useRequestLoginCode} from '../api/queries';
+import {loginError, PROVIDER_NAMES} from '../labels/logins';
 import {useHoldReload} from '../live/newBuild';
+import {ServerLost} from './ConnectionLost';
 import {usePageTitle} from './pageTitle';
-
-const PROVIDER_NAMES: Record<string, string> = {google: 'Google', discord: 'Discord'};
-
-// what went wrong in a provider's login, which comes back to /login?error=...
-function loginError(error: string | null): string | null {
-    if (error === null) {
-        return null;
-    }
-    if (error === 'unverified-email') {
-        return "That account's email address isn't verified: verify it with its provider, or log in with your email below.";
-    }
-    return "The login didn't work: try again.";
-}
+import {ProviderIcon} from './ProviderIcon';
 
 /**
  * A first login registers the user, who accepts the terms with it.
@@ -100,17 +90,10 @@ export function LoginPage() {
                     Policy</Link>.
                 </p>
             </section>
+            {(me.isLoadingError || logins.isLoadingError) && (
+                <ServerLost onReconnect={() => void Promise.all([me.refetch(), logins.refetch()])}/>
+            )}
         </main>
-    );
-}
-
-/** The provider's own mark, from its brand kit, in public/icons/. */
-function ProviderIcon({provider}: { provider: string }) {
-    const [loaded, setLoaded] = useState(false);
-    return (
-        <span className={loaded ? 'provider-icon' : 'provider-icon pending'} data-testid={`${provider}-icon`}>
-      <img src={`/icons/${provider}.svg`} alt="" onLoad={() => setLoaded(true)}/>
-    </span>
     );
 }
 

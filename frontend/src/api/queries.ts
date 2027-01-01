@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api, ApiError } from './http';
 import type { PassModes } from '../input/autoPass';
 import type { GameOptions } from '../labels/gameOptions';
+import { OPEN_WITHIN, RETRY_AFTER } from '../live/GameSocket';
 import { dropPush } from '../notifications/push';
 import { withEmptyValues } from '../wire/restore';
 import type { Achievement, BotPreset, Character, ObjectiveCard, Pace, ProfileStatistic, Statistics, Team } from '../wire/types';
@@ -312,12 +313,18 @@ export interface SeatHolder {
   reason: LeaveReason | null;
 }
 
+// What a page can't open without asks again as a game's dropped connection does (GameSocket), e.g. while the server
+// restarts, before it gives up.
+const UNTIL_ANSWERED = { retry: RETRY_AFTER.length, retryDelay: (tries: number) => RETRY_AFTER[tries] };
+
+/** Who is logged in: null is nobody, as only the server's 401 says. Without an answer there is no data. */
 export function useMe() {
   return useQuery<Me | null>({
+    ...UNTIL_ANSWERED,
     queryKey: ['me'],
     queryFn: async () => {
       try {
-        return await api<Me>('GET', '/api/me');
+        return await api<Me>('GET', '/api/me', undefined, AbortSignal.timeout(OPEN_WITHIN));
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {
           return null;
@@ -371,7 +378,26 @@ export function useStatistics() {
 }
 
 export function useLogins() {
-  return useQuery<Logins>({ queryKey: ['logins'], queryFn: () => api<Logins>('GET', '/api/login/providers') });
+  return useQuery<Logins>({
+    ...UNTIL_ANSWERED,
+    queryKey: ['logins'],
+    queryFn: () => api<Logins>('GET', '/api/login/providers', undefined, AbortSignal.timeout(OPEN_WITHIN)),
+  });
+}
+
+/** The providers that log the user in. */
+export function useLinkedLogins() {
+  return useQuery<string[]>({ queryKey: ['linkedLogins'], queryFn: () => api<string[]>('GET', '/api/me/logins') });
+}
+
+/** Leaves the page for the provider, whose login then logs this user in from now on. */
+export function useLinkLogin() {
+  return useMutation({
+    mutationFn: async (provider: string) => {
+      await api<null>('POST', '/api/me/logins');
+      window.location.assign(`/oauth2/authorization/${provider}`);
+    },
+  });
 }
 
 // The play page has no socket, so its lists refetch every few seconds, which also tells the server that the user is

@@ -67,7 +67,9 @@ function watchPage(onActive: () => void): () => void {
 
 const OPEN = 1;
 // a dropped connection tries again 3 times, a little later each time, before it stays down
-const RETRY_AFTER = [1_000, 3_000, 6_000];
+export const RETRY_AFTER: readonly number[] = [1_000, 3_000, 6_000];
+// how long a try has
+export const OPEN_WITHIN = 10_000;
 // the server can't open the game (e.g. saved by another version), and said why in a rejection before closing
 const REFUSED = 1008;
 // the user's seat changed, or the game started: the next connection gets the viewer of his seat, at once
@@ -134,7 +136,7 @@ export class GameSocket {
     this.pingEvery = options.pingEvery ?? 20_000;
     this.deadAfter = options.deadAfter ?? 50_000;
     this.retryAfter = options.retryAfter ?? RETRY_AFTER;
-    this.openWithin = options.openWithin ?? 10_000;
+    this.openWithin = options.openWithin ?? OPEN_WITHIN;
     this.now = options.now ?? (() => Date.now());
     this.build = options.build === undefined ? pageBuild() : options.build;
     this.reload = options.reload ?? (() => window.location.reload());

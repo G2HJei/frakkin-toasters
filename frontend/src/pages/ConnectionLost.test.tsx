@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
-import { ConnectionLost } from './ConnectionLost';
+import { ConnectionLost, ServerLost } from './ConnectionLost';
 
 describe('the dialog over a page whose connection is down', () => {
   it('says why, and connects again or leads back to the games', () => {
@@ -18,6 +18,17 @@ describe('the dialog over a page whose connection is down', () => {
 
     screen.getByRole('button', { name: 'Reconnect' }).click();
     expect(onReconnect).toHaveBeenCalledOnce();
+  });
+
+  it('leads home from a page that needs the server to open', () => {
+    render(
+      <MemoryRouter>
+        <ServerLost onReconnect={() => {}} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('dialog', { name: 'Disconnected' })).toHaveTextContent("The server doesn't answer");
+    expect(screen.getByRole('link', { name: 'Back to the home page' })).toHaveAttribute('href', '/');
   });
 
   it("doesn't close on Escape", () => {

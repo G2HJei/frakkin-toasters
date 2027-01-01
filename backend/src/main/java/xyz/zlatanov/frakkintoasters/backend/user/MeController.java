@@ -1,14 +1,20 @@
 package xyz.zlatanov.frakkintoasters.backend.user;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.session.web.http.CookieSerializer;
+import org.springframework.session.web.http.CookieSerializer.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
@@ -22,6 +28,8 @@ import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore;
 import xyz.zlatanov.frakkintoasters.backend.user.AppUserAuthentication.AppUserPrincipal;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/me")
 @RequiredArgsConstructor
@@ -30,6 +38,8 @@ public class MeController {
     private final Users             users;
     private final PushSubscriptions apps;
     private final ProfileStore      profiles;
+    private final ProviderLogin     providerLogin;
+    private final CookieSerializer  sessionCookie;
 
     public record MeUpdate(String name, JsonNode settings) {
     }
@@ -40,9 +50,34 @@ public class MeController {
     public record Notifications(boolean sound, boolean push, boolean email, int pushApps) {
     }
 
+    /**
+     * Each page asks this as it opens, so it also renews the session's cookie, which Spring Session sends at the login
+     * alone: without that a login would end 30 days after it, however often its user comes.
+     */
     @GetMapping
-    public AppUser me(@AuthenticationPrincipal AppUserPrincipal principal) {
-        return users.find(principal.id()).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    public AppUser me(@AuthenticationPrincipal AppUserPrincipal principal, HttpServletRequest request,
+                      HttpServletResponse response) {
+        val user = users.find(principal.id()).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        val session = request.getSession(false);
+        if (session != null) { // none for a tab's own dev user
+            sessionCookie.writeCookieValue(new CookieValue(request, response, session.getId()));
+        }
+        return user;
+    }
+
+    @GetMapping("/logins")
+    public List<String> logins(@AuthenticationPrincipal AppUserPrincipal principal) {
+        return users.providers(principal.id());
+    }
+
+    /**
+     * Has the provider's login that this browser goes to next log him in from now on. A POST, so no other site can ask
+     * for it.
+     */
+    @PostMapping("/logins")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void linkNextLogin(@AuthenticationPrincipal AppUserPrincipal principal, HttpServletRequest request) {
+        providerLogin.linkNext(principal.id(), request);
     }
 
     @GetMapping("/auto-pass")

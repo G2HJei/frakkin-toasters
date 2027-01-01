@@ -14,7 +14,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
@@ -55,7 +54,7 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, LoginProviders providers, Users users,
+    SecurityFilterChain securityFilterChain(HttpSecurity http, LoginProviders providers, ProviderLogin providerLogin,
                                             SecurityContextRepository contexts,
                                             ObjectProvider<DevTabLogin> devTabLogin) throws Exception {
         val unauthorized = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
@@ -91,23 +90,8 @@ public class SecurityConfiguration {
             http.oauth2Login(login -> login
                     .loginPage("/login") // the app's page, not one Spring makes
                     .clientRegistrationRepository(new InMemoryClientRegistrationRepository(registrations))
-                    .successHandler((request, response, authentication) -> {
-                        val token = (OAuth2AuthenticationToken) authentication;
-                        val provider = token.getAuthorizedClientRegistrationId();
-                        val email = LoginProviders.verifiedEmail(provider, token.getPrincipal().getAttributes());
-                        if (email.isEmpty()) {
-                            // the filter kept the provider's login in the session: nobody is logged in after all
-                            val empty = SecurityContextHolder.createEmptyContext();
-                            SecurityContextHolder.setContext(empty);
-                            contexts.saveContext(empty, request, response);
-                            response.sendRedirect("/login?error=unverified-email");
-                            return;
-                        }
-                        val user = users.login(provider, token.getName(), email.get(), defaultName());
-                        logIn(user.id(), request, response, contexts);
-                        // to the games, as the dev login goes
-                        response.sendRedirect("/play");
-                    }));
+                    .successHandler(providerLogin)
+                    .failureHandler(providerLogin));
         }
         return http.build();
     }

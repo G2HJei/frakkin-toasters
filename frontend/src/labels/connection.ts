@@ -17,6 +17,9 @@ export const DOWN_NOTICE: Record<DownState, { short: string; heading: string; se
   idle: { short: 'Idle', heading: 'Disconnected while away', sentence: 'Disconnected after 30 minutes without activity.' },
 };
 
+// the same dialog over a page of the site, which has no connection: it asks the server as it opens
+export const SERVER_LOST = { heading: 'Disconnected', sentence: "The server doesn't answer, and trying again didn't help." };
+
 // Why the game is gone, by what the room last said it was.
 export function abandonedNotice(room: Pick<Room, 'mode' | 'hostUserId'> | null, myId: string | undefined): string {
   if (room?.mode === 'SANDBOX') {

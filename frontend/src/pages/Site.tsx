@@ -68,14 +68,11 @@ export function SiteHeader() {
                 </nav>
                 <SiteMenu/>
                 <span className="spacer"/>
-                {me.data ? (
-                    <UserMenu me={me.data}/>
-                ) : (
-                    !me.isPending && (
-                        <Link className="button primary" to="/login">
-                            Log in
-                        </Link>
-                    )
+                {me.data && <UserMenu me={me.data}/>}
+                {me.data === null && (
+                    <Link className="button primary" to="/login">
+                        Log in
+                    </Link>
                 )}
             </div>
         </header>

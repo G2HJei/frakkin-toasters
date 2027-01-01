@@ -133,11 +133,18 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     code of the user in `login_code` (HMAC-SHA256 with `frakkin.token-secret`, 10 minutes, 5 tries); `POST
     /api/login/email/verify {email, code}` logs in. A code per address every 60 s, 5 an hour per address and 10 per IP
     (in memory), a 429 beyond. A mail that can't be sent takes its code back (503).
+  - `ProviderLogin` is what a provider's login does as it comes back: it logs its user in, or is linked to the one who
+    asked (`POST /api/me/logins`: the next one of his HTTP session within 10 minutes, kept there because Spring's filter
+    puts the provider's login in his place; `GET` lists the providers that log him in). A linked one logs him in whatever
+    its email, verified or not (`Users.link`). One that logs in another user goes over only while that user never hosted
+    a game nor had a seat (one a login with another email made by mistake, who keeps the login by his email); otherwise
+    it stays his. Linking comes back to `/settings#logins`, with `?error=taken` or `failed`. Nothing unlinks one.
   - The `dev` profile's login by name (`POST /api/dev/login`, refused together with a real provider or SMTP).
-  - `AppUserAuthentication` in the HTTP session, which Spring Session keeps in Postgres so a login survives a restart, and which lasts 30 days on the device
-  (`spring.session.timeout` and `server.servlet.session.cookie.max-age`; MockMvc's mock servlet context doesn't apply
+  - `AppUserAuthentication` in the HTTP session, which Spring Session keeps in Postgres so a login survives a restart, and which lasts 30 days from the last visit on the device
+  (Spring Session sends the cookie at the login alone, so `GET /api/me`, which every page asks as it opens, sends it again;
+  `spring.session.timeout` and `server.servlet.session.cookie.max-age`; MockMvc's mock servlet context doesn't apply
   the cookie's settings, so `LoginCookieTest` checks them on a real server; a provider's login lands on `/play`),
-  `GET`/`PUT /api/me`, `GET`/`PUT /api/me/auto-pass` (the defaults of the games joined from then on, only toggles of
+  `GET`/`PUT /api/me`, `GET`/`POST /api/me/logins` (above), `GET`/`PUT /api/me/auto-pass` (the defaults of the games joined from then on, only toggles of
   `PassToggles`' catalog, each with a mode it takes, never `CARDS_INTO_CHECK` (`PassSettings.validatedDefaults`): `400` otherwise), `GET`/`PUT /api/me/notifications` (below). CSRF through the
   `XSRF-TOKEN` cookie and the `X-XSRF-TOKEN` header.
 - `notify/` - `NotificationSettings {sound, push, email}`: what tells a user of his games, in `app_user.notifications`

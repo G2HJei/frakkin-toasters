@@ -53,6 +53,38 @@ public class Users {
         }
     }
 
+    /**
+     * The provider's identity logs in this user from now on, whatever its email. One that logs in another user goes over
+     * only while that user never hosted a game nor had a seat: the user a login with another email made by mistake. He
+     * keeps his email's login.
+     *
+     * @return false when it stays another user's
+     */
+    public boolean link(UUID id, String provider, String subject) {
+        return jdbc.sql("""
+                        INSERT INTO user_identity (provider, subject, user_id) VALUES (:provider, :subject, :id)
+                        ON CONFLICT (provider, subject) DO UPDATE SET user_id = :id
+                            WHERE user_identity.user_id = :id
+                               OR NOT EXISTS (SELECT 1 FROM game_bundle g WHERE g.host_user_id = user_identity.user_id)
+                                  AND NOT EXISTS (SELECT 1 FROM seat_holder s WHERE s.user_id = user_identity.user_id)
+                                  AND NOT EXISTS (SELECT 1 FROM participant p
+                                                  WHERE p.user_id = user_identity.user_id AND p.player_number IS NOT NULL)""")
+                .param("id", id)
+                .param("provider", provider)
+                .param("subject", subject)
+                .update() > 0;
+    }
+
+    /**
+     * The providers that log the user in.
+     */
+    public List<String> providers(UUID id) {
+        return jdbc.sql("SELECT DISTINCT provider FROM user_identity WHERE user_id = :id ORDER BY provider")
+                .param("id", id)
+                .query(String.class)
+                .list();
+    }
+
     public AppUser byEmail(String email, String defaultName) {
         return findByEmail(email).orElseGet(() -> {
             jdbc.sql("""

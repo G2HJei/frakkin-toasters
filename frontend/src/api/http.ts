@@ -28,7 +28,7 @@ async function csrfToken(): Promise<string> {
   return token ?? '';
 }
 
-export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   const devUser = tabUser();
   if (devUser) {
@@ -45,7 +45,7 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
     headers['Content-Type'] = 'application/json';
     payload = JSON.stringify(body);
   }
-  const response = await fetch(path, { method, headers, body: payload, credentials: 'same-origin' });
+  const response = await fetch(path, { method, headers, body: payload, credentials: 'same-origin', signal });
   const text = await response.text();
   if (!response.ok) {
     throw new ApiError(response.status, errorMessage(text) ?? `${response.status} ${response.statusText}`);

@@ -66,6 +66,21 @@ class LoginCookieTest {
         assertKeptFor30Days(login, cookies);
     }
 
+    // Spring Session itself sends the cookie at the login alone, which would end every login 30 days after it.
+    @Test
+    void aVisitKeepsTheLoginFor30MoreDays() throws Exception {
+        val cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
+        val http = HttpClient.newBuilder().cookieHandler(cookies).build();
+        http.send(HttpRequest.newBuilder(uri("/api/login/providers")).build(), BodyHandlers.discarding());
+        post(http, cookies, "/api/dev/login", "{\"name\":\"Gaeta " + UUID.randomUUID().toString().substring(0, 6) + "\"}");
+        val session = cookie(cookies, "SESSION");
+
+        val visit = http.send(HttpRequest.newBuilder(uri("/api/me")).build(), BodyHandlers.discarding());
+
+        assertKeptFor30Days(visit, cookies);
+        assertEquals(session, cookie(cookies, "SESSION"));
+    }
+
     private HttpResponse<Void> post(HttpClient http, CookieManager cookies, String path, String body) throws Exception {
         return http.send(HttpRequest.newBuilder(uri(path))
                 .header("Content-Type", "application/json")
