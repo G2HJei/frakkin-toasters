@@ -10,17 +10,22 @@ import xyz.zlatanov.frakkintoasters.backend.achievement.Achievement;
 import xyz.zlatanov.frakkintoasters.backend.achievement.Achievements;
 import xyz.zlatanov.frakkintoasters.backend.achievement.Achievements.Award;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
+import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore.FileSummary;
 import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore.ListPage;
 import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore.Listed;
-import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore.Shown;
+import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore.ShownAchievement;
 import xyz.zlatanov.frakkintoasters.backend.user.AppUserAuthentication;
 import xyz.zlatanov.frakkintoasters.backend.user.Users;
+import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -44,6 +49,8 @@ class ProfileStoreTest extends BackendTest {
     Users        users;
     @Autowired
     JournalCodec codec;
+    @Autowired
+    Lobby        lobby;
 
     @Test
     void everyoneSeesWhatHeChoseAndOnlyHeWhatIsStillLocked() throws Exception {
@@ -89,8 +96,27 @@ class ProfileStoreTest extends BackendTest {
         earned(adama, 10);
         choose(adama, "{\"portrait\":\"AARON_DORAL\",\"achievements\":[\"CAVIL\"]}").andExpect(status().isOk());
 
-        assertEquals(new Listed(adama, name(adama), 1, Character.AARON_DORAL, List.of(new Shown(Achievement.CAVIL, 1))), listed(adama));
+        assertEquals(new Listed(adama, name(adama), 1, Character.AARON_DORAL, List.of(new ShownAchievement(Achievement.CAVIL, 1))), listed(adama));
         assertEquals(new Listed(roslin, name(roslin), 0, null, List.of()), listed(roslin));
+    }
+
+    @Test
+    void aLobbyShowsTheFileOfEachPersonThereSeatedOrNot() throws Exception {
+        val adama = createUser("Adama");
+        val roslin = createUser("Roslin");
+        val dualla = createUser("Dualla");
+        earned(adama, 10);
+        choose(adama, "{\"portrait\":\"AARON_DORAL\",\"achievements\":[\"CAVIL\"],\"bio\":\"So say we all\"}").andExpect(status().isOk());
+        earned(dualla, 1);
+        val game = lobby.host(adama, "Files").id();
+        lobby.join(game, roslin, Role.PLAYER);
+        lobby.join(game, dualla, Role.OBSERVER);
+
+        // none of the bot
+        assertEquals(Map.of(
+                adama, new FileSummary(1, Character.AARON_DORAL, "So say we all", List.of(new ShownAchievement(Achievement.CAVIL, 1))),
+                roslin, new FileSummary(0, null, null, List.of()),
+                dualla, new FileSummary(1, null, null, List.of())), lobby.addBot(game, adama, BotPreset.STEADY, 3).files());
     }
 
     @Test

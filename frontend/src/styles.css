@@ -10481,16 +10481,28 @@ a.lobby-chat-name {
     gap: 8px;
 }
 
+.pick,
+.resource-tile,
+.bans-open {
+    --edge: var(--steel-300);
+    --wash: transparent;
+}
+
+.pick,
+.site button:is(.resource-tile, .bans-open) {
+    background:
+        linear-gradient(90deg, var(--edge) 30px, color-mix(in srgb, var(--edge) 40%, transparent) 30px, transparent) 0 0 / 100% 2px no-repeat,
+        linear-gradient(90deg, var(--wash), transparent 85%);
+}
+
 .site .pick {
-    --c: 7px;
-    --edge: var(--steel-500);
-    --fill: #1a2129;
+    position: relative;
     display: flex;
     align-items: center;
     gap: 9px;
     min-width: 0;
     min-height: 44px;
-    padding: 0 14px;
+    padding: 0 14px 0 4px;
     color: var(--steel-100);
     font: 600 16px/1.1 var(--display);
     letter-spacing: 0.02em;
@@ -10508,7 +10520,7 @@ a.lobby-chat-name {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 12px;
+    gap: 10px 20px;
     margin: 22px 0 10px;
 }
 
@@ -10533,14 +10545,14 @@ a.lobby-chat-name {
 
 .site .pick.picked {
     --edge: var(--amber);
-    --fill: #3b2d10;
+    --wash: #f2b4412e;
     color: var(--amber);
 }
 
 .site label.pick:has(input:enabled):not(.picked):hover,
-.site label.pick:has(input:focus-visible) {
+.site label.pick:has(input:focus-visible),
+.site button:is(.resource-tile, .bans-open):is(:hover, :focus-visible):not(:disabled) {
     --edge: var(--dradis-glow);
-    --fill: #16263a;
     color: var(--dradis-glow);
 }
 
@@ -10558,14 +10570,20 @@ a.lobby-chat-name {
     margin: 0;
 }
 
-.site .cycle:not(.link) {
-    --c: 6px;
+.site button.cycle {
+    display: inline-flex;
+    align-items: center;
     gap: 6px;
     min-height: 32px;
-    padding: 0 11px;
-    font-size: 13px;
+    padding: 0 4px;
+    color: var(--amber);
+    font: 600 13px/1 var(--display);
     letter-spacing: 0.03em;
-    text-transform: none;
+    white-space: nowrap;
+}
+
+.site button.cycle:is(:hover, :focus-visible):not(:disabled) {
+    color: var(--dradis-glow);
 }
 
 .cycle b {
@@ -10591,10 +10609,8 @@ a.lobby-chat-name {
 .objective-picture {
     align-self: stretch;
     width: 76px;
-    margin: var(--bw) 0 var(--bw) var(--bw);
     background-position: 50% 25%;
     background-size: 118% auto;
-    clip-path: polygon(6px 0, 100% 0, calc(100% - 12px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
     transition: filter 0.15s;
 }
 
@@ -10668,7 +10684,8 @@ a.lobby-chat-name {
     color: var(--amber);
 }
 
-.site .option-row .cycle:not(.link) {
+.site .option-row button.cycle {
+    position: relative;
     z-index: 2;
     min-height: 28px;
 }
@@ -10686,12 +10703,10 @@ a.lobby-chat-name {
 }
 
 .option-picture {
-    --c: 7px;
     position: relative;
     display: flex;
     aspect-ratio: 74 / 50;
     background: #0b1220;
-    clip-path: var(--chamfer);
     transition: filter 0.15s;
 }
 
@@ -10748,42 +10763,26 @@ a.lobby-chat-name {
 }
 
 .option-switch {
-    --c: 5px;
     flex: none;
     position: relative;
     width: 46px;
     height: 24px;
-    background: var(--steel-500);
-    clip-path: var(--chamfer);
-}
-
-.option-switch::before {
-    content: '';
-    position: absolute;
-    inset: 1.5px;
-    background: #0b1220;
-    clip-path: var(--chamfer);
+    background: #39434e;
 }
 
 .option-switch::after {
-    --c: 3px;
     content: '';
     position: absolute;
     top: 5px;
     left: 5px;
     width: 15px;
     height: 14px;
-    background: var(--steel-500);
-    clip-path: var(--chamfer);
+    background: var(--steel-300);
     transition: translate 0.15s;
 }
 
 .on > .option-switch {
-    background: var(--amber);
-}
-
-.on > .option-switch::before {
-    background: #3b2d10;
+    background: #6b4e14;
 }
 
 .on > .option-switch::after {
@@ -10797,17 +10796,19 @@ a.lobby-chat-name {
     gap: 8px;
 }
 
-.site :is(.resource-tile, .bans-open):not(.link) {
-    justify-content: flex-start;
+.site button:is(.resource-tile, .bans-open) {
+    display: flex;
+    align-items: center;
+    border-radius: 0;
     gap: 12px;
-    padding: 0 14px;
-    font-size: 16px;
+    padding: 0 14px 0 4px;
+    color: var(--steel-100);
+    font: 600 16px/1 var(--display);
     letter-spacing: 0.02em;
     text-align: left;
-    text-transform: none;
 }
 
-.site .resource-tile:not(.link) {
+.site button.resource-tile {
     height: 58px;
 }
 
@@ -10855,8 +10856,7 @@ a.lobby-chat-name {
     font-size: 28px;
 }
 
-.site .bans-open:not(.link) {
-    display: flex;
+.site button.bans-open {
     width: 100%;
     height: 50px;
     margin-top: 12px;
@@ -10904,13 +10904,18 @@ a.lobby-chat-name {
 .ban-tools {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 8px 20px;
     align-self: end;
 }
 
-.site .ban-tools button:not(.link) {
-    padding: 9px 10px;
-    letter-spacing: 0.05em;
+.site :is(.options-head, .ban-tools) button {
+    padding: 9px 0;
+    font: 600 14px/1 var(--display);
+    letter-spacing: 0.02em;
+}
+
+.site :is(.options-head, .ban-tools) button:is(:hover, :focus-visible):not(:disabled) {
+    color: var(--amber);
 }
 
 .ban-faces {
@@ -11119,11 +11124,11 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     margin-bottom: 16px;
 }
 
-.site .room-panels > .panel {
+.site .room-panels .panel {
     margin: 0;
 }
 
-.seats-panel {
+.room-panels > :has(> .seats-panel) {
     grid-area: seats;
 }
 
@@ -11131,7 +11136,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     grid-area: settings;
 }
 
-.site .seats-panel h3 {
+.site .room .seats-panel h3 {
     margin: 0 0 4px;
     font: 600 15px/1.2 var(--display);
 }
@@ -11195,7 +11200,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     grid-area: chat;
     display: flex;
     flex-direction: column;
-    min-height: 22rem;
+    min-height: 16rem;
     max-height: 46rem;
     contain: size;
 }
@@ -11208,6 +11213,15 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 
 .room .chat-head time {
     font-size: 12px;
+}
+
+.room .chat-name {
+    font-weight: 600;
+}
+
+.room .line-token > .stats-picture {
+    aspect-ratio: 1;
+    border-radius: 50%;
 }
 
 
@@ -11257,31 +11271,111 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     border-left-color: var(--dradis);
 }
 
-.participant-pin {
-    flex: none;
-    width: 36px;
-    height: 28px;
-    object-fit: contain;
+.site .seats li:has(> .seat-file) {
+    gap: 12px;
+    padding: 11px 10px 11px 8px;
 }
 
-.participant {
+.site .seats li:has(> .seat-file)::before {
+    align-self: flex-start;
+    padding-top: 4px;
+}
+
+.seats li > :has(> .photo) {
+    align-self: flex-start;
+}
+
+.seats .photo {
+    --c: 8px;
+    width: 74px;
+}
+
+.seats .photo:has(> .photo-initial) {
+    width: 52px;
+}
+
+.seat-file {
+    flex: 1;
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+}
+
+.seat-file > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-width: 0;
+}
+
+.seat-name {
     display: flex;
     align-items: center;
     gap: 8px;
     min-width: 0;
 }
 
-.participant > span {
-    display: grid;
-    gap: 2px;
+.site .seat-bio {
+    margin: 0;
+    color: #e9edf2;
+    font: 400 14.5px/1.34 var(--typewriter);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+}
+
+.participant {
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.participant-rank {
+.participant-name {
+    color: #fff;
+    font: 600 17px/1.2 var(--display);
+}
+
+.room .user-rank {
+    margin: 0;
     color: var(--steel-300);
-    font-size: 12px;
-    line-height: 1.2;
+    font-size: 13px;
+}
+
+.room .user-rank > img {
+    height: 19px;
+}
+
+.room .seat-file .user-medals {
+    gap: 5px;
+    margin: 0 0 0 auto;
+}
+
+.room .user-medals > li {
+    display: block;
+    width: 27px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    counter-increment: none;
+}
+
+.room .user-medals > li::before {
+    content: none;
+}
+
+.observers .photo {
+    width: 34px;
+    filter: none;
+    rotate: none;
+}
+
+.observers .photo::before {
+    content: none;
+}
+
+.observers .photo > * {
+    font-size: 17px;
+    clip-path: none;
 }
 
 .site .seats li.closed {
@@ -13925,7 +14019,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 
     .room .chat {
-        height: 26rem;
+        height: 20rem;
     }
 }
 
@@ -13944,9 +14038,9 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
         padding-right: 0;
     }
 
-    .site .resource-tile:not(.link) {
+    .site button.resource-tile {
         gap: 8px;
-        padding: 0 8px;
+        padding: 0 8px 0 4px;
         font-size: 14px;
         letter-spacing: 0;
     }
@@ -13969,7 +14063,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 
     .site :is(.options-head, .ban-tools) button {
-        flex: 1 1 auto;
         min-height: 44px;
     }
 

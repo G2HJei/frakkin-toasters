@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.achievement.AchievementStore.Unlocked;
-import xyz.zlatanov.frakkintoasters.backend.achievement.Achievements.Award;
 import xyz.zlatanov.frakkintoasters.backend.achievement.Achievements.Standing;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Accepted;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
@@ -17,7 +16,6 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats;
 import xyz.zlatanov.frakkintoasters.backend.user.AppUserAuthentication;
-import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
@@ -28,13 +26,9 @@ import xyz.zlatanov.frakkintoasters.event.sandbox.GiveLoyaltyCardToPlayerEvent;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.IntStream;
 
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.greaterThan;
@@ -147,19 +141,6 @@ class AchievementStoreTest extends BackendTest {
     }
 
     @Test
-    void aLobbyTellsTheRankOfEachPersonThereWhoHasOne() {
-        val captain = createUser("Thrace");
-        val ensign = createUser("Dualla");
-        ranked(captain, 3);
-        ranked(ensign, 1);
-        val game = lobby.host(captain, "Ranked").id();
-        lobby.join(game, createUser("Baltar"), Role.PLAYER);
-        lobby.join(game, ensign, Role.OBSERVER);
-
-        assertEquals(Map.of(captain, 3, ensign, 1), lobby.addBot(game, captain, BotPreset.STEADY, 3).ranks());
-    }
-
-    @Test
     void achievementsThatCantBeReadDontKeepAGameFromEnding() {
         val game = start(false);
         jdbc.sql("UPDATE app_user SET achievements = '{\"gone\": 1}' WHERE id = :id").param("id", users.getFirst()).update();
@@ -168,16 +149,8 @@ class AchievementStoreTest extends BackendTest {
         assertEquals(GameStatus.FINISHED, bundles.find(game).orElseThrow().status());
         assertEquals(List.of(), achievements.of(users.getFirst()));
         assertTrue(lobby.room(game).achievements().stream().noneMatch(unlocked -> unlocked.playerNumber() == 1));
-        assertEquals(Map.of(), lobby.host(users.getFirst(), "Unread").ranks());
+        assertEquals(0, lobby.host(users.getFirst(), "Unread").files().get(users.getFirst()).rank());
         assertFalse(unlocked(users.get(2)).isEmpty());
-    }
-
-    private void ranked(UUID user, int rank) {
-        val awards = IntStream.rangeClosed(1, rank).mapToObj(tier -> new Award(CHAIN_OF_COMMAND, tier, UUID.randomUUID(), Instant.now())).toList();
-        jdbc.sql("UPDATE app_user SET achievements = :achievements::jsonb WHERE id = :id")
-                .param("id", user)
-                .param("achievements", JournalCodec.stringify(codec.values().write(new Achievements(awards, Set.of()), Achievements.class)))
-                .update();
     }
 
     private UUID start(boolean practice) {

@@ -20,8 +20,13 @@ export function Photo({ name, portrait, size = 'small' }: Props) {
       ) : size === 'large' ? (
         <SheetPortrait character={portrait} />
       ) : (
-        <Cutting picture={{ url: characterArt(portrait)?.url, cut: TOKEN }} />
+        <Face portrait={portrait} />
       )}
     </span>
   );
+}
+
+/** The small picture alone, for where a photo doesn't fit. */
+export function Face({ portrait }: { portrait: Character }) {
+  return <Cutting picture={{ url: characterArt(portrait)?.url, cut: TOKEN }} />;
 }

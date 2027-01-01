@@ -60,7 +60,7 @@ export function GameOptionsPicker({ options, onChange, disabled = false }: GameO
           <OptionRow key={option} option={option} name={name} options={options} onChange={onChange} />
         ))}
       </div>
-      <button type="button" className="bans-open" aria-expanded={bansOpen} onClick={() => setOpened(true)}>
+      <button type="button" className="link bans-open" aria-expanded={bansOpen} onClick={() => setOpened(true)}>
         Character bans <span className="bans-summary">{bansSummary(options.bannedCharacters)}</span>
         {!bansOpen && <Glyph name="EXPAND" />}
       </button>
@@ -169,7 +169,7 @@ function ResourceTile({ resource, options, onChange }: GameOptionsPickerProps & 
   return (
     <button
       type="button"
-      className="resource-tile"
+      className="link resource-tile"
       aria-label={modifier === 0 ? starts : `${starts} instead of ${level}`}
       onClick={() => onChange(withNextModifier(options, resource))}
     >
@@ -230,10 +230,10 @@ function CharacterBans({ options, onChange, onClear, disabled }: GameOptionsPick
       ))}
       {!disabled && (
         <div className="ban-tools">
-          <button type="button" onClick={() => ban(leaders, !allLeaders)}>
+          <button type="button" className="link" onClick={() => ban(leaders, !allLeaders)}>
             {allLeaders ? 'Unban all Cylon Leaders' : 'Ban all Cylon Leaders'}
           </button>
-          <button type="button" onClick={onClear}>
+          <button type="button" className="link" onClick={onClear}>
             Clear the bans
           </button>
         </div>

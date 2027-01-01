@@ -58,13 +58,14 @@ export function GameSettings({ objective, type, practice, options, isHost, refus
       <div className="options-head">
         <h3>Options</h3>
         {practice && isHost && (
-          <button type="button" disabled={isRecommended} onClick={() => onOptions(recommended)}>
+          <button type="button" className="link" disabled={isRecommended} onClick={() => onOptions(recommended)}>
             {isRecommended ? 'Applied recommended options' : 'Recommended practice settings'}
           </button>
         )}
         {isHost && (
           <button
             type="button"
+            className="link"
             disabled={sameOptions(options, DEFAULT_OPTIONS)}
             onClick={() => {
               setClears(clears + 1);
@@ -95,7 +96,7 @@ function GameTypePicker({ type, onPick }: { type: GameType; onPick: (type: GameT
     <>
       <fieldset className="picks" role="radiogroup" aria-label="Game type">
         {PACES.map((each) => (
-          <label key={each} className={each === pace ? 'pick cf picked' : 'pick cf'}>
+          <label key={each} className={each === pace ? 'pick picked' : 'pick'}>
             <input type="radio" name={name} value={each} checked={each === pace} onChange={() => onPick({ pace: each, minutesPerPlayer })} />
             {each === 'LIVE' && <span className="presence online" aria-hidden />}
             {PACE_NAME[each]}
@@ -126,7 +127,7 @@ function ObjectivePicker({ picked, onPick }: { picked: ObjectiveCard; onPick: (o
       {ObjectiveCard_VALUES.map((objective) => {
         const art = cardArt('ObjectiveCard', objective);
         return (
-          <label key={objective} className={objective === picked ? 'pick cf picked' : 'pick cf'}>
+          <label key={objective} className={objective === picked ? 'pick picked' : 'pick'}>
             <input type="radio" name={name} value={objective} checked={objective === picked} onChange={() => onPick(objective)} />
             <span className="objective-picture" style={art ? { backgroundImage: `url(${art.url})` } : undefined} aria-hidden />
             {constantLabel('ObjectiveCard', objective)}

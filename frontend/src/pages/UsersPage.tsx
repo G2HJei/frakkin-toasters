@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { AchievementTile } from '../achievements/AchievementTile';
 import { useMe, useUsers, type UserListPage } from '../api/queries';
-import { rankPinArt } from '../art/images';
-import { achievementName, RANKS } from '../labels/achievements';
-import { achievementTip } from '../labels/profile';
+import { Medals } from '../profile/Medals';
 import { Photo } from '../profile/Photo';
+import { RankLine } from '../profile/RankLine';
 import { Tips } from '../statistics/Tips';
 import { usePageTitle } from './pageTitle';
 
@@ -79,19 +77,8 @@ export function UsersPage() {
                   {name}
                 </Link>
                 {id === me.data?.id && <span className="badge">you</span>}
-                <p className="user-rank">
-                  {rank > 0 && <img src={rankPinArt(RANKS[rank - 1]).url} alt="" />}
-                  {RANKS[rank - 1] ?? 'No rank yet'}
-                </p>
-                {achievements.length > 0 && (
-                  <ul className="user-medals" aria-label={`${name}'s achievements`}>
-                    {achievements.map(({ achievement, tier }) => (
-                      <li key={achievement} data-tip={achievementTip(achievement, tier)} aria-label={achievementName(achievement)}>
-                        <AchievementTile achievement={achievement} tier={tier} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <RankLine rank={rank} />
+                <Medals name={name} achievements={achievements} />
               </div>
             </li>
           ))}

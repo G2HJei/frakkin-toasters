@@ -8,7 +8,8 @@ import { constantLabel, playerLabel } from '../../labels/describe';
 import { seatChangeText } from '../../labels/seatChange';
 import { isNewTo, lastOfPeople, useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
-import type { ChatLine } from '../../wire/types';
+import { Face } from '../../profile/Photo';
+import type { Character, ChatLine } from '../../wire/types';
 import { useFollowBottom } from '../log/useFollowBottom';
 import { NOBODY, speakersOf, type Speaker } from '../log/withChat';
 import { NewMark } from '../NewMark';
@@ -30,11 +31,13 @@ export interface ChatPanelProps {
   // his own messages are never new to him
   myId: string | undefined;
   send(text: string): boolean;
+  // in a lobby, where nobody has the character yet whose picture shows by his lines at the table
+  portraitOf?: (userId: string) => Character | null;
   // the box takes the focus when the switch opened the chat, not where it shows from the start
   autoFocus?: boolean;
 }
 
-export function ChatPanel({ head, writes, myId, send, autoFocus = false }: ChatPanelProps) {
+export function ChatPanel({ head, writes, myId, send, portraitOf, autoFocus = false }: ChatPanelProps) {
   const messages = useShownMessages();
   const { scrollRef, contentRef, following, unseen, onScroll, toBottom } = useFollowBottom(lastOfPeople(messages));
   const firstNew = useChatStore((state) => state.messages.find((line) => isNewTo(line, state.seen, myId))?.id);
@@ -54,7 +57,12 @@ export function ChatPanel({ head, writes, myId, send, autoFocus = false }: ChatP
                 {messages.map((line, at) => (
                   <Fragment key={line.id}>
                     {line.id === firstNew && <NewMark onSeen={markSeen} />}
-                    <ChatLineItem line={line} speaker={speakerOf(line)} continued={line.id !== firstNew && continues(messages[at - 1], line, speakerOf)} />
+                    <ChatLineItem
+                      line={line}
+                      speaker={speakerOf(line)}
+                      continued={line.id !== firstNew && continues(messages[at - 1], line, speakerOf)}
+                      portrait={(line.userId && portraitOf?.(line.userId)) || null}
+                    />
                   </Fragment>
                 ))}
               </ol>
@@ -213,14 +221,14 @@ export function useSpeakers(): (line: ChatLine) => Speaker {
 }
 
 /** The site's own line carries its name and "admin"; a seat line's words tell who took or left which seat. */
-export function ChatLineItem({ line, speaker, continued = false }: { line: ChatLine; speaker: Speaker; continued?: boolean }) {
+export function ChatLineItem({ line, speaker, continued = false, portrait = null }: { line: ChatLine; speaker: Speaker; continued?: boolean; portrait?: Character | null }) {
   const writer = useChatStore((state) => (line.userId ? state.names[line.userId] : undefined));
   const site = sitesOwn(line);
   const className = site ? 'chat-line admin' : line.bot ? 'chat-line bot' : 'chat-line';
   // the site's own lines carry its name on the play page too
   const name = site ? 'Frakkin Toasters' : (writer ?? '');
   const character = site ? null : speaker.character;
-  const portrait = character ? characterArt(character) : null;
+  const art = character ? characterArt(character) : null;
   // a lobby's seat line has no seat: the start closes them up
   const text = line.seatChange ? seatChangeText(line.seatChange, writer ?? 'Someone', line.playerNumber === null ? null : playerLabel(line.playerNumber, speaker.character)) : line.text;
   const words = (
@@ -242,7 +250,15 @@ export function ChatLineItem({ line, speaker, continued = false }: { line: ChatL
       </li>
     );
   }
-  const token = site ? <img src="/logo.svg" alt="" /> : portrait ? <ArtImg art={portrait} /> : <span className="initial">{name.slice(0, 1) || '?'}</span>;
+  const token = site ? (
+    <img src="/logo.svg" alt="" />
+  ) : art ? (
+    <ArtImg art={art} />
+  ) : portrait ? (
+    <Face portrait={portrait} />
+  ) : (
+    <span className="initial">{name.slice(0, 1) || '?'}</span>
+  );
   return (
     <li className={className}>
       <SpeakersToken line={line} character={character} cylon={!site && speaker.cylon}>

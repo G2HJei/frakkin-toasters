@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * What each person chose for his page ({@code app_user.profile_customization}).
@@ -39,10 +40,19 @@ public class ProfileStore {
      * @param rank         the tier of {@code CHAIN_OF_COMMAND} he came to, 0 before his first game
      * @param achievements the ones he shows, in his order
      */
-    public record Listed(UUID id, String name, int rank, Character portrait, List<Shown> achievements) {
+    public record Listed(UUID id, String name, int rank, Character portrait, List<ShownAchievement> achievements) {
     }
 
-    public record Shown(Achievement achievement, int tier) {
+    public record ShownAchievement(Achievement achievement, int tier) {
+    }
+
+    /**
+     * What a lobby shows of a person's page.
+     *
+     * @param rank         the tier of {@code CHAIN_OF_COMMAND} he came to, 0 before his first game
+     * @param achievements the ones he shows, in his order
+     */
+    public record FileSummary(int rank, Character portrait, String bio, List<ShownAchievement> achievements) {
     }
 
     /**
@@ -105,11 +115,39 @@ public class ProfileStore {
                 .toList(), total, shown, pages);
     }
 
+    /**
+     * Of everyone in a game, seated or observing, by his id: a bot has no file.
+     */
+    public Map<UUID, FileSummary> inGame(UUID gameBundleId) {
+        val people = jdbc.sql("""
+                        SELECT u.id, u.name, u.profile_customization::text AS chosen
+                        FROM participant p JOIN app_user u ON u.id = p.user_id
+                        WHERE p.game_bundle_id = :game AND u.bot IS NULL""")
+                .param("game", gameBundleId)
+                .query(Person.class)
+                .list();
+        val tiers = achievements.tiers(people.stream().map(Person::id).toList());
+        return people.stream().collect(Collectors.toMap(Person::id,
+                one -> summary(read(one.id(), one.chosen()), tiers.getOrDefault(one.id(), Map.of()))));
+    }
+
+    private static FileSummary summary(ProfileCustomization chosen, Map<Achievement, Integer> tiers) {
+        return new FileSummary(rank(tiers), chosen.portrait(), chosen.bio(), shown(chosen, tiers));
+    }
+
     private static Listed listed(UUID id, String name, ProfileCustomization chosen, Map<Achievement, Integer> tiers) {
-        return new Listed(id, name, tiers.getOrDefault(Achievement.CHAIN_OF_COMMAND, 0), chosen.portrait(), chosen.achievements().stream()
+        return new Listed(id, name, rank(tiers), chosen.portrait(), shown(chosen, tiers));
+    }
+
+    private static int rank(Map<Achievement, Integer> tiers) {
+        return tiers.getOrDefault(Achievement.CHAIN_OF_COMMAND, 0);
+    }
+
+    private static List<ShownAchievement> shown(ProfileCustomization chosen, Map<Achievement, Integer> tiers) {
+        return chosen.achievements().stream()
                 .filter(tiers::containsKey)
-                .map(achievement -> new Shown(achievement, tiers.get(achievement)))
-                .toList());
+                .map(achievement -> new ShownAchievement(achievement, tiers.get(achievement)))
+                .toList();
     }
 
     private ProfileCustomization read(UUID userId, String stored) {

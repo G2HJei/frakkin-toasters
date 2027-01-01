@@ -42,7 +42,7 @@ const room = (changes: Partial<Room> = {}): Room => ({
     votes: [],
     seatHistory: [],
     achievements: [],
-    ranks: {},
+    files: {},
     rematchId: null,
     online: ['host'],
     ...changes,
@@ -502,18 +502,29 @@ describe('the room', () => {
         expect(useChatStore.getState().read).toBe(7);
     });
 
-    it('shows the rank of each person who has one, seated or observing', async () => {
-        const players: Participant[] = [host, {userId: 'laura', name: 'Roslin', playerNumber: 2}];
+    it('shows what each person seated has in the file, and the rank of who observes', async () => {
+        const players: Participant[] = [host, {userId: 'laura', name: 'Roslin', playerNumber: 2}, {
+            userId: 'b1', name: 'Steady Bot 1', playerNumber: 3, bot: 'STEADY'
+        }];
         renderRoom('dee', room({
             players,
             observers: [{userId: 'dee', name: 'Dualla', playerNumber: null}],
-            ranks: {host: 7, dee: 1},
+            files: {
+                host: {rank: 7, portrait: 'WILLIAM_ADAMA', bio: 'So say we all', achievements: [{achievement: 'FALLING_STARS', tier: 2}]},
+                laura: {rank: 0, portrait: null, bio: null, achievements: []},
+                dee: {rank: 1, portrait: null, bio: 'Dradis contact', achievements: []},
+            },
         }));
 
         const row = async (name: string) => (await screen.findByRole('link', {name})).closest('li')!;
         expect(await row('Adama')).toHaveTextContent('Commander');
+        expect(await row('Adama')).toHaveTextContent('So say we all');
+        expect(within(await row('Adama')).getByRole('list', {name: "Adama's achievements"}).children).toHaveLength(1);
+        expect(await row('Roslin')).toHaveTextContent(/No rank yet$/);
+        expect(within(await row('Roslin')).queryByRole('list')).toBeNull();
+        expect(await row('Steady Bot 1')).toHaveTextContent(/^Steady Bot 1$/);
         expect(await row('Dualla')).toHaveTextContent('Ensign');
-        expect(await row('Roslin')).toHaveTextContent(/^Roslin$/);
+        expect(await row('Dualla')).not.toHaveTextContent('Dradis contact');
     });
 
     describe('the personnel file beside a name', () => {

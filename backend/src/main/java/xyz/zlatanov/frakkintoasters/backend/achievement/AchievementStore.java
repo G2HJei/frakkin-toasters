@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.core.simple.JdbcClient.StatementSpec;
 import org.springframework.stereotype.Repository;
 import xyz.zlatanov.frakkintoasters.backend.achievement.Achievements.Standing;
 import xyz.zlatanov.frakkintoasters.backend.journal.CodecException;
@@ -82,29 +81,11 @@ public class AchievementStore {
      * What each of these people has: the last tier of each achievement he earned.
      */
     public Map<UUID, Map<Achievement, Integer>> tiers(List<UUID> users) {
-        return users.isEmpty() ? Map.of() : tiers(jdbc.sql("SELECT id, achievements::text FROM app_user WHERE id IN (:users)")
-                .param("users", users));
-    }
-
-    /**
-     * The rank of each person in a game: the tier of {@code CHAIN_OF_COMMAND} he came to. Who has none yet is left out.
-     */
-    public Map<UUID, Integer> ranks(UUID gameBundleId) {
-        val ranks = new HashMap<UUID, Integer>();
-        tiers(jdbc.sql("""
-                        SELECT u.id, u.achievements::text FROM participant p JOIN app_user u ON u.id = p.user_id
-                        WHERE p.game_bundle_id = :game AND u.bot IS NULL""")
-                .param("game", gameBundleId)).forEach((user, tiers) -> {
-            if (tiers.containsKey(Achievement.CHAIN_OF_COMMAND)) {
-                ranks.put(user, tiers.get(Achievement.CHAIN_OF_COMMAND));
-            }
-        });
-        return ranks;
-    }
-
-    private Map<UUID, Map<Achievement, Integer>> tiers(StatementSpec people) {
         val tiers = new HashMap<UUID, Map<Achievement, Integer>>();
-        people.query(row -> {
+        if (users.isEmpty()) {
+            return tiers;
+        }
+        jdbc.sql("SELECT id, achievements::text FROM app_user WHERE id IN (:users)").param("users", users).query(row -> {
             val user = row.getObject("id", UUID.class);
             try {
                 tiers.put(user, read(row.getString("achievements")).tiers());

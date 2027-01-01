@@ -25,12 +25,25 @@ export interface ListedUser {
   name: string;
 }
 
-/** A user on the users page, with what he shows of himself there. */
-export interface ListedProfile extends ListedUser {
+export interface ShownAchievement {
+  achievement: Achievement;
+  tier: number;
+}
+
+/** What a user shows of himself beside his name. */
+export interface ShownProfile {
   // the tier of his CHAIN_OF_COMMAND, 0 before his first game
   rank: number;
   portrait: Character | null;
-  achievements: { achievement: Achievement; tier: number }[];
+  achievements: ShownAchievement[];
+}
+
+/** A user on the users page. */
+export interface ListedProfile extends ListedUser, ShownProfile {}
+
+/** What a lobby shows of a person's page. */
+export interface FileSummary extends ShownProfile {
+  bio: string | null;
 }
 
 export interface UserListPage {
@@ -275,8 +288,8 @@ export interface Room {
   seatHistory: SeatHolder[];
   // none before the game ended
   achievements: Unlocked[];
-  // in the lobby, the rank of each person there by his id, without those who have none yet
-  ranks: Partial<Record<string, number>>;
+  // in the lobby, what shows there of the page of each person in it, by his id; a bot has none
+  files: Partial<Record<string, FileSummary>>;
   rematchId: string | null;
   online: string[];
 }

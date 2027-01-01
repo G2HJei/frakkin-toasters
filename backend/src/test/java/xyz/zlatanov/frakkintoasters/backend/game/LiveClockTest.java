@@ -29,6 +29,7 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.LeaveReason;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.backend.lobby.TimeOuts;
 import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
+import xyz.zlatanov.frakkintoasters.backend.profile.ProfileStore;
 import xyz.zlatanov.frakkintoasters.backend.statistics.StatisticsStore;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
@@ -121,6 +122,8 @@ class LiveClockTest extends BackendTest {
     @Autowired
     AchievementStore    achievements;
     @Autowired
+    ProfileStore        profiles;
+    @Autowired
     Chat                chat;
 
     private final TestClock       time  = new TestClock();
@@ -148,7 +151,7 @@ class LiveClockTest extends BackendTest {
                 codec, tokens, randomness, transaction, sinks, event -> {
         }, false, true, time);
         lobby = new Lobby(bundles, botUsers, participants, seats, limit, new Presence(sinks, event -> {
-        }, participants), onlineUsers, sessions, history, achievements, chat, transaction, jdbc, event -> {
+        }, participants), onlineUsers, sessions, history, achievements, profiles, chat, transaction, jdbc, event -> {
         });
     }
 

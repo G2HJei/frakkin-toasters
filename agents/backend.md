@@ -362,8 +362,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   - A practice game counts as any other. A sandbox never does.
   - The games that ended before `V76` were not read again: what the statistics count of them unlocks with the next game he
     completes, and what a single game earns doesn't.
-  - `Room.achievements` are the ones a finished game unlocked, by seat, and `Room.ranks` in a lobby the rank (the tier of
-    `CHAIN_OF_COMMAND`) of each person there who has one.
+  - `Room.achievements` are the ones a finished game unlocked, by seat.
   - A constant renamed or taken out needs a migration of the column, as the statistics' do (the same format lock).
 - `profile/` - What a user chose for his page (`app_user.profile_customization`, `V77`, `ProfileCustomization`): a portrait,
   achievements and statistics in the order he shows them, a time zone and a bio of 64 characters. `PUT /api/me/profile`
@@ -376,6 +375,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   - `GET /api/users?search=&page=` (anyone logged in, both optional) lists the people whose names have the search in them,
     whatever its case, by name, each with his rank, his portrait and the achievements he shows: `ListPage`, 24 to a page,
     with the `total` found and the number of `pages`. A page there isn't gives the nearest one.
+  - `Room.files` is what a lobby shows of each person in it, seated or observing (`ProfileStore.FileSummary`): his rank (the
+    tier of `CHAIN_OF_COMMAND`), his portrait, his bio and the achievements he shows. A bot has none, and a game past its
+    lobby none of anyone.
   - A constant of `ProfileStatistic` renamed or taken out needs a migration of the column (the same format lock).
 - `chat/` - `Chat`: the public chat of a standard game, in `chat_message` (`V5__chat.sql`), apart from the journal.
   One chat for everyone at the table: the players and observers write and read it, whoever watches a finished game

@@ -250,8 +250,9 @@ backdrop in the page, not in the top layer (`showModal`, a native popover), so t
     host's to pick, everyone else sees them disabled; a practice game is always by email, and there "Start Cylon" at
     the host's seat has him start as a Cylon, which the others are told there, and "Clear all options" and the recommended ones leave as it is. The host seats bots
     (`table/session/BotMenu`), removes or bans users, closes seats (the highest free ones, 3 stay at least) and starts:
-    never with bots alone, nor a live game while a seated player is away. Everyone there shows with his rank
-    (`Room.ranks`), if he has one yet, and a person's name opens his personnel file in a popover
+    never with bots alone, nor a live game while a seated player is away. Everyone seated there shows with his
+    portrait, his rank, his bio and the achievements he picked for his page (`Room.files`), an observer with his portrait
+    and his rank, and the chat shows the writer's portrait. A person's name or portrait opens his personnel file in a popover
     (`profile/useFilePopover`), so nobody leaves the lobby for it: on a touch screen the first tap opens it and the
     second one follows the link to his page, as does his name in the file, which can cover the link. Its chat is the table's and goes on there: what the viewer read in the lobby stays
     read.

@@ -54,7 +54,7 @@ const room: Room = {
   votes: [{ kind: 'VACATE', playerNumber: 2, voters: ['adama'], needed: 1 }],
   seatHistory: [],
   achievements: [],
-  ranks: {},
+  files: {},
   rematchId: null,
   online: ['adama'],
 };

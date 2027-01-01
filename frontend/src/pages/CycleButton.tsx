@@ -12,7 +12,7 @@ export interface CycleButtonProps {
 
 export function CycleButton({ label, value, next, onClick, children }: CycleButtonProps) {
   return (
-    <button type="button" className="primary cycle" aria-label={`${label}: ${value}. Click for ${next}`} onClick={onClick}>
+    <button type="button" className="link cycle" aria-label={`${label}: ${value}. Click for ${next}`} onClick={onClick}>
       {children}
       <Glyph name="CYCLE" />
     </button>

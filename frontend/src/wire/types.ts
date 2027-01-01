@@ -1896,6 +1896,13 @@ export interface FeedThePeopleEvent {
   playerNumber: number;
 }
 
+export interface FileSummary {
+  rank: number;
+  portrait: Character | null;
+  bio: string | null;
+  achievements: Array<ShownAchievement> | null;
+}
+
 export interface FinishCylonRevealEvent {
   kind: 'FinishCylonRevealEvent';
   playerNumber: number;
@@ -4612,7 +4619,7 @@ export interface Room {
   votes: Array<Vote> | null;
   seatHistory: Array<SeatHolder> | null;
   achievements: Array<Unlocked> | null;
-  ranks: Partial<Record<string, number>> | null;
+  files: Partial<Record<string, FileSummary>> | null;
   rematchId: string | null;
   online: Array<string> | null;
 }
@@ -4914,6 +4921,11 @@ export interface Shown {
   kind: 'Shown';
   fact: Fact | null;
   revealed: Array<ShownCards> | null;
+}
+
+export interface ShownAchievement {
+  achievement: Achievement | null;
+  tier: number;
 }
 
 export interface ShownCards {

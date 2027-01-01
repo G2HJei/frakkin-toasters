@@ -6761,6 +6761,43 @@
         }
       } ]
     },
+    "FileSummary" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "rank",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "portrait",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Character"
+        }
+      }, {
+        "name" : "bio",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "achievements",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "ShownAchievement"
+          }
+        }
+      } ]
+    },
     "FinishCylonRevealEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -16947,7 +16984,7 @@
           }
         }
       }, {
-        "name" : "ranks",
+        "name" : "files",
         "type" : {
           "nullable" : true,
           "t" : "map",
@@ -16956,9 +16993,9 @@
             "nullable" : false
           },
           "value" : {
-            "t" : "int",
             "nullable" : false,
-            "role" : "count"
+            "t" : "ref",
+            "name" : "FileSummary"
           }
         }
       }, {
@@ -18039,6 +18076,26 @@
             "t" : "ref",
             "name" : "ShownCards"
           }
+        }
+      } ]
+    },
+    "ShownAchievement" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "achievement",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Achievement"
+        }
+      }, {
+        "name" : "tier",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
         }
       } ]
     },
