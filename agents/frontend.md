@@ -264,7 +264,8 @@ backdrop in the page, not in the top layer (`showModal`, a native popover), so t
   - What a user chose for his page (`src/profile/`, worded in `labels/profile.ts`): `PersonnelFile` shows it on his page, and
     on his own also what is still empty and what opens the next slot, which nobody else sees. `CustomizePanel` changes a
     draft the file shows at once, saved as a whole. A `ProfileStatistic` reads as the same figure of the statistics, over
-    all his games. The time zone reads as his time now and how far it is from the viewer's.
+    all his games, and says how many times the site's average it is (`Fact.times`), over as much as what the figure is
+    counted over (`Figure.source`). The time zone reads as his time now and how far it is from the viewer's.
   - The statistics of both pages (`src/statistics/`): the server sends them per objective, the practice games apart, and
     `summarize` adds up the ones chosen. The words and figures are `labels/statistics.ts`'s, which leaves out what was
     never counted: a figure, a location, a character, an objective to choose, a whole part of the play. "Per game" divides

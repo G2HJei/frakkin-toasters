@@ -1,7 +1,7 @@
 // What a player's page says of what he chose for it: his statistics, the slots still locked, and the time where he is.
 import type { Slots } from '../api/queries';
-import { numbers, whole } from '../statistics/numbers';
-import { summarize } from '../statistics/summary';
+import { average, numbers, percent, whole } from '../statistics/numbers';
+import { results, summarize } from '../statistics/summary';
 import { Achievement_VALUES, type Achievement, type ProfileStatistic, type Side, type Statistics } from '../wire/types';
 import { achievementHow, achievementName, tierLabel } from './achievements';
 import {
@@ -12,16 +12,24 @@ import {
   SECTORS,
   sectorTip,
   sideBars,
+  SITE_AVERAGE,
   spaceFigures,
+  total,
   troubleFigures,
   type Figure,
   type Shown,
+  type Source,
 } from './statistics';
 
 /** A statistic as the page shows it, by its name in the profile. Nothing was counted for one that isn't there. */
-export type Fact = Pick<Figure, 'name' | 'value' | 'tip'>;
+export interface Fact extends Pick<Figure, 'name' | 'value' | 'tip'> {
+  // how many times the site's average it is; none without one to compare with
+  times?: number;
+}
 
-type FactOf = (shown: Shown) => Fact | undefined;
+type FactOf = (shown: Shown) => Pick<Figure, 'name' | 'value' | 'tip' | 'source'> | undefined;
+
+const won = (n: number, of: number) => `${percent(n, of)} won`;
 
 const figure =
   <K extends string>(figures: (shown: Shown) => Figure<K>[], key: K): FactOf =>
@@ -32,7 +40,7 @@ const wins =
   (side: Side, name: string): FactOf =>
   (shown) => {
     const bar = sideBars(shown).find(({ key }) => key === side);
-    return bar?.part ? { name, value: whole(bar.part), tip: bar.tip } : undefined;
+    return bar?.part ? { name, value: whole(bar.part), source: { n: bar.part, of: bar.n, told: won }, tip: bar.tip } : undefined;
   };
 
 const sector =
@@ -40,12 +48,13 @@ const sector =
   (shown) => {
     const counted = SECTORS.find((one) => one.key === key)!;
     const n = counted.of(shown.own.games);
-    return n > 0 ? { name, value: whole(n), tip: sectorTip(counted, shown.own.games, null, '', false) } : undefined;
+    return n > 0 ? { name, value: whole(n), source: { n, of: shown.own.games.playedIn, told: average }, tip: sectorTip(counted, shown.own.games, null, '', false) } : undefined;
   };
 
 const gamesWon: FactOf = (shown) => {
-  const { figure: won, words } = headline(shown);
-  return won === '0' ? undefined : { name: 'Games won', value: won, tip: `Games won\n${won} ${words}` };
+  const n = total(shown.own.games.results.won);
+  const { figure: value, words } = headline(shown);
+  return n === 0 ? undefined : { name: 'Games won', value, source: { n, of: results(shown.own), told: won }, tip: `Games won\n${value} ${words}` };
 };
 
 const FACTS: Record<ProfileStatistic, FactOf> = {
@@ -92,11 +101,32 @@ const FACTS: Record<ProfileStatistic, FactOf> = {
   VACANT_SEATS_FILLED: figure(gameFacts, 'filled'),
 };
 
-/** What each statistic comes to over all the games of a person, his practice games too. */
-export function factsOf(statistics: Statistics): (statistic: ProfileStatistic) => Fact | undefined {
+/**
+ * What each statistic comes to over all the games of a person, his practice games too.
+ *
+ * @param site the site's, which his compare with
+ */
+export function factsOf(statistics: Statistics, site?: Statistics): (statistic: ProfileStatistic) => Fact | undefined {
+  const own = everyGame(statistics);
+  const all = site && everyGame(site);
+  return (statistic) => {
+    const fact = FACTS[statistic](own);
+    return fact && compared(fact, all && FACTS[statistic](all)?.source);
+  };
+}
+
+// The site's games are read as a person's too: its seats' results, and not its tables'.
+function everyGame(statistics: Statistics): Shown {
   const own = summarize(statistics, { objective: null, practice: true });
-  const shown: Shown = { site: false, own, numbers: numbers(false, own.games.playedIn), average: null };
-  return (statistic) => FACTS[statistic](shown);
+  return { site: false, own, numbers: numbers(false, own.games.playedIn), average: null };
+}
+
+/** With the site's average over as much as his own: as many games, or what else the statistic is counted over. */
+function compared({ source, ...fact }: NonNullable<ReturnType<FactOf>>, site: Source | undefined): Fact {
+  if (!source || !site || site.n === 0 || site.of === 0) {
+    return fact;
+  }
+  return { ...fact, tip: `${fact.tip}\n${SITE_AVERAGE}: ${source.told(site.n, site.of)}`, times: source.n / ((site.n / site.of) * source.of) };
 }
 
 /** An achievement's name, what it is for and the tier earned, a line each. */

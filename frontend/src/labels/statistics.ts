@@ -38,6 +38,13 @@ export interface Shown {
   average: Summary | null;
 }
 
+/** What a figure tells of, for the same one of other games to compare with: `n` counted over `of`, and how the two are told. */
+export interface Source {
+  n: number;
+  of: number;
+  told(n: number, of: number): string;
+}
+
 /** A figure with its picture's name. Nothing was counted for one that isn't there. */
 export interface Figure<K extends string = string> {
   key: K;
@@ -48,6 +55,7 @@ export interface Figure<K extends string = string> {
   part?: number;
   // and how much on the site's average
   usual?: number;
+  source?: Source;
   tip: string;
 }
 
@@ -111,12 +119,12 @@ interface Counted<K extends string> extends Omit<Figure<K>, 'value' | 'tip'> {
  * @param games the ones it was counted in, where it is the table's and not a player's
  */
 function count<K extends string>(shown: Shown, { n, note, ...figure }: Counted<K>, games?: number): Figure<K>[] {
-  return n === 0 ? [] : [{ ...figure, value: shown.numbers.count(n, games), tip: lines(figure.name, games === undefined ? inAll(shown, n) : inGames(n, games), note) }];
+  return n === 0 ? [] : [{ ...figure, value: shown.numbers.count(n, games), source: { n, of: games ?? shown.own.games.playedIn, told: average }, tip: lines(figure.name, games === undefined ? inAll(shown, n) : inGames(n, games), note) }];
 }
 
 /** The games something is true of: how many, or their percentage. */
 function games<K extends string>({ numbers }: Shown, { n, note, ...figure }: Counted<K>, of: number, unit = 'game'): Figure<K>[] {
-  return n === 0 ? [] : [{ ...figure, value: numbers.share(n, of), tip: lines(figure.name, `${plural(n, unit)}, ${percent(n, of)}`, note) }];
+  return n === 0 ? [] : [{ ...figure, value: numbers.share(n, of), source: { n, of, told: percent }, tip: lines(figure.name, `${plural(n, unit)}, ${percent(n, of)}`, note) }];
 }
 
 export function headline({ site, own, numbers }: Shown): { figure: string; words: string } {
@@ -162,6 +170,7 @@ export function resultFigures(shown: Shown): Figure<ResultFigure>[] {
   const { table, results: seats } = own.games;
   // at the site's tables, or the games the player won and lost himself
   const { comebacks, lostOnGoals } = site ? table : seats;
+  const ended = site ? table.games : results(own);
   const loneCylon = usualPart(shown, (games) => games.table.loneCylonWins, (games) => games.table.loneCylonGames);
   return [
     ...games(
@@ -178,8 +187,8 @@ export function resultFigures(shown: Shown): Figure<ResultFigure>[] {
       table.games,
     ),
     ...games(shown, { key: 'WON_UNREVEALED', name: 'Won as an unrevealed Cylon', n: seats.wonUnrevealed }, results(own)),
-    ...games(shown, { key: 'WON_FROM_ZERO', name: 'Won from 0 of a resource', n: comebacks, note: 'The humans won after a resource had been at 0' }, table.games),
-    ...games(shown, { key: 'LOST_ON_GOALS', name: 'Lost to Personal Goals', n: lostOnGoals, note: 'The humans lost to the resources that unrevealed Personal Goals took at the end' }, table.games),
+    ...games(shown, { key: 'WON_FROM_ZERO', name: 'Won from 0 of a resource', n: comebacks, note: 'The humans won after a resource had been at 0' }, ended),
+    ...games(shown, { key: 'LOST_ON_GOALS', name: 'Lost to Personal Goals', n: lostOnGoals, note: 'The humans lost to the resources that unrevealed Personal Goals took at the end' }, ended),
   ];
 }
 
@@ -696,6 +705,7 @@ function hidden({ numbers, own }: Shown, reveals: number): Figure<TroubleFigure>
           key: 'HIDDEN',
           name: 'Turns as a hidden Cylon',
           value: numbers.count(turnsHidden, reveals),
+          source: { n: turnsHidden, of: reveals, told: average },
           detail: `revealed on ${turn}`,
           tip: lines('Turns as a hidden Cylon, until the reveal', `${whole(turnsHidden)} in all, ${average(turnsHidden, reveals)} per reveal`, `${plural(reveals, 'reveal')}, on ${turn}`),
         },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sentStatistics } from '../test/statistics';
-import { Achievement_VALUES } from '../wire/types';
+import { Achievement_VALUES, type ProfileStatistic } from '../wire/types';
 import { factsOf, localTime, nextAchievementSlot, nextStatistic, slotsLine, timeZones } from './profile';
 
 describe('the time where someone is', () => {
@@ -52,4 +52,42 @@ it('gives a statistic over all his games, the practice games too, and none for w
   expect(fact('WON_AS_HUMAN')?.value).toBe('2');
   expect(fact('WON_AS_CYLON')).toBeUndefined();
   expect(fact('SENT_TO_BRIG')).toBeUndefined();
+  expect(fact('RAIDERS_DESTROYED')).not.toHaveProperty('times');
+});
+
+describe("the site's average beside a statistic", () => {
+  // 2 games of his, and on the site 5 with 4 people each
+  const own = sentStatistics({
+    KOBOL: { regular: { playedIn: 2, table: { games: 2 }, results: { won: { HUMAN: 1 }, lost: { HUMAN: 1 }, comebacks: 1 }, play: { cylonShipsDestroyed: { RAIDER: 12 }, turnsHidden: 6, revealed: { OUTSIDE_BRIG: 1 } } } },
+  });
+  const site = sentStatistics({
+    KOBOL: {
+      regular: { playedIn: 20, table: { games: 5, comebacks: 4 }, results: { won: { HUMAN: 4, CYLON: 1 }, lost: { HUMAN: 12, CYLON: 3 }, comebacks: 5 }, play: { cylonShipsDestroyed: { RAIDER: 30 }, turnsHidden: 48, revealed: { OUTSIDE_BRIG: 4 } } },
+      practice: { playedIn: 10, play: { cylonShipsDestroyed: { RAIDER: 30 } } },
+    },
+  });
+  const fact = factsOf(own, site);
+  const usualOf = (statistic: ProfileStatistic) => Number(fact(statistic)!.value) / fact(statistic)!.times!;
+
+  it('is over as many games as his, or what else it is counted over', () => {
+    expect(usualOf('RAIDERS_DESTROYED')).toBeCloseTo(4);
+    expect(usualOf('GAMES_WON')).toBeCloseTo(0.5);
+    expect(usualOf('WON_AS_HUMAN')).toBeCloseTo(0.5);
+    // of a person's results, and not of the tables'
+    expect(usualOf('WON_FROM_ZERO')).toBeCloseTo(0.5);
+    expect(usualOf('TURNS_AS_HIDDEN_CYLON')).toBeCloseTo(12);
+  });
+
+  it('is told with it', () => {
+    expect(fact('RAIDERS_DESTROYED')?.tip).toMatch(/\nFrakkin Toasters average: 2\.0$/);
+    expect(fact('GAMES_WON')?.tip).toMatch(/\nFrakkin Toasters average: 25% won$/);
+  });
+
+  it('is missing where the site counted nothing', () => {
+    const { times, tip } = factsOf(own, sentStatistics({}))('RAIDERS_DESTROYED')!;
+    expect(times).toBeUndefined();
+    const revealedAtOnce = sentStatistics({ KOBOL: { regular: { playedIn: 1, play: { revealed: { OUTSIDE_BRIG: 1 } } } } });
+    expect(factsOf(revealedAtOnce, revealedAtOnce)('TURNS_AS_HIDDEN_CYLON')).not.toHaveProperty('times');
+    expect(tip).not.toContain('average');
+  });
 });

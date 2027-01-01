@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { Customization, Profile } from '../api/queries';
+import { useStatistics, type Customization, type Profile } from '../api/queries';
 import { AchievementTile } from '../achievements/AchievementTile';
 import { rankPinArt } from '../art/images';
 import { achievementName, isCharacterAchievement, RANKS } from '../labels/achievements';
 import { responseTime } from '../labels/clock';
 import { achievementTip, factsOf, localTime, nextAchievementSlot, nextStatistic, viewersTimeZone } from '../labels/profile';
+import { SITE_AVERAGE } from '../labels/statistics';
 import { useNow } from '../pages/useNow';
 import { Tips } from '../statistics/Tips';
 import { Photo } from './Photo';
@@ -81,7 +82,9 @@ function Commendations({ profile: { achievements, unlocks }, chosen, onEdit }: P
   const next = unlocks && nextAchievementSlot(unlocks.achievements);
   return (
     <>
-      <h2>Commendations</h2>
+      <div className="file-head">
+        <h2>Commendations</h2>
+      </div>
       <ul className="file-medals" aria-label="Commendations">
         {shown.map((achievement) => (
           <li key={achievement}>
@@ -111,7 +114,8 @@ function Commendations({ profile: { achievements, unlocks }, chosen, onEdit }: P
 }
 
 function Record({ profile: { statistics, unlocks }, chosen, onEdit }: Props) {
-  const fact = factsOf(statistics);
+  const site = useStatistics();
+  const fact = factsOf(statistics, site.data);
   const shown = chosen.statistics.flatMap((statistic) => {
     const one = fact(statistic);
     return one ? [{ statistic, ...one }] : [];
@@ -119,17 +123,27 @@ function Record({ profile: { statistics, unlocks }, chosen, onEdit }: Props) {
   if (shown.length === 0 && !onEdit) {
     return null;
   }
+  // the bars share one scale, in times the average, with some room behind the longest
+  const whole = 1.25 * Math.max(1, ...shown.map(({ times = 0 }) => times));
   const free = Math.max(0, (unlocks?.statistics.open ?? 0) - chosen.statistics.length);
   const next = unlocks && nextStatistic(unlocks.statistics);
   return (
     <>
-      <h2>Record</h2>
-      <ul className="file-record" aria-label="Record">
-        {shown.map(({ statistic, name, value, tip }) => (
+      <div className="file-head">
+        <h2>Record</h2>
+        {shown.some(({ times }) => times !== undefined) && (
+          <p className="file-key">
+            <i />
+            {SITE_AVERAGE}
+          </p>
+        )}
+      </div>
+      <ul className="file-record" aria-label="Record" style={{ '--usual': `${100 / whole}%` } as CSSProperties}>
+        {shown.map(({ statistic, name, value, tip, times }) => (
           <li key={statistic} data-tip={tip}>
             <span>{name}</span>
-            <i aria-hidden />
             <b>{value}</b>
+            {times !== undefined ? <i className="file-gauge" style={{ '--level': `${(100 * times) / whole}%` } as CSSProperties} aria-hidden /> : site.isPending && <i className="file-gauge waiting" aria-hidden />}
           </li>
         ))}
         {onEdit &&
