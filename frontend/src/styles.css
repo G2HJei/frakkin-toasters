@@ -16139,26 +16139,40 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 }
 
 .photo {
+    --c: 10px;
+    --edge: var(--line, #5d6773);
+    --bw: 1px;
+    position: relative;
+    isolation: isolate;
     flex: none;
     display: block;
     width: 80px;
-    overflow: hidden;
-    border-radius: 7px;
-    background: #262f38;
-    box-shadow: 0 0 0 1px var(--line, #5d6773), 0 6px 14px #000c;
+    filter: drop-shadow(0 6px 7px #000c);
     rotate: -2.5deg;
 }
 
 .photo.large {
+    --c: 20px;
     width: 178px;
-    border-radius: 10px;
-    box-shadow: 0 0 0 1px var(--line), 0 16px 34px #000c;
+    filter: drop-shadow(0 16px 17px #000c);
+}
+
+.photo::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--bw));
+    z-index: -1;
+    background: var(--edge);
+    clip-path: var(--chamfer);
 }
 
 .photo > * {
+    --c: inherit;
     display: block;
     width: 100%;
     aspect-ratio: 1;
+    background: #262f38;
+    clip-path: var(--chamfer);
 }
 
 .photo .photo-initial {
@@ -16439,12 +16453,13 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 
 .portraits .photo {
     width: 72px;
-    box-shadow: 0 0 0 1px #5d6773;
+    filter: none;
     rotate: none;
 }
 
 .portraits [aria-pressed='true'] .photo {
-    box-shadow: 0 0 0 3px var(--amber);
+    --edge: var(--amber);
+    --bw: 3px;
 }
 
 .portraits [aria-disabled='true'] {
@@ -16452,7 +16467,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 }
 
 .portraits [aria-disabled='true'] .photo {
-    box-shadow: 0 0 0 1px #39424c;
+    --edge: #39424c;
 }
 
 .portraits [aria-disabled='true'] img {
@@ -16460,7 +16475,8 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 }
 
 .portraits button:is(:hover, :focus-visible):not([aria-disabled='true'], [aria-pressed='true']) .photo {
-    box-shadow: 0 0 0 2px var(--dradis-glow);
+    --edge: var(--dradis-glow);
+    --bw: 2px;
 }
 
 .choices {
