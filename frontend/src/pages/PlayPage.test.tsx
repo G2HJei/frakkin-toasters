@@ -462,7 +462,7 @@ describe('the play page', () => {
     expect(seat.querySelector('img')).toHaveAttribute('alt', 'William Adama');
     expect(other).toHaveTextContent('Saul Tigh');
     const row = within(screen.getByRole('region', { name: 'My games' })).getByRole('link', { name: 'Galactica' }).closest('li')!;
-    expect(row.querySelector('img')).toHaveAttribute('alt', 'Kara "Starbuck" Thrace');
+    expect(row.querySelector('.history-portrait img')).toHaveAttribute('alt', 'Kara "Starbuck" Thrace');
   });
 
   it('links to Discord and offers the mobile app', () => {

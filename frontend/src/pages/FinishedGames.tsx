@@ -5,6 +5,7 @@ import { WinnerMark } from '../art/Glyph';
 import { constantLabel } from '../labels/describe';
 import { endingLine, SEAT_OUTCOME_LABELS, seatOutcome } from '../labels/results';
 import type { Team } from '../wire/types';
+import { ObjectiveTile } from './ObjectiveTile';
 
 function gameFacts(game: { objective: string; playerCount: number | null; turn: number }, date: string | null): string {
   return [
@@ -36,6 +37,7 @@ function Eliminated() {
 export function OngoingGameItem({ game }: { game: OngoingGame }) {
   return (
     <li className="finished-game">
+      <ObjectiveTile objective={game.objective} />
       <CharacterToken character={game.character} cylon={null} eliminated={game.eliminated} />
       <div className="game-name">
         <Link to={`/games/${game.id}`}>
@@ -59,6 +61,7 @@ export function FinishedGameItem({ game }: { game: FinishedGame }) {
   const outcome = seatOutcome(game.heldToTheEnd, game.won);
   return (
     <li className="finished-game">
+      <ObjectiveTile objective={game.objective} />
       <CharacterToken character={game.character} cylon={game.cylon} eliminated={game.eliminated} />
       <div className="game-name">
         <Link to={`/games/${game.id}`}>
@@ -90,6 +93,7 @@ export function LastGameItem({ game }: { game: LastGame }) {
     <>
       <ul className="games">
         <li className="game-row">
+          <ObjectiveTile objective={game.objective} />
           <div className="game-name">
             <Link className="game-link" to={`/games/${game.id}`}>
               {game.name}

@@ -12,6 +12,7 @@ import { HostButton, PracticeButton } from './HostButtons';
 import { useInfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
 import { NameTip } from './NameTip';
+import { ObjectiveTile } from './ObjectiveTile';
 import { usePageTitle } from './pageTitle';
 import { DISCORD_URL } from './Site';
 import { useNow } from './useNow';
@@ -155,6 +156,7 @@ function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; n
     <ul className="games">
       {games.map((game) => (
         <li key={game.id} className={`game-row${mine ? ' my-game' : ''}`}>
+          <ObjectiveTile objective={game.objective} />
           {mine && <CharacterToken character={game.character} cylon={null} eliminated={game.eliminated} />}
           <div className="game-name">
             <Link className="game-link" to={`/games/${game.id}`}>
