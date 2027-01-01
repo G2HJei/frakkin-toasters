@@ -1,7 +1,8 @@
 // The hover popovers (a card's preview and a target's hint, a pile's cards, a button's tip) close on a click anywhere, on
 // themselves too: on a touch screen a tap is the hover that opens one, and one as large as the window leaves nowhere
 // else to tap. A click on one does nothing else, but on a link in it, as the popover lies over what is under it: the preview lets the
-// pointer through, so the click would land on what it hides.
+// pointer through, so the click would land on what it hides. A mouse's on what the popover shows for goes through: it
+// is there to click it, and a character's sheet can be too large to leave his portrait free.
 
 /**
  * A touch's or a pen's tap, which opens a popover as a mouse's hover does. The tap opens it itself, on its pointerup (a
@@ -47,12 +48,14 @@ interface Pressed {
 const layers = new Set<HoverLayer>();
 // the layers that showed when the press began, null when none did
 let pressed: Pressed[] | null = null;
+let tapped = false;
 
 function showing(layer: HoverLayer, element: Element): Element | null {
   return layer.showing ? layer.showing() : element;
 }
 
-function press() {
+function press(event: PointerEvent) {
+  tapped = isTap(event);
   const shown = [...layers].flatMap((layer) => {
     const element = layer.shown();
     return element ? [{ layer, box: element.getBoundingClientRect(), showing: showing(layer, element) }] : [];
@@ -77,8 +80,11 @@ function click(event: MouseEvent) {
   if (link && before.some(({ layer }) => layer.shown()?.contains(link))) {
     return;
   }
+  const target = event.target instanceof Node ? event.target : null;
   // a tap on a popover closes them all, also what it opened under the preview, which lets the pointer through
-  if (before.some(({ box }) => event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom)) {
+  const over = before.filter(({ box }) => event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom);
+  const through = ({ layer, showing: was }: Pressed) => !tapped && (was?.contains(target) ?? false) && !layer.shown()?.contains(target);
+  if (over.some((one) => !through(one))) {
     event.preventDefault();
     event.stopPropagation();
     layers.forEach((layer) => layer.close());
@@ -91,7 +97,6 @@ function click(event: MouseEvent) {
   const showingThen = (layer: HoverLayer) => before.find((one) => one.layer === layer)?.showing;
   // the layers that show for what the click is on, which its tap opened on its pointerup or a mouse hovers: several
   // together, e.g. a lit civilian ship's hint and the pile of its cargo
-  const target = event.target instanceof Node ? event.target : null;
   const on = [...layers].filter((layer) => target !== null && (showingNow(layer)?.contains(target) ?? false));
   // a click on what they all showed for already closes them and the rest
   if (on.length > 0 && on.every((layer) => showingThen(layer) === showingNow(layer))) {

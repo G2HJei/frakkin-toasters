@@ -1,12 +1,13 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useLayoutChoice } from '../table/layout';
 import { Table, tableContext } from '../table/tableContext';
 import type { GameProjection } from '../wire/types';
-import { moves, type Target } from './answers';
+import { moves, type Move, type Target } from './answers';
 import { AnswerPopover } from './AnswerPopover';
 import { AnsweringContext, offerOf, withAsked } from './boardAnswers';
 import { clickTarget, useBoardClicks } from './boardClicks';
-import { ConfirmMove } from './ConfirmMove';
+import { ConfirmMove, PreviewMove } from './ConfirmMove';
 import { useSelection } from './selection';
 
 const activate = (more: Record<string, unknown>) => ({
@@ -33,7 +34,7 @@ const raider: Target = { type: 'ship', id: 1000 };
 
 const send = vi.fn();
 const onMove = vi.fn();
-const click = (target: Target) => act(() => clickTarget(all, target, { x: 100, y: 100 }, send));
+const click = (target: Target) => act(() => clickTarget(all, target, { x: 100, y: 100 }, tableContext(game, false, 1), send));
 const question = () => screen.queryByRole('dialog', { name: /^(Move|Attack)/ });
 
 function LiveTable() {
@@ -41,7 +42,7 @@ function LiveTable() {
   return (
     <Table.Provider value={tableContext(game, false, 1)}>
       <AnsweringContext.Provider value={{ offer: offerOf(all, picked), onTarget: vi.fn() }}>
-        <button type="button" onClick={() => clickTarget(all, raider, { x: 1, y: 1 }, send)}>
+        <button type="button" onClick={() => clickTarget(all, raider, { x: 1, y: 1 }, tableContext(game, false, 1), send)}>
           the raider
         </button>
         <p>the board</p>
@@ -103,12 +104,20 @@ describe('a click on the board that would answer', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('is asked nothing more where the board asks which action is meant: the answer picked is the confirmation', () => {
+  it('asks which action is meant where a target takes several, then for the confirmation of the one picked', () => {
     renderTable();
     click(space2);
     expect(question()).toBeNull();
-    expect(screen.getByRole('dialog', { name: 'answers here' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /launches/i }));
+    const which = () => screen.queryByRole('dialog', { name: 'answers here' });
+    const launches = () => within(which()!).getByRole('button', { name: /launches/i });
+    fireEvent.click(launches());
+    expect(which()).toBeNull();
+    expect(onMove).not.toHaveBeenCalled();
+
+    // taken back, it asks which again
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(launches());
+    fireEvent.click(screen.getByRole('button', { name: 'Launch' }));
     expect(onMove).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ event: launch }), launch);
   });
 
@@ -125,6 +134,74 @@ describe('a click on the board that would answer', () => {
     click(space1);
     expect(send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ event: toSpace1 }));
     expect(question()).toBeNull();
+  });
+});
+
+describe('an answer that is looked at', () => {
+  const makeAdmiral = (character: string) =>
+    ({ option: null, followup: null, event: { kind: 'MakeAdmiralEvent', playerNumber: 1, character }, submits: true, pick: null }) as Move;
+  const drawn = () => document.querySelectorAll('[data-effect]').length;
+  const select = (state: Partial<ReturnType<typeof useSelection.getState>>) => act(() => useSelection.setState(state));
+
+  const screenWidth = window.innerWidth;
+
+  beforeEach(() => {
+    window.innerWidth = 1920;
+    // jsdom lays nothing out
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 10, 20, 20));
+    render(
+      <Table.Provider value={tableContext(game, false, 1)}>
+        <div className="table-side">
+          <div className="players">
+            <span data-title="ADMIRAL">
+              <img src="admiral.webp" alt="" />
+            </span>
+            <article data-player="1">
+              <span className="avatar-frame" />
+            </article>
+          </div>
+        </div>
+        <PreviewMove />
+      </Table.Provider>,
+    );
+  });
+  afterEach(() => {
+    useLayoutChoice.setState({ choice: 'AUTO' });
+    window.innerWidth = screenWidth;
+    vi.restoreAllMocks();
+  });
+
+  it('shows what it does while the pointer is on it, and nothing while a click waits for its confirmation', () => {
+    expect(drawn()).toBe(0);
+    select({ hovered: makeAdmiral('WILLIAM_ADAMA') });
+    expect(drawn()).toBe(1);
+    act(() => useSelection.getState().ask(makeAdmiral('WILLIAM_ADAMA'), { type: 'kind', kind: 'MakeAdmiralEvent' }, null));
+    expect(drawn()).toBe(0);
+  });
+
+  it('scrolls the mats to whom it is about while nothing in sight stands for him', () => {
+    const column = document.querySelector('.table-side')!;
+    const boxes = (mat: DOMRect) =>
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        return this.closest('[data-player]') ? mat : new DOMRect(0, 0, 100, 100);
+      });
+    boxes(new DOMRect(10, 40, 20, 20));
+    select({ hovered: makeAdmiral('WILLIAM_ADAMA') });
+    expect(column.scrollTop).toBe(0);
+
+    boxes(new DOMRect(10, 300, 20, 20));
+    select({ hovered: null });
+    select({ hovered: makeAdmiral('WILLIAM_ADAMA') });
+    // its end comes to the end of the column
+    expect(column.scrollTop).toBe(220);
+  });
+
+  it('shows the answer an open picker holds, on a phone too, where no pointer hovers', () => {
+    act(() => useLayoutChoice.setState({ choice: 'MOBILE' }));
+    select({ hovered: makeAdmiral('WILLIAM_ADAMA') });
+    expect(drawn()).toBe(0);
+    select({ chosen: makeAdmiral('WILLIAM_ADAMA') });
+    expect(drawn()).toBe(1);
   });
 });
 

@@ -220,6 +220,8 @@ export const SPACE_MARKS = Object.fromEntries(
 
 export const JUMP_TRACK: Record<string, Point> = printed.tracks.jump;
 export const PURSUIT_TRACK: Record<string, Point> = printed.tracks.pursuit;
+// the word the jump track ends with
+export const JUMP_WORD: Box = { x: 700, y: 1383, width: 66, height: 36 };
 export const BOARDING_TRACK: Record<string, Point> = printed.tracks.boarding;
 
 

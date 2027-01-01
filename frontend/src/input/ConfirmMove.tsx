@@ -1,13 +1,16 @@
-// A click on the board or a mat that would send waits here (`useSelection`'s `asking`): the board shows what it does,
-// with the button that does it beside what was clicked. What the board can't show is told in words.
+// A click on the board or a mat that would send waits here (`useSelection`'s `asking`): the table shows what it does,
+// with the button that does it beside what was clicked. What the table can't show is told in words. An answer that is
+// only looked at shows the same (`PreviewMove`).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { closeLayers } from '../art/closeOnClick';
+import { useLayout } from '../table/layout';
+import { signed } from '../table/changes';
 import { useTable } from '../table/tableContext';
-import type { Answer, Move } from './answers';
-import { boardBox, clickedBox, drawingOf, lineBetween, middleOf, moved, type Box, type Drawing } from './boardDrawing';
+import { canonical, type Answer, type Move } from './answers';
+import { boardBox, clickedBox, drawingsOf, lineBetween, middleOf, moved, scrollMatsTo, useMeasured, type Box, type Drawing } from './boardDrawing';
 import { confirmLabel, moveSentence } from './moveLabels';
 import { outcomeOf } from './outcome';
-import { useSelection, type Asking } from './selection';
+import { useSelection, type Anchor, type Asking } from './selection';
 import { shipsApart, shipsOf } from './shipsApart';
 
 export function ConfirmMove({ onMove }: { onMove(move: Move, event: Answer | null): void }) {
@@ -15,40 +18,61 @@ export function ConfirmMove({ onMove }: { onMove(move: Move, event: Answer | nul
   return asking && <AskedMove key={asking.id} asking={asking} onMove={onMove} />;
 }
 
+/**
+ * What the answer under the pointer or the focus does, in the panel or a popover, and the one an open picker holds or is
+ * about, which its button sends. Without a pointer a row isn't looked at before it is tapped: a phone shows the picker's.
+ */
+export function PreviewMove() {
+  const phone = useLayout() === 'mobile';
+  const asking = useSelection((state) => state.asking);
+  const hovered = useSelection((state) => state.hovered);
+  const chosen = useSelection((state) => state.chosen);
+  const picking = useSelection((state) => state.picking);
+  const move = (phone ? null : hovered) ?? chosen ?? picking;
+  return asking || !move ? null : <Previewed key={canonical([move.option, move.event])} move={move} />;
+}
+
+function Previewed({ move }: { move: Move }) {
+  const { drawings } = useDrawings(move, null);
+  return <Drawings drawings={drawings} />;
+}
+
 const cancel = () => useSelection.getState().cancel();
 
-function AskedMove({ asking: { move, target, anchor }, onMove }: { asking: Asking; onMove(move: Move, event: Answer | null): void }) {
+/** The effects of a move as the screen shows them, drawn anew when the board moves under them. */
+function useDrawings(move: Move, anchor: Anchor | null) {
   const table = useTable();
-  const ref = useRef<HTMLDivElement>(null);
   const outcome = outcomeOf(move, table);
   const [board] = useState(boardBox);
   const measure = () => {
     const click = anchor && moved(anchor, board, boardBox());
-    const drawing = outcome && drawingOf(outcome, table.objective ?? null, click);
-    return { drawing, beside: clickedBox(target, click, drawing) };
+    return { click, ...(outcome ? drawingsOf(outcome, table.objective ?? null, click) : { drawings: [], whole: false }) };
   };
-  const [{ drawing, beside }, setMeasured] = useState(measure);
-  const measured = useRef(measure);
-  measured.current = measure;
+  const [drawn, setDrawn] = useState(measure);
+  useMeasured(() => setDrawn(measure()));
+  // the scroll measures it again
+  const [about] = useState(outcome);
   useEffect(() => {
-    const again = () => setMeasured(measured.current());
-    window.addEventListener('resize', again);
-    // a scroll doesn't bubble: the board's own, on a phone that lies on its side
-    window.addEventListener('scroll', again, true);
-    return () => {
-      window.removeEventListener('resize', again);
-      window.removeEventListener('scroll', again, true);
-    };
-  }, []);
+    if (about) {
+      scrollMatsTo(about);
+    }
+  }, [about]);
+  return { ...drawn, act: outcome?.effects[0].act ?? null };
+}
+
+function AskedMove({ asking: { move, target, anchor }, onMove }: { asking: Asking; onMove(move: Move, event: Answer | null): void }) {
+  const table = useTable();
+  const ref = useRef<HTMLDivElement>(null);
+  const { drawings, whole, click: at, act } = useDrawings(move, anchor);
 
   // what the same tap opened (the target's hint, a pile's cargo), which would lie over the board and take the next tap
   useEffect(() => closeLayers(), []);
 
   useLayoutEffect(() => {
     if (ref.current) {
-      placeBeside(ref.current, beside, !!drawing?.from && middleOf(drawing.from).y > middleOf(drawing.to).y);
+      placeBeside(ref.current, clickedBox(target, at, drawings), drawings.some(({ from, to }) => from && middleOf(from).y > middleOf(to).y));
     }
-  }, [drawing, beside]);
+  }, [drawings, at, target]);
 
   useEffect(() => {
     // before the click reaches a target, which then asks about its own move; a double click's second click is no answer
@@ -71,20 +95,20 @@ function AskedMove({ asking: { move, target, anchor }, onMove }: { asking: Askin
   }, []);
 
   const sentence = moveSentence(move, shipsApart(table, shipsOf([move])));
-  const told = !drawing || !drawing.outcome.whole;
+  const told = !whole;
   const send = () => {
     useSelection.getState().clear();
     onMove(move, move.event);
   };
   return (
     <>
-      {drawing && <OutcomeDrawing drawing={drawing} />}
+      <Drawings drawings={drawings} />
       <div ref={ref} className={`answer-pop confirm-move${told ? '' : ' bare'}`} role="dialog" aria-label={sentence}>
         {told && <p>{sentence}</p>}
         <div className="actions">
           {/* focused for Enter: a click on the board leaves the focus nowhere */}
           <button type="button" className="primary" autoFocus onClick={send}>
-            {confirmLabel(move, outcome?.act ?? null)}
+            {confirmLabel(move, act)}
           </button>
           <button type="button" className="link" aria-label="Cancel" title="Cancel" onClick={cancel}>
             {told ? 'Cancel' : '✕'}
@@ -115,14 +139,18 @@ const LINE_GAP = 6;
 const HEAD = 9;
 const RETICLE_OUT = 6;
 
-function OutcomeDrawing({ drawing: { outcome, from, to, ghost } }: { drawing: Drawing }) {
-  const attack = outcome.act === 'attack';
+function Drawings({ drawings }: { drawings: Drawing[] }) {
+  return drawings.map((drawing, index) => <EffectDrawing key={index} drawing={drawing} />);
+}
+
+function EffectDrawing({ drawing: { effect, from, to, ghost } }: { drawing: Drawing }) {
+  const attack = effect.act === 'attack';
   const middle = middleOf(to);
   const reticle = Math.max(to.width, to.height) / 2 + RETICLE_OUT;
   const line = from && lineBetween(from, attack ? { x: middle.x - reticle, y: middle.y - reticle, width: 2 * reticle, height: 2 * reticle } : to, LINE_GAP);
   const turn = line ? (Math.atan2(line.end.y - line.start.y, line.end.x - line.start.x) * 180) / Math.PI : 0;
   return (
-    <svg className={`outcome ${outcome.act}`} aria-hidden="true">
+    <svg className={`move-effect ${effect.act}`} data-effect={effect.act} aria-hidden="true">
       {line && (
         <g className="way">
           <line x1={line.start.x} y1={line.start.y} x2={line.end.x} y2={line.end.y} />
@@ -137,7 +165,13 @@ function OutcomeDrawing({ drawing: { outcome, from, to, ghost } }: { drawing: Dr
           ))}
         </g>
       )}
-      {ghost && <image className={outcome.from?.type === 'character' ? 'ghost standee' : 'ghost'} href={ghost} {...to} preserveAspectRatio="xMidYMid meet" />}
+      {!attack && !ghost && <rect className="spot" {...to} />}
+      {ghost && <image className={effect.from?.type === 'character' ? 'ghost standee' : 'ghost'} href={ghost} {...to} preserveAspectRatio="xMidYMid meet" />}
+      {effect.act === 'change' ? (
+        <text className="amount" x={middle.x} y={to.y} textAnchor="middle">{signed(effect.amount ?? 0)}</text>
+      ) : (
+        (effect.amount ?? 1) > 1 && <text className="amount" x={to.x + to.width} y={to.y} textAnchor="middle">×{effect.amount}</text>
+      )}
     </svg>
   );
 }

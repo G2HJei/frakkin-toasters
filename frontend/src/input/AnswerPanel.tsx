@@ -8,7 +8,7 @@ import {CARD_CHOICE_TITLES, componentValueLabel, constantLabel, skillCardLabel, 
 import {CARD_LEFT_NOTES, TARGET_WORDS} from '../labels/overrides';
 import {pauseTitles} from '../labels/pause';
 import {partArt, Words} from '../art/Words';
-import {sandboxUser, Table, useTable} from '../table/tableContext';
+import {sandboxUser, Table, type TableContext, useTable} from '../table/tableContext';
 import {sortedPositions} from '../table/skillCards';
 import {characterType, enumValues, lineOfSuccession, recordNamed, type TypeRef} from '../wire/schema';
 import type {InputProjection, Pick, SkillCard} from '../wire/types';
@@ -16,6 +16,7 @@ import {
   type Answer,
   canonical,
   decisionAction,
+  elementTarget,
   fillPick,
   groupMoves,
   type Move,
@@ -23,6 +24,7 @@ import {
   moves,
   narrow,
   pickElements,
+  type Target,
   varyingComponents
 } from './answers';
 import {
@@ -44,21 +46,22 @@ import {
   allows,
   distinct,
   fitting,
+  boardPartGroup,
+  isBoardPart,
   isList,
-  isShipPart,
   optionGroups,
   type Part,
   type PartPicks,
   partsOf,
   partValue,
   picksByPart,
+  pickedElements,
   settled,
   shared,
-  shipPartGroup,
   sizes,
   totals
 } from './parts';
-import {useSelection} from './selection';
+import {useChosen, useSelection} from './selection';
 import {useTellCardsForCheck} from './cardsForCheck';
 import {hoverProps} from './boardAnswers';
 import {inBoardOrder, shipsApart, shipsOf, withoutAlike} from './shipsApart';
@@ -86,8 +89,8 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
     // the panel is new with each game, and the box unchecked with it
     const [passForGood, setPassForGood] = useState(false);
     const all = moves(input);
-    // ships picked on the board as the elements of a picker's part stay pressed in it, the rest narrows the answers
-    const partGroup = shipPartGroup(all, picked);
+    // what is picked on the board as the elements of a picker's part stays pressed in it, the rest narrows the answers
+    const partGroup = boardPartGroup(all, picked);
     // answers that read alike (the same about two raiders of an area) show once
     const left = inBoardOrder(withoutAlike(partGroup ? partGroup.moves : narrow(all, picked), table), table);
     if (all.length === 0) {
@@ -100,9 +103,7 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
     // cards put back on a deck are placed on the cards, then sent as the option that places them so; from all the options,
     // as the ones that read alike differ in order
     const placing = input?.kind === 'Choose' && !picking ? placingChoice(all) : null;
-    // a decision with one shape to answer it opens its picker at once
-    const sole = input?.kind === 'Decide' && !picking ? solePickOf(left, table) : null;
-    const open = picking ?? sole?.shape ?? null;
+    const {shape: open, sole} = openPick(table, picked, picking);
     const shapePlacing = open ? placingShape(open) : null;
     const constraints = input?.kind === 'Decide' ? (input.constraints ?? []).filter((constraint) => constraint !== null && !COUNTED.test(constraint)) : [];
     // the answers listed, or the pick open, name their ships apart
@@ -111,7 +112,8 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
     const answersFor = sandboxUser(table) || table.game?.viewer?.kind === 'PlayerViewer';
     const toggles = answersFor ? togglesToPass(input, modes) : [];
     const future = toggles.length > 0 ? {toggles, checked: passForGood, setChecked: setPassForGood} : null;
-    const passes = sole && sole.passes.length > 0 ? sole.passes.map((move, index) => <PassButton key={index} move={move} onMove={send}/>) : undefined;
+    const solePasses = sole ? passesAmong(left, table) : [];
+    const passes = solePasses.length > 0 ? solePasses.map((move, index) => <PassButton key={index} move={move} onMove={send}/>) : undefined;
     return (
         <Table.Provider value={apart}>
         <FuturePass.Provider value={future}>
@@ -221,15 +223,23 @@ function PassButton({move, detail, onMove}: { move: Move; detail?: string; onMov
     );
 }
 
+const passesAmong = (left: Move[], table: TableContext) => groupMoves(left).flatMap((group) => passesOf(group, table));
+
 /**
- * The only thing to do but pass where it is a shape, e.g. a skill check's play of cards, a discard or cards to put
- * back: its picker, which the panel opens at once, and its pass. Null for anything else, and for ships, which the board
- * picks too once their answer is open.
+ * The shape whose picker is open: the one the player opened, or a decision's only thing to do but pass (`sole`), e.g. a
+ * skill check's play of cards, a discard or cards to put back, whose picker opens at once. Not one of ships, which opens
+ * with its answer.
  */
-function solePickOf(left: Move[], table: ReturnType<typeof useTable>): { shape: Move; passes: Move[] } | null {
-    const passes = groupMoves(left).flatMap((group) => passesOf(group, table));
+export function openPick(table: TableContext, picked: Target[], picking: Move | null): { shape: Move | null; sole: boolean } {
+    const input = table.game?.input;
+    if (picking || input?.kind !== 'Decide') {
+        return {shape: picking, sole: false};
+    }
+    const left = withoutAlike(narrow(moves(input), picked), table);
+    const passes = passesAmong(left, table);
     const plays = left.filter((move) => !passes.includes(move));
-    return plays.length === 1 && plays[0].pick && plays[0].pick.kind !== 'ShipPick' ? {shape: plays[0], passes} : null;
+    const sole = plays.length === 1 && !!plays[0].pick && plays[0].pick.kind !== 'ShipPick';
+    return {shape: sole ? plays[0] : null, sole};
 }
 
 function SelectionBar({none}: { none: boolean }) {
@@ -367,9 +377,11 @@ function productOptions(left: Move[]): ProductOptions[] {
 // the default way to open a group: its kind is picked, so the board lights its targets
 const pickKind = (kind: string) => useSelection.getState().pick({type: 'kind', kind});
 
-export function Groups({moves: left, onMove, section, onOpen = pickKind, openInPlace = false}: {
+export function Groups({moves: left, onMove, onRow = onMove, section, onOpen = pickKind, openInPlace = false}: {
     moves: Move[];
     onMove(move: Move): void;
+    // an answer a single click picks, where it goes another way than one a picker's button sends
+    onRow?(move: Move): void;
     section?: string;
     onOpen?(kind: string): void;
     // opens a group here instead, where the picks don't narrow the answers (the anytime panel)
@@ -399,7 +411,7 @@ export function Groups({moves: left, onMove, section, onOpen = pickKind, openInP
                         Back to the answers
                     </button>
                 </div>
-                <GroupView group={inPlace.group} varying={inPlace.varying} onMove={onMove}/>
+                <GroupView group={inPlace.group} varying={inPlace.varying} onMove={onMove} onRow={onRow}/>
             </div>
         );
     }
@@ -412,6 +424,7 @@ export function Groups({moves: left, onMove, section, onOpen = pickKind, openInP
                     group={group}
                     varying={varying}
                     onMove={onMove}
+                    onRow={onRow}
                     untitled={groups.length === 1 && groupTitle(group, table) === section}
                     onOpen={kinds.length > 1 ? () => open(group) : undefined}
                 />
@@ -451,10 +464,11 @@ function passesOf(group: MoveGroup, table: ReturnType<typeof useTable>): Move[] 
     return group.moves.filter((move) => moveDetail(move, varying, table) === 'Pass');
 }
 
-function GroupView({group: listed, varying: before, onMove, untitled = false, onOpen}: {
+function GroupView({group: listed, varying: before, onMove, onRow, untitled = false, onOpen}: {
     group: MoveGroup;
     varying?: string[];
     onMove(move: Move): void;
+    onRow(move: Move): void;
     untitled?: boolean;
     onOpen?(): void;
 }) {
@@ -475,7 +489,9 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
     const own = arts.map((refs) => refs.filter((ref) => !common.some((candidate) => candidate.key === ref.key)));
     const place = placeArt(recordNamed(group.kind ?? '')?.location);
     const titled = place && !common.some((ref) => ref.key === place.key) ? [place, ...common] : common;
-    const start = (move: Move) => (move.pick ? useSelection.getState().startPick(move) : onMove(move));
+    const through = (send: (move: Move) => void) => (move: Move) => (move.pick ? useSelection.getState().startPick(move) : send(move));
+    const start = through(onRow);
+    const finish = through(onMove);
 
     const lone = group.moves.length === 1 ? moveDetail(group.moves[0], before ?? shownComponents(group.moves[0]), table) : null;
     if (group.moves.length === 1 && lone !== 'Pass') {
@@ -506,7 +522,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
     const pools = characterPools(group, varying);
     const grid = pools !== null && distinctArt(own);
     const labelOf = (move: Move) => (lone ?? answerDetail(move, varying, table)) || title;
-    const choice = counts || product || pools || hand ? null : choiceCards(group, varying, table, start);
+    const choice = counts || product || pools || hand ? null : choiceCards(group, varying, table, finish);
     if (choice) {
         return <CardChoice group={group} cards={choice}/>;
     }
@@ -517,9 +533,9 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
             {counts ? (
                 <CountsWidget group={group} component={counts} onMove={onMove}/>
             ) : product ? (
-                <PartsWidget group={group} parts={parts} onMove={start}/>
+                <PartsWidget group={group} parts={parts} onMove={finish} onRow={start}/>
             ) : pools ? (
-                <CharacterPools key={picksOf(group.moves)} moves={group.moves} pools={pools} arts={own} grid={grid} labelOf={labelOf} kind={group.kind} onMove={start}/>
+                <CharacterPools key={picksOf(group.moves)} moves={group.moves} pools={pools} arts={own} grid={grid} labelOf={labelOf} kind={group.kind} onMove={finish}/>
             ) : hand ? (
                 <OneCardPicker key={picksOf(group.moves)} look="hand" title={title} heading={<TitleWords title={title} kind={group.kind}/>}
                                sendLabel={sendLabel(group.kind)} counted={countsCards(table.game?.input, group.kind)}
@@ -528,7 +544,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
                                    art: skillCardArt(card),
                                    label: skillCardLabel(card),
                                    title: moveSentence(move, table),
-                                   onClick: () => start(move)
+                                   onClick: () => finish(move)
                                }))}/>
             ) : (
                 <>
@@ -908,24 +924,24 @@ export const BoardPicks = createContext(false);
  * engine listed it. A part that every answer left agrees on is implied; answers that differ only in a shape stay to
  * choose from.
  */
-function PartsWidget({group, parts: listed, onMove}: { group: MoveGroup; parts: Part[]; onMove(move: Move): void }) {
+function PartsWidget({group, parts: listed, onMove, onRow = onMove}: { group: MoveGroup; parts: Part[]; onMove(move: Move): void; onRow?(move: Move): void }) {
     const table = useTable();
     // the hand's cards with every copy, which pick alike
     const player = answeringPlayer(group.moves[0], table.askedPlayer);
     const parts = listed.map((part) => (isSkillCard(part.type) ? {...part, values: withCopies(part.values, player, table.game)} : part));
     const [local, setPositions] = useState<Record<string, number[]>>({});
-    // a part of several ships holds the ships picked on the board, and a click here picks or lets go of one there too;
-    // one of a single ship keeps its pick here, as a pick on the board would narrow the answers under it
+    // a part of several elements of the board holds the ones picked there, and a click here picks or lets go of one there
+    // too; one of a single ship keeps its pick here, as a pick on the board would narrow the answers under it
     const synced = useContext(BoardPicks);
     const picked = useSelection((state) => state.picked);
-    const onBoard = (part: Part) => synced && part.many && isShipPart(part);
-    const boardShips = picked.flatMap((target) => (target.type === 'ship' ? [target.id] : []));
+    const onBoard = (part: Part) => synced && isBoardPart(part);
     const positions: Record<string, number[]> = Object.fromEntries(
-        parts.map((part) => [part.key, onBoard(part) ? part.values.flatMap((value, at) => (boardShips.includes(value as number) ? [at] : [])) : (local[part.key] ?? [])]),
+        parts.map((part) => [part.key, onBoard(part) ? pickedElements(part, picked) : (local[part.key] ?? [])]),
     );
     const picks: PartPicks = Object.fromEntries(parts.map((part) => [part.key, (positions[part.key] ?? []).map((at) => part.values[at])]));
     const left = fitting(group.moves, parts, picks);
     const done = settled(group.moves, parts, picks);
+    useChosen(done.length === 1 && Object.values(positions).some((own) => own.length > 0) ? done[0] : null);
     const toggle = (part: Part, at: number) => {
         const own = positions[part.key] ?? [];
         const next = own.includes(at) ? own.filter((candidate) => candidate !== at) : part.many ? [...own, at] : [at];
@@ -933,13 +949,14 @@ function PartsWidget({group, parts: listed, onMove}: { group: MoveGroup; parts: 
             setPositions({...local, [part.key]: next});
             return;
         }
-        const selection = useSelection.getState();
-        own.filter((candidate) => !next.includes(candidate)).forEach((gone) => selection.unpick({type: 'ship', id: part.values[gone] as number}));
-        next.filter((candidate) => !own.includes(candidate)).forEach((added) => selection.pick({type: 'ship', id: part.values[added] as number}));
+        // the popover beside the last click on the board stays where it is
+        const {unpick, pick, anchor} = useSelection.getState();
+        own.filter((candidate) => !next.includes(candidate)).forEach((gone) => unpick(elementTarget(part.type, part.values[gone])!));
+        next.filter((candidate) => !own.includes(candidate)).forEach((added) => pick(elementTarget(part.type, part.values[added])!, anchor));
     };
     const clear = () => {
         setPositions({});
-        parts.filter(onBoard).forEach((part) => (positions[part.key] ?? []).forEach((at) => useSelection.getState().unpick({type: 'ship', id: part.values[at] as number})));
+        parts.filter(onBoard).forEach((part) => (positions[part.key] ?? []).forEach((at) => useSelection.getState().unpick(elementTarget(part.type, part.values[at])!)));
     };
     const title = groupTitle(group, table);
     const takes = totals(group.moves, parts);
@@ -1023,7 +1040,7 @@ function PartsWidget({group, parts: listed, onMove}: { group: MoveGroup; parts: 
                         const label = moveDetail(move, varyingComponents({...group, moves: done}), table) || title;
                         return (
                             <button key={index} type="button" className="chip answer-row" aria-label={label}
-                                    title={moveSentence(move, table)} onClick={() => onMove(move)} {...hoverProps(move)}>
+                                    title={moveSentence(move, table)} onClick={() => onRow(move)} {...hoverProps(move)}>
                                 <ArtSlot refs={moveArt(move, table)}/>
                                 <span>{label}</span>
                             </button>
@@ -1082,24 +1099,26 @@ export interface PickWidgetProps {
     markLabel?: string;
     // how the chat names the cards for a skill check: played now, or promised
     says?: 'PLAYING' | 'PLEDGE';
+    // the panel's picker once more, beside the click on the board or a mat: `BARE` where its elements are picked there,
+    // which leaves it the count and the buttons
+    again?: 'WHOLE' | 'BARE';
 }
 
-export function PickWidget({move, onSend, initial = [], sendLabel: sends, note, actions, below, marked = [], markLabel, says = 'PLAYING'}: PickWidgetProps) {
+export function PickWidget({move, onSend, initial = [], sendLabel: sends, note, actions, below, marked = [], markLabel, says = 'PLAYING', again}: PickWidgetProps) {
     const table = useTable();
     const pick = move.pick!;
     const elements = pickElements(pick);
-    // the pending input's picker of ships holds the ships picked on the board, and a click here picks them there too
-    const synced = useContext(BoardPicks) && pick.kind === 'ShipPick';
-    const boardShips = useSelection((state) => state.pickedShips);
+    // the pending input's picker holds what is picked on the board and in the hand, and a click here picks there too
+    const synced = useContext(BoardPicks);
+    const filled = useSelection((state) => state.filled);
     const [own, setOwn] = useState<number[]>(initial);
-    const picked = synced ? boardShips.map((id) => elements.indexOf(id)).filter((position) => position >= 0) : own;
-    const setPicked = synced
-        ? (positions: number[]) => useSelection.getState().setPickedShips(positions.map((position) => elements[position] as number))
-        : setOwn;
+    const picked = synced ? filled : own;
+    const setPicked = synced ? useSelection.getState().setFilled : setOwn;
     const cards = pick.kind === 'SkillCardPick' ? (elements as SkillCard[]) : null;
     const order = cards ? sortedPositions(cards) : elements.map((_, position) => position);
     const strength = cards ? picked.reduce((sum, position) => sum + cards[position].value, 0) : 0;
-    const forCheck = cards && move.event?.kind === 'PlayCardsIntoSkillCheckEvent' ? picked.map((position) => cards[position]) : null;
+    // told once, by the panel's picker
+    const forCheck = cards && !again && move.event?.kind === 'PlayCardsIntoSkillCheckEvent' ? picked.map((position) => cards[position]) : null;
     useTellCardsForCheck(forCheck);
     const saying = useSayCards(forCheck ? says : null, forCheck ?? []);
     const minStrength = pick.kind === 'SkillCardPick' ? pick.minStrength : 0;
@@ -1113,6 +1132,7 @@ export function PickWidget({move, onSend, initial = [], sendLabel: sends, note, 
         }
     };
     useHoldsPass(picked.length > 0);
+    useChosen(synced && ok && picked.length > 0 ? {...move, event: fillPick(move, picked.map((position) => elements[position])), pick: null} : null);
     const ordered = 'ordered' in pick && pick.ordered;
     const group = groupMoves([move])[0];
     const title = groupTitle(group, table);
@@ -1155,7 +1175,7 @@ export function PickWidget({move, onSend, initial = [], sendLabel: sends, note, 
             <GroupTitle title={title} kind={group.kind} detail={detail === 'Pass' ? null : detail}/>
             {ask && <p className="constraint">{ask}</p>}
             {note}
-            <div className="picker">
+            {again !== 'BARE' && <div className="picker">
                 {order.map((position) => {
                     const element = elements[position];
                     const at = picked.indexOf(position);
@@ -1177,11 +1197,11 @@ export function PickWidget({move, onSend, initial = [], sendLabel: sends, note, 
                         </button>
                     );
                 })}
-            </div>
+            </div>}
             {saying?.box}
             <div className="actions">
                 {buttons()}
-                {fullCards.some((card) => card.art) && (
+                {again !== 'BARE' && fullCards.some((card) => card.art) && (
                     <FullHand title={title} heading={<TitleWords title={title} kind={group.kind}/>} detail={ask}
                               note={saying?.box} actions={buttons}
                               sections={[{cards: fullCards}]}/>

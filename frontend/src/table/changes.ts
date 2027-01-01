@@ -7,7 +7,7 @@ export const RESOURCES = ['fuel', 'food', 'morale', 'population'] as const;
 export const TRACKS = ['JumpPreparation', 'Pursuit'] as const;
 export type Track = (typeof TRACKS)[number];
 
-type ResourceKey = (typeof RESOURCES)[number];
+export type ResourceKey = (typeof RESOURCES)[number];
 
 export interface Changes {
   resources: { resource: ResourceKey; delta: number }[];

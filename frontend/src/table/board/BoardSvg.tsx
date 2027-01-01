@@ -30,7 +30,8 @@ import type {
   ShipProjection,
 } from '../../wire/types';
 import { PlayerMatOf } from '../players/PlayersPanel';
-import { anchorOf, hintOf, useAnswering, type Offer } from '../../input/boardAnswers';
+import { anchorOf, hintOf, litHint, useAnswering, usePiece, type Offer } from '../../input/boardAnswers';
+import type { Piece } from '../../input/pieces';
 import { targetKey, type Target } from '../../input/answers';
 import { shipsApart, shipsOf } from '../../input/shipsApart';
 import { useRevealHandlers, type RevealSection } from '../reveal';
@@ -47,6 +48,7 @@ import {
   AREA_NUMBERS,
   DISTANCE,
   JUMP_TRACK,
+  JUMP_WORD,
   LAUNCH_TUBES,
   layoutFor,
   PIECES,
@@ -166,10 +168,12 @@ export function BoardSvg() {
         if (!place) {
           return null;
         }
-        const targetKey = `location:${name}`;
-        const lit = offer.targets.get(targetKey);
-        const isTarget = lit !== undefined;
-        const picked = offer.picked.has(targetKey);
+        const own: Target = { type: 'location', location: name };
+        const resurrection: Target = { type: 'piece', piece: 'resurrection' };
+        const target = name === table.resurrectionLocation?.() && !offer.targets.has(targetKey(own)) ? resurrection : own;
+        const key = targetKey(target);
+        const isTarget = offer.targets.has(key);
+        const picked = offer.picked.has(key);
         const act = offer.acts.get(name);
         const space = place.area === 'galacticaSpace' || place.area === 'cylonFleetSpace';
         const destroyed = (place.area === 'colonialOne' && (galactica?.colonialOneDestroyed ?? false))
@@ -199,11 +203,11 @@ export function BoardSvg() {
               changes.damaged.includes(name) ? 'just-damaged' : '',
             ].join(' ')}
             data-location={name}
-            onClick={isTarget ? (event) => onTarget({ type: 'location', location: name }, anchorOf(event)) : undefined}
+            onClick={isTarget ? (event) => onTarget(target, anchorOf(event)) : undefined}
             role={isTarget ? 'button' : undefined}
             aria-label={isTarget ? constantLabel('Location', name) : undefined}
           >
-            {lit && <TargetHint text={hintOf(lit, table)} />}
+            {isTarget && <TargetHint text={litHint(offer, key, table)} />}
             <InTarget value={isTarget}>
               {name === 'HUB_DESTROYED' && card && <HubDestroyedCard place={place} art={card} />}
               {!space && <polygon className="frame" points={cutBox(place.x - 6, place.y - 6, place.width + 12, place.height + 12, outsideCut(LOCATION_CUT, 6))} />}
@@ -255,6 +259,7 @@ export function BoardSvg() {
         );
       })}
       {away && <AwayPlates pegasus={!!game.pegasus && !game.pegasus.destroyed} />}
+      {!away && <GalacticaTarget />}
       {shipBox && shipView?.hidden && (
         <ShipButton shipBox={shipBox} board={shipView.hidden} game={game} lit={boardHoldsTarget(offer, shipBox.boards[shipView.hidden])} />
       )}
@@ -489,6 +494,21 @@ function Deltas({ changes, version }: { changes: Changes; version: number }) {
   );
 }
 
+/** A piece of the board the answers are about (`pieces.ts`), which takes their click where they light it. */
+function PieceTarget({ piece, ring, children }: { piece: Piece; ring: string; children: ReactNode }) {
+  const { lit, picked, hint, handlers } = usePiece(piece);
+  return (
+    <g className={['piece-target', lit ? 'target' : '', picked ? 'picked' : ''].join(' ').trim()} data-target={piece} aria-label={hint ?? undefined} {...handlers}>
+      {hint && <TargetHint text={hint} />}
+      <InTarget value={lit}>{children}</InTarget>
+      {(lit || picked) && <polygon className={picked ? 'picked-ring' : 'target-ring'} points={ring} />}
+    </g>
+  );
+}
+
+const PIECE_RING = 8;
+const ringAround = ({ x, y, width, height }: Box) => cutBox(x - PIECE_RING, y - PIECE_RING, width + 2 * PIECE_RING, height + 2 * PIECE_RING, RING_CUT);
+
 // A lit piece takes the click before the location under it.
 function targetHandlers(target: Target, onTarget: (target: Target, anchor: { x: number; y: number }) => void) {
   return {
@@ -518,13 +538,21 @@ function SectionLabels({ labels }: { labels: Partial<Record<BoardLabel, Point>> 
           return null;
         }
         const width = name.length * LABEL_FONT * LABEL_LETTER + 2 * LABEL_PAD;
-        return (
+        const label = (
           <g key={key} className="section-label" data-label={key}>
             <polygon points={notchBox(at.x - width / 2, at.y - LABEL_HEIGHT / 2, width, LABEL_HEIGHT, LABEL_CUT)} />
             <text x={at.x} y={at.y + LABEL_FONT * 0.36} textAnchor="middle" fontSize={LABEL_FONT}>
               {name.toUpperCase()}
             </text>
           </g>
+        );
+        // its label stands for the hull, which lies under everything on it
+        return key === 'pegasus' ? (
+          <PieceTarget key={key} piece="hull:pegasus" ring={ringAround({ x: at.x - width / 2, y: at.y - LABEL_HEIGHT / 2, width, height: LABEL_HEIGHT })}>
+            {label}
+          </PieceTarget>
+        ) : (
+          label
         );
       })}
     </g>
@@ -573,7 +601,6 @@ function NewCapricaPiece({ board, appears }: { board: NewCapricaBoard; appears: 
 }
 
 // During New Caprica's phase Galactica returns when the jump track reaches its end (rule 14.5).
-const JUMP_WORD: Box = { x: 700, y: 1383, width: 66, height: 36 };
 const JUMP_END_FONT = 24;
 
 function JumpTrack({ phase }: { phase: NewCapricaStep | null }) {
@@ -620,6 +647,28 @@ function AwayPlates({ pegasus }: { pegasus: boolean }) {
   );
 }
 
+/** Galactica's hull has no label of its own: one comes up on it while an answer is about it. */
+function GalacticaTarget() {
+  const { lit, picked } = usePiece('hull:galactica');
+  if (!lit && !picked) {
+    return null;
+  }
+  const { x, y } = AWAY_PLACES.galactica;
+  const name = 'GALACTICA';
+  const [width, height] = [name.length * AWAY_FONT * LABEL_LETTER + 2 * AWAY_FONT, AWAY_FONT * 2];
+  const box = { x: x - width / 2, y: y - height / 2, width, height };
+  return (
+    <PieceTarget piece="hull:galactica" ring={ringAround(box)}>
+      <g className="section-label">
+        <polygon points={notchBox(box.x, box.y, width, height, AWAY_CUT)} />
+        <text x={x} y={y + AWAY_FONT * 0.36} textAnchor="middle" fontSize={AWAY_FONT}>
+          {name}
+        </text>
+      </g>
+    </PieceTarget>
+  );
+}
+
 function AwayPlate({ at, title, line, name }: { at: { x: number; y: number; width: number }; title: string; line: string; name: string }) {
   const height = AWAY_FONT + AWAY_LINE_FONT + 26;
   return (
@@ -643,6 +692,9 @@ const STACK_TITLES: Record<CivilianStack, string> = { PREPARED: 'Prepared Civili
 
 function NewCapricaPieces({ board, newCaprica }: { board: NewCapricaBoard; newCaprica: NewCapricaProjection }) {
   const token = tokenArt('OCCUPATION_FORCE');
+  const table = useTable();
+  const here = table.game?.players?.find((player) => player.number === table.askedPlayer)?.location ?? null;
+  const all = usePiece('all-forces');
   return (
     <g className="new-caprica-pieces">
       <NewCapricaPieceDefs />
@@ -653,7 +705,7 @@ function NewCapricaPieces({ board, newCaprica }: { board: NewCapricaBoard; newCa
         }
         const shown = Math.min(count, FORCES_SHOWN);
         const label = `${count} occupation force${count > 1 ? 's' : ''} at ${constantLabel('Location', location)}`;
-        return (
+        const forces = (
           <g key={location} className="occupation-forces" data-forces={location} role="img" aria-label={label}>
             <title>{label}</title>
             {Array.from({ length: shown }, (_, index) => (
@@ -662,9 +714,20 @@ function NewCapricaPieces({ board, newCaprica }: { board: NewCapricaBoard; newCa
             {count > 1 && <Count x={slot.x + slot.width + (shown - 1) * FORCE_STEP + 6} y={slot.y - (shown - 1) * FORCE_STEP - 6} value={count} size={24} align="end" motion={`forces:${location}`} />}
           </g>
         );
+        // the ones a player attacks are where he stands
+        const piece = all.lit || all.picked ? 'all-forces' : location === here ? 'forces' : null;
+        return piece ? (
+          <PieceTarget key={location} piece={piece} ring={ringAround(slot)}>
+            {forces}
+          </PieceTarget>
+        ) : (
+          forces
+        );
       })}
       {(['PREPARED', 'LOCKED'] as CivilianStack[]).map((name) => (
-        <CivilianStackPile key={name} name={name} board={board} stack={name === 'PREPARED' ? newCaprica.preparedShips : newCaprica.lockedShips} />
+        <PieceTarget key={name} piece={`supply:${name}_CIVILIAN_SHIPS`} ring={ringAround(board.stackPictures[name])}>
+          <CivilianStackPile name={name} board={board} stack={name === 'PREPARED' ? newCaprica.preparedShips : newCaprica.lockedShips} />
+        </PieceTarget>
       ))}
     </g>
   );
@@ -882,10 +945,12 @@ function ResourceSlot({ game, resource }: { game: GameProjection; resource: Reso
     reduction > 0 ? [{ title: '', cards: [{ art: null, label: explained }] }] : [],
   );
   return (
-    <g {...handlers}>
-      {reduction > 0 && <Armor resource={resource} box={box} label={explained} />}
-      <Gauge resource={resource} value={game.galactica?.[resource] ?? null} box={box} />
-    </g>
+    <PieceTarget piece={`resource:${resource.toUpperCase()}`} ring={ringAround(box)}>
+      <g {...handlers}>
+        {reduction > 0 && <Armor resource={resource} box={box} label={explained} />}
+        <Gauge resource={resource} value={game.galactica?.[resource] ?? null} box={box} />
+      </g>
+    </PieceTarget>
   );
 }
 
@@ -1007,7 +1072,11 @@ function Tracks({ game }: { game: GameProjection }) {
       {TRACKS.map((track) => {
         const position = trackPosition(game, track);
         const at = position ? TRACK_SPACES[track][position] : undefined;
-        return position && at ? <Marker key={track} track={track} position={position} at={at} size={88} label={constantLabel(track, position)} /> : null;
+        return position && at ? (
+          <PieceTarget key={track} piece={`track:${track}`} ring={ringAround({ x: at.x - MARKER / 2, y: at.y - MARKER / 2, width: MARKER, height: MARKER })}>
+            <Marker track={track} position={position} at={at} size={MARKER} label={constantLabel(track, position)} />
+          </PieceTarget>
+        ) : null;
       })}
       <g className="boarding" data-track="BoardingParty">
         <image href={assetUrl('Board/boarding-party')} x={panel.x} y={panel.y} width={panel.width} height={panel.height} />
@@ -1041,7 +1110,7 @@ function Tracks({ game }: { game: GameProjection }) {
               aria-label={`${count} centurion${count > 1 ? 's' : ''} at ${constantLabel('BoardingParty', position)}`}
               {...(lit.length > 0 || unpicks ? { role: 'button', onClick: click } : {})}
             >
-              {lit.length > 0 && <TargetHint text={offer.hint ?? hintOf(offer.targets.get(`ship:${lit[0]}`) ?? [], table)} />}
+              {lit.length > 0 && <TargetHint text={litHint(offer, `ship:${lit[0]}`, table)} />}
               {unpicks && <TargetHint text={UNPICK_HINT} />}
               {lit.length > 0 && <polygon className="target-ring" points={ring} />}
               {centurion ? (
@@ -1063,6 +1132,7 @@ function Tracks({ game }: { game: GameProjection }) {
   );
 }
 
+const MARKER = 88;
 const TRACK_SPACE = 79;
 const TRACK_SPACE_CUT = 12;
 
@@ -1118,16 +1188,23 @@ function Reserves({ game, cylon }: { game: GameProjection; cylon: Box }) {
   return (
     <g className="reserves">
       <g data-slot="reserves">
-        <ShipPiles box={{ ...reserves, width: reserves.width - CIVILIAN_PILE - 18 }} ships={game.galactica?.reserves ?? []} />
-        <CivilianPile deck={game.decks?.find((deck) => deck.deck === 'CIVILIAN_SHIPS')} slot={civilians} />
+        <ShipPiles box={{ ...reserves, width: reserves.width - CIVILIAN_PILE - 18 }} ships={game.galactica?.reserves ?? []} pieceOf={({ type }) => `reserve:${type}`} />
+        <PieceTarget piece="supply:CIVILIAN" ring={ringAround({ ...civilians, y: civilians.y - 10 })}>
+          <CivilianPile deck={game.decks?.find((deck) => deck.deck === 'CIVILIAN_SHIPS')} slot={civilians} />
+        </PieceTarget>
       </g>
       <g data-slot="damaged-vipers">
-        <ShipPiles box={inset(SLOTS.damagedVipers, 14, 24)} ships={game.galactica?.damagedVipers ?? []} />
+        <ShipPiles box={inset(SLOTS.damagedVipers, 14, 24)} ships={game.galactica?.damagedVipers ?? []} pieceOf={() => 'damaged'} />
       </g>
       <g data-slot="cylon-supply">
-        {CYLON_SUPPLY.map(({ type, dx, size }) => (
-          <CountedPile key={type} type={type} count={counts[type]} x={cylon.x + dx} y={cylon.y + (cylon.height - size[1]) / 2 + 6} size={size} />
-        ))}
+        {CYLON_SUPPLY.map(({ type, dx, size }) => {
+          const [x, y] = [cylon.x + dx, cylon.y + (cylon.height - size[1]) / 2 + 6];
+          return (
+            <PieceTarget key={type} piece={`supply:${type}`} ring={ringAround({ x, y, width: size[0], height: size[1] })}>
+              <CountedPile type={type} count={counts[type]} x={x} y={y} size={size} />
+            </PieceTarget>
+          );
+        })}
       </g>
     </g>
   );
@@ -1878,20 +1955,27 @@ function Ships({ name, place, ships, toMiss }: { name: Location; place: Place; s
   return (
     <g className="ships">
       {toMiss > 0 && <Count x={place.x + place.width - 10} y={place.y} value={`${toMiss} will miss`} size={26} align="end" accent motion={name} />}
-      <Piles placed={placed} stacks askew={place.area === 'galacticaSpace'} />
+      <Piles placed={placed} stacks askew={place.area === 'galacticaSpace'} pieceOf={unmannedViper} />
     </g>
   );
 }
 
-function ShipPiles({ box, ships }: { box: Box; ships: ShipProjection[] }) {
-  return <Piles placed={layOut(box, groupShips(ships), { scale: RESERVE_SCALE })} />;
+// The ships the answers are about without naming them: the ones of a pile off the map, of which they take one whichever
+// it is, and the unmanned vipers in space.
+type PieceOf = (ship: ShipProjection) => Piece | null;
+
+const VIPERS = new Set<string | null>(['VIPER', 'VIPER_MARK_VII', 'ASSAULT_RAPTOR']);
+const unmannedViper: PieceOf = ({ type, pilot }) => (VIPERS.has(type) && !pilot ? 'unmanned' : null);
+
+function ShipPiles({ box, ships, pieceOf }: { box: Box; ships: ShipProjection[]; pieceOf: PieceOf }) {
+  return <Piles placed={layOut(box, groupShips(ships), { scale: RESERVE_SCALE })} pieceOf={pieceOf} />;
 }
 
 // What a civilian ship costs when destroyed shows only to whoever knows it: the players who looked at it, and a
 // sandbox. In a space area (`stacks`), a stack with a lit ship is one target: a click picks its first lit ship, or
 // lists the lit ones to pick from when they differ (civilian ships, piloted fighters, damaged basestars). The reserves'
 // piles keep a target per ship.
-function Piles({ placed, stacks = false, askew = false }: { placed: PlacedGroup[]; stacks?: boolean; askew?: boolean }) {
+function Piles({ placed, stacks = false, askew = false, pieceOf }: { placed: PlacedGroup[]; stacks?: boolean; askew?: boolean; pieceOf?: PieceOf }) {
   const table = useTable();
   const { offer, onTarget, onStack, onUnpick } = useAnswering();
   const looked = new Set(knowingPlayer(table)?.knownCivilianShips ?? []);
@@ -1958,7 +2042,7 @@ function Piles({ placed, stacks = false, askew = false }: { placed: PlacedGroup[
               {stacked && <polygon className="target-ring" points={around(stackPicked ? PICKED_STACK_GAP : 4)} />}
               <InTarget value={stacked || unpicks}>
                 {group.ships.map((ship, index) => (
-                  <Ship key={ship.id} ship={ship} {...shipAt(index)} width={width} height={height} tilt={tilt(ship, index)} preview={cargo.length === 0} inStack={stacked || unpicks} />
+                  <Ship key={ship.id} ship={ship} {...shipAt(index)} width={width} height={height} tilt={tilt(ship, index)} preview={cargo.length === 0} inStack={stacked || unpicks} piece={pieceOf?.(ship) ?? undefined} />
                 ))}
               </InTarget>
               {stackPicked ? (
@@ -1966,7 +2050,8 @@ function Piles({ placed, stacks = false, askew = false }: { placed: PlacedGroup[
               ) : (
                 group.ships.map((ship, index) => {
                   const at = shipAt(index);
-                  return offer.picked.has(`ship:${ship.id}`) ? (
+                  // of the ships that are its piece, the first stands for the one the answer takes
+                  return offer.picked.has(`ship:${ship.id}`) || ((index === 0 || stacks) && pieceOf && offer.picked.has(`piece:${pieceOf(ship)}`)) ? (
                     <polygon
                       key={`picked-${ship.id}`}
                       className="picked-ring"
@@ -1995,15 +2080,12 @@ function stackHint(choices: number[], lists: boolean, offer: Offer, table: Table
   if (lists) {
     return `Pick one of ${choices.length} ships`;
   }
-  if (offer.hint) {
-    return offer.hint;
-  }
-  const moves = offer.targets.get(`ship:${choices[0]}`) ?? [];
-  return hintOf(moves, shipsApart(table, shipsOf(moves)));
+  const key = `ship:${choices[0]}`;
+  return litHint(offer, key, shipsApart(table, shipsOf(offer.targets.get(key) ?? [])));
 }
 
 // A ship of a lit stack isn't a target of its own: the stack is (Piles). A picked one takes its click back.
-function Ship({ ship, x, y, width, height, tilt, preview = true, inStack = false }: {
+function Ship({ ship, x, y, width, height, tilt, preview = true, inStack = false, piece }: {
   ship: ShipProjection;
   x: number;
   y: number;
@@ -2012,6 +2094,7 @@ function Ship({ ship, x, y, width, height, tilt, preview = true, inStack = false
   tilt?: string;
   preview?: boolean;
   inStack?: boolean;
+  piece?: Piece;
 }) {
   const table = useTable();
   const { offer, onTarget, onUnpick } = useAnswering();
@@ -2019,7 +2102,11 @@ function Ship({ ship, x, y, width, height, tilt, preview = true, inStack = false
   const label = boardShipLabel(ship);
   const pilot = ship.pilot ? pilotArt(ship.pilot) : null;
   const inTarget = useContext(InTarget);
-  const key = `ship:${ship.id}`;
+  // an answer that names this very ship comes before one that takes any like it
+  const own: Target = { type: 'ship', id: ship.id };
+  const names = (key: string) => offer.targets.has(key) || (offer.unpicks?.has(key) ?? false);
+  const target: Target = piece && !names(targetKey(own)) && names(`piece:${piece}`) ? { type: 'piece', piece } : own;
+  const key = targetKey(target);
   const lit = inStack ? undefined : offer.targets.get(key);
   const taken = !lit && !inStack && (offer.unpicks?.has(key) ?? false) && !!onUnpick;
   const classes = ['ship', `ship-${(ship.type ?? '').toLowerCase()}`, lit ? 'target' : '', taken ? 'unpick' : '', offer.picked.has(key) ? 'picked' : ''].join(' ').trim();
@@ -2027,13 +2114,13 @@ function Ship({ ship, x, y, width, height, tilt, preview = true, inStack = false
     role: 'button',
     onClick: (event: React.MouseEvent) => {
       event.stopPropagation();
-      onUnpick?.({ type: 'ship', id: ship.id });
+      onUnpick?.(target);
     },
   };
   return (
-    <g className={classes} data-ship={ship.id} data-motion={`ship:${ship.id}`} data-home={ship.type} aria-label={label} {...(lit ? targetHandlers({ type: 'ship', id: ship.id }, onTarget) : taken ? unpick : {})}>
+    <g className={classes} data-ship={ship.id} data-motion={`ship:${ship.id}`} data-home={ship.type} aria-label={label} {...(lit ? targetHandlers(target, onTarget) : taken ? unpick : {})}>
       {/* named as the answers name it: a civilian ship by its number, which tells which of a pile a click picks */}
-      {lit && <TargetHint text={offer.hint ?? hintOf(lit, shipsApart(table, shipsOf(lit)))} />}
+      {lit && <TargetHint text={litHint(offer, key, shipsApart(table, shipsOf(lit)))} />}
       {taken && <TargetHint text={UNPICK_HINT} />}
       <InTarget value={inTarget || lit !== undefined || taken}>
         <g transform={tilt}>

@@ -1,13 +1,19 @@
-// What the board and the mats offer of the pending input: the locations, ships and players the moves left name, the
-// "Act" chip of each location action among them, and the asked player's cards that start a move. A click picks the
-// target (selection.ts): one move left is sent once it is confirmed (boardClicks.tsx), several stay in the panel and a
-// popover next to the click.
+// What the board and the mats offer of the answers: the locations, ships, players, cards and pieces the moves left name,
+// and the "Act" chip of each location action among them. A click picks the target (selection.ts): one move left is sent
+// once it is confirmed (boardClicks.tsx), of several the board lights what they name next, or a popover beside the click
+// lists them.
 import { createContext, useContext, useEffect } from 'react';
 import { recordNamed } from '../wire/schema';
-import type { TableContext } from '../table/tableContext';
+import type { SkillCard } from '../wire/types';
+import { useTable, type TableContext } from '../table/tableContext';
 import { withoutAlike } from './shipsApart';
-import { narrow, targetKey, targetsOf, type Move, type Target } from './answers';
+import { groupMoves, narrow, pickableOf, pickElements, targetKey, targetsOf, type Move, type Target } from './answers';
+import { answeringPlayer, handCopies } from './handCards';
 import { moveSentence } from './moveLabels';
+import { outcomeOf } from './outcome';
+import { distinct, partsOf } from './parts';
+import type { Piece } from './pieces';
+import { placingShape } from './placements';
 import { useSelection, type Anchor } from './selection';
 
 export interface Offer {
@@ -19,39 +25,76 @@ export interface Offer {
   picked: Set<string>;
   // the picks themselves, which a click takes back (a picked ship, or its stack)
   unpicks?: Set<string>;
-  // what a click on any lit target does, where its moves don't say it: an open picker's ships are selected
-  hint?: string;
+  // the elements an open picker takes, by targetKey, with their positions in it: the cards of a hand that are alike are
+  // each an element of their own
+  elements?: Map<string, number>;
 }
 
 export const NO_OFFER: Offer = { targets: new Map(), acts: new Map(), picked: new Set(), unpicks: new Set() };
 
-// what a click on a ship of an open picker does
+// what a click on an element of an open picker does
 export const SELECT_HINT = 'Select';
 
+// the Quorum Cards these discard are of the President's hand, every other pick is of cards drawn
+const OF_PRESIDENTS_HAND: ReadonlySet<string> = new Set(['DiscardQuorumCardsEvent', 'ResignationEvent']);
+
 /**
- * The offer of an open picker of ships ("Authorization of Brutal Force"'s raiders, "Sacrifice"'s): its ships light while
- * it takes more, and its picks show picked, a click taking one back. Null for any other picker, whose picks are the
- * panel's alone.
+ * What the board and the mats show of an open picker's elements: ships ("Sacrifice"'s), or cards of the hand of who
+ * picks them. Null for anything else, e.g. cards drawn or laid aside, which only the picker shows.
  */
-export function pickOffer(picking: Move | null, ships: number[], picked: Target[]): Offer | null {
+export function elementTargets(picking: Move | null, table: TableContext): Target[] | null {
   const pick = picking?.pick;
-  if (!picking || pick?.kind !== 'ShipPick') {
+  if (pick?.kind === 'ShipPick') {
+    return (pick.shipIds ?? []).map((id) => ({ type: 'ship', id }));
+  }
+  if (!picking || placingShape(picking)) {
     return null;
   }
-  const elements = pick.shipIds ?? [];
-  const taken = ships.filter((id) => elements.includes(id)).map((id) => `ship:${id}`);
-  const targets = new Map<string, Move[]>();
-  if (taken.length < pick.max) {
-    elements.filter((id) => !ships.includes(id)).forEach((id) => targets.set(`ship:${id}`, [picking]));
+  if (pick?.kind === 'QuorumCardPick' && OF_PRESIDENTS_HAND.has(picking.event?.kind ?? '') && table.game?.presidentHand?.cards) {
+    return numbered((pick.cards ?? []).map((card) => ({ type: 'card', deck: 'QuorumCard', card })));
   }
-  return { targets, acts: new Map(), picked: new Set([...picked.map(targetKey), ...taken]), unpicks: new Set(taken), hint: SELECT_HINT };
+  if (pick?.kind !== 'SkillCardPick') {
+    return null;
+  }
+  const cards = (pickElements(pick) as SkillCard[]).map((card): Target & { type: 'card' } => ({ type: 'card', deck: 'SkillCard', card }));
+  if (!handCopies(cards.map(({ card }) => card as SkillCard), answeringPlayer(picking, table.askedPlayer), table.game)) {
+    return null;
+  }
+  return numbered(cards);
+}
+
+// cards that are alike apart, as the hand shows them
+function numbered(cards: (Target & { type: 'card' })[]): Target[] {
+  return cards.map((target, at) => ({ ...target, copy: 1 + cards.slice(0, at).filter((other) => targetKey(other) === targetKey(target)).length }));
 }
 
 /**
- * The offer of the moves left after the picks. The board lights the locations, ships and players of one kind of move at
- * a time: the only kind left, or the only one that names any (the Movement step's destinations beside a "Movement:"
- * card). With several, e.g. the Action step, it lights what starts a kind: a location action's "Act" chip and the held
- * cards, which always light.
+ * The offer of an open picker whose elements the table shows: they light while it takes more, and its picks show picked,
+ * a click taking one back. `beside` are the moves that stay open beside it.
+ */
+export function pickOffer(picking: Move | null, filled: number[], picked: Target[], table: TableContext, beside: Move[] = []): Offer | null {
+  const targets = elementTargets(picking, table);
+  const pick = picking?.pick;
+  if (!picking || !pick || !targets) {
+    return null;
+  }
+  const keys = targets.map(targetKey);
+  const taken = filled.map((at) => keys[at]);
+  // the ship whose click opened it is one of its elements now
+  const around = picked.filter((target) => target.type !== 'ship' || !keys.includes(targetKey(target)));
+  const open = filled.length < pick.max ? keys.filter((key) => !taken.includes(key)) : [];
+  return {
+    targets: new Map([...offerOf(beside, []).targets, ...open.map((key): [string, Move[]] => [key, [picking]])]),
+    acts: new Map(),
+    picked: new Set([...around.map(targetKey), ...taken]),
+    unpicks: new Set(taken),
+    elements: new Map(keys.map((key, at) => [key, at])),
+  };
+}
+
+/**
+ * The offer of the moves left after the picks: everything they name lights, whatever they do. A target several answers
+ * name keeps them all, and the popover beside the click asks which is meant.
  */
 export function offerOf(all: Move[], picked: Target[]): Offer {
   const left = narrow(all, picked);
@@ -65,16 +108,6 @@ export function offerOf(all: Move[], picked: Target[]): Offer {
     }
   };
 
-  const byKind = new Map<string, Move[]>();
-  for (const move of left) {
-    const kind = move.event?.kind;
-    if (kind) {
-      byKind.set(kind, [...(byKind.get(kind) ?? []), move]);
-    }
-  }
-  const onBoard = [...byKind.entries()].filter(([kind, moves]) => moves.some((move) => boardTargets(move, kind).length > 0)).map(([kind]) => kind);
-  const lit = byKind.size === 1 ? [...byKind.keys()] : onBoard.length === 1 ? onBoard : [];
-
   for (const move of left) {
     const kind = move.event?.kind;
     const ownLocation = kind ? recordNamed(kind)?.location : null;
@@ -87,17 +120,15 @@ export function offerOf(all: Move[], picked: Target[]): Offer {
         add(target, move);
       }
     }
-    if (kind && lit.includes(kind)) {
-      for (const target of boardTargets(move, kind)) {
-        add(target, move);
-      }
+    for (const target of boardTargets(move, pickableOf(move))) {
+      add(target, move);
     }
   }
   // What every lit move names tells them apart no better than the panel (the ship Communications moves, whose areas
   // light): while each move names something else there, which its click then picks, it shows as picked instead of lit,
   // to say what the moves are about.
-  const litMoves = left.filter((move) => !!move.event?.kind && lit.includes(move.event.kind));
-  const keysOf = (move: Move) => boardTargets(move, move.event!.kind).map(targetKey).filter((key) => !pickedKeys.has(key));
+  const keysOf = (move: Move) => boardTargets(move, pickableOf(move)).map(targetKey).filter((key) => !pickedKeys.has(key));
+  const litMoves = left.filter((move) => keysOf(move).length > 0);
   const common = [...targets.keys()].filter((key) => !key.startsWith('card:') && litMoves.every((move) => keysOf(move).includes(key)));
   const shown = new Set(pickedKeys);
   if (litMoves.length > 1 && common.length > 0 && litMoves.every((move) => keysOf(move).some((key) => !common.includes(key)))) {
@@ -115,7 +146,7 @@ export function offerOf(all: Move[], picked: Target[]): Offer {
  * attacks), not lit.
  */
 export function withHovered(offer: Offer, hovered: Move | null): Offer {
-  const keys = hovered ? boardTargets(hovered, hovered.event?.kind ?? null).map(targetKey) : [];
+  const keys = hovered ? boardTargets(hovered).map(targetKey) : [];
   if (keys.length === 0) {
     return offer;
   }
@@ -124,11 +155,11 @@ export function withHovered(offer: Offer, hovered: Move | null): Offer {
 }
 
 /**
- * The offer while a click waits for its confirmation: what its move names shows as picked. Everything stays lit, as a
- * click on another target asks about that one instead.
+ * The offer while a click waits for its confirmation, or a picker holds a whole answer: what its move names shows as
+ * picked. Everything stays lit, as a click on another target asks about that one instead.
  */
 export function withAsked(offer: Offer, asked: Move | null): Offer {
-  const keys = asked ? boardTargets(asked, asked.event?.kind ?? null).map(targetKey) : [];
+  const keys = asked ? boardTargets(asked).map(targetKey) : [];
   return keys.length === 0 ? offer : { ...offer, picked: new Set([...offer.picked, ...keys]) };
 }
 
@@ -154,31 +185,52 @@ export function useHoverRelease() {
   }, []);
 }
 
-// The board targets of a move: its locations (not the one whose action it is), ships and players.
-function boardTargets(move: Move, kind: string | null): Target[] {
-  const ownLocation = kind ? recordNamed(kind)?.location : null;
-  return targetsOf(move).filter(
-    (target) => target.type === 'ship' || target.type === 'player' || (target.type === 'location' && target.location !== ownLocation),
-  );
+const ON_BOARD: ReadonlySet<Target['type']> = new Set(['ship', 'player', 'location', 'piece']);
+
+// The board targets of a move: its locations (not the one whose action it is), ships, players and pieces.
+function boardTargets(move: Move, targets = targetsOf(move)): Target[] {
+  const acts = new Set(targets.flatMap((target) => (target.type === 'kind' ? [recordNamed(target.kind)?.location] : [])));
+  return targets.filter((target) => ON_BOARD.has(target.type) && !(target.type === 'location' && acts.has(target.location)));
 }
 
 /**
- * Whether picking a kind, a location's "Act" chip, leaves moves that light the board (Communications' civilian ships):
- * then it opens no popover beside the chip, as the panel shows the action and the board takes what it asks next.
+ * Whether the board asks the next part of the answers left: they do the same, and each has something lit to pick it by.
+ * Of answers that do different things (a viper that moves or attacks), and of any the board can't tell apart, the
+ * popover beside the click asks.
  */
-export function goesOnOnBoard(all: Move[], picked: Target[], target: Target): boolean {
-  return target.type === 'kind' && [...offerOf(all, [...picked, target]).targets.keys()].some((key) => !key.startsWith('card:'));
+export function boardAsks(left: Move[], offer: Offer, table: TableContext): boolean {
+  const does = new Set(left.map((move) => `${move.event?.kind} ${outcomeOf(move, table)?.effects[0].act}`));
+  return does.size === 1 && left.every((move) => pickableOf(move).some((target) => offer.targets.has(targetKey(target))));
 }
 
-export function afterPick(all: Move[], picked: Target[], target: Target): { left: Move[]; send: Move | null } {
+/** The moves a click on a target leaves, and the one it would send: the only one, or the first of those that are the same. */
+export function afterPick(all: Move[], picked: Target[], target: Target, table: TableContext): { left: Move[]; send: Move | null } {
   const left = narrow(all, [...picked, target]);
-  return { left, send: left.length === 1 ? left[0] : null };
+  return { left, send: left.length > 0 && isOne(withoutAlike(left, table)) ? left[0] : null };
+}
+
+// a pair is answered in either order, e.g. the 2 cards the "Engine Room" takes
+function isOne(left: Move[]): boolean {
+  const [group, ...others] = groupMoves(left);
+  return left.length === 1 || (others.length === 0 && distinct(left, partsOf(group)).length === 1);
 }
 
 // counted as the lists show them: answers that read alike once
 export function hintOf(moves: Move[], context: TableContext): string {
   const shown = withoutAlike(moves, context);
   return shown.length === 1 ? moveSentence(shown[0], context) : `${shown.length} answers`;
+}
+
+/** What a click on a lit target does, in words. */
+export function litHint(offer: Offer, key: string, context: TableContext): string {
+  return offer.elements?.has(key) ? SELECT_HINT : hintOf((offer.targets.get(key) ?? []).map((move) => withShip(move, key)), context);
+}
+
+// a picker's example names another of its ships; one that takes no fewer than several is told by them
+function withShip(move: Move, key: string): Move {
+  const pick = move.pick;
+  const id = pick?.kind === 'ShipPick' && pick.min <= 1 ? pick.shipIds?.find((ship) => key === `ship:${ship}`) : undefined;
+  return id !== undefined && move.event && pick?.component ? { ...move, event: { ...move.event, [pick.component]: [id] } } : move;
 }
 
 export interface Answering {
@@ -189,6 +241,30 @@ export interface Answering {
   onStack?(ids: number[], anchor: Anchor): void;
   // a click on a picked ship, or a stack that holds one, takes the pick back
   onUnpick?(target: Target): void;
+}
+
+/** How a piece of the board or a mat takes part in the answers, the props of a target where it is lit. */
+export function usePiece(piece: Piece | null) {
+  const table = useTable();
+  const { offer, onTarget } = useAnswering();
+  const target: Target | null = piece && { type: 'piece', piece };
+  const key = target ? targetKey(target) : '';
+  const lit = offer.targets.has(key);
+  return {
+    lit,
+    picked: offer.picked.has(key),
+    hint: lit ? litHint(offer, key, table) : null,
+    handlers:
+      target && lit
+        ? {
+            role: 'button',
+            onClick: (event: { clientX: number; clientY: number; stopPropagation(): void }) => {
+              event.stopPropagation();
+              onTarget(target, anchorOf(event));
+            },
+          }
+        : {},
+  };
 }
 
 export const AnsweringContext = createContext<Answering>({ offer: NO_OFFER, onTarget: () => {} });

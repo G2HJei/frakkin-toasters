@@ -7,28 +7,28 @@ const picker = { option: null, followup: null, event: { kind: 'SacrificeEvent', 
 describe('the selection', () => {
   beforeEach(() => useSelection.getState().clear());
 
-  it("holds an open picker's ships apart from the picks, until the picker closes", () => {
+  it("holds the elements of an open picker apart from the picks, until the picker closes", () => {
     const selection = useSelection.getState;
     selection().pick({ type: 'kind', kind: 'SacrificeEvent' });
     selection().startPick(picker);
-    selection().pickShip(7);
-    selection().pickShip(8);
-    selection().pickShip(7);
-    selection().unpickShip(8);
-    expect(selection().pickedShips).toEqual([7]);
+    selection().fill(0);
+    selection().fill(1);
+    selection().fill(0);
+    selection().unfill(1);
+    expect(selection().filled).toEqual([0]);
     expect(selection().picked).toEqual([{ type: 'kind', kind: 'SacrificeEvent' }]);
 
     // a stack's ships go into the open picker
     selection().chooseInStack([9, 10], { x: 0, y: 0 });
     expect(selection().picking).toBe(picker);
-    selection().pickShip(9);
+    selection().fill(2);
     expect(selection().stack).toBeNull();
-    expect(selection().pickedShips).toEqual([7, 9]);
+    expect(selection().filled).toEqual([0, 2]);
 
     selection().back();
     expect(selection().picking).toBeNull();
-    expect(selection().pickedShips).toEqual([]);
+    expect(selection().filled).toEqual([]);
     selection().startPick(picker);
-    expect(selection().pickedShips).toEqual([]);
+    expect(selection().filled).toEqual([]);
   });
 });

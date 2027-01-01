@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { InputPanel } from '../../input/InputPanel';
+import { useSelection } from '../../input/selection';
 import { useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { GameProjection, SkillCard } from '../../wire/types';
@@ -53,6 +54,7 @@ const box = () => screen.queryByRole('checkbox', { name: 'Say it in the chat' })
 const line = (text: string) => screen.queryByText(text);
 
 beforeEach(() => {
+  useSelection.getState().clear();
   window.localStorage.clear();
   useSayCardsChoice.setState({ says: true });
   useChatStore.getState().reset();
@@ -106,11 +108,12 @@ describe('saying the cards for a skill check', () => {
 
     expect(line("I'm playing 1 low")).toBeInTheDocument();
     expect(screen.getByText(/^Your cards are 1 high\. Only you see this\./)).toBeInTheDocument();
-    pick('Confirm');
-    expect(say).toHaveBeenLastCalledWith("I'm playing 1 low");
-
     pick('Executive Order 3');
     expect(line("I'm playing 1 high, 1 mid")).toBeInTheDocument();
+    pick('Executive Order 3');
+
+    pick('Confirm');
+    expect(say).toHaveBeenLastCalledWith("I'm playing 1 low");
   });
 
   it('says them from the cards at full size too', () => {

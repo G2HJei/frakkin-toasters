@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { afterPick, goesOnOnBoard, offerOf, pickOffer, SELECT_HINT, withHovered } from './boardAnswers';
-import { moves } from './answers';
+import { afterPick, boardAsks, litHint, offerOf, pickOffer, SELECT_HINT, withHovered } from './boardAnswers';
+import { moves, tableMoves } from './answers';
 import { layoutFor } from '../table/board/layout';
+import { tableContext } from '../table/tableContext';
 import { schema } from '../wire/schema';
-import type { InputProjection, SkillCard } from '../wire/types';
+import type { GameProjection, InputProjection, SkillCard } from '../wire/types';
+import { useSelection } from './selection';
 
 const card = (type: string, value: number) => ({ type, value }) as SkillCard;
 const decision = (action: string) => ({ kind: 'Single', event: { kind: 'PlayerDecisionEvent', playerNumber: 1, action, eventConstraints: [] } });
@@ -50,6 +52,8 @@ const viperDecision = {
 } as unknown as InputProjection;
 
 const keys = (map: Map<string, unknown>) => [...map.keys()].sort();
+const tableOf = (game: unknown) => tableContext(game as GameProjection, false, 1);
+const empty = tableOf({ players: [] });
 
 describe('the board', () => {
   it.each(['KOBOL', 'EARTH'])('places every location of the schema under %s', (objective) => {
@@ -76,7 +80,7 @@ describe('the board', () => {
       ],
     );
 
-    expect(keys(offerOf(moves(movement), []).targets)).toEqual(['card:SkillCard:PREVENTIVE_POLICY:5', 'location:COMMAND', 'location:PRESS_ROOM']);
+    expect(keys(offerOf(moves(movement), []).targets)).toEqual(['card:SkillCard:PREVENTIVE_POLICY:5', 'location:COMMAND', 'location:PRESS_ROOM', 'piece:resource:FUEL']);
   });
 
   it('asks what a card clicked in the hand is for where an interrupt window takes it two ways: played, or discarded for Hotshot', () => {
@@ -84,7 +88,7 @@ describe('the board', () => {
     const repair = card('REPAIR', 1);
     const answer = (cards: SkillCard[], discard: SkillCard | null = null) => ({ kind: 'PlayInterruptCardEvent', playerNumber: 1, cards, calculationsModifier: null, ability: discard ? 'HOTSHOT' : null, discard, result: null });
     const window = (...events: unknown[]) => moves({ kind: 'Decide', player: 1, action: 'PlayInterruptCardEvent', constraints: [], answers: { events, shapes: [] } } as unknown as InputProjection);
-    const click = (all: ReturnType<typeof moves>, clicked: SkillCard) => afterPick(all, [], { type: 'card', deck: 'SkillCard', card: clicked });
+    const click = (all: ReturnType<typeof moves>, clicked: SkillCard) => afterPick(all, [], { type: 'card', deck: 'SkillCard', card: clicked }, empty);
     const kat = window(answer([]), answer([planning]), answer([], planning), answer([], repair));
 
     expect(click(kat, planning).left).toEqual([kat[1], kat[2]]);
@@ -96,18 +100,52 @@ describe('the board', () => {
     expect(click(plain, planning).send).toEqual(plain[1]);
   });
 
+  it('sends a pair picked in either order, which the engine takes both ways', () => {
+    const pair = (one: SkillCard, other: SkillCard) => ({ kind: 'EngineRoomEvent', playerNumber: 1, discardCard1: one, discardCard2: other });
+    const [repair, order] = [card('REPAIR', 1), card('EXECUTIVE_ORDER', 2)];
+    const all = moves({ ...pendingMove, action: 'ActionEvent', answers: { events: [pair(repair, order), pair(order, repair), pair(repair, repair)], shapes: [] } } as unknown as InputProjection);
+    const target = (picked: SkillCard) => ({ type: 'card', deck: 'SkillCard', card: picked }) as const;
+
+    expect(afterPick(all, [], target(repair), empty).send).toBeNull();
+    expect(afterPick(all, [target(repair)], target(order), empty).send).toEqual(all[0]);
+  });
+
   it('sends a move to a destination at once, and picks the discard of one to another ship', () => {
     const all = moves(pendingMove);
 
-    expect(afterPick(all, [], { type: 'location', location: 'COMMAND' }).send?.event?.destination).toBe('COMMAND');
-    expect(afterPick(all, [], { type: 'location', location: 'PRESS_ROOM' }).send?.pick?.component).toBe('discardCard');
+    expect(afterPick(all, [], { type: 'location', location: 'COMMAND' }, empty).send?.event?.destination).toBe('COMMAND');
+    expect(afterPick(all, [], { type: 'location', location: 'PRESS_ROOM' }, empty).send?.pick?.component).toBe('discardCard');
   });
 
-  it("lights only what starts a kind in the Action step: the location's Act chip and the cards", () => {
+  it('lights everything the actions of the Action step name at once: the cards, their targets, the nukes and where they go', () => {
     const offer = offerOf(moves(actionStep), []);
 
-    expect(keys(offer.targets)).toEqual(['card:SkillCard:EXECUTIVE_ORDER:2']);
+    expect(keys(offer.targets)).toEqual(['card:SkillCard:EXECUTIVE_ORDER:2', 'location:GALACTICA_SPACE_1', 'piece:nukes', 'player:2', 'player:3']);
     expect([...offer.acts.entries()].map(([location, act]) => [location, act.kind, act.moves.length])).toEqual([['RESEARCH_LAB', 'ResearchLabEvent', 1]]);
+  });
+
+  it('keeps every answer a place names, whatever they do, for the popover beside its click', () => {
+    const area = (kind: string, more: Record<string, unknown>) => ({ kind, playerNumber: 1, ...more });
+    const all = moves(
+      choice([decision('ActionEvent')], [
+        { option: 0, answers: { events: [area('LaunchNukeEvent', { area: 'GALACTICA_SPACE_1' }), area('MainBatteriesEvent', { spaceLocation: 'GALACTICA_SPACE_1' }), area('MainBatteriesEvent', { spaceLocation: 'GALACTICA_SPACE_2' })], shapes: [] } },
+      ]),
+    );
+    const space1 = { type: 'location', location: 'GALACTICA_SPACE_1' } as const;
+    const { left, send } = afterPick(all, [], space1, empty);
+
+    expect(send).toBeNull();
+    expect(left.map((move) => move.event?.kind)).toEqual(['LaunchNukeEvent', 'MainBatteriesEvent']);
+    // they do different things, so what they light next doesn't say which is meant
+    expect(boardAsks(left, offerOf(all, [space1]), empty)).toBe(false);
+  });
+
+  it('takes the plays that wait for no input beside the pending ones', () => {
+    const anytime = [{ player: 1, answers: { events: [{ kind: 'DiscardNukeTokenEvent', playerNumber: 1 }], shapes: [] } }];
+    const all = tableMoves({ input: pendingMove, anytime } as unknown as GameProjection);
+
+    expect(keys(offerOf(all, []).targets)).toEqual(['location:COMMAND', 'location:PRESS_ROOM', 'piece:nukes']);
+    expect(all.filter((move) => move.anytime).map((move) => move.event?.kind)).toEqual(['DiscardNukeTokenEvent']);
   });
 
   it("lights a card's targets once it is picked", () => {
@@ -123,9 +161,9 @@ describe('the board', () => {
 
     expect(keys(offerOf(all, []).targets)).toEqual(['location:GALACTICA_SPACE_1', 'ship:1', 'ship:2', 'ship:30']);
     // a fighter keeps its own activations, which a popover lists
-    expect(afterPick(all, [], { type: 'ship', id: 1 }).left).toHaveLength(2);
+    expect(afterPick(all, [], { type: 'ship', id: 1 }, empty).left).toHaveLength(2);
     expect(keys(offerOf(all, [{ type: 'ship', id: 1 }]).targets)).toEqual(['location:GALACTICA_SPACE_1', 'ship:30']);
-    expect(afterPick(all, [{ type: 'ship', id: 1 }], { type: 'ship', id: 30 }).send).toEqual(all[1]);
+    expect(afterPick(all, [{ type: 'ship', id: 1 }], { type: 'ship', id: 30 }, empty).send).toEqual(all[1]);
   });
 
   it('lights the space areas a choice of the raider activation order names', () => {
@@ -141,16 +179,18 @@ describe('the board', () => {
     expect(offer.targets.size + offer.acts.size).toBe(0);
   });
 
-  it("opens no popover beside an Act chip whose action goes on on the board, and keeps it for one that doesn't", () => {
+  it("asks on the board what an Act chip's action takes where it lights it, and beside the chip where it doesn't", () => {
     const comms = (a: number, b: number) => ({ kind: 'CommunicationsEvent', playerNumber: 1, civilianShipId1: a, civilianShipId2: b, anywhere: false });
     const lab = (skillCardColor: string) => ({ kind: 'ResearchLabEvent', playerNumber: 1, skillCardColor });
     const all = moves(choice([decision('ActionEvent'), noOp], [{ option: 0, answers: { events: [comms(41, 47), comms(41, 52), comms(47, 52), lab('ENGINEERING'), lab('TACTICS')], shapes: [] } }]));
 
     // Communications lights the civilian ships; the Research Lab's draw lights nothing
-    expect(goesOnOnBoard(all, [], { type: 'kind', kind: 'CommunicationsEvent' })).toBe(true);
-    expect(goesOnOnBoard(all, [], { type: 'kind', kind: 'ResearchLabEvent' })).toBe(false);
-    // only the chip: a ship's click keeps its popover
-    expect(goesOnOnBoard(all, [], { type: 'ship', id: 41 })).toBe(false);
+    const asks = (kind: string) => {
+      const picked = [{ type: 'kind', kind } as const];
+      return boardAsks(afterPick(all, [], picked[0], empty).left, offerOf(all, picked), empty);
+    };
+    expect(asks('CommunicationsEvent')).toBe(true);
+    expect(asks('ResearchLabEvent')).toBe(false);
   });
 
   it('shows as picked what every lit move names while each names something else there: the ship whose areas light', () => {
@@ -188,17 +228,70 @@ describe('the board', () => {
     const [raiders] = moves(brutalForce);
     const card = { type: 'card', deck: 'QuorumCard', card: 'AUTHORIZATION_OF_BRUTAL_FORCE' } as const;
 
-    const offer = pickOffer(raiders, [1019], [card])!;
+    // before it opens they start it, and the one clicked is the first it takes
+    expect(keys(offerOf([raiders], []).targets)).toEqual(['card:QuorumCard:AUTHORIZATION_OF_BRUTAL_FORCE', 'ship:1018', 'ship:1019', 'ship:1020', 'ship:1021']);
+    useSelection.getState().pick({ type: 'ship', id: 1019 });
+    useSelection.getState().startPick(afterPick([raiders], [], { type: 'ship', id: 1019 }, empty).send);
+    expect(useSelection.getState().filled).toEqual([1]);
+    useSelection.getState().clear();
+    expect(keys(pickOffer(raiders, [], [{ type: 'ship', id: 1019 }], empty)!.targets)).toContain('ship:1019');
+    // nothing says yet which it hits
+    expect([...withHovered(offerOf([raiders], []), raiders).picked]).toEqual([]);
+
+    const offer = pickOffer(raiders, [1], [card], empty)!;
     expect(keys(offer.targets)).toEqual(['ship:1018', 'ship:1020', 'ship:1021']);
     expect([...offer.picked].sort()).toEqual(['card:QuorumCard:AUTHORIZATION_OF_BRUTAL_FORCE', 'ship:1019']);
     // only its own picks take a click back
     expect([...offer.unpicks!]).toEqual(['ship:1019']);
-    expect(offer.hint).toBe(SELECT_HINT);
+    expect(litHint(offer, 'ship:1018', empty)).toBe(SELECT_HINT);
     // full, it lights nothing more
-    expect(keys(pickOffer(raiders, [1018, 1019, 1020], [])!.targets)).toEqual([]);
-    // a picker of cards keeps the panel's picks, and the board lights what the moves name
-    expect(pickOffer(moves(pendingMove)[1], [], [])).toBeNull();
-    expect(pickOffer(null, [], [])).toBeNull();
+    expect(keys(pickOffer(raiders, [0, 1, 2], [], empty)!.targets)).toEqual([]);
+    expect(pickOffer(null, [], [], empty)).toBeNull();
+  });
+
+  it("lights the cards of the hand an open picker takes, each copy its own, and none that don't come from it", () => {
+    const repair = card('REPAIR', 1);
+    const discard = moves({
+      ...pendingMove,
+      action: 'DiscardSkillCardsEvent',
+      answers: {
+        events: [],
+        shapes: [
+          {
+            example: { kind: 'DiscardSkillCardsEvent', playerNumber: 1, cards: [repair, repair], discardLimit: null },
+            pick: { kind: 'SkillCardPick', component: 'cards', cards: [repair, card('EXECUTIVE_ORDER', 2), repair], min: 2, max: 2, ordered: false, minStrength: 0 },
+          },
+        ],
+      },
+    } as unknown as InputProjection)[0];
+    const holding = (cards: SkillCard[]) => tableOf({ players: [{ number: 1, skillCards: { cards, count: cards.length } }] });
+    const hand = holding([repair, repair, card('EXECUTIVE_ORDER', 2)]);
+
+    const offer = pickOffer(discard, [0], [], hand)!;
+    expect([...offer.picked]).toEqual(['card:SkillCard:REPAIR:1']);
+    expect(keys(offer.targets)).toEqual(['card:SkillCard:EXECUTIVE_ORDER:2', 'card:SkillCard:REPAIR:1:2']);
+    expect(pickOffer(discard, [], [], holding([repair]))).toBeNull();
+  });
+
+  it("lights the Quorum Cards discarded from the President's hand, not the drawn ones a pick is of", () => {
+    const pick = (kind: string) =>
+      moves({
+        ...pendingMove,
+        action: kind,
+        answers: {
+          events: [],
+          shapes: [
+            {
+              example: { kind, playerNumber: 1, cards: ['EULOGY'], discardLimit: null },
+              pick: { kind: 'QuorumCardPick', component: 'cards', cards: ['EULOGY', 'PROBATION'], min: 1, max: 1, ordered: false },
+            },
+          ],
+        },
+      } as unknown as InputProjection)[0];
+    const president = tableOf({ players: [{ number: 1 }], presidentHand: { cards: ['EULOGY', 'PROBATION'], count: 2 } });
+
+    expect(keys(pickOffer(pick('DiscardQuorumCardsEvent'), [], [], president)!.targets)).toEqual(['card:QuorumCard:EULOGY', 'card:QuorumCard:PROBATION']);
+    expect(pickOffer(pick('SetTheAgendaChoiceEvent'), [], [], president)).toBeNull();
   });
 });
 

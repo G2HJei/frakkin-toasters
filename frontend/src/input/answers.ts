@@ -2,8 +2,9 @@
 // it. The panel, the board and the mats show the same moves; a click narrows them by what it names, until one is left
 // to send. The browser adds no rule: a move is an answer the engine listed, or a shape whose filling the engine judges.
 import { recordNamed, type TypeRef } from '../wire/schema';
-import type { Followup, InputProjection, LegalAnswers, Pick, SkillCard } from '../wire/types';
+import type { Followup, GameProjection, InputProjection, LegalAnswers, Pick, SkillCard } from '../wire/types';
 import { isServerFilled } from './eventModel';
+import { aboutOf, damagedBy, listsTargets, namesNothing, piecesOfField, type Piece } from './pieces';
 
 export type Answer = Record<string, unknown> & { kind: string };
 
@@ -17,6 +18,8 @@ export interface Move {
   submits: boolean;
   // a part still to pick, the event being the shape's example
   pick: Pick | null;
+  // it answers nothing that is asked: what the player may do beside the pending input
+  anytime?: boolean;
 }
 
 export function moves(input: InputProjection | null | undefined): Move[] {
@@ -46,6 +49,12 @@ export function anytimeMoves(answers: LegalAnswers | null | undefined): Move[] {
   return answerMoves(answers, null, null).filter((move) => !move.pick);
 }
 
+/** What the board and the mats offer: the pending input's answers, and what may be done at any time beside it. */
+export function tableMoves(game: GameProjection | null | undefined): Move[] {
+  const anytime = (game?.anytime ?? []).flatMap((entry) => anytimeMoves(entry?.answers)).map((move) => ({ ...move, anytime: true }));
+  return [...moves(game?.input), ...anytime];
+}
+
 // the picker of the cards chosen ahead for a skill check (the game's cardsAhead): its shape, which picks one card at least
 export function cardsAheadMove(answers: LegalAnswers | null | undefined): Move | null {
   return answerMoves(answers, null, null).find((move) => move.pick?.kind === 'SkillCardPick') ?? null;
@@ -72,7 +81,9 @@ export type Target =
   | { type: 'location'; location: string }
   | { type: 'ship'; id: number }
   | { type: 'player'; playerNumber: number }
-  | { type: 'card'; deck: string; card: string | SkillCard };
+  // `copy` tells the cards of a hand that are alike apart, where a picker takes each: the second, the third
+  | { type: 'card'; deck: string; card: string | SkillCard; copy?: number }
+  | { type: 'piece'; piece: Piece };
 
 // the cards a player holds that a move can name, by their enum
 const HELD_CARDS = ['QuorumCard', 'MutinyCard', 'LoyaltyCard', 'MotiveCard', 'SuperCrisisCard'];
@@ -93,14 +104,17 @@ export function targetKey(target: Target): string {
     case 'player':
       return `player:${target.playerNumber}`;
     case 'card':
-      return typeof target.card === 'string' ? `card:${target.deck}:${target.card}` : `card:${target.deck}:${target.card.type}:${target.card.value}`;
+      return [`card:${target.deck}`, ...(typeof target.card === 'string' ? [target.card] : [target.card.type, target.card.value]), ...((target.copy ?? 1) > 1 ? [target.copy] : [])].join(':');
+    case 'piece':
+      return `piece:${target.piece}`;
   }
 }
 
 /**
- * What a move names, which a click can pick: its kind, the location of a location's action, and every location, ship,
- * other player and held card among its components, nested records included. Lists are picks, not targets, but the one
- * card an interrupt window's answer plays: the same card may be the discard of the ability beside it.
+ * What a move names, which a click can pick: its kind, the location of a location's action, every location, ship, other
+ * player and held card among its components, nested records included, and the pieces it is about (`pieces.ts`). Of the
+ * lists only the ships, locations and damage tokens picked several at once are targets (`listsTargets`), and the one card
+ * an interrupt window's answer plays: the same card may be the discard of the ability beside it.
  */
 export function targetsOf(move: Move): Target[] {
   const found: Target[] = move.option !== null && !move.submits ? [{ type: 'option', option: move.option }] : [];
@@ -111,8 +125,10 @@ export function targetsOf(move: Move): Target[] {
     if (record?.location) {
       found.push({ type: 'location', location: record.location });
     }
-    if (record?.quorumCard) {
-      found.push({ type: 'card', deck: 'QuorumCard', card: record.quorumCard });
+    // one played, or one in play that is used
+    const quorumCard = record?.quorumCard ?? (record?.source?.enum === 'QuorumCard' ? record.source.constant : null);
+    if (quorumCard) {
+      found.push({ type: 'card', deck: 'QuorumCard', card: quorumCard });
     }
     if (record?.mutinyCard) {
       found.push({ type: 'card', deck: 'MutinyCard', card: record.mutinyCard });
@@ -121,12 +137,14 @@ export function targetsOf(move: Move): Target[] {
       found.push(...((event.cards ?? []) as SkillCard[]).map((card): Target => ({ type: 'card', deck: 'SkillCard', card })));
     }
     collect(event, event.kind, found, move.pick?.component ?? null);
+    found.push(...aboutOf(event));
   }
   const keys = new Set<string>();
   return found.filter((target) => !keys.has(targetKey(target)) && keys.add(targetKey(target)));
 }
 
-function followupEvents(followup: Followup | null | undefined): Answer[] {
+/** The events an option resolves one after another, without the decisions it asks for. */
+export function followupEvents(followup: Followup | null | undefined): Answer[] {
   switch (followup?.kind) {
     case 'Single': {
       const event = followup.event as unknown as Answer | null;
@@ -149,23 +167,32 @@ function collect(value: Record<string, unknown>, recordName: string, found: Targ
   for (const component of record.components) {
     const field = value[component.name];
     const serverFilled = isServerFilled(component) && !(component.name === 'playerNumber' && !submitter);
-    if (field === null || field === undefined || component.name === skip || serverFilled) {
+    if (field === null || field === undefined || component.name === skip || serverFilled || namesNothing(recordName, component.name)) {
       continue;
     }
-    target(field, component.type, found, depth);
+    const list = Array.isArray(field) && listsTargets(recordName, component.name);
+    for (const value of list ? field : [field]) {
+      const pieces = typeof value === 'string' ? piecesOfField(recordName, component.name, value) : [];
+      if (pieces.length > 0) {
+        found.push(...pieces.map((piece): Target => ({ type: 'piece', piece })));
+      } else {
+        target(value, list ? (component.type.of as TypeRef) : component.type, found, depth);
+      }
+    }
   }
 }
 
 function target(field: unknown, type: TypeRef, found: Target[], depth: number) {
-  if ((type.t === 'int' || type.t === 'long') && typeof field === 'number') {
-    if (type.role === 'player') {
-      found.push({ type: 'player', playerNumber: field });
-    } else if (type.role === 'ship') {
-      found.push({ type: 'ship', id: field });
-    }
+  const own = elementTarget(type, field);
+  if (own) {
+    found.push(own);
+    return;
+  }
+  if (type.role === 'player' && typeof field === 'number') {
+    found.push({ type: 'player', playerNumber: field });
   } else if (type.t === 'enum' && typeof field === 'string') {
-    if (type.name === 'Location') {
-      found.push({ type: 'location', location: field });
+    if (type.name === 'Resource') {
+      found.push({ type: 'piece', piece: `resource:${field}` });
     } else if (HELD_CARDS.includes(type.name ?? '') || BOARD_CARDS.includes(type.name ?? '')) {
       found.push({ type: 'card', deck: type.name ?? '', card: field });
     }
@@ -178,13 +205,37 @@ function target(field: unknown, type: TypeRef, found: Target[], depth: number) {
   }
 }
 
+/** What a click picks for a ship, a location or a damage token, the elements a part of several takes on the board too. */
+export function elementTarget(type: TypeRef, value: unknown): Target | null {
+  if (type.role === 'ship' && typeof value === 'number') {
+    return { type: 'ship', id: value };
+  }
+  if (type.t !== 'enum' || typeof value !== 'string') {
+    return null;
+  }
+  if (type.name === 'Location') {
+    return { type: 'location', location: value };
+  }
+  if (type.name === 'GalacticaDamage' || type.name === 'PegasusDamage') {
+    const hit = damagedBy(value);
+    return 'piece' in hit ? { type: 'piece', piece: hit.piece } : { type: 'location', location: hit.location };
+  }
+  return null;
+}
+
+/** What a click can pick of a move: what it names, and the ships its part still to pick takes. */
+export function pickableOf(move: Move): Target[] {
+  const ships = move.pick?.kind === 'ShipPick' ? (move.pick.shipIds ?? []) : [];
+  return [...targetsOf(move), ...ships.map((id): Target => ({ type: 'ship', id }))];
+}
+
 export function narrow(all: Move[], picked: Target[]): Move[] {
   if (picked.length === 0) {
     return all;
   }
   const keys = picked.map(targetKey);
   return all.filter((move) => {
-    const named = new Set(targetsOf(move).map(targetKey));
+    const named = new Set(pickableOf(move).map(targetKey));
     return keys.every((key) => named.has(key));
   });
 }

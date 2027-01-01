@@ -1,14 +1,20 @@
-import { useRef } from 'react';
+// What a click on the board or a mat leaves to answer, beside it: which of several answers is meant, or the picker of
+// what the answer takes besides. Nothing where the board asks the next part itself, with what it lights.
+import { useEffect, useRef, type ReactNode } from 'react';
+import { closeLayers } from '../art/closeOnClick';
 import { usePlaceNear } from '../art/nearPointer';
 import { shipArt } from '../art/images';
 import { Table, useTable, type TableContext } from '../table/tableContext';
-import { BoardPicks, Groups } from './AnswerPanel';
+import { BoardPicks, Groups, openPick, PickWidget } from './AnswerPanel';
 import { ArtSlot } from './ArtSlot';
 import { PassHold } from './PickerParts';
 import { isNoOp } from './answerArt';
-import { moves, narrow, targetKey, targetsOf, type Answer, type Move } from './answers';
-import { shipPartGroup } from './parts';
-import { hintOf, useAnswering } from './boardAnswers';
+import { narrow, tableMoves, type Answer, type Move } from './answers';
+import { boardPartGroup, fillsAnswer } from './parts';
+import { boardAsks, litHint, useAnswering } from './boardAnswers';
+import { answerBeside } from './boardClicks';
+import { placingShape } from './placements';
+import { ResetPicks, useEscapeResets } from './ResetPicks';
 import { useSelection, type Anchor } from './selection';
 import { inBoardOrder, shipsApart, shipsOf, withoutAlike } from './shipsApart';
 
@@ -17,18 +23,67 @@ export function AnswerPopover({ onMove }: { onMove(move: Move, event: Answer | n
   const picked = useSelection((state) => state.picked);
   const anchor = useSelection((state) => state.anchor);
   const picking = useSelection((state) => state.picking);
+  const filled = useSelection((state) => state.filled);
   const stack = useSelection((state) => state.stack);
   const asking = useSelection((state) => state.asking);
   const { offer } = useAnswering();
-  const all = moves(table.game?.input);
-  const left = inBoardOrder(withoutAlike(narrow(all, picked), table), table);
-  // every answer left but a pass lit on the board, where a click picks it: the panel holds the pass
-  const onBoard = left.filter((move) => !isNoOp(move)).every((move) => targetsOf(move).some((target) => offer.targets.has(targetKey(target))));
-  // ships picked as the elements of a picker's part show pressed in the panel, and the board takes the next one
-  const shown =
-    stack === null && asking === null && picked.length > 0 && anchor !== null && picking === null && left.length > 1 && !onBoard && shipPartGroup(all, picked) === null;
   const ref = useRef<HTMLDivElement>(null);
-  usePlaceNear(ref, stack ? stack.anchor : shown ? anchor : null);
+  const all = tableMoves(table.game);
+  const fits = narrow(all, picked);
+
+  const send = (move: Move, event: Answer | null = move.event) => {
+    useSelection.getState().clear();
+    onMove(move, event);
+  };
+  const back = () => {
+    useSelection.getState().back();
+    // the click that opened the picker, as it was the only answer left
+    if (picking && fits.length === 1) {
+      useSelection.getState().back();
+    }
+  };
+
+  // what the popover holds, with the moves it names
+  const beside = (): { label: string; count: string | null; moves: Move[]; content: ReactNode } | null => {
+    if (!anchor || (picked.length === 0 && filled.length === 0)) {
+      return null;
+    }
+    const { shape, sole } = openPick(table, picked, picking);
+    if (shape) {
+      // the cards of a hand lie apart from the board, so an answer clicked there shows them again
+      const bare = !!offer.elements && (sole || shape.pick?.kind === 'ShipPick');
+      return placingShape(shape)
+        ? null
+        : { label: 'what it takes', count: null, moves: [shape], content: <PickWidget move={shape} again={bare ? 'BARE' : 'WHOLE'} onSend={(event) => send(shape, event)} /> };
+    }
+    const group = boardPartGroup(all, picked);
+    if (group && !fillsAnswer(group, picked)) {
+      return null;
+    }
+    const left = group ? group.moves : inBoardOrder(withoutAlike(fits, table), table);
+    // a pass is the panel's
+    const plays = left.filter((move) => !isNoOp(move));
+    if (!group && (left.length < 2 || boardAsks(plays, offer, table))) {
+      return null;
+    }
+    const open = (kind: string) => useSelection.getState().pick({ type: 'kind', kind }, anchor);
+    return {
+      label: 'answers here',
+      count: group ? null : `${left.length} answers`,
+      moves: left,
+      content: <Groups moves={left} onMove={send} onRow={(move) => answerBeside(move, send)} onOpen={open} />,
+    };
+  };
+  const shown = asking || stack ? null : beside();
+  useEscapeResets(!asking && (picked.length > 0 || picking !== null || stack !== null));
+  const at = stack ? stack.anchor : shown ? anchor : null;
+  usePlaceNear(ref, at);
+  // what the same tap opened (the target's hint) would lie over it
+  useEffect(() => {
+    if (at) {
+      closeLayers();
+    }
+  }, [at]);
   if (stack) {
     return (
       <div ref={ref} className="answer-pop" role="dialog" aria-label="ships of the stack">
@@ -37,28 +92,22 @@ export function AnswerPopover({ onMove }: { onMove(move: Move, event: Answer | n
     );
   }
   if (!shown) {
-    return null;
+    return !asking && anchor && picked.length > 0 ? <ResetPicks anchor={anchor} /> : null;
   }
-  const send = (move: Move) => {
-    useSelection.getState().clear();
-    onMove(move, move.event);
-  };
   return (
-    <div ref={ref} className="answer-pop" role="dialog" aria-label="answers here">
+    <div ref={ref} className="answer-pop" role="dialog" aria-label={shown.label}>
       <div className="selection-bar">
-        <span className="muted">{left.length} answers</span>
-        <button type="button" className="link" onClick={() => useSelection.getState().back()}>
+        {shown.count && <span className="muted">{shown.count}</span>}
+        <button type="button" className="link" onClick={back}>
           Back
         </button>
         <button type="button" className="link" onClick={() => useSelection.getState().clear()}>
           Clear
         </button>
       </div>
-      <Table.Provider value={shipsApart(table, shipsOf(left))}>
+      <Table.Provider value={shipsApart(table, shipsOf(shown.moves))}>
         <BoardPicks.Provider value={true}>
-          <PassHold>
-            <Groups moves={left} onMove={send} onOpen={(kind) => useSelection.getState().pick({ type: 'kind', kind }, anchor)} />
-          </PassHold>
+          <PassHold>{shown.content}</PassHold>
         </BoardPicks.Provider>
       </Table.Provider>
     </div>
@@ -91,7 +140,7 @@ function StackShips({ ids, anchor, table }: { ids: number[]; anchor: Anchor; tab
               className={`chip answer-row${taken ? ' picked' : ''}`}
               aria-label={name}
               aria-pressed={taken}
-              title={taken ? 'Deselect' : (offer.hint ?? hintOf(offer.targets.get(`ship:${id}`) ?? [], named))}
+              title={taken ? 'Deselect' : litHint(offer, `ship:${id}`, named)}
               onClick={() => (taken ? onUnpick?.({ type: 'ship', id }) : onTarget({ type: 'ship', id }, anchor))}
             >
               <ArtSlot refs={art ? [art] : []} />

@@ -151,8 +151,9 @@ option of a choice, and an option that asks a decision first into one per answer
 sent as the engine listed it.
 
 - **Narrowing**: `targetsOf(move)` lists what a move names (its kind, the location of a location action, locations,
-  ships, other players, held cards, nested records too). A list's cards are picks and no targets, but for the one card
-  an interrupt window's answer plays: a click on it in the hand asks whether it is played or discarded for "Hotshot".
+  ships, other players, held cards, nested records too) and the pieces it is about (`input/pieces.ts`). A list's cards
+  are picks and no targets, but for the one card an interrupt window's answer plays: a click on it in the hand asks
+  whether it is played or discarded for "Hotshot". Of the other lists, `LISTS` names those whose elements are targets.
   `narrow` keeps the moves that name every pick of the `selection` store (`input/selection.ts`, cleared by each game
   message), which the panel, the board and the mats share ([Board answers](frontend-table.md#board-answers)).
 - **Sending**: `plan` says what to send: an answer is submitted, an option chosen, and an option with an answer of its
@@ -182,7 +183,8 @@ sent as the engine listed it.
   - A product of what they differ in (`input/parts.ts`: the "Engine Room"'s two cards, "Make a Deal"'s target,
     destination and drawer): picked part by part, a value open while an answer still fits, and the answer the parts name
     in full is sent. Not where the answers have words of their own (`OPTION_TEMPLATES`: "Primacy"). A part of several
-    ships is picked so in any case (`picksByPart`: "Communications"), as the board picks them one at a time.
+    ships, locations or damage tokens is picked so in any case (`picksByPart`: "Communications"), as the board picks them
+    one at a time.
   - Anything else: a row each, with the images of what it names or does (`input/answerArt.ts`).
 - **Ships that read the same are interchangeable**: such answers show once, the first (`withoutAlike`), and two of one
   type are told apart by where they are, then by pilot and damage. A civilian ship in space is never alike: it is its

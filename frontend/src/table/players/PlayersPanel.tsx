@@ -3,13 +3,13 @@ import { cardArt, characterArt, MUTINEER_ICON, skillCardArt, tokenArt, traumaArt
 import { ArtImg, CardBack, CardTile, SkillCardBack, TargetHint } from '../../art/Art';
 import { Glyph } from '../../art/Glyph';
 import { constantLabel, playerLabel, skillCardLabel } from '../../labels/describe';
-import type { HiddenCards, PlayerProjection, QuorumCardInPlay, SkillHand } from '../../wire/types';
+import type { HiddenCards, PlayerProjection, QuorumCardInPlay, SkillCard, SkillHand } from '../../wire/types';
 import { faceDown, Revealing, useRevealHandlers, type RevealSection } from '../reveal';
 import { knowingPlayer, placedCivilian, shownCharacter, useTable, type SeatState } from '../tableContext';
 import { sortSkillCards } from '../skillCards';
 import { CargoIcons } from '../board/resources';
 import { signed, useChanges } from '../changes';
-import { anchorOf, hintOf, useAnswering } from '../../input/boardAnswers';
+import { anchorOf, litHint, useAnswering, usePiece } from '../../input/boardAnswers';
 import { targetKey, type Target } from '../../input/answers';
 import { characterSkillSet, characterType } from '../../wire/schema';
 import { NotesButton } from '../notes/NotesDrawer';
@@ -80,9 +80,16 @@ function PlayerMat({ player, preview = false }: { player: PlayerProjection; prev
       ? (knowing.seenLoyaltyCards ?? []).flatMap((look) => (look.ownerPlayerNumber === player.number && look.card ? [look.card] : []))
       : [];
   const { offer, onTarget } = useAnswering();
-  const key = `player:${player.number}`;
-  const lit = offer.targets.has(key);
-  const classes = ['player', 'mat', preview ? 'cf' : '', acting ? 'acting' : '', player.revealedCylon ? 'cylon' : '', player.eliminated ? 'eliminated' : '', lit ? 'target' : '', offer.picked.has(key) ? 'picked' : '']
+  // named as a player, by his character, or as whose turn it is
+  const named: Target[] = [
+    { type: 'player', playerNumber: player.number },
+    ...(player.character ? [{ type: 'piece', piece: `character:${player.character}` } as const] : []),
+    ...(turn?.currentPlayer === player.number ? [{ type: 'piece', piece: 'current-player' } as const] : []),
+  ];
+  const target = named.find((candidate) => offer.targets.has(targetKey(candidate)));
+  const lit = target !== undefined;
+  const ability = usePiece(`ability:${player.number}`);
+  const classes = ['player', 'mat', preview ? 'cf' : '', acting ? 'acting' : '', player.revealedCylon ? 'cylon' : '', player.eliminated ? 'eliminated' : '', lit ? 'target' : '', named.some((candidate) => offer.picked.has(targetKey(candidate))) ? 'picked' : '']
     .join(' ')
     .trim();
   return (
@@ -91,18 +98,26 @@ function PlayerMat({ player, preview = false }: { player: PlayerProjection; prev
       data-player={player.number}
       data-flight={`mat-${player.number}`}
       data-motion-in={`mat-${player.number}`}
-      onClick={lit ? (event) => onTarget({ type: 'player', playerNumber: player.number }, anchorOf(event)) : undefined}
+      onClick={target ? (event) => onTarget(target, anchorOf(event)) : undefined}
     >
       <div className="mat-side">
         <div className="portrait">
-          <span className={player.eliminated ? 'avatar-frame crossed-out' : 'avatar-frame'} data-motion={`portrait:${pictured ?? ''}${player.eliminated ? ':out' : ''}`}>{portrait ? <ArtImg art={portrait} className="avatar" /> : <span className="avatar empty" />}</span>
+          <span
+            className={['avatar-frame', player.eliminated ? 'crossed-out' : '', ability.lit ? 'target' : '', ability.picked ? 'picked' : ''].join(' ').trim()}
+            data-motion={`portrait:${pictured ?? ''}${player.eliminated ? ':out' : ''}`}
+            aria-label={ability.hint ?? undefined}
+            {...ability.handlers}
+          >
+            {ability.hint && <TargetHint text={ability.hint} html />}
+            {portrait ? <ArtImg art={portrait} className="avatar" preview={!ability.lit} /> : <span className="avatar empty" />}
+          </span>
           {/* a revealed Cylon draws 2 cards of any colors instead (rule 8.2.2.3), a Cylon Leader his skill set, infiltrating or not (rule 8.2.2.4) */}
           {(!player.revealedCylon || characterType(player.character) === 'CYLON_LEADER') && <SkillStrip character={player.character} />}
         </div>
         <p className="badges">
           {president && <TitleBadge title="PRESIDENT" />}
           {holds(titles?.admiral) && <TitleBadge title="ADMIRAL" />}
-          {holds(titles?.admiral) && (game?.nukes ?? 0) > 0 && <Badge className="token nukes" art={tokenArt('NUKE')} label={`${game?.nukes} nuke${game?.nukes === 1 ? '' : 's'}`} />}
+          {holds(titles?.admiral) && (game?.nukes ?? 0) > 0 && <Badge className="token nukes" art={tokenArt('NUKE')} label={`${game?.nukes} nuke${game?.nukes === 1 ? '' : 's'}`} piece="nukes" />}
           {holds(titles?.admiral) && <NukesDelta />}
           {holds(titles?.cag) && <TitleBadge title="CAG" />}
           {player.infiltrating && <TitleBadge title="INFILTRATING" />}
@@ -197,7 +212,9 @@ function InPlay({ cards, owner }: { cards: string[]; owner: number }) {
       label="Quorum Cards in play"
     >
       {tiles.map((tile, index) => (
-        <CardTile key={index} art={tile.art} label={tile.label} preview={false} />
+        <Playable key={index} target={{ type: 'card', deck: 'QuorumCard', card: cards[index] }}>
+          <CardTile art={tile.art} label={tile.label} preview={false} />
+        </Playable>
       ))}
     </Revealing>
   );
@@ -219,27 +236,42 @@ function faceUp<T>(cards: T[] | null, sandbox: boolean, asked = false): cards is
 
 function Playable({ target, children }: { target: Target; children: ReactNode }) {
   const table = useTable();
-  const { offer, onTarget } = useAnswering();
-  const key = targetKey(target);
-  const lit = offer.targets.get(key);
-  if (!lit && !offer.picked.has(key)) {
+  const { offer, onTarget, onUnpick } = useAnswering();
+  // an open picker takes each of the cards that are alike, any other answer one of them
+  const own = targetKey(target);
+  const element = target.type === 'card' && !offer.elements?.has(own) ? { ...target, copy: undefined } : target;
+  const key = targetKey(element);
+  const lit = offer.targets.has(key);
+  const picked = offer.picked.has(key);
+  if (!lit && !picked) {
     return <>{children}</>;
   }
   return (
     <button
       type="button"
-      className={`playable ${offer.picked.has(key) ? 'picked' : ''}`.trim()}
-      aria-pressed={offer.picked.has(key)}
+      className={`playable ${picked ? 'picked' : ''}`.trim()}
+      aria-pressed={picked}
       onClick={(event) => {
         event.stopPropagation();
-        onTarget(target, anchorOf(event));
+        if (!lit && offer.unpicks?.has(key) && onUnpick) {
+          onUnpick(element);
+        } else {
+          onTarget(element, anchorOf(event));
+        }
       }}
     >
-      {lit && <TargetHint text={hintOf(lit, table)} html />}
+      {lit && <TargetHint text={litHint(offer, key, table)} html />}
       {children}
     </button>
   );
 }
+
+// which of the cards before it in the hand are like it, and itself
+function copyOf<T>(cards: T[], index: number, same: (one: T, other: T) => boolean = Object.is): number {
+  return cards.slice(0, index + 1).filter((card) => same(card, cards[index])).length;
+}
+
+const sameSkillCard = (one: SkillCard, other: SkillCard) => one.type === other.type && one.value === other.value;
 
 function NukesDelta() {
   const { changes, version } = useChanges();
@@ -266,7 +298,7 @@ export function Hand({ hand, owner }: { hand: SkillHand | null; owner: number })
     return (
       <Revealing id={id} title={title} sections={sections} className="hand" flight={`pile-${owner}-SKILL`}>
         {cards.map((card, index) => (
-          <Playable key={index} target={{ type: 'card', deck: 'SkillCard', card }}>
+          <Playable key={index} target={{ type: 'card', deck: 'SkillCard', card, copy: copyOf(cards, index, sameSkillCard) }}>
             <CardTile art={skillCardArt(card)} label={skillCardLabel(card)} className={`skill-${(card.type ?? '').toLowerCase()}`} preview={false} />
           </Playable>
         ))}
@@ -305,8 +337,8 @@ function Pile<T extends string>({ label, cards, enumName, deck, pile, owner, see
   if (revealed.length === 0 && downCount === 0 && looked.length === 0) {
     return null;
   }
-  const tile = (card: T, key: string) => (
-    <Playable key={key} target={{ type: 'card', deck: enumName, card }}>
+  const tile = (card: T, key: string, copy?: number) => (
+    <Playable key={key} target={{ type: 'card', deck: enumName, card, copy }}>
       <CardTile art={cardArt(enumName, card)} label={constantLabel(enumName, card)} size="xs" preview={false} />
     </Playable>
   );
@@ -326,7 +358,7 @@ function Pile<T extends string>({ label, cards, enumName, deck, pile, owner, see
         {(revealed.length > 0 || (open && down.length > 0)) && (
           <Revealing id={`${deck}-${owner}-face-up`} title={title} sections={shown} className="pile-cards">
             {revealed.map((card, index) => tile(card, `revealed-${index}`))}
-            {open && down.map((card, index) => tile(card, `down-${index}`))}
+            {open && down.map((card, index) => tile(card, `down-${index}`, copyOf(down, index)))}
           </Revealing>
         )}
         {!open && (downCount > 0 || looked.length > 0) && (
@@ -343,15 +375,19 @@ function Pile<T extends string>({ label, cards, enumName, deck, pile, owner, see
 // The Ionian Nebula's trauma tokens: face up only to their player, as his cards are (rule 4.5.3).
 export function TraumaPile({ player }: { player: PlayerProjection }) {
   const table = useTable();
+  const piece = usePiece(`trauma:${player.number}`);
   const trauma = player.trauma;
-  if (!trauma || trauma.count === 0) {
+  const { lit, picked, hint, handlers } = piece;
+  // he may be about to draw his first
+  if (!trauma || (trauma.count === 0 && !lit && !picked)) {
     return null;
   }
   const cards = trauma.cards;
-  const open = faceUp(cards, table.sandbox, table.askedPlayer === player.number);
+  const open = trauma.count > 0 && faceUp(cards, table.sandbox, table.askedPlayer === player.number);
   const back = traumaArt(null);
   return (
-    <div className="pile trauma" data-flight={`pile-${player.number}-TRAUMA`} data-motion="pile:Trauma">
+    <div className={['pile trauma', lit ? 'target' : '', picked ? 'picked' : ''].join(' ').trim()} aria-label={hint ?? undefined} {...handlers} data-flight={`pile-${player.number}-TRAUMA`} data-motion="pile:Trauma">
+      {hint && <TargetHint text={hint} html />}
       <span className="pile-cards">
         {open
           ? cards.map((token, index) => {
@@ -359,7 +395,9 @@ export function TraumaPile({ player }: { player: PlayerProjection }) {
               return (
                 art && (
                   <span key={index} data-motion={`token:${token}`}>
-                    <ArtImg art={art} className="round trauma-token" />
+                    <Playable target={{ type: 'card', deck: 'TraumaToken', card: token }}>
+                      <ArtImg art={art} className="round trauma-token" />
+                    </Playable>
                   </span>
                 )
               );

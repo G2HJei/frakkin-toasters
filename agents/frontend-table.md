@@ -37,7 +37,7 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
 - **Layout** (`table/layout.tsx`): by the room beside a board as high as the screen (`spaceOf`, which no media query can
   say), or as the user picked (`LayoutChoice`). In the `mobile` layout one panel shows at a time (`useMobilePanel`): the
   others stay mounted, `hidden`, so they keep their scroll and drafts, and the turn's panel comes by itself when a
-  picker opens in it, but not one of ships, which the board takes too.
+  picker opens that only it shows (`opensBeside`), but not for one of ships, which the board takes too.
 - **The turn's panel** (`turn/TurnPanel.tsx`) holds what is being resolved: the turn's card with its skill check, a die
   roll from the window before it to its result, an ally encountered, what several players pick at once (`picks`), and
   the decision (`InputPanel`). A check shows the engine's `effects` and its `standing` ("?" before the shuffle, unless
@@ -265,8 +265,7 @@ places (`boardAnswers.test.ts` checks that every `Location` has one).
   click on its way would hit the other; the button that swaps them says when an answer names a location on the hidden
   one.
 - **New Caprica**: its board takes Colonial One's place from its phase on (`newCaprica.step`). While Galactica is away
-  (`OCCUPIED`, rule 14.4) its locations and Pegasus' are out of use (`AwayPlates`). Attacking the occupation forces and
-  detaining a human are answers in the turn's panel, nothing on the board answers them.
+  (`OCCUPIED`, rule 14.4) its locations and Pegasus' are out of use (`AwayPlates`).
 - **Distance**: the destinations lie with the Objective Card and count with everything else that counts as distance: a
   passed mission from its result on, though it is still the active one (rule 9.9.3.3, the schema's `distances`), and
   "Legendary Discovery" kept in play. "Misjump" lies there too, though it is discarded and has no distance
@@ -285,33 +284,52 @@ places (`boardAnswers.test.ts` checks that every `Location` has one).
 ## Board answers
 
 The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `AnsweringContext`) with the same moves as
-the panel ([Answers](frontend.md#answers)).
+the panel ([Answers](frontend.md#answers)), and with the plays that wait for no input (`tableMoves`, the `anytime` ones).
 
-- **What lights** (`offerOf(moves, picks)`): the locations, ships and players of one kind of move at a time, the only
-  kind left, or the only one naming any. The Action step lights none, but what starts a kind: the "Act" chip of each
-  location action and the asked player's cards that start a move (`Playable` on his mat). What every move left names
-  while each names something else there shows as picked, not lit (the ship "Communications" moves, its two areas lit).
-  An ally is a target by its token, a trauma token's kind by its button on the Crossroads board (`BOARD_CARDS`).
-- **A click picks the target** (`clickTarget` in `input/boardClicks.tsx`): the only move left is asked about, a shape
-  opens its picker in the panel, and several stay in the panel and in `AnswerPopover` beside the click. No popover when
-  every one but a pass is lit on the board, when the action goes on on the board (`goesOnOnBoard`), or for ships that a
-  picker's part takes (`shipPartGroup`). A click on a picked ship takes the pick back (`onUnpick`).
+- **Everything the moves name lights at once** (`offerOf(moves, picks)`), whatever they do: locations, ships, players,
+  the cards and trauma tokens on the mats, and the pieces no field of an answer names (`input/pieces.ts`: a resource, the
+  ships of a type in the Reserves, a pile, a title, the nukes, the character whose ability it is, the unmanned vipers in
+  space, the occupation forces of every location). So every kind of answer about something on the board or a mat can be
+  clicked there; `pieces.test.ts` lists the kinds that can't, as they are about cards and decks that lie on neither, and
+  a new one goes on the list or gets its place. A location's own action is its
+  "Act" chip. What every move left names while each names something else there shows as picked, not lit (the ship
+  "Communications" moves, its two areas lit). An ally is a target by its token, a trauma token's kind by its button on
+  the Crossroads board (`BOARD_CARDS`).
+- **A click picks the target** (`clickTarget` in `input/boardClicks.tsx`): the only move left is asked about, also where
+  the engine takes the same answer in two orders. Of several, `AnswerPopover` beside the click lists what is left, unless
+  the board asks the next part itself (`boardAsks`: they all do the same, and each has something lit). So a place that
+  a viper could move to or launch to always asks which is meant. A click on a picked ship takes the pick back
+  (`onUnpick`).
+- **What is picked while the answer wants another component** can be reset where it is (`ResetPicks`): by the button on
+  the component clicked last, or with Escape, which clear every pick. Where the popover is open its "Back" and "Clear" do
+  that. Escape leaves the picks alone while the player writes or a dialog is open, and with the ships of a stack listed
+  it closes only those.
 - **Nothing is sent on a click alone**: the move waits in the selection's `asking` until `ConfirmMove` confirms it, by
-  its button or Enter. Escape, "Cancel" and a click anywhere else take it back to the picks there were; a click on
-  another target asks about that one, and a new question clears it. An answer picked in the panel or in the popover is
-  sent at once, as it says what it does. `outcomeOf` (`input/outcome.ts`) says what the move does on the board, which
-  `boardDrawing.ts` finds places for; words tell the rest: a move with no outcome (an event `OUTCOMES` doesn't list, a
-  board that isn't shown) and one that does more (a card played or discarded). An event that gets its answers on the
-  board and does something visible there has its line in `OUTCOMES`. The player can turn it off ("Confirm board
-  clicks" in the settings, kept in this browser), and a click then sends.
+  its button or Enter; an answer picked in the popover waits too (`answerBeside`). Escape, "Cancel" and a click anywhere
+  else take it back to the picks there were; a click on another target asks about that one, and a new question clears
+  it. An answer of the panel is sent at once. The player can turn the confirmation off ("Confirm board clicks" in the
+  settings, kept in this browser), and a click then sends.
+- **What it does is drawn before it is sent** (`outcomeOf` in `input/outcome.ts`, each effect found a place on the
+  screen by `boardDrawing.ts`): while it waits for its confirmation, while the pointer or the focus is on its row in the
+  panel or the popover (`PreviewMove`; not on a phone, where nothing hovers), and while a picker holds it whole
+  (`chosen`). Only what is certain is drawn: no effect of a die, a skill check or the face of a card drawn, though a card
+  that is sure to come to a mat is, face down unless the player knows it. The mats scroll to whom it is about where
+  nothing in sight stands for him (`scrollMatsTo`). Words tell the rest: a move with no outcome,
+  and one that does more than is drawn (a card played or discarded). Every event that gets its answers on the board has
+  its line in `OUTCOMES`, or is on `pieces.test.ts`'s lists by why nothing certain shows: what is decided later, what the
+  player chooses next, what only cards change.
 - **A stack** of a space area with a lit ship is one target, as its ships lie too close to click one. Any stack but
   civilian ships is alike (one type, no pilot, no damage), so a click picks its first lit ship; one of civilian ships
   with several lit asks which, by number.
-- **A picker of ships** (a `ShipPick` shape, `pickOffer`) is answered on the board as well: its ships light while it
-  takes more, and its picks are the selection's `pickedShips`, which narrow no move.
-- **An answer under the pointer or the focus** (`hoverProps`, the selection's `hovered`) shows on the board what it
-  names as picked (`withHovered`). A row that goes away sends no leave, so whatever the pointer comes over next lets go
-  of it (`useHoverRelease`). A lit target says what clicking does (`hintOf`).
+- **The parts an answer takes besides are picked there too**: a picker's ships, and its cards of the asked player's hand
+  or the President's Quorum Cards (`pickOffer`), each copy of a card its own. A click on a ship starts its picker with
+  it. The picks are the selection's `filled`, which the panel's picker and the one beside the click share, and which
+  narrow no move. Cards drawn or laid aside are only in the picker. The elements of a part of several (the ships
+  "Communications" looks at, the damage tokens to resolve) are picks like any other, which both pickers show
+  (`boardPartGroup`).
+- **An answer under the pointer or the focus** (`hoverProps`, the selection's `hovered`) also shows what it names as
+  picked (`withHovered`). A row that goes away sends no leave, so whatever the pointer comes over next lets go of it
+  (`useHoverRelease`). A lit target says what clicking does (`litHint`).
 
 ## The Crossroads
 
@@ -333,8 +351,9 @@ asked player.
 ## Hover
 
 A pile shows what it holds in a popover (`RevealLayer` in `table/reveal.tsx`), an image its preview (`ArtPreview` in
-`art/Art.tsx`). A click anywhere closes them, and one on them does nothing else (`art/closeOnClick.ts`); the popovers
-with controls (the board's answers) and the modals stay.
+`art/Art.tsx`). A click anywhere closes them, and one on them does nothing else (`art/closeOnClick.ts`), but for a mouse's
+on what the popover shows for: a character's sheet can lie over his portrait, which is there to click. The popovers with
+controls (the board's answers) and the modals stay.
 
 On a touch screen a tap is the hover. It opens on its pointerup (`isTap`), not by the mouseenter the browser emulates,
 which comes only when the tap lands on another element than the last tap did, and which React drops after a tap on

@@ -1,6 +1,7 @@
 // What the asked viewer picked so far, before anything is sent: the targets clicked on the board, the mats or the
 // panel, and a shape being filled. It belongs to one game message: a new one clears it. "Back" and "Clear" take picks
 // away; nothing reaches the engine until a move is sent.
+import { useEffect } from 'react';
 import { create } from 'zustand';
 import { useGameStore } from '../live/gameStore';
 import { targetKey, type Move, type Target } from './answers';
@@ -25,15 +26,17 @@ interface SelectionState {
   // where the last click was, for the popover of the moves it left
   anchor: Anchor | null;
   picking: Move | null;
-  // the ships an open picker of ships holds ("Authorization of Brutal Force"'s raiders), picked on the board or in the
-  // panel: they fill its part instead of narrowing the moves
-  pickedShips: number[];
+  // the positions of the elements an open picker holds ("Authorization of Brutal Force"'s raiders, the cards of a
+  // discard), picked on the board, in the hand or in the panel: they fill its part instead of narrowing the moves
+  filled: number[];
   // a stack of ships that differ (civilian ships, a pile's pilots) clicked on the board, whose lit ships the popover offers
   // to pick from
   stack: { ids: number[]; anchor: Anchor } | null;
   // the answer under the pointer or the focus in the panel or a popover, whose ships, areas and players the board shows
   // as picked: what a click on it would pick
   hovered: Move | null;
+  // the whole answer an open picker holds, which its button would send
+  chosen: Move | null;
   // the picks stay under it: a cancel is back where the click was made
   asking: Asking | null;
   hover(move: Move | null): void;
@@ -41,9 +44,9 @@ interface SelectionState {
   // takes one pick away wherever it is, e.g. a ship the panel's picker lets go of
   unpick(target: Target): void;
   chooseInStack(ids: number[], anchor: Anchor): void;
-  pickShip(id: number): void;
-  unpickShip(id: number): void;
-  setPickedShips(ids: number[]): void;
+  fill(at: number, anchor?: Anchor | null): void;
+  unfill(at: number): void;
+  setFilled(positions: number[]): void;
   back(): void;
   clear(): void;
   startPick(move: Move | null): void;
@@ -59,9 +62,10 @@ export const useSelection = create<SelectionState>((set, get) => ({
   picked: [],
   anchor: null,
   picking: null,
-  pickedShips: [],
+  filled: [],
   stack: null,
   hovered: null,
+  chosen: null,
   asking: null,
   hover: (move) => {
     if (get().hovered !== move) {
@@ -74,42 +78,62 @@ export const useSelection = create<SelectionState>((set, get) => ({
       set({ stack: null });
       return;
     }
-    set({ picked: [...picked, target], anchor, picking: null, pickedShips: [], stack: null, hovered: null });
+    set({ picked: [...picked, target], anchor, picking: null, filled: [], stack: null, hovered: null });
   },
   unpick: (target) => {
     const picked = get().picked.filter((candidate) => targetKey(candidate) !== targetKey(target));
-    set({ picked, anchor: picked.length > 0 ? get().anchor : null, picking: null, pickedShips: [], stack: null });
+    set({ picked, anchor: picked.length > 0 ? get().anchor : null, picking: null, filled: [], stack: null });
   },
   // an open picker of ships stays: the stack's ships go into it
   chooseInStack: (ids, anchor) => set({ stack: { ids, anchor } }),
-  pickShip: (id) => {
-    const ships = get().pickedShips;
-    set({ pickedShips: ships.includes(id) ? ships : [...ships, id], stack: null });
+  fill: (at, anchor = null) => {
+    const filled = get().filled;
+    set({ filled: filled.includes(at) ? filled : [...filled, at], anchor: anchor ?? get().anchor, stack: null });
   },
-  unpickShip: (id) => set({ pickedShips: get().pickedShips.filter((candidate) => candidate !== id), stack: null }),
-  setPickedShips: (ids) => set({ pickedShips: ids }),
+  unfill: (at) => set({ filled: get().filled.filter((candidate) => candidate !== at), stack: null }),
+  setFilled: (positions) => set({ filled: positions }),
   back: () => {
     if (get().stack) {
       set({ stack: null });
       return;
     }
     if (get().picking) {
-      set({ picking: null, pickedShips: [] });
+      set({ picking: null, filled: [] });
       return;
     }
     const picked = get().picked.slice(0, -1);
     set({ picked, anchor: picked.length > 0 ? get().anchor : null, hovered: null });
   },
-  clear: () => set({ picked: [], anchor: null, picking: null, pickedShips: [], stack: null, hovered: null, asking: null }),
-  startPick: (move) => set({ picking: move, pickedShips: [], stack: null, hovered: null }),
+  clear: () => set({ picked: [], anchor: null, picking: null, filled: [], stack: null, hovered: null, asking: null }),
+  // the ships picked before it opened are in it already
+  startPick: (move) => {
+    const pick = move?.pick?.kind === 'ShipPick' ? move.pick : null;
+    const ships = get().picked.flatMap((target) => (target.type === 'ship' ? [(pick?.shipIds ?? []).indexOf(target.id)] : []));
+    set({ picking: move, filled: ships.filter((at) => at >= 0).slice(0, pick?.max ?? 0), stack: null, hovered: null });
+  },
   ask: (move, target, anchor) => set({ asking: { id: ++asked, move, target, anchor }, stack: null, hovered: null }),
   cancel: () => set({ asking: null }),
   sync: (version) => {
     if (get().version !== version) {
-      set({ version, picked: [], anchor: null, picking: null, pickedShips: [], stack: null, hovered: null, asking: null });
+      set({ version, picked: [], anchor: null, picking: null, filled: [], stack: null, hovered: null, asking: null });
     }
   },
 }));
+
+/** Tells the table the whole answer a picker holds, which it shows as long as the picker does. */
+export function useChosen(move: Move | null) {
+  const key = move && JSON.stringify([move.option, move.event]);
+  useEffect(() => {
+    if (!move) {
+      return;
+    }
+    useSelection.setState({ chosen: move });
+    // another picker's may have come since
+    return () => useSelection.setState((state) => (state.chosen === move ? { chosen: null } : {}));
+    // the picker makes the move anew each time it renders
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+}
 
 // a new game message clears the picks before anything renders it, unless it asks the viewer the same
 useGameStore.subscribe((state, previous) => {

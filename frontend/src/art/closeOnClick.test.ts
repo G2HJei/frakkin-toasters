@@ -68,6 +68,20 @@ describe('closesOnClick', () => {
     target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }));
   }
 
+  it("lets a mouse's click through to what the popover shows for, though it lies over it, and not to anything else or a tap", () => {
+    const [target, other] = [document.createElement('button'), document.createElement('button')];
+    document.body.append(target, other);
+    const { close } = showingFor(() => target);
+    const click = (element: Element, pointerType: string) => {
+      element.dispatchEvent(Object.assign(new MouseEvent('pointerdown', { bubbles: true, clientX: 50, clientY: 50 }), { pointerType }));
+      return element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 50, clientY: 50 }));
+    };
+    expect(click(target, 'mouse')).toBe(true);
+    expect(close).toHaveBeenCalledOnce();
+    expect(click(other, 'mouse')).toBe(false);
+    expect(click(target, 'touch')).toBe(false);
+  });
+
   it('leaves a tap on a link in the popover to the link', () => {
     const { popover, close } = showingFor(() => document.body);
     const link = popover.appendChild(document.createElement('a'));

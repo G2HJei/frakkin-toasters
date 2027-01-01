@@ -4,7 +4,7 @@
 // answer the picks name in full is the one sent, as the engine listed it.
 import { SETTLED_COMPONENTS } from '../labels/overrides';
 import { recordNamed, type TypeRef } from '../wire/schema';
-import { canonical, groupMoves, narrow, varyingComponents, within, type Move, type MoveGroup, type Target } from './answers';
+import { canonical, elementTarget, groupMoves, narrow, targetKey, varyingComponents, within, type Move, type MoveGroup, type Target } from './answers';
 
 export interface Part {
   // the component's name, or the stem of the numbered siblings it holds ("discardCard")
@@ -112,36 +112,65 @@ export function isProduct(moves: Move[], parts: Part[]): boolean {
   return ways.size > Math.max(...parts.map((part) => part.values.length));
 }
 
-/** A part of ships, which the board picks too: the panel's picks of it are the selection's, so the two show the same. */
-export function isShipPart(part: Part): boolean {
-  return part.type.role === 'ship';
+/**
+ * A part of several ships, locations or damage tokens, which the board picks too: the panel's picks of it are the
+ * selection's, so the two show the same.
+ */
+export function isBoardPart(part: Part): boolean {
+  return part.many && part.values.length > 0 && part.values.every((value) => elementTarget(part.type, value) !== null);
+}
+
+/** The positions of a board part's elements that are picked. */
+export function pickedElements(part: Part, picked: Target[]): number[] {
+  const keys = new Set(picked.map(targetKey));
+  return part.values.flatMap((value, at) => (keys.has(targetKey(elementTarget(part.type, value)!)) ? [at] : []));
 }
 
 /**
- * Whether the moves are picked part by part: a product of their parts, or several ships at once, which the board picks
- * one at a time too (the 2 civilian ships "Communications" looks at, out of 3 as out of 10).
+ * Whether the moves are picked part by part: a product of their parts, or several elements of the board at once, which
+ * it picks one at a time too (the 2 civilian ships "Communications" looks at, out of 3 as out of 10).
  */
 export function picksByPart(moves: Move[], parts: Part[]): boolean {
-  return isProduct(moves, parts) || parts.some((part) => part.many && isShipPart(part) && moves.some((move) => (partValue(move, part) as unknown[]).length > 1));
+  return isProduct(moves, parts) || parts.some((part) => isBoardPart(part) && moves.some((move) => (partValue(move, part) as unknown[]).length > 1));
 }
 
 /**
- * The group whose part of ships the board's ship picks are elements of, e.g. "Communications"'s civilian ships: its moves
- * before those picks, which the panel's picker shows with the ships pressed instead of narrowing to what they leave.
- * Null without a ship pick, or when the picks fill no one such group.
+ * The group whose board part the picks on the board are elements of, e.g. "Communications"'s civilian ships: its moves
+ * before those picks, which the panel's picker shows with the elements pressed instead of narrowing to what they leave.
+ * Null without such a pick, or when the picks fill no one group.
  */
-export function shipPartGroup(all: Move[], picked: Target[]): MoveGroup | null {
-  const ships = picked.flatMap((target) => (target.type === 'ship' ? [target.id] : []));
-  if (ships.length === 0) {
+export function boardPartGroup(all: Move[], picked: Target[]): MoveGroup | null {
+  const left = narrow(all, picked);
+  if (left.length === 0) {
     return null;
   }
-  const left = narrow(all, picked);
-  const found = groupMoves(narrow(all, picked.filter((target) => target.type !== 'ship'))).filter((group) => {
-    const parts = partsOf(group);
-    const fills = parts.some((part) => part.many && isShipPart(part) && within(ships, part.values));
-    return fills && picksByPart(distinct(group.moves, parts), parts) && left.length > 0 && left.every((move) => group.moves.includes(move));
-  });
+  const onBoard = picked.filter((target) => target.type === 'ship' || target.type === 'location' || target.type === 'piece');
+  const filledBy = (elements: Target[]) =>
+    elements.length === 0
+      ? []
+      : partedGroups(narrow(all, picked.filter((target) => !elements.includes(target)))).filter((group) => {
+          const parts = partsOf(group);
+          const fills = parts.some((part) => isBoardPart(part) && pickedElements(part, elements).length === elements.length);
+          return fills && picksByPart(distinct(group.moves, parts), parts) && left.every((move) => group.moves.includes(move));
+        });
+  // all of them fill it (damage tokens hit locations and resources), or the ones of a type beside what else was picked
+  const together = filledBy(onBoard);
+  const kinds = [...new Set(onBoard.map((target) => target.type))];
+  const found = together.length === 1 ? together : kinds.flatMap((type) => filledBy(onBoard.filter((target) => target.type === type)));
   return found.length === 1 ? found[0] : null;
+}
+
+// the options that are one event are picked part by part too, e.g. the damage tokens to resolve
+function partedGroups(moves: Move[]): MoveGroup[] {
+  const options = optionGroups(moves);
+  return [...options, ...groupMoves(moves.filter((move) => !options.some((group) => group.moves.includes(move))))];
+}
+
+/** Whether what is picked of a group's board part is an answer already, though more could be picked. */
+export function fillsAnswer(group: MoveGroup, picked: Target[]): boolean {
+  const parts = partsOf(group);
+  const picks = Object.fromEntries(parts.filter(isBoardPart).map((part) => [part.key, pickedElements(part, picked).map((at) => part.values[at])]));
+  return settled(distinct(group.moves, parts), parts, picks).length > 0;
 }
 
 export function fitting(moves: Move[], parts: Part[], picks: PartPicks): Move[] {

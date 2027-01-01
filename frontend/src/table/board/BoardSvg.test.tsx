@@ -103,6 +103,23 @@ const crowd = (first: number, count: number, type: string) =>
     Array.from({length: count}, (_, index) => inSpace(first + index, type, 'GALACTICA_SPACE_5_6'));
 
 describe('the board', () => {
+    it('takes the clicks of the pieces the answers are about: a resource, a ship of the Reserves, a pile, a track and Galactica herself', () => {
+        const move = {option: null, followup: null, event: {kind: 'NoOpEvent'}, submits: true, pick: null} as unknown as Move;
+        const pieces = ['resource:FUEL', 'supply:RAIDER', 'track:JumpPreparation', 'hull:galactica'];
+        const onTarget = vi.fn();
+        const container = renderBoard({...NO_OFFER, targets: new Map([...pieces, 'reserve:VIPER'].map((piece) => [`piece:${piece}`, [move]]))}, game, onTarget);
+
+        for (const piece of pieces) {
+            fireEvent.click(container.querySelector(`[data-target="${piece}"]`)!);
+            expect(onTarget).toHaveBeenLastCalledWith({type: 'piece', piece}, expect.anything());
+        }
+        fireEvent.click(container.querySelector('[data-slot="reserves"] .ship.target')!);
+        expect(onTarget).toHaveBeenLastCalledWith({type: 'piece', piece: 'reserve:VIPER'}, expect.anything());
+        onTarget.mockClear();
+        fireEvent.click(container.querySelector('[data-target="resource:FOOD"]')!);
+        expect(onTarget).not.toHaveBeenCalled();
+    });
+
     it('lights up the locations, ships and standees an input can be answered with, and the Act chip, and sends a click on each', () => {
         const move = {
             option: null,
@@ -446,6 +463,22 @@ describe('the board', () => {
         expect(sandbox.querySelector('[data-reveal="deck-DESTINATION"]')).not.toBeNull();
     });
 
+    it('lights the unmanned vipers in space together, not a piloted one or a raider', () => {
+        const move = {option: null, followup: null, event: {kind: 'UnmannedVipersStrikeEvent'}, submits: true, pick: null} as unknown as Move;
+        const ships = [
+            inSpace(3, 'VIPER', 'GALACTICA_SPACE_1'),
+            inSpace(4, 'VIPER', 'GALACTICA_SPACE_2', {pilot: 'SAUL_TIGH'}),
+            inSpace(51, 'RAIDER', 'GALACTICA_SPACE_7_8'),
+        ];
+        const onTarget = vi.fn();
+        const board = renderBoard({...NO_OFFER, targets: new Map([['piece:unmanned', [move]]])}, {...game, galactica: {...game.galactica, ships}} as unknown as GameProjection, onTarget);
+
+        const lit = [...board.querySelectorAll('.ship.target')];
+        expect(lit.map((ship) => ship.getAttribute('data-ship'))).toEqual(['3']);
+        fireEvent.click(lit[0]);
+        expect(onTarget).toHaveBeenLastCalledWith({type: 'piece', piece: 'unmanned'}, expect.anything());
+    });
+
     it('lights a space area only while an answer names it, and takes the click on it', () => {
         const move = {
             option: null,
@@ -753,6 +786,18 @@ describe('the board under New Caprica', () => {
         expect(forces('OCCUPATION_AUTHORITY').querySelectorAll('image.occupation-force')).toHaveLength(2);
         expect(forces('BREEDERS_CANYON').getAttribute('aria-label')).toBe("1 occupation force at Breeder's Canyon");
         expect(board.querySelector('[data-forces="SHIPYARD"]')).toBeNull();
+    });
+
+    it('takes a click on the forces of any location for an answer about all of them', () => {
+        const move = {option: null, followup: null, event: {kind: 'ResistanceBombingsPassEvent'}, submits: true, pick: null} as unknown as Move;
+        const onTarget = vi.fn();
+        const board = renderBoard({...NO_OFFER, targets: new Map([['piece:all-forces', [move]]])}, newCaprica('OCCUPIED'), onTarget);
+
+        for (const name of ['OCCUPATION_AUTHORITY', 'BREEDERS_CANYON']) {
+            fireEvent.click(board.querySelector(`[data-forces="${name}"]`)!);
+            expect(onTarget).toHaveBeenLastCalledWith({type: 'piece', piece: 'all-forces'}, expect.anything());
+            onTarget.mockClear();
+        }
     });
 
     it('shows the two stacks with their counts, and what the viewer may see of them on hover', () => {

@@ -50,6 +50,16 @@ describe('useMobilePanel', () => {
     expect(result.current.panel).toBe('board');
   });
 
+  it('stays on the board for a picker that opens beside a click on it', () => {
+    const { result } = renderHook(() => useMobilePanel(true, true));
+
+    act(() => {
+      useSelection.getState().pick({ type: 'location', location: 'COMMAND' }, { x: 1, y: 1 });
+      useSelection.getState().startPick(picker('SkillCardPick'));
+    });
+    expect(result.current.panel).toBe('board');
+  });
+
   it('keeps its panel for a picker in another layout, where the turn shows beside the board', () => {
     const { result } = renderHook(() => useMobilePanel(true, false));
 

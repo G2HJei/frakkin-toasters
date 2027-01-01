@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent
 import { Link } from 'react-router';
 import type { Room } from '../api/queries';
 import { closeLayers } from '../art/closeOnClick';
+import { opensBeside } from '../input/boardClicks';
 import { useSelection } from '../input/selection';
 import { resourceIconUrl } from './board/resources';
 import { GearIcon, settingsAttention } from './settings/SettingsButton';
@@ -18,13 +19,13 @@ export function mobilePanels(chatApart: boolean): MobilePanel[] {
 }
 
 /**
- * The mobile layout's open panel, and the one open before it. A picker that opens, e.g. of the card a move on the board
- * discards, brings the turn's panel: only it shows the picker, and the board lights nothing meanwhile. A picker of
- * ships doesn't, as the board takes them.
+ * The mobile layout's open panel, and the one open before it. A picker that only the turn's panel shows brings it. One
+ * that opens beside a click, e.g. of the card a move on the board discards, doesn't, as the board shows what it does,
+ * nor one of ships, as the board takes them.
  */
 export function useMobilePanel(chatApart: boolean, mobile: boolean) {
   const [picked, setPicked] = useState<{ open: MobilePanel; before: MobilePanel | null }>({ open: 'board', before: null });
-  const picker = useSelection((state) => (state.picking?.pick?.kind === 'ShipPick' ? null : state.picking));
+  const picker = useSelection((state) => (state.picking?.pick?.kind === 'ShipPick' || opensBeside(state) ? null : state.picking));
   const shown = (one: MobilePanel) => (one === 'chat' && !chatApart ? 'log' : one);
   const panel = shown(picked.open);
   const before = picked.before && shown(picked.before);

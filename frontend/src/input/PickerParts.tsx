@@ -8,6 +8,7 @@ import { stagedPart } from '../labels/describe';
 import type { Move } from './answers';
 import { hoverProps } from './boardAnswers';
 import { type FullCard, FullHand } from './FullHand';
+import { useChosen } from './selection';
 
 /**
  * What the pause line above the answers says (`pauseTitles`), which no title under it repeats. Empty where no pause line
@@ -86,6 +87,7 @@ export function OneCardPicker({ cards, left = [], look, title, heading, sendLabe
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   useHoldsPass(picked !== null);
+  useChosen(picked === null ? null : cards[picked].move);
   const toggle = (at: number) => setPicked(picked === at ? null : at);
   const buttons = (before?: () => void) => (
     <>

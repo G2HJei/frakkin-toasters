@@ -2,8 +2,10 @@
 // the player confirmed it unless he turned that off.
 import { create } from 'zustand';
 import { SegmentedSetting } from '../table/settings/Setting';
+import type { TableContext } from '../table/tableContext';
 import type { Move, Target } from './answers';
-import { afterPick, goesOnOnBoard } from './boardAnswers';
+import { afterPick } from './boardAnswers';
+import { placingShape } from './placements';
 import { useSelection, type Anchor } from './selection';
 
 /** Whether a click that would answer shows what it does and waits for its confirmation (`ConfirmMove`). */
@@ -49,10 +51,27 @@ export function BoardClicksSwitch() {
   return <SegmentedSetting name="Confirm board clicks" options={CHOICES} labels={LABELS} titles={TITLES} value={clicks} onChange={useBoardClicks.getState().set} />;
 }
 
-/** A click on a lit target, which no open picker of ships takes. */
-export function clickTarget(all: Move[], target: Target, anchor: Anchor | null, send: (move: Move) => void) {
+/** Whether the open picker shows beside the last click: cards put back on a deck are placed in the panel alone. */
+export function opensBeside({ anchor, picked, picking }: { anchor: Anchor | null; picked: Target[]; picking: Move | null }): boolean {
+  return anchor !== null && picked.length > 0 && picking !== null && !placingShape(picking);
+}
+
+/** An answer picked beside the board, which goes as a click on its own target does. */
+export function answerBeside(move: Move, send: (move: Move) => void) {
   const selection = useSelection.getState();
-  const { send: only } = afterPick(all, selection.picked, target);
+  const target = selection.picked.at(-1);
+  if (target && useBoardClicks.getState().clicks === 'CONFIRM') {
+    selection.ask(move, target, selection.anchor);
+    return;
+  }
+  selection.clear();
+  send(move);
+}
+
+/** A click on a lit target, which no open picker takes. */
+export function clickTarget(all: Move[], target: Target, anchor: Anchor | null, table: TableContext, send: (move: Move) => void) {
+  const selection = useSelection.getState();
+  const { send: only } = afterPick(all, selection.picked, target, table);
   if (only && !only.pick) {
     if (useBoardClicks.getState().clicks === 'CONFIRM') {
       selection.ask(only, target, anchor);
@@ -62,7 +81,7 @@ export function clickTarget(all: Move[], target: Target, anchor: Anchor | null, 
     send(only);
     return;
   }
-  selection.pick(target, goesOnOnBoard(all, selection.picked, target) ? null : anchor);
+  selection.pick(target, anchor);
   if (only) {
     selection.startPick(only);
   }

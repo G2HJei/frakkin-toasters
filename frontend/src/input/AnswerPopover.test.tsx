@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnswerPopover } from './AnswerPopover';
-import { AnsweringContext, type Offer } from './boardAnswers';
+import { AnsweringContext, offerOf, type Offer } from './boardAnswers';
 import { useSelection } from './selection';
 import { Table, tableContext } from '../table/tableContext';
-import type { GameProjection } from '../wire/types';
-import type { Move } from './answers';
+import type { GameProjection, InputProjection } from '../wire/types';
+import { moves, type Move } from './answers';
 
 const civilian = (id: number, location: string, cargo: unknown = null) => ({ id, type: 'CIVILIAN', location, pilot: null, damage: [], cargo });
 const destroy = (option: number, shipId: number) =>
@@ -67,7 +67,7 @@ describe('the popover of a stack', () => {
     expect(useSelection.getState().stack).toBeNull();
   });
 
-  it("opens no list of answers after a ship Communications looks at: the panel's picker holds it, the board the next", () => {
+  it('opens no list of answers after a ship Communications looks at: the board lights the next', () => {
     const comms = (a: number, b: number) => ({ kind: 'CommunicationsEvent', playerNumber: 1, civilianShipId1: a, civilianShipId2: b, anywhere: false });
     const input = {
       kind: 'Choose',
@@ -75,9 +75,15 @@ describe('the popover of a stack', () => {
       options: [{ kind: 'Single', event: { kind: 'PlayerDecisionEvent', playerNumber: 1, action: 'ActionEvent', eventConstraints: [] } }],
       answers: [{ option: 0, answers: { events: [comms(41, 47), comms(41, 52), comms(47, 52)], shapes: [] } }],
     };
+    const offer = offerOf(moves(input as unknown as InputProjection), [
+      { type: 'kind', kind: 'CommunicationsEvent' },
+      { type: 'ship', id: 47 },
+    ]);
     render(
       <Table.Provider value={tableContext({ ...projection, input } as unknown as GameProjection, false, 1)}>
-        <AnswerPopover onMove={vi.fn()} />
+        <AnsweringContext.Provider value={{ offer, onTarget: vi.fn() }}>
+          <AnswerPopover onMove={vi.fn()} />
+        </AnsweringContext.Provider>
       </Table.Provider>,
     );
 
@@ -86,24 +92,19 @@ describe('the popover of a stack', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('opens no list of answers when every one but a pass is lit on the board, and does when one is not', () => {
+  it('opens no list of answers that do the same while each but a pass is lit on the board, and does for the others', () => {
     const activate = (more: Record<string, unknown>) => ({
       kind: 'ActivateViperEvent',
       playerNumber: 1,
       activation: { launchShipType: null, launchLocation: null, humanFighterId: 3, moveLocation: null, attackCylonShipId: null, escortCivilianShipId: null, ...more },
     });
-    const input = {
-      kind: 'Decide',
-      player: 1,
-      action: 'ActivateViperEvent',
-      constraints: [],
-      topic: null,
-      answers: { events: [activate({ moveLocation: 'GALACTICA_SPACE_2' }), activate({ attackCylonShipId: 1016 }), { kind: 'NoOpEvent', playerNumber: 1 }], shapes: [] },
-    };
-    const game = { ...projection, input } as unknown as GameProjection;
+    const pass = { kind: 'NoOpEvent', playerNumber: 1 };
+    const to = (moveLocation: string) => activate({ moveLocation });
     const lit = (keys: string[]): Offer => ({ targets: new Map(keys.map((key) => [key, []])), acts: new Map(), picked: new Set(['ship:3']) });
-    const popover = (offer: Offer) => (
-      <Table.Provider value={tableContext(game, false, 1)}>
+    const popover = (events: unknown[], offer: Offer) => (
+      <Table.Provider
+        value={tableContext({ ...projection, input: { kind: 'Decide', player: 1, action: 'ActivateViperEvent', constraints: [], topic: null, answers: { events, shapes: [] } } } as unknown as GameProjection, false, 1)}
+      >
         <AnsweringContext.Provider value={{ offer, onTarget: vi.fn() }}>
           <AnswerPopover onMove={vi.fn()} />
         </AnsweringContext.Provider>
@@ -111,14 +112,19 @@ describe('the popover of a stack', () => {
     );
     act(() => useSelection.getState().pick({ type: 'ship', id: 3 }, { x: 1, y: 1 }));
 
-    // the area and the raider are lit, the pass is in the panel
-    const view = render(popover(lit(['location:GALACTICA_SPACE_2', 'ship:1016'])));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    view.rerender(popover(lit(['location:GALACTICA_SPACE_2'])));
-    expect(screen.getByRole('dialog', { name: 'answers here' })).toBeInTheDocument();
+    const areas = [to('GALACTICA_SPACE_2'), to('GALACTICA_SPACE_4'), pass];
+    const list = () => screen.queryByRole('dialog', { name: 'answers here' });
+    // the pass is in the panel
+    const view = render(popover(areas, lit(['location:GALACTICA_SPACE_2', 'location:GALACTICA_SPACE_4'])));
+    expect(list()).toBeNull();
+    view.rerender(popover(areas, lit(['location:GALACTICA_SPACE_2'])));
+    expect(list()).toBeInTheDocument();
+    // a move and an attack are lit and listed
+    view.rerender(popover([to('GALACTICA_SPACE_2'), activate({ attackCylonShipId: 1016 })], lit(['location:GALACTICA_SPACE_2', 'ship:1016'])));
+    expect(list()).toBeInTheDocument();
   });
 
-  it('asks whether a card clicked in the hand is played or discarded for Hotshot', () => {
+  it('asks whether a card clicked in the hand is played or discarded for Hotshot, and waits for the confirmation of that', () => {
     const planning = { type: 'STRATEGIC_PLANNING', value: 3 } as const;
     const answer = (more: Record<string, unknown>) => ({ kind: 'PlayInterruptCardEvent', playerNumber: 1, cards: [], calculationsModifier: null, ability: null, discard: null, result: null, ...more });
     const hotshot = answer({ ability: 'HOTSHOT', discard: planning });
@@ -133,7 +139,8 @@ describe('the popover of a stack', () => {
     act(() => useSelection.getState().pick({ type: 'card', deck: 'SkillCard', card: planning }, { x: 10, y: 20 }));
     expect(screen.getByRole('button', { name: 'Play an interrupt card: Strategic Planning 3' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Use an ability on the roll: Hotshot · Strategic Planning 3' }));
-    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: hotshot }), hotshot);
+    expect(onMove).not.toHaveBeenCalled();
+    expect(useSelection.getState().asking?.move.event).toEqual(hotshot);
   });
 
   it("shows the stack's picked ships pressed among its lit ones, a click taking one back", () => {

@@ -1854,7 +1854,7 @@ details[open] > summary::before {
 }
 
 .board-svg .character image,
-.outcome .ghost.standee {
+.move-effect .ghost.standee {
     clip-path: polygon(16.09% 0, 83.91% 0, 100% 10.94%, 100% 100%, 0 100%, 0 10.94%);
 }
 
@@ -4437,55 +4437,107 @@ details[open] > summary::before {
     }
 }
 
-.outcome {
-    --outcome: var(--dradis-glow);
+.reset-picks {
+    position: fixed;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    translate: -50% -50%;
+    font: 600 13px/1 var(--display);
+    color: #071018;
+    background: var(--dradis-glow);
+    border: 0;
+    border-radius: 0;
+    clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9));
+    cursor: pointer;
+    animation: effect-in 160ms ease-out;
+}
+
+.reset-picks:is(:hover, :focus-visible) {
+    background: #fff;
+    outline: none;
+}
+
+@media (pointer: coarse) {
+    .reset-picks {
+        width: 38px;
+        height: 38px;
+        /* beside a ship smaller than the button, not over it */
+        translate: -8% -8%;
+        font-size: 18px;
+    }
+}
+
+.move-effect {
+    --effect: var(--dradis-glow);
     position: fixed;
     inset: 0;
     z-index: 59;
     width: 100%;
     height: 100%;
     pointer-events: none;
-    animation: outcome-in 160ms ease-out;
+    animation: effect-in 160ms ease-out;
 }
 
-.outcome.attack {
-    --outcome: #ff6a5c;
+.move-effect.attack {
+    --effect: #ff6a5c;
 }
 
-@keyframes outcome-in {
+.move-effect .spot {
+    fill: none;
+    stroke: var(--effect);
+    stroke-width: 2.5;
+    stroke-dasharray: 7 5;
+    filter: drop-shadow(0 0 5px var(--effect));
+}
+
+.move-effect .amount {
+    font: 700 20px/1 var(--display);
+    fill: #fff;
+    stroke: #05080d;
+    stroke-width: 5;
+    stroke-linejoin: round;
+    paint-order: stroke;
+}
+
+@keyframes effect-in {
     from {
         opacity: 0;
     }
 }
 
-.outcome .way line {
-    stroke: var(--outcome);
+.move-effect .way line {
+    stroke: var(--effect);
     stroke-width: 2.5;
     stroke-dasharray: 7 5;
 }
 
-.outcome .way polygon {
-    fill: var(--outcome);
+.move-effect .way polygon {
+    fill: var(--effect);
 }
 
-.outcome .way,
-.outcome .reticle {
+.move-effect .way,
+.move-effect .reticle {
     filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.9));
 }
 
-.outcome .reticle :is(circle, line) {
+.move-effect .reticle :is(circle, line) {
     fill: none;
-    stroke: var(--outcome);
+    stroke: var(--effect);
     stroke-width: 2.5;
 }
 
-.outcome .ghost {
+.move-effect .ghost {
     opacity: 0.8;
-    filter: drop-shadow(0 0 5px var(--outcome));
+    filter: drop-shadow(0 0 5px var(--effect));
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .outcome {
+    .move-effect {
         animation: none;
     }
 }
@@ -4520,6 +4572,7 @@ details[open] > summary::before {
 .board-svg .ship-stack.unpick,
 .board-svg .centurions.target,
 .board-svg .centurions.unpick,
+.board-svg .piece-target.target,
 .board-svg .character.target,
 .board-svg .ally-token.target {
     cursor: pointer;
@@ -4527,7 +4580,8 @@ details[open] > summary::before {
 
 .board-svg .ship .target-ring,
 .board-svg .ship-stack > .target-ring,
-.board-svg .centurions > .target-ring {
+.board-svg .centurions > .target-ring,
+.board-svg .piece-target > .target-ring {
     fill: rgba(242, 180, 65, 0.14);
     stroke: var(--amber);
     stroke-opacity: 0.8;
@@ -4537,7 +4591,8 @@ details[open] > summary::before {
 
 .board-svg .ship.target:hover .target-ring,
 .board-svg .ship-stack.target:hover > .target-ring,
-.board-svg .centurions.target:hover > .target-ring {
+.board-svg .centurions.target:hover > .target-ring,
+.board-svg .piece-target.target:hover > .target-ring {
     fill: rgba(242, 180, 65, 0.32);
     stroke-opacity: 1;
 }
@@ -4600,6 +4655,28 @@ details[open] > summary::before {
 }
 
 .table-page .mat:is(.target, .picked) .avatar-frame::before {
+    background: var(--edge);
+    opacity: 1;
+}
+
+.table-page .mat :is(.avatar-frame, .badge, .pile.trauma):is(.target, .picked) {
+    --edge: var(--amber);
+    filter: drop-shadow(0 0 2px var(--edge)) drop-shadow(0 0 7px var(--edge));
+}
+
+.table-page .mat :is(.avatar-frame, .badge, .pile.trauma).target {
+    cursor: pointer;
+}
+
+.table-page .mat :is(.avatar-frame, .badge, .pile.trauma).target:hover {
+    filter: drop-shadow(0 0 2px var(--edge)) drop-shadow(0 0 4px var(--edge)) drop-shadow(0 0 10px var(--edge));
+}
+
+.table-page .mat :is(.avatar-frame, .badge, .pile.trauma).picked {
+    --edge: var(--dradis-glow);
+}
+
+.table-page .mat .avatar-frame:is(.target, .picked)::before {
     background: var(--edge);
     opacity: 1;
 }

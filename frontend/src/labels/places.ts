@@ -58,9 +58,20 @@ export function withPlaces(template: string, kind: string, value: Record<string,
     : template;
 }
 
+// where the Cylons start the game, and where the civilian ships do
+export const IN_FRONT_OF_GALACTICA = 'GALACTICA_SPACE_7_8';
+export const BEHIND_GALACTICA = 'GALACTICA_SPACE_1';
+
 /** Where a character at `location` is sent to the "Brig": "Detention" on New Caprica (rule 9.8.2). */
 export function brigFrom(location: string | null | undefined): string {
   return NEW_CAPRICA_LOCATIONS.has(location ?? '') ? 'DETENTION' : 'BRIG';
+}
+
+export const onNewCaprica = (location: string | null | undefined): boolean => NEW_CAPRICA_LOCATIONS.has(location ?? '');
+
+/** Where a character at `location` is sent to "Sickbay": the "Medical Center" on New Caprica (rule 9.8.3). */
+export function sickbayFrom(location: string | null | undefined): string {
+  return NEW_CAPRICA_LOCATIONS.has(location ?? '') ? 'MEDICAL_CENTER' : 'SICKBAY';
 }
 
 /** Where the "Resurrection Ship" is: the "Medical Center" while Galactica is away, else "Hub Destroyed" once it is. */

@@ -33,7 +33,15 @@ export function confirmLabel(move: Move, act: Act | null): string {
   if (event?.kind === 'PlayInterruptCardEvent' && ((event.ability ?? null) !== null || ((event.cards ?? []) as unknown[]).length > 0)) {
     return (event.ability ?? null) !== null ? 'Use' : 'Play';
   }
-  return event && isCardPlay(event) ? 'Play' : act ? ACT_LABELS[act] : sendLabel(event?.kind);
+  if (event && isCardPlay(event)) {
+    return 'Play';
+  }
+  const record = recordNamed(event?.kind ?? '');
+  // what a location's action moves moves by its activation
+  if (act && act !== 'change' && act !== 'give' && !(act === 'move' && record?.location)) {
+    return ACT_LABELS[act];
+  }
+  return record?.source?.enum === 'CharacterAbility' && !(event!.kind in SEND_LABELS) ? 'Use' : sendLabel(event?.kind);
 }
 
 /**

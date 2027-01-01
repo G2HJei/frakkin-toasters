@@ -68,6 +68,49 @@ describe('the players', () => {
     fireEvent.click(roslin);
     expect(onTarget).toHaveBeenLastCalledWith({ type: 'player', playerNumber: 2 }, expect.anything());
   });
+  it('takes the clicks of what the answers are about on a mat: a title, a character for his abilities, each of the cards that are alike', () => {
+    const move = { option: null, followup: null, event: { kind: 'NoOpEvent' }, submits: true, pick: null } as unknown as Move;
+    const repair = { type: 'REPAIR', value: 1 };
+    const held = {
+      ...game,
+      titles: { president: null, admiral: game.players![0].character, cag: null },
+      players: [{ ...game.players![0], skillCards: { count: 2, cards: [repair, repair] } }, game.players![1]],
+    } as unknown as GameProjection;
+    const onTarget = vi.fn();
+    const onUnpick = vi.fn();
+    const offer = {
+      targets: new Map(['piece:title:ADMIRAL', 'piece:ability:1', 'card:SkillCard:REPAIR:1:2'].map((key) => [key, [move]])),
+      acts: new Map(),
+      picked: new Set(['card:SkillCard:REPAIR:1']),
+      unpicks: new Set(['card:SkillCard:REPAIR:1']),
+      elements: new Map([
+        ['card:SkillCard:REPAIR:1', 0],
+        ['card:SkillCard:REPAIR:1:2', 1],
+      ]),
+    };
+    const { container } = render(
+      <Table.Provider value={tableContext(held, false, 1)}>
+        <AnsweringContext.Provider value={{ offer, onTarget, onUnpick }}>
+          <PlayersPanel />
+        </AnsweringContext.Provider>
+      </Table.Provider>,
+    );
+    const mat = container.querySelector('[data-player="1"]')!;
+
+    fireEvent.click(mat.querySelector('[data-title="ADMIRAL"]')!);
+    expect(onTarget).toHaveBeenLastCalledWith({ type: 'piece', piece: 'title:ADMIRAL' }, expect.anything());
+    fireEvent.click(mat.querySelector('.avatar-frame')!);
+    expect(onTarget).toHaveBeenLastCalledWith({ type: 'piece', piece: 'ability:1' }, expect.anything());
+
+    const [first, second] = mat.querySelectorAll('button.playable');
+    fireEvent.click(second);
+    expect(onTarget).toHaveBeenLastCalledWith({ type: 'card', deck: 'SkillCard', card: repair, copy: 2 }, expect.anything());
+    onTarget.mockClear();
+    fireEvent.click(first);
+    expect(onUnpick).toHaveBeenCalledWith({ type: 'card', deck: 'SkillCard', card: repair, copy: 1 });
+    expect(onTarget).not.toHaveBeenCalled();
+  });
+
   it("shows the Loyalty Card of another player the viewer saw on hover, and loads its image at once", () => {
     const looked = {
       ...game,
@@ -109,6 +152,39 @@ describe('the players', () => {
     expect(container.querySelector('[data-player="2"] .badge.eliminated')?.textContent).toBe('Eliminated');
     expect(container.querySelector('[data-player="2"] .avatar')).toHaveAttribute('alt', 'Gaius Baltar');
     expect(container.querySelector('[data-player="2"] .who strong')?.textContent).toBe('Gaius Baltar');
+  });
+
+  it('lights the trauma a player has none of yet, each token face up, and the mat of the current player', () => {
+    const move = { option: null, followup: null, event: { kind: 'NoOpEvent' }, submits: true, pick: null } as unknown as Move;
+    const trauma = (count: number, cards: string[] | null) => ({ count, revealed: [], cards });
+    const ionian = {
+      ...game,
+      turn: { currentPlayer: 2, actingPlayer: 1 },
+      players: [
+        { ...game.players![0], trauma: trauma(1, ['BENEVOLENT']) },
+        { ...game.players![1], trauma: trauma(0, null) },
+      ],
+    } as unknown as GameProjection;
+    const onTarget = vi.fn();
+    const panel = (keys: string[]) => (
+      <Table.Provider value={tableContext(ionian, false, 1)}>
+        <AnsweringContext.Provider value={{ offer: { targets: new Map(keys.map((key) => [key, [move]])), acts: new Map(), picked: new Set() }, onTarget }}>
+          <PlayersPanel />
+        </AnsweringContext.Provider>
+      </Table.Provider>
+    );
+    const { container, rerender } = render(panel([]));
+    const mat = (player: number) => container.querySelector(`[data-player="${player}"]`)!;
+    expect(mat(2).querySelector('.pile.trauma')).toBeNull();
+
+    rerender(panel(['piece:trauma:2', 'card:TraumaToken:BENEVOLENT', 'piece:current-player']));
+    fireEvent.click(mat(2).querySelector('.pile.trauma')!);
+    expect(onTarget).toHaveBeenLastCalledWith({ type: 'piece', piece: 'trauma:2' }, expect.anything());
+    fireEvent.click(mat(1).querySelector('.pile.trauma .playable')!);
+    expect(onTarget).toHaveBeenLastCalledWith({ type: 'card', deck: 'TraumaToken', card: 'BENEVOLENT' }, expect.anything());
+    expect(mat(1).classList).not.toContain('target');
+    fireEvent.click(mat(2));
+    expect(onTarget).toHaveBeenLastCalledWith({ type: 'piece', piece: 'current-player' }, expect.anything());
   });
 
   describe('in a live game', () => {
