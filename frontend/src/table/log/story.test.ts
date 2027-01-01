@@ -104,12 +104,25 @@ describe('logStory', () => {
   });
 
   it('tells a ban by the user who makes it, with the character banned', () => {
-    const banned = shown({ kind: 'GameFact.CharacterBanned', playerNumber: 2, character: 'CAVIL' });
-    const ban = { ...scope(1, 'BanCharacterEvent', null, banned), details: { kind: 'BanCharacterEvent', playerNumber: 2, character: 'CAVIL' } } as unknown as LogEntry;
+    const banned = shown({ kind: 'GameFact.BanPicked', playerNumber: 2, character: 'CAVIL' });
+    // the update of a secret event has no fields
+    const ban = scope(1, 'BanCharacterEvent', null, banned);
     const lines = logStory([ban], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
 
-    expect(lines.map(lineText)).toEqual(['bans Cavil']);
+    expect(lines.map(lineText)).toEqual(['secretly bans Cavil']);
     expect(lines[0]).toMatchObject({ actor: 2, namesUser: true });
+  });
+
+  it('tells each ban once they are revealed, by the user who made it, and which one does not count', () => {
+    const fact = (kind: string, playerNumber: number, character: string) => shown({ kind: `GameFact.${kind}`, playerNumber, character });
+    const reveal = scope(1, 'RevealBansEvent', null, fact('CharacterBanned', 1, 'CAVIL'), fact('CharacterBanned', 2, 'CAVIL'), fact('BanDropped', 2, 'SAUL_TIGH'));
+    const lines = logStory([reveal], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+    expect(lines.map((line) => [line.actor, line.namesUser, lineText(line)])).toEqual([
+      [1, true, 'bans Cavil'],
+      [2, true, 'bans Cavil'],
+      [2, true, "bans Saul Tigh, which doesn't count: everyone needs a character to choose"],
+    ]);
   });
 
   it("tells the host's reveal of a secret pause under his name, with the players it names by their characters then", () => {

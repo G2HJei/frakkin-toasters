@@ -483,7 +483,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   to the question for the cards, which old answers leave out; `V79__format_88.sql`, from 87: the option `startingCylon`,
   which old games leave out; `V80__format_89.sql`, from 88: where "Headstrong" makes a discard random, which old games
   leave out, as they do every use of an ability that acts by itself; `V84__format_90.sql`, from 89: `startAsCylon` for
-  `startingCylon` where that was the host in the first seat, which `OptionsMigrationTest` runs), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
+  `startingCylon` where that was the host in the first seat, which `OptionsMigrationTest` runs; `V85__format_91.sql`, from 90: the
+  players' bans all at once and in secret, where a game in the middle of its bans in turn goes on with the ones made,
+  which `OptionsMigrationTest` runs too), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
   too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`;
   `V55__format_74.sql`, from 73: `AllyFact.AllyEncountered.placedBy`, taken from the encounter's ally's latest
   earlier `TokenPlacedOnAlly` in the same game, which `AllyPlacerMigrationTest` runs on a schema of its own from the

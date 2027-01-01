@@ -21,7 +21,7 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   in their order when they ask one player) asks its players at once: each answers his own decisions in their order,
   the players in any order. `Agenda.answer(player)` takes the answered decision out of the frame, which leaves once
   empty. Its decisions are all `SecretEvent`s or all open (`requireOneSecrecy`, `PendingInput.secret()`): cards in an
-  interrupt window or before a check, and Crossroads tokens, are secret; draws and discards (`PickDrawEvent`,
+  interrupt window or before a check, Crossroads tokens and the players' bans are secret; draws and discards (`PickDrawEvent`,
   `PickDiscardEvent`) are open. An answer queues nothing (its followup, win
   checks and triggers included, has to be `NONE`): the others answer whether they saw it or not, so it may change only what is
   its own player's, and what the answers settle between them waits for the event after the set. The one exception is

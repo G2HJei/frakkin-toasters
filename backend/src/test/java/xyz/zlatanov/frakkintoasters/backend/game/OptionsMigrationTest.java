@@ -5,6 +5,8 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -14,12 +16,21 @@ import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.GiveSkillCardEvent;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.CharacterBanned;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameStarted;
+import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.BanCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
 import xyz.zlatanov.frakkintoasters.state.GameOptions;
@@ -31,7 +42,9 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,7 +57,8 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.single;
  * V63 those of format 78, whose players banned until none was to spare, to a number of bans each. V68 and V69 let
  * the started games of format 82 go on waiting for interrupt cards, and an open lobby not, V70 stops the running ones
  * from waiting, and V71 has their windows open again for what is left. V84 keeps of the player who starts as a Cylon
- * whether he is the host in the first seat. They run on a schema of their own, from V60.
+ * whether he is the host in the first seat. V85 ends the bans in turn of a game in the middle of them. They run on a
+ * schema of their own, from V60.
  */
 class OptionsMigrationTest extends BackendTest {
 
@@ -265,6 +279,55 @@ class OptionsMigrationTest extends BackendTest {
         assertEquals(expected.stream().map(options -> new GameStarted(3, ObjectiveCard.KOBOL, options)).toList(),
                 running.stream().map(game -> store.load(game).journal().facts().getFirst()).toList());
         assertEquals(90, bundles().find(running.getFirst()).orElseThrow().formatVersion());
+    }
+
+    // Before anyone banned, after 2 bans with a third asked for, and with the last one made.
+    @ParameterizedTest
+    @CsvSource({"0, true", "2, true", "3, false"})
+    void aGameThatBansInTurnGoesOnWithTheBansMadeSoFar(int made, boolean asksForMore) {
+        migrate("84");
+        val game = bundle("RUNNING", 90);
+        val engine = GameEngine.start(3, 1L);
+        val first = engine.view().turn().currentPlayerNumber();
+        val bans = List.of(Character.CAVIL, Character.SAUL_TIGH, Character.TOM_ZAREK).subList(0, made);
+        val store = new JournalStore(scratchJdbc, codec);
+        store.append(game, 1, withBansInTurn(engine.journal().entries(), first, bans, asksForMore), Instant.now());
+        val waitsFor = asksForMore ? (first - 1 + made) % 3 + 1 : first;
+        scratchJdbc.update("UPDATE game_bundle SET waiting_for_player_numbers = ARRAY [?::int] WHERE id = ?", waitsFor, game);
+        scratchJdbc.update("INSERT INTO participant (game_bundle_id, user_id, player_number, last_seen_at, notified_to_move) "
+                + "VALUES (?, ?, ?, now(), true)", game, host, waitsFor);
+
+        migrate("85");
+
+        val restored = GameEngine.restore(store.load(game).journal());
+        assertEquals(bans, restored.view().playerBans());
+        assertEquals(Optional.of(new PendingInput.AwaitingDecision(new PlayerDecisionEvent<>(first, SelectCharacterEvent.class))),
+                restored.pendingInput());
+        assertEquals(List.of(first), bundles().find(game).orElseThrow().waitingForPlayerNumbers());
+        assertEquals(waitsFor == first, scratchJdbc.queryForObject("SELECT notified_to_move FROM participant WHERE game_bundle_id = ?",
+                Boolean.class, game), "he is told once it is his move again");
+        assertEquals(91, bundles().find(game).orElseThrow().formatVersion());
+    }
+
+    // As format 90 wrote them: the start queues the first ban after the Destiny deck, and each ban the next.
+    private static List<JournalEntry> withBansInTurn(List<JournalEntry> started, int first, List<Character> bans, boolean asksForMore) {
+        val entries = new ArrayList<>(started);
+        val start = entries.stream().filter(ScopeClosed.class::isInstance).map(ScopeClosed.class::cast).findFirst().orElseThrow();
+        val steps = new ArrayList<>(((Followup.AllOf) start.followup()).followups());
+        steps.add(1, single(new PlayerDecisionEvent<>(first, BanCharacterEvent.class)));
+        entries.set(entries.indexOf(start), new ScopeClosed(start.scopeId(), new Followup.AllOf(steps)));
+        var asking = start.scopeId();
+        var scope = entries.stream().filter(ScopeClosed.class::isInstance).mapToInt(entry -> ((ScopeClosed) entry).scopeId()).max().orElseThrow();
+        for (int ban = 0; ban < bans.size(); ban++) {
+            val player = (first - 1 + ban) % 3 + 1;
+            entries.add(new ScopeOpened(++scope, asking, new BanCharacterEvent(player, bans.get(ban)), player));
+            entries.add(new FactRecorded(scope, new CharacterBanned(player, bans.get(ban))));
+            entries.add(new ScopeClosed(scope, ban < bans.size() - 1 || asksForMore
+                    ? single(new PlayerDecisionEvent<>(player % 3 + 1, BanCharacterEvent.class))
+                    : Followup.NONE));
+            asking = scope;
+        }
+        return entries;
     }
 
     private GameBundles bundles() {

@@ -324,7 +324,14 @@ const TOLD = new Set([
   'KeepCrisisCardInPlayEvent',
   'FinishSleeperAgentPhaseEvent',
   'DiscardTraumaEvent',
+  // a secret event comes without its fields, also to its own player: the fact names whom he bans
+  'BanCharacterEvent',
+  'RevealBansEvent',
 ]);
+
+// The lines that name a player by his user: "User123 chooses William Adama" names the character he chooses, and before
+// that he bans some without having any.
+const NAMES_USER = new Set(['SelectCharacterEvent', 'BanCharacterEvent', 'RevealBansEvent']);
 
 // What a card's or a die's result did, a Crisis Card's pass or fail
 const TOLD_NAME = /(Result|Pass|Fail|FailResult)Event$/;
@@ -1683,7 +1690,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
 
   const chosen = chosenBy !== null && !player && details ? chosenParts(details, context) : null;
   if (!chosen && (TOLD.has(kind) || TOLD_NAME.test(kind))) {
-    const told = storyFirst(withTokensSpent(sentences)).map((one, at) => toldLine(one, `${key}-${at}`, base, facts, context));
+    const told = storyFirst(withTokensSpent(sentences)).map((one, at) => ({ ...toldLine(one, `${key}-${at}`, base, facts, context), namesUser: NAMES_USER.has(kind) }));
     const why = TOLD_SOURCES[kind];
     return why ? told.map((line) => ({ ...line, source: sourcePart(why, context) })) : told;
   }
@@ -1739,8 +1746,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
       ...base,
       key,
       actor,
-      // "User123 chooses William Adama": his character is the one he chooses, and before that he bans one without any
-      namesUser: kind === 'SelectCharacterEvent' || kind === 'BanCharacterEvent',
+      namesUser: NAMES_USER.has(kind),
       words: hitPlace ? [...line, ...placeHitParts(hitPlace, context)] : line,
       source,
       told: kept,

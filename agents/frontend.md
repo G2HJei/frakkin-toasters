@@ -134,7 +134,7 @@ the player it names ("Choose the top option of Riots").
   player asked and whoever waits for him. **It tells a waiting player nothing the choice hides**: only the chooser sees
   a choice's options, which may tell what he holds, so the others read its topic, or what it asks where the topic
   doesn't say (`CHOICES`), led by the abilities and the Quorum Cards in play it offers (`WaitingFor.offers`). A secret
-  input says only that someone may play a card, and what for by its topic (`SECRET_TOPICS`, `SECRET_WINDOWS`).
+  input says only that someone may play a card, and what for (or that the players ban), by its topic (`SECRET_TOPICS`, `SECRET_WINDOWS`).
 - `places.ts`: `withPlaces`, which `fillTemplate` asks for the place the rules put in another's stead, as the events
   name none: "Detention" and the "Medical Center" for a target on New Caprica, and for the "Resurrection Ship" the
   "Medical Center" while Galactica is away, or "Hub Destroyed". It asks the context where the player stands

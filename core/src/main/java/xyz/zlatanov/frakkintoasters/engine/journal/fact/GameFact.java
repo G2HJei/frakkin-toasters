@@ -30,8 +30,16 @@ public sealed interface GameFact extends Fact {
         }
     }
 
-    // A player's ban before the characters are chosen (GameOptions.bansPerPlayer).
+    // What a player bans before the characters are chosen (GameOptions.bansPerPlayer), secret until the bans are revealed.
+    record BanPicked(int playerNumber, Character character) implements GameFact {
+    }
+
+    // A player's ban as it is revealed: one fact for each player who banned the character.
     record CharacterBanned(int playerNumber, Character character) implements GameFact {
+    }
+
+    // A revealed ban that doesn't count: it would leave somebody without a character to choose.
+    record BanDropped(int playerNumber, Character character) implements GameFact {
     }
 
     // rollFor is null in a journal from before the rolls were labeled, roller in one from before they named who rolls

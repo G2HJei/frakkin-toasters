@@ -69,7 +69,6 @@ const QUIET = new Set([
   'GameFact.MoraleLostToExecution',
   'PlayerFact.OwnTurnStarted',
   'PlayerFact.CharacterSelected',
-  'GameFact.CharacterBanned',
   'PlayerFact.AbilityTriggered',
   'PlayerFact.AbilityTriggerCleared',
   'PlayerFact.CivilianShipForgotten',

@@ -14,8 +14,9 @@ import java.util.Optional;
  * them, and they stay as they are for the whole game.
  *
  * @param bannedCharacters nobody may choose them, after an execution neither while anyone else is left
- * @param bansPerPlayer    before they choose, the players ban so many characters each, in turn, or fewer once there is only
- *                         one left for each ({@code BanCharacterEvent}); these are banned as the host's are
+ * @param bansPerPlayer    before they choose, the players ban so many characters each, all at once and in secret
+ *                         ({@code OpenBansEvent}), or fewer where the host's bans leave fewer to spare; these are banned
+ *                         as the host's are
  * @param resources        what the resources start with, above or below the rulebook's levels
  * @param trulyBlindJump   Helena Cain's "Blind Jump" puts the top 2 Destination Cards at the bottom of the deck before it
  *                         draws, so nobody who looked at them knows where it goes

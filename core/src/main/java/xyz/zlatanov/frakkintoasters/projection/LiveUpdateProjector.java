@@ -205,6 +205,9 @@ final class LiveUpdateProjector {
             case DeckFact f -> deckFact(f);
             case GameFact.GameStarted f ->
                     shown(new GameFact.GameStarted(f.playerCount(), f.objective(), f.options().withoutStartAsCylon()));
+            case GameFact.BanPicked f -> sees(f.playerNumber())
+                    ? shown(f)
+                    : new Hidden(f.getClass(), f.playerNumber(), null, null, null, null, 1, null);
             case GameFact f -> shown(f);
             case InterruptFact f -> interruptFact(f);
             case MissionFact f -> missionFact(f);

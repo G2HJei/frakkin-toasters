@@ -68,7 +68,7 @@ const WAYPOINTS: Waypoint[] = [
         title: 'More lobby options',
         text: 'The host shapes the game before anyone sits down.',
         details: [
-            {title: 'Character bans', text: 'The host leaves characters out of the game, or the players ban them in turn before they choose.'},
+            {title: 'Character bans', text: 'The host leaves characters out of the game, or the players ban them in secret before they choose.'},
             {
                 title: 'Starting resources',
                 text: 'More or less fuel, food, morale or population at the start, for a table of new players or of old hands.',

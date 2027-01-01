@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.BanCharacterEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.player.OpenBansEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
@@ -38,9 +39,13 @@ public class StartGameEventProcessor extends EventProcessor<StartGameEvent> {
             case NEW_CAPRICA -> ops.setUpNewCaprica(); // A3.6.1
         }
         val firstPlayer = ops.chooseFirstPlayer(); // A3.7.1
-        val steps = new ArrayList<>(List.of(
-                single(new CreateDestinyDeckEvent()), // A3.5.1
-                BanCharacterEventProcessor.offer(game, firstPlayer), // before anyone chooses, each ban queues the next
+        val steps = new ArrayList<Followup>();
+        steps.add(single(new CreateDestinyDeckEvent())); // A3.5.1
+        val bansEach = BanCharacterEventProcessor.bansEach(game);
+        if (bansEach > 0) {
+            steps.add(single(new OpenBansEvent(bansEach))); // before anyone chooses
+        }
+        steps.addAll(List.of(
                 selectCharacters(firstPlayer),
                 all(new DetermineNextPresidentEvent(), new DetermineNextAdmiralEvent(), new DetermineNextCagEvent()), // A3.7.3
                 single(new CreateLoyaltyDeckEvent()), // A3.8

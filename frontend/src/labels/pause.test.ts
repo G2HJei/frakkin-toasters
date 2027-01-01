@@ -61,6 +61,16 @@ describe('pauseOf', () => {
     expect(partsText(pause.line ?? [])).toBe('Draw Skill Cards · Too few cards are left of the colors picked: pick again');
   });
 
+  it('says how many characters a player bans, and to whoever waits only that the players ban', () => {
+    const bans = { event: 'OpenBansEvent', details: { kind: 'OpenBansEvent', bansEach: 2 } } as unknown as Topic;
+
+    expect(said({ kind: 'Decide', player: 2, action: 'BanCharacterEvent', constraints: [], answers: null, topic: bans, passToggles: [], pass: null })).toEqual([
+      'Player 2 decides',
+      'Ban a character · Everyone bans 2 characters in secret',
+    ]);
+    expect(said({ kind: 'Waiting', topic: bans })).toEqual(['Waiting', 'The players ban characters in secret']);
+  });
+
   it('tells its own titles, which none under it repeats', () => {
     const decides: InputProjection = { kind: 'Decide', player: 2, action: 'DrawSkillCardsEvent', constraints: [], answers: null, topic: topic('ReceiveSkillsStepEvent'), passToggles: [], pass: null };
 

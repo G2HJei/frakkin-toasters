@@ -6,8 +6,6 @@ import type { Decide, Followup, InputProjection, PublicOffer, Topic } from '../w
 // what a topic is about, where the event's own words would read oddly as a reason to wait
 const TOPICS: Record<string, string> = {
   StartGameEvent: 'Setting up the game',
-  // the ban before: each queues the next
-  BanCharacterEvent: 'Setting up the game',
   ReceiveStartingSkillsEvent: 'Starting Skill Cards',
   ReceiveSkillsStepEvent: 'Receive Skills step',
   MovementStepEvent: 'Movement step',
@@ -46,6 +44,7 @@ const SECRET_TOPICS: Record<string, string> = {
   // its window asks again, whoever holds another one
   TakeBackChangeOfPlansEvent: 'Someone may play Change of Plans',
   MakeSkillCheckEvent: 'Someone may play cards before the skill check',
+  OpenBansEvent: 'The players ban characters in secret',
 };
 
 // the interrupt windows of a skill check, which take one card each

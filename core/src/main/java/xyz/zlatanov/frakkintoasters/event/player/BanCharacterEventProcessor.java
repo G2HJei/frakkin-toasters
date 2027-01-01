@@ -3,45 +3,46 @@ package xyz.zlatanov.frakkintoasters.event.player;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
-import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterPool;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
-import static xyz.zlatanov.frakkintoasters.event.Followup.single;
-import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playersFrom;
 
 public class BanCharacterEventProcessor extends EventProcessor<BanCharacterEvent> {
 
+    // Judged by the host's bans and his own alone: a rejection mustn't tell him what another player banned.
     @Override
     protected boolean isValid() {
-        return isBanLeft(game) && game.turn().number() == 0 && player.character() == null
-                && event.character() != null && pool(game).canLose(event.character());
+        val picks = game.banPicks(player.number());
+        return picks.size() < bansEach(game) && game.turn().number() == 0 && player.character() == null
+                && event.character() != null && pool(game, picks).canLose(event.character());
     }
 
     @Override
     public Followup process() {
-        ops.banCharacter(player.number(), event.character());
-        return offer(game, playersFrom(game, player.number()).get(1).number());
+        ops.pickBan(player.number(), event.character());
+        return NONE;
     }
 
     /**
-     * @return the player's ban, none once the players made theirs or there are only as many characters left as players
+     * @return how many characters each player bans: as many as the option says, but no more than the host's bans leave
+     * to spare, so that a player always finds another one to ban
      */
-    public static Followup offer(GameView game, int playerNumber) {
-        return isBanLeft(game) ? single(new PlayerDecisionEvent<>(playerNumber, BanCharacterEvent.class)) : NONE;
+    public static int bansEach(GameView game) {
+        return Math.min(game.options().bansPerPlayer(), pool(game, List.of()).spare());
     }
 
-    // They ban by turns, so each has made his bans once all of them have made theirs together.
-    private static boolean isBanLeft(GameView game) {
-        return game.playerBans().size() < game.options().bansPerPlayer() * game.allPlayers().size() && pool(game).hasSpare();
-    }
-
-    private static CharacterPool pool(GameView game) {
+    /**
+     * @return the characters left without the host's bans and these
+     */
+    static CharacterPool pool(GameView game, Collection<Character> bans) {
         val banned = new ArrayList<>(game.options().bannedCharacters());
-        banned.addAll(game.playerBans());
+        banned.addAll(bans);
         return CharacterPool.without(banned, game.allPlayers().size());
     }
 }

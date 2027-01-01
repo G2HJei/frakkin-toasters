@@ -124,7 +124,7 @@ describe("the game's options", () => {
         expect(screen.queryByRole('button', {name: /^Bans per player/})).toBeNull();
         fireEvent.click(ban);
         for (const count of [1, 2, 3, 4, 5]) {
-            expect(ban).toHaveAccessibleDescription(new RegExp(`until each has banned ${count === 1 ? 'one' : count}\\.$`));
+            expect(ban).toHaveAccessibleDescription(new RegExp(`everyone secretly bans ${count === 1 ? 'one character' : `${count} characters`}\\.$`));
             fireEvent.click(bans(count));
         }
         fireEvent.click(ban);

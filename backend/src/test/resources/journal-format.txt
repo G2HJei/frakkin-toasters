@@ -1,4 +1,4 @@
-format version 90
+format version 91
 enum Allegiance = HUMAN, CYLON
 enum AllyCard = AARON_DORAL, AARON_KELLY, ALEX_CRASHDOWN_QUARTARARO, ANASTASIA_DEE_DUALLA, BILLY_KEIKEYA, BRENDAN_HOT_DOG_COSTANZA, BROTHER_CAVIL, CALLANDRA_CALLY_TYROL, CAPRICA_SIX, CHIEF_GALEN_TYROL, DANNA_BIERS, DIANA_HARDBALL_SEELIX, SHERMAN_COTTLE, ELLEN_TIGH, FELIX_GAETA, GAIUS_BALTAR, HELENA_CAIN, KARA_STARBUCK_THRACE, KARL_HELO_AGATHON, KENDRA_SHAW, LAURA_ROSLIN, LEE_APOLLO_ADAMA, LEOBEN_CONOY, LOUANNE_KAT_KATRAINE, LOUIS_HOSHI, MARGARET_RACETRACK_EDMONDSON, PRIESTESS_ELOSHA, ROMO_LAMPKIN, SAMUEL_T_ANDERS, SAUL_TIGH, SHARON_BOOMER_VALERII, SIMON_ONEILL, TOM_ZAREK, TORY_FOSTER, WILLIAM_ADAMA
 enum AllyRemoval = ENCOUNTERED, LOCATION_DAMAGED, CHARACTER_CHOSEN
@@ -389,6 +389,8 @@ record GainResourceEvent(resource: Resource, amount: int)
 record GalacticaReturnsEvent()
 record GameFact.ActingPlayerChanged(playerNumber: int?)
 record GameFact.ActionCostPaid(playerNumber: int?)
+record GameFact.BanDropped(playerNumber: int, character: Character)
+record GameFact.BanPicked(playerNumber: int, character: Character)
 record GameFact.CardActivationAdded()
 record GameFact.CharacterBanned(playerNumber: int, character: Character)
 record GameFact.CrisisCardKeptInPlay(type: SkillCheckType)
@@ -572,6 +574,7 @@ record OfferTraumaDiscardEvent(playerNumber: int, count: int)
 record OfferUnmannedViperActivationEvent(playerNumber: int)
 record OneOf(options: Set<Followup>)
 record OnlyAnswerTaken(scopeId: int)
+record OpenBansEvent(bansEach: int)
 record OpenInterruptWindowEvent(window: InterruptWindow)
 record OrderChangeOfPlansEvent(beforeIntolerant: boolean)
 record OrderGalacticaToLeaveEvent(playerNumber: int)
@@ -735,6 +738,7 @@ record ReturnDestroyedViperEvent()
 record ReturnToCrisisStepEvent()
 record ReturnToResurrectionShipEvent(playerNumber: int)
 record ReturnVipersToReservesEvent(exceptAssaultRaptors: boolean)
+record RevealBansEvent()
 record RevealCardsBeforeSkillCheckEvent()
 record RevealCrossroadsCardEvent(playerNumber: int)
 record RevealCylonEvent(playerNumber: int, card: LoyaltyCard)

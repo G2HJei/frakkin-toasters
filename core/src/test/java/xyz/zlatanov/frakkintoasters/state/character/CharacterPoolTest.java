@@ -23,7 +23,7 @@ class CharacterPoolTest {
         val pool = CharacterPool.without(List.of(), players);
 
         assertTrue(pool.problem().isEmpty());
-        assertTrue(pool.hasSpare());
+        assertTrue(pool.spare() > 0);
     }
 
     @Test
@@ -68,7 +68,7 @@ class CharacterPoolTest {
             Collections.shuffle(order, new Random(seed));
             val banned = new ArrayList<Character>();
             var pool = CharacterPool.without(banned, players);
-            while (pool.hasSpare()) {
+            while (pool.spare() > 0) {
                 banned.add(order.stream().filter(pool::canLose).findFirst().orElseThrow());
                 pool = CharacterPool.without(banned, players);
             }

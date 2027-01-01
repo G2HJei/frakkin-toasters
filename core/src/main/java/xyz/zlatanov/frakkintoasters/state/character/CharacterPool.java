@@ -89,10 +89,10 @@ public record CharacterPool(Set<Character> characters, int playerCount) {
     }
 
     /**
-     * @return whether there are more characters than players, so the players ban on
+     * @return how many players more would find a character. While there is one to spare, some character can be banned
      */
-    public boolean hasSpare() {
-        return size() > playerCount;
+    public int spare() {
+        return size() - playerCount;
     }
 
     private boolean hasCylonLeader() {

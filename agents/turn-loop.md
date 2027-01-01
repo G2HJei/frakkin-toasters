@@ -17,7 +17,7 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
   `ops.setUpIonianNebula()` (A3.6.2, [ionian-nebula.md](ionian-nebula.md)), for New Caprica `ops.setUpNewCaprica()`
   (its Crisis deck shuffled and set aside, A3.6.1, [crisis-cards.md](crisis-cards.md#new-caprica-crisis-cards)), a random
   first player (`GameOps.chooseFirstPlayer`), then queues `CreateDestinyDeckEvent`, the players' bans if the
-  options ask for them (`BanCharacterEvent`), the `SelectCharacterEvent`
+  options ask for them (`OpenBansEvent`), the `SelectCharacterEvent`
   decisions clockwise from the first player, the three `DetermineNext...` events, `CreateLoyaltyDeckEvent`,
   `ReceiveStartingSkillsEvent` (everyone but the first player), for the Ionian Nebula `SetUpTraumaAndAlliesEvent`
   (A3.10: each player draws his 3 trauma tokens, from the first player, then the first three allies are dealt), and
@@ -97,8 +97,12 @@ refuses to; the lobby asks the same.
   players' (`GameView.playerBans()`) out for the whole game, until an execution finds nobody else left to choose: then
   the banned ones may be chosen, and the humans lose (rule 7.2) only once they are used up too. At the setup the banned
   characters still count for the most plentiful type (rule A3.7.2); a type with nobody left to choose is passed over.
-- `bansPerPlayer` (0 to 5, 0 without them): `BanCharacterEvent` clockwise from the first player, each queueing the next,
-  until every player made that many or the pool is down to one character per player (`BanCharacterEventProcessor.offer`).
+- `bansPerPlayer` (0 to 5, 0 without them): `OpenBansEvent` asks every player for that many `BanCharacterEvent`s at once
+  and in secret, or for fewer where the host's bans leave fewer characters to spare (`BanCharacterEventProcessor.bansEach`).
+  A ban is judged by the host's and the player's own alone, so several players may ban the same character and no
+  rejection tells of another's. `GameFact.BanPicked` keeps them (`GameView.banPicks`) until `RevealBansEvent` turns
+  them all up: a `CharacterBanned` per player and character, or a `BanDropped` for one that would leave somebody without
+  a character to choose (first bans before second ones, clockwise from the first player).
 - `resources` (`ResourceModifiers`): from -3 to +3 each, which is all population's dial has room for (it ends at 15).
   `BoardFact.StartingResourcesSet` holds the levels, only in a game that changes them.
 - `trulyBlindJump`: `DrawDestinationCardsEventProcessor` puts the top 2 Destination Cards at the bottom before a "Blind

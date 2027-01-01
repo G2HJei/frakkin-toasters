@@ -59,9 +59,7 @@ export const GAME_OPTIONS: { option: GameOption; name: string; text: string | ((
     {
         option: 'bansPerPlayer',
         name: 'Player bans',
-        text: ({bansPerPlayer}) =>
-            'Before anyone picks a character, the players take turns banning one at a time, until each has banned ' +
-            `${bansPerPlayer === 0 ? `as many as you set, up to ${mostBansPerPlayer()}` : bansPerPlayer === 1 ? 'one' : bansPerPlayer}.`,
+        text: ({bansPerPlayer}) => `Before anyone picks a character, everyone secretly bans ${bansText(bansPerPlayer)}.`,
     },
     {
         option: 'waitForInterrupts',
@@ -69,6 +67,13 @@ export const GAME_OPTIONS: { option: GameOption; name: string; text: string | ((
         text: `Everyone gets a chance to play ${INTERRUPT_CARDS_NAMED} before any takes effect. If off, the first card or ability played counts at once, which is faster.`,
     },
 ];
+
+function bansText(bansPerPlayer: number): string {
+    if (bansPerPlayer === 0) {
+        return `as many characters as you set, up to ${mostBansPerPlayer()}`;
+    }
+    return bansPerPlayer === 1 ? 'one character' : `${bansPerPlayer} characters`;
+}
 
 export function optionText(option: GameOption, options: GameOptions): string {
     const text = GAME_OPTIONS.find((each) => each.option === option)?.text ?? '';

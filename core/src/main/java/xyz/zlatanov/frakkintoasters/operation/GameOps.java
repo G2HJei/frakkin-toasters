@@ -142,8 +142,16 @@ public class GameOps extends AbstractOps {
         STARTING_DECKS.forEach(this::shuffle);
     }
 
+    public void pickBan(int playerNumber, Character character) {
+        record(new BanPicked(playerNumber, character));
+    }
+
     public void banCharacter(int playerNumber, Character character) {
         record(new CharacterBanned(playerNumber, character));
+    }
+
+    public void dropBan(int playerNumber, Character character) {
+        record(new BanDropped(playerNumber, character));
     }
 
     /**

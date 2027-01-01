@@ -39,6 +39,9 @@ public class Game implements GameView {
     @Getter(AccessLevel.NONE)
     private List<Character>      playerBans        = new ArrayList<>();
     @Builder.Default
+    @Getter(AccessLevel.NONE)
+    private Map<Integer, List<Character>> banPicks = new TreeMap<>();
+    @Builder.Default
     private Map<Integer, Player> players           = Map.of(1, new Player(1), 2, new Player(2), 3, new Player(3));
     @Builder.Default
     private Turn                 turn              = new Turn();
@@ -210,9 +213,22 @@ public class Game implements GameView {
         return List.copyOf(playerBans);
     }
 
+    // Several players may have banned the same one.
     @Mutates
     public void ban(Character character) {
-        playerBans.add(character);
+        if (!playerBans.contains(character)) {
+            playerBans.add(character);
+        }
+    }
+
+    @Override
+    public List<Character> banPicks(int playerNumber) {
+        return List.copyOf(banPicks.getOrDefault(playerNumber, List.of()));
+    }
+
+    @Mutates
+    public void pickBan(int playerNumber, Character character) {
+        banPicks.computeIfAbsent(playerNumber, number -> new ArrayList<>()).add(character);
     }
 
     @Mutates

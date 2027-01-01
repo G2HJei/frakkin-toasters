@@ -4,8 +4,8 @@
 sandbox, `SandboxObserver`, who sees what its user sees: `Viewer.seesEverything`) may know. Projections are data, not text:
 the frontend owns the wording.
 
-- `GameProjection.of(view, pendingInput, viewer)` is the game. The `options` and the `playerBans` are everyone's, but
-  for `GameOptions.startAsCylon`, which no viewer gets, here or in the update of `GameStarted`. What
+- `GameProjection.of(view, pendingInput, viewer)` is the game. The `options` and the `playerBans` (empty until the
+  bans are revealed: a `BanPicked` shows to its player alone) are everyone's, but for `GameOptions.startAsCylon`, which no viewer gets, here or in the update of `GameStarted`. What
   lies open on the table is public: the boards list
   only the locations in play (`GameView.inPlay`), and `rebelBasestar` is `null` until the Rebel Basestar is in play,
   then its marker's side and its locations. Under Earth `demetrius` lists Demetrius' locations and `missions`

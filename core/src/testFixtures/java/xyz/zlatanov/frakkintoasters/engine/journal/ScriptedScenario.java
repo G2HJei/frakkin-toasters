@@ -52,7 +52,10 @@ public final class ScriptedScenario {
 
         ops.startGame();
         ops.galactica().setStartingResources(new ResourceModifiers(2, -1, 0, 3));
+        ops.pickBan(1, SAUL_TIGH);
+        ops.pickBan(2, LAURA_ROSLIN);
         ops.banCharacter(1, SAUL_TIGH);
+        ops.dropBan(2, LAURA_ROSLIN);
         ops.player(1).selectCharacter(LOUANNE_KAT_KATRAINE);
         ops.player(2).selectCharacter(FELIX_GAETA);
         ops.player(3).selectCharacter(AARON_DORAL);

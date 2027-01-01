@@ -27,10 +27,16 @@ public interface GameView {
     GameOptions options();
 
     /**
-     * The characters the players banned before they chose theirs, in that order. They are banned as the host's are
-     * ({@link GameOptions#bannedCharacters()}).
+     * The characters the players banned before they chose theirs, once the bans are revealed, each one once. They are
+     * banned as the host's are ({@link GameOptions#bannedCharacters()}).
      */
     List<Character> playerBans();
+
+    /**
+     * What the player bans, in the order he picked them. Nobody else may know it until the bans are revealed, and even
+     * then one may not count ({@code RevealBansEventProcessor}).
+     */
+    List<Character> banPicks(int playerNumber);
 
     /**
      * The players in the game, by their numbers: every one but an eliminated player, whom no rule counts or picks.

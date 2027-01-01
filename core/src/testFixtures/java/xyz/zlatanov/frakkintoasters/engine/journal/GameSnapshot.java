@@ -29,6 +29,7 @@ public record GameSnapshot(Map<String, Object> values) {
         s.put("objective", game.objective());
         s.put("options", game.options());
         s.put("playerBans", game.playerBans());
+        s.put("banPicks", game.allPlayers().stream().map(player -> game.banPicks(player.number())).toList());
         s.put("outcome", game.outcome());
         s.put("winnerPlayerNumbers", new ArrayList<>(game.winners()));
         s.put("destinations", new ArrayList<>(game.destinations()));
