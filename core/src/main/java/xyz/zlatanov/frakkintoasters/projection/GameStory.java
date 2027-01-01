@@ -290,9 +290,9 @@ final class GameStory {
     private void reveal(GameView game, int player, LoyaltyCard card) {
         if (card.isCylon() && !revealedOnTurn.containsKey(player)) {
             revealedOnTurn.put(player, turn);
-            tell(by(game, MomentKind.CYLON_REVEALED, player));
+            tell(by(game, MomentKind.CYLON_REVEALED, player).loyaltyCard(card));
         } else if (scopes.event() instanceof RevealPersonalGoalEvent) { // an execution reveals them too
-            tell(by(game, MomentKind.PERSONAL_GOAL_REVEALED, player).personalGoal(card));
+            tell(by(game, MomentKind.PERSONAL_GOAL_REVEALED, player).loyaltyCard(card));
         }
     }
 

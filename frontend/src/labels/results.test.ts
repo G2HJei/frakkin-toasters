@@ -93,9 +93,15 @@ describe('momentLabel', () => {
     expect(label({ kind: 'SLEEPER_AGENT_PHASE', distance: 5 })).toBe('The Sleeper Agent phase begins: distance 5');
   });
 
+  it('names the Loyalty Card a Cylon reveals', () => {
+    const revealed = { kind: 'CYLON_REVEALED', character: 'GAIUS_BALTAR', loyaltyCard: 'CYLON_DAMAGE_GALACTICA' } as const;
+    expect(label(revealed)).toBe('Gaius Baltar reveals You Are a Cylon: Damage Galactica');
+    expect(named(revealed)).toContainEqual(['You Are a Cylon: Damage Galactica', 'LoyaltyCard/CYLON_DAMAGE_GALACTICA']);
+  });
+
   it('tells the worst turn, and the goals and motives revealed', () => {
     expect(label({ kind: 'WORST_TURN', losses: { POPULATION: 2, MORALE: 2 } })).toBe('The fleet’s worst turn: 2 morale and 2 population lost');
-    expect(label({ kind: 'PERSONAL_GOAL_REVEALED', character: 'SAUL_TIGH', personalGoal: 'NOT_CYLON_SELFISH' })).toBe('Saul Tigh reveals the Personal Goal Selfish');
+    expect(label({ kind: 'PERSONAL_GOAL_REVEALED', character: 'SAUL_TIGH', loyaltyCard: 'NOT_CYLON_SELFISH' })).toBe('Saul Tigh reveals the Personal Goal Selfish');
     expect(label({ kind: 'MOTIVE_CARD_REVEALED', character: 'CAPRICA_SIX', motiveCard: 'END_THE_CHASE' })).toBe('Caprica Six reveals the Motive Card End the Chase');
   });
 

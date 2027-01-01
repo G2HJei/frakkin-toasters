@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Room } from '../../api/queries';
 import { useGameStore } from '../../live/gameStore';
 import type { GameProjection, GameReport, PlayerStatistics } from '../../wire/types';
@@ -60,7 +60,7 @@ const stats: PlayerStatistics = {
 };
 const noMoment = {
   playerNumber: null, character: null, destination: null, distance: null, early: false, losses: {}, superCrisis: null, mission: null, allegiance: null,
-  personalGoal: null, motiveCard: null, destroyed: {}, basestarDamaged: false, furthest: null, winner: null, ending: null, depleted: [], objective: null,
+  loyaltyCard: null, motiveCard: null, destroyed: {}, basestarDamaged: false, furthest: null, winner: null, ending: null, depleted: [], objective: null,
 };
 
 const report: GameReport = {
@@ -103,7 +103,7 @@ const report: GameReport = {
     { ...noMoment, turn: 4, kind: 'LEGENDARY_DISCOVERY', distance: 4 },
     { ...noMoment, turn: 4, kind: 'SLEEPER_AGENT_PHASE', distance: 4 },
     { ...noMoment, turn: 5, kind: 'BRIGGED', playerNumber: 2, character: 'GAIUS_BALTAR' },
-    { ...noMoment, turn: 6, kind: 'CYLON_REVEALED', playerNumber: 2, character: 'GAIUS_BALTAR' },
+    { ...noMoment, turn: 6, kind: 'CYLON_REVEALED', playerNumber: 2, character: 'GAIUS_BALTAR', loyaltyCard: 'CYLON_DAMAGE_GALACTICA' },
     { ...noMoment, turn: 7, kind: 'SUPER_CRISIS', playerNumber: 2, character: 'GAIUS_BALTAR', superCrisis: 'BOMB_ON_COLONIAL_1' },
     { ...noMoment, turn: 8, kind: 'EXECUTED', playerNumber: 1, character: 'SAUL_TIGH' },
     { ...noMoment, turn: 9, kind: 'GAME_ENDED', winner: 'CYLONS', ending: 'RESOURCES_DEPLETED', depleted: ['MORALE'] },
@@ -152,9 +152,15 @@ function renderResults(myId: string, theRoom: Room = room) {
   );
 }
 
+const showStats = () => fireEvent.click(screen.getByRole('tab', { name: 'Stats' }));
+
+const chapter = (name: string) => screen.getByRole('region', { name });
+
 const playerRows = () => within(screen.getByRole('region', { name: 'players' })).getAllByRole('listitem');
 
 afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
   useGameStore.getState().reset();
   useResults.getState().hide();
 });
@@ -189,33 +195,71 @@ describe('ResultsDialog', () => {
     const [adama, baltar] = report.players ?? [];
     useGameStore.setState({ report: { ...report, players: [{ ...adama, character: null, formerCharacters: ['SAUL_TIGH', 'WILLIAM_ADAMA'], eliminated: true }, baltar] } });
     renderResults('adama');
+    showStats();
 
-    expect(playerRows()[0]).toHaveTextContent('William Adama before: Saul Tigh');
-    expect(screen.getByRole('columnheader', { name: 'William Adama' })).toBeVisible();
+    expect(playerRows()[0]).toHaveTextContent('William Adamabefore: Saul Tigh');
+    expect(screen.getAllByRole('columnheader', { name: 'William Adama' })[0]).toBeVisible();
   });
 
-  it('tells the story without the changes of the titles', () => {
+  it('opens on the story, jump by jump, with the titles that change and the Loyalty Card revealed', () => {
     useGameStore.setState({ report });
     renderResults('adama');
 
-    const moments = within(screen.getByRole('region', { name: 'story' })).getAllByRole('listitem');
-    expect(moments.map((moment) => moment.textContent)).toEqual([
+    expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'true');
+    const moments = (name: string) => within(chapter(name)).getAllByRole('listitem').map((moment) => moment.textContent);
+    expect(chapter('Ragnar Anchorage')).toHaveTextContent('Turns 1 to 4Distance 3');
+    expect(moments('Ragnar Anchorage')).toEqual([
+      '1William Adama starts as the Admiral',
+      '1William Adama starts as the President',
       '2The mission Rescue Hera is completed',
       '3Cylon Civil War: the Rebel Basestar sides with the humans',
-      '4The fleet jumps to Ragnar Anchorage: distance 3',
       '4The fleet makes a Legendary Discovery: distance 4',
       '4The Sleeper Agent phase begins: distance 4',
+      '4Gaius Baltar becomes the President',
+    ]);
+    expect(chapter('The end')).toHaveTextContent('Turns 5 to 9Distance 3');
+    expect(moments('The end')).toEqual([
       "5Gaius Baltar is sent to the “Brig” from the Admiral's Quarters",
-      '6Gaius Baltar reveals a Cylon Loyalty Card',
+      '6Gaius Baltar reveals You Are a Cylon: Damage Galactica',
       '7Gaius Baltar plays the Super Crisis Card Bomb on Colonial 1',
       '8Saul Tigh is executed',
       '9The Cylons win: morale ran out',
     ]);
   });
 
+  it('names the last chapter by what the humans reached', () => {
+    const story = [...(report.story ?? []).slice(0, -1), { ...noMoment, turn: 9, kind: 'GAME_ENDED', winner: 'HUMANS', ending: 'OBJECTIVE_REACHED', objective: 'KOBOL' }];
+    useGameStore.setState({ report: { ...report, winner: 'HUMANS', story } as GameReport });
+    renderResults('adama');
+
+    expect(chapter('Kobol')).toHaveTextContent('Turns 5 to 9The humans win');
+    expect(within(chapter('Kobol')).getAllByRole('listitem').at(-1)).toHaveTextContent('Saul Tigh is executed');
+  });
+
+  it('says how long the game took once the room knows', () => {
+    useGameStore.setState({ report });
+    const { unmount } = renderResults('adama');
+    expect(screen.getByText('1 jump')).toBeVisible();
+    expect(screen.queryByText('3 hours 42 minutes')).toBeNull();
+    unmount();
+
+    renderResults('adama', { ...room, startedAt: '2026-12-20T18:05:00Z', endedAt: '2026-12-20T21:47:00Z' });
+    expect(screen.getByText('1 jump').parentElement).toHaveTextContent('9 turns · distance 3 · 1 jump · 3 hours 42 minutes');
+  });
+
+  it('shows no Loyalty Cards with the players, but the Motive Cards of a Cylon Leader', () => {
+    const [adama, baltar] = report.players ?? [];
+    useGameStore.setState({ report: { ...report, players: [adama, { ...baltar, motiveCards: ['END_THE_CHASE'] }] } });
+    renderResults('adama');
+
+    const cards = playerRows().map((row) => [...row.querySelectorAll('[data-reveal]')].map((reveal) => reveal.getAttribute('data-reveal')));
+    expect(cards).toEqual([[], ['results-motives-2']]);
+  });
+
   it('counts what each player did, without the rows nobody has a count in', () => {
     useGameStore.setState({ report });
     renderResults('adama');
+    showStats();
 
     const table = within(screen.getByRole('region', { name: 'player statistics' }));
     const row = (name: string) => within(table.getByRole('rowheader', { name }).closest('tr')!).getAllByRole('cell');
@@ -224,10 +268,10 @@ describe('ResultsDialog', () => {
     expect(row('Sent to the “Brig”')[0]).toHaveAttribute('title', "1 from the Admiral's Quarters");
     expect(row('Die roll saves').map((cell) => cell.textContent)).toEqual(['7', '12']);
     expect(table.queryByRole('rowheader', { name: 'Allies met' })).toBeNull();
-    expect(table.queryByRole('rowheader', { name: 'Allies and trauma' })).toBeNull();
+    expect(table.queryByRole('columnheader', { name: 'Allies and trauma' })).toBeNull();
   });
 
-  it('shows what the game unlocked for each player, three and how many more, and tells of all of them on hover', () => {
+  it('shows what the game unlocked for each player, four and how many more, and tells of all of them on hover', () => {
     useGameStore.setState({ report });
     const unlocked = (playerNumber: number, achievement: string, tier: number) => ({ playerNumber, achievement, tier });
     const achievements = [
@@ -240,9 +284,9 @@ describe('ResultsDialog', () => {
     ];
     renderResults('adama', { ...room, achievements, endedAt: '2026-12-20T18:00:00Z' } as Room);
 
-    const [adama, baltar] = within(screen.getByRole('row', { name: /^Unlocked/ })).getAllByRole('cell');
+    const [adama, baltar] = playerRows();
     expect(adama).not.toHaveTextContent('more');
-    expect(baltar).toHaveTextContent('+2 more');
+    expect(baltar).toHaveTextContent('+1 more');
 
     fireEvent.pointerEnter(baltar.querySelector('[data-reveal]')!, { pointerType: 'mouse' });
     const date = new Date('2026-12-20T18:00:00Z').toLocaleDateString();
@@ -257,11 +301,19 @@ describe('ResultsDialog', () => {
     ]);
   });
 
-  it('has no achievements where the game unlocked none', () => {
+  it('copies the link to the game, and says so for a while', async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     useGameStore.setState({ report });
-    renderResults('adama', { ...room, achievements: [] });
+    renderResults('adama');
 
-    expect(screen.queryByRole('rowheader', { name: 'Unlocked' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy the link to this game' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(writeText).toHaveBeenCalledWith(window.location.href);
+    expect(screen.getByRole('button', { name: 'Link copied' })).toBeVisible();
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(screen.getByRole('button', { name: 'Copy the link to this game' })).toBeVisible();
   });
 
   it('leads to the rematch once the host opened it', () => {

@@ -96,7 +96,7 @@ the frontend owns the wording.
     turn does (the Cylon ships that activate after the Crisis Card).
   - `GameStory`: the `Moment`s: jumps (an early one with what it cost), "Legendary Discovery", missions completed, the
     start of the Sleeper Agent phase with the distance it began at (after the jump or card that reached it), the
-    Cylon Civil War, Cylon reveals, Personal Goals and Motive Cards revealed by choice, miracle abilities used with the
+    Cylon Civil War, Cylon reveals with the Loyalty Card shown, Personal Goals and Motive Cards revealed by choice, miracle abilities used with the
     card they were used on (a "Blind Jump" by its jump), Super Crisis Cards, who the
     Admiral's Quarters sent to the "Brig" or "Detention", executions, eliminations, nukes with what they destroyed, basestars destroyed
     otherwise, the first boarding of Galactica with the furthest any centurion got in the game, Pegasus destroyed, the

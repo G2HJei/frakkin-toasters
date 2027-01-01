@@ -10757,7 +10757,7 @@
           "name" : "Allegiance"
         }
       }, {
-        "name" : "personalGoal",
+        "name" : "loyaltyCard",
         "type" : {
           "nullable" : true,
           "t" : "enum",

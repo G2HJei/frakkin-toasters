@@ -2978,7 +2978,7 @@ export interface Moment {
   superCrisis: SuperCrisisCard | null;
   mission: MissionCard | null;
   allegiance: Allegiance | null;
-  personalGoal: LoyaltyCard | null;
+  loyaltyCard: LoyaltyCard | null;
   motiveCard: MotiveCard | null;
   ability: CharacterAbility | null;
   causes: Array<Cause> | null;

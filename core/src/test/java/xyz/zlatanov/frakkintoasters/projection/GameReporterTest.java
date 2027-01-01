@@ -169,7 +169,9 @@ class GameReporterTest {
         assertEquals(List.of(LAURA_ROSLIN, KARA_STARBUCK_THRACE), executed.stream().map(Moment::character).toList());
         assertEquals(List.of(2, 3), executed.stream().map(Moment::playerNumber).toList());
         assertEquals(List.of(LAURA_ROSLIN), report().players().get(1).formerCharacters());
-        assertEquals(List.of(KARA_STARBUCK_THRACE), story(MomentKind.CYLON_REVEALED).stream().map(Moment::character).toList());
+        val revealed = story(MomentKind.CYLON_REVEALED);
+        assertEquals(List.of(KARA_STARBUCK_THRACE), revealed.stream().map(Moment::character).toList());
+        assertEquals(List.of(LoyaltyCard.CYLON_DAMAGE_GALACTICA), revealed.stream().map(Moment::loyaltyCard).toList());
     }
 
     // "For Love" is asked about his hand first, so the execution runs in two parts.
@@ -584,7 +586,7 @@ class GameReporterTest {
 
         val goal = story(MomentKind.PERSONAL_GOAL_REVEALED).getFirst();
         assertEquals(WILLIAM_ADAMA, goal.character());
-        assertEquals(LoyaltyCard.NOT_CYLON_SELF_DESTRUCTION, goal.personalGoal());
+        assertEquals(LoyaltyCard.NOT_CYLON_SELF_DESTRUCTION, goal.loyaltyCard());
         assertEquals(1, statistics(1).personalGoalsRevealed());
     }
 

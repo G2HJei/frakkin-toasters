@@ -112,6 +112,7 @@ public record GameReport(Team winner,
      * @param allegiance the side "Cylon Civil War" put the Rebel Basestar on
      * @param destroyed the ships a nuke destroyed
      * @param basestarDamaged by a nuke, which may have destroyed it after all
+     * @param loyaltyCard the one revealed, a Cylon's or a Personal Goal
      * @param ability the miracle ability used, also a blind jump's
      * @param causes what it came from, or the card a miracle ability was used on; the worst turn and the end may have
      *               several, the other moments have one at most
@@ -132,7 +133,7 @@ public record GameReport(Team winner,
                          SuperCrisisCard superCrisis,
                          MissionCard mission,
                          Allegiance allegiance,
-                         LoyaltyCard personalGoal,
+                         LoyaltyCard loyaltyCard,
                          MotiveCard motiveCard,
                          CharacterAbility ability,
                          List<Cause> causes,

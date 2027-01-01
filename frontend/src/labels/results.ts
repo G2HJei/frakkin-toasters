@@ -5,7 +5,7 @@ import { Resource_VALUES, ShipType_VALUES } from '../wire/types';
 import type { Cause, DiceStatistics, GameReport, GameStatistics, Moment, PlayerReport, PlayerStatistics, ShipType, Team, TitleChange } from '../wire/types';
 import type { TypeRef } from '../wire/schema';
 import { largestUnits } from './clock';
-import { commonNoun, constantLabel, joinParts, joinWords, partsText, playerPart, type LabelContext, type Part } from './describe';
+import { commonNoun, constantLabel, joinParts, joinWords, NO_CONTEXT, partsText, playerPart, type LabelContext, type Part } from './describe';
 import { averageRoll, breakdown, total, type Counts } from './statistics';
 
 export function endingHeading(winner: Team | null | undefined): string {
@@ -31,13 +31,28 @@ export const SEAT_OUTCOME_LABELS: Record<SeatOutcome, string> = { won: 'won', lo
 
 export const WINNER_LABEL = 'Winner';
 
-export function gameSummary(report: GameReport): string {
-  const jumps = report.statistics?.jumps ?? 0;
+/**
+ * @param length how long the game lasted in milliseconds, null while that isn't known
+ */
+export function gameSummary(report: GameReport, length: number | null): string[] {
   return [
-    `${report.turns} ${report.turns === 1 ? 'turn' : 'turns'}`,
+    figureText(counted(report.turns, 'turn')),
     `distance ${report.distance}`,
-    `${jumps} ${jumps === 1 ? 'jump' : 'jumps'}`,
-  ].join(' · ');
+    figureText(counted(report.statistics?.jumps ?? 0, 'jump')),
+    ...(length === null ? [] : [lengthFigures(length).map(figureText).join(' ')]),
+  ];
+}
+
+function figureText({ value, label }: GameFigure): string {
+  return `${value} ${label}`;
+}
+
+export function turnsLabel(from: number, to: number): string {
+  return from === to ? `Turn ${to}` : `Turns ${from} to ${to}`;
+}
+
+export function changeLabel(change: number): string {
+  return `${change > 0 ? '+' : '−'}${Math.abs(change)}`;
 }
 
 const ENUM = (name: string): TypeRef => ({ t: 'enum', nullable: false, name });
@@ -73,7 +88,7 @@ export function momentParts(moment: Moment, context: LabelContext): Part[] {
     case 'CYLON_CIVIL_WAR':
       return sentence(namedPart('MissionCard', 'CYLON_CIVIL_WAR', context), `: the Rebel Basestar sides with the ${moment.allegiance === 'HUMAN' ? 'humans' : 'Cylons'}`);
     case 'CYLON_REVEALED':
-      return sentence(who, ' reveals a Cylon Loyalty Card');
+      return sentence(who, ' reveals ', namedPart('LoyaltyCard', moment.loyaltyCard, context));
     case 'SUPER_CRISIS':
       return sentence(who, ' plays the Super Crisis Card ', namedPart('SuperCrisisCard', moment.superCrisis, context));
     case 'BRIGGED':
@@ -85,8 +100,8 @@ export function momentParts(moment: Moment, context: LabelContext): Part[] {
     case 'ELIMINATED':
       return sentence(who, ' is eliminated by the Trial');
     case 'PERSONAL_GOAL_REVEALED': {
-      const goal = constantLabel('LoyaltyCard', moment.personalGoal).replace('Personal Goal: ', '');
-      return sentence(who, ' reveals the Personal Goal ', namedPart('LoyaltyCard', moment.personalGoal, context, goal));
+      const goal = constantLabel('LoyaltyCard', moment.loyaltyCard).replace('Personal Goal: ', '');
+      return sentence(who, ' reveals the Personal Goal ', namedPart('LoyaltyCard', moment.loyaltyCard, context, goal));
     }
     case 'MOTIVE_CARD_REVEALED':
       return sentence(who, ' reveals the Motive Card ', namedPart('MotiveCard', moment.motiveCard, context));
@@ -242,8 +257,13 @@ function endingReason(moment: Moment, context: LabelContext): Part[] {
 }
 
 export function titleChangeLabel(change: TitleChange): string {
-  const title = constantLabel('Title', change.title);
-  return change.character ? `${constantLabel('Character', change.character)} becomes the ${title}` : `Nobody is the ${title}`;
+  return partsText(titleChangeParts(change, NO_CONTEXT));
+}
+
+/** A change on turn 0 is the setup's. */
+export function titleChangeParts({ turn, title, character }: TitleChange, context: LabelContext): Part[] {
+  const named = namedPart('Title', title, context);
+  return character ? sentence(namedPart('Character', character, context), turn === 0 ? ' starts as the ' : ' becomes the ', named) : sentence('Nobody is the ', named);
 }
 
 export interface StatisticRow {
@@ -343,12 +363,8 @@ export interface GameFigure {
   label: string;
 }
 
-/**
- * The game's statistics, a line for each thing they tell of: "Crisis Cards: 8 drawn, 38% without a jump icon".
- *
- * @param length how long the game lasted in milliseconds, null while that isn't known
- */
-export function gameFigures(statistics: GameStatistics, length: number | null): { label: string; figures: GameFigure[] }[] {
+/** The game's statistics, a line for each thing they tell of: "Crisis Cards: 8 drawn, 38% without a jump icon". */
+export function gameFigures(statistics: GameStatistics): { label: string; figures: GameFigure[] }[] {
   const checks = statistics.skillChecks ?? {};
   // the server's map has no order: the most first
   const ships = Object.entries(statistics.shipsLost ?? {})
@@ -356,7 +372,6 @@ export function gameFigures(statistics: GameStatistics, length: number | null): 
     .sort((a, b) => b.count - a.count || a.noun.localeCompare(b.noun))
     .map(({ noun, count }) => counted(count, noun));
   return [
-    ...(length === null ? [] : [{ label: 'Length', figures: lengthFigures(length) }]),
     { label: 'Crisis Cards', figures: [{ value: `${statistics.crisisCards}`, label: 'drawn' }, { value: percent(statistics.crisisCardsWithoutJumpIcon, statistics.crisisCards), label: 'without a jump icon' }] },
     {
       label: '“Engine Room”',

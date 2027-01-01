@@ -22,6 +22,11 @@ const GLYPHS = {
     '<path d="M17.5 13v8M14 17.5l3.5 3.5 3.5-3.5"/>',
   LINES: '<path d="M4 4h16v12H11l-4.5 4V16H4z"/><path d="M8 8.5h8M8 11.8h5"/>',
   REPLY: '<path d="M9.5 5.5 4 11l5.5 5.5"/><path d="M4 11h9.5a6.5 6.5 0 0 1 6.5 6.5V19"/>',
+  LINK: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  CHECK: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  BACK: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  SLEEPER: '<path d="M19 14.5A8 8 0 0 1 9.5 5 8 8 0 1 0 19 14.5z"/>',
+  LOSS: '<path d="M4 6l6 6 4-4 6 9M20 11v6h-6"/>',
   TIMER: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/><path d="M9.5 2.5h5M12 2.5V6M18 6.5l1.5 1.5"/>',
 };
 

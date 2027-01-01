@@ -65,12 +65,20 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
   close of the drawer and a reconnect, not over a reload.
 - **Report a problem** (`problem/ProblemDrawer.tsx`) goes over the game's socket (`reportProblem`), which answers
   `problemReported`, or `problemRefused` with why.
-- **Results** (`results/ResultsDialog.tsx`) show once the game has ended (its `report`). An eliminated player loses whatever his side (`PlayerReport.eliminated`, rule 16.4). Its
-  statistics are the ones the profiles add up, and one nobody has a count of is left out. Under them
-  each player has the achievements the game unlocked for him (`room.achievements`, each once at its last tier), three at
-  most and how many more, as a first game after the achievements came can unlock dozens; hovering them tells of all. The
-  table's URL is the link to share: anyone logged in watches a finished game. "Rematch with the same seats" is the
-  host's, a room command.
+- **Results** (`results/ResultsDialog.tsx`) show once the game has ended (its `report`): the players beside two tabs,
+  the story first. The table's URL is the link to share: anyone logged in watches a finished game. "Rematch with the
+  same seats" is the host's, a room command.
+  - The players: an eliminated one loses whatever his side (`PlayerReport.eliminated`, rule 16.4). Each has the
+    achievements the game unlocked for him (`room.achievements`, each once at its last tier), four at most and how many
+    more, as a first game after the achievements came can unlock dozens; hovering them tells of all. A Cylon Leader has
+    his Motive Cards; the Loyalty Cards are told only by the story, as they are revealed.
+  - The story (`results/chapters.ts`) has a chapter per jump, to the end of the turn of the jump, and one more for the
+    turns after the last: what the turns told, the titles that changed hands, and what the resources lost and gained.
+    The jump and the humans' win name their chapters and have no line of their own, but for an early jump, which costs
+    something. A title that is back with its holder by the end of the turn never changed hands.
+  - The chapters and the chart of the resources under them share one axis of turns (`axisOf`), so a chapter stands over
+    its turns. One too short for its words gets more than its turns' share, and the others less.
+  - The statistics are the ones the profiles add up, and one nobody has a count of is left out.
 
 ## The log
 
