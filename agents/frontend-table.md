@@ -74,8 +74,8 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
     his Motive Cards; the Loyalty Cards are told only by the story, as they are revealed.
   - The story (`results/chapters.ts`) has a chapter per jump, to the end of the turn of the jump, and one more for the
     turns after the last: what the turns told, the titles that changed hands, and what the resources lost and gained.
-    The jump and the humans' win name their chapters and have no line of their own, but for an early jump, which costs
-    something. A title that is back with its holder by the end of the turn never changed hands.
+    The jump names its chapter and has no line of its own, but for an early one, which costs something. A title that is
+    back with its holder by the end of the turn never changed hands.
   - The chapters and the chart of the resources under them share one axis of turns (`axisOf`), so a chapter stands over
     its turns. One too short for its words gets more than its turns' share, and the others less.
   - The statistics are the ones the profiles add up, and one nobody has a count of is left out.

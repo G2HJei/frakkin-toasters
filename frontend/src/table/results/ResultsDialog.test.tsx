@@ -227,13 +227,13 @@ describe('ResultsDialog', () => {
     ]);
   });
 
-  it('names the last chapter by what the humans reached', () => {
+  it('names the last chapter by what the humans reached, and ends it with their win', () => {
     const story = [...(report.story ?? []).slice(0, -1), { ...noMoment, turn: 9, kind: 'GAME_ENDED', winner: 'HUMANS', ending: 'OBJECTIVE_REACHED', objective: 'KOBOL' }];
     useGameStore.setState({ report: { ...report, winner: 'HUMANS', story } as GameReport });
     renderResults('adama');
 
-    expect(chapter('Kobol')).toHaveTextContent('Turns 5 to 9The humans win');
-    expect(within(chapter('Kobol')).getAllByRole('listitem').at(-1)).toHaveTextContent('Saul Tigh is executed');
+    expect(chapter('Kobol')).toHaveTextContent('Turns 5 to 9Distance 3');
+    expect(within(chapter('Kobol')).getAllByRole('listitem').at(-1)).toHaveTextContent('The humans win: the fleet reached Kobol');
   });
 
   it('says how long the game took once the room knows', () => {

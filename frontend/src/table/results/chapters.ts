@@ -18,8 +18,7 @@ export interface Chapter {
 
 /**
  * A chapter ends with the turn of its jump, and keeps what that turn told after it. It is named by where its jump went, so
- * the jump is told only where it was an early one, which cost something; the last one is named by what the humans reached,
- * so their win isn't told either.
+ * the jump is told only where it was an early one, which cost something.
  */
 export function chaptersOf(report: GameReport): Chapter[] {
   const story = report.story ?? [];
@@ -49,8 +48,7 @@ export function chaptersOf(report: GameReport): Chapter[] {
         open++;
       }
     }
-    const isInTheName = moment.kind === 'JUMPED' ? !moment.early : moment.kind === 'GAME_ENDED' && moment.winner === 'HUMANS';
-    if (!isInTheName) {
+    if (moment.kind !== 'JUMPED' || moment.early) {
       chapters[open].told.push({ turn: moment.turn, moment });
     }
   }

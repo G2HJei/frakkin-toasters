@@ -5,7 +5,7 @@ import { Glyph, type GlyphName } from '../../art/Glyph';
 import { cardArt, deckBackArt, jumpIconArt, shipArt, titleIconArt, tokenArt } from '../../art/images';
 import { Words } from '../../art/Words';
 import { constantLabel } from '../../labels/describe';
-import { changeLabel, endingHeading, momentParts, RESOURCE_NAMES, titleChangeParts, turnsLabel } from '../../labels/results';
+import { changeLabel, momentParts, RESOURCE_NAMES, titleChangeParts, turnsLabel } from '../../labels/results';
 import { useMedia } from '../../useMedia';
 import type { GameReport, Moment } from '../../wire/types';
 import { axisOf, chaptersOf, leastWidths, titleTerms, type Chapter, type Told } from './chapters';
@@ -70,7 +70,7 @@ function ChapterColumn({ chapter, report, cylons, style }: { chapter: Chapter; r
         <div>
           <h3>{name}</h3>
           <p>{turnsLabel(chapter.from, chapter.to)}</p>
-          <p>{reached ? endingHeading(report.winner) : `Distance ${jump ? (jump.distance ?? 0) : report.distance}`}</p>
+          <p>{`Distance ${jump ? (jump.distance ?? 0) : report.distance}`}</p>
         </div>
       </header>
       <p className="results-changes">

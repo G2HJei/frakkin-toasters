@@ -8021,10 +8021,6 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-.table-page .results-chapter.reached > header p:last-child {
-    white-space: normal;
-}
-
 .table-page .results-changes {
     display: flex;
     flex-wrap: wrap;
@@ -8404,21 +8400,24 @@ button.playable.picked .art {
         width: max-content;
     }
 
-    .table-page .results-players li {
-        max-width: min(340px, 88vw);
-        padding: 0 14px 0 2px;
+    /* narrow enough for the next one to show beside it, which tells that they scroll */
+    .table-page .results-players li,
+    .table-page .results-players li:first-child {
+        gap: 10px;
+        max-width: 278px;
+        padding: 0;
         border: 0;
-        border-right: 1px solid #ffffff1f;
         scroll-snap-align: start;
     }
 
-    .table-page .results-players li:first-child {
-        padding-top: 0;
+    .results-achievements {
+        gap: 5px;
     }
 
-    .table-page .results-players li:last-child {
-        padding-right: 0;
-        border: 0;
+    .results-achievements > .muted {
+        font-size: 12px;
+        line-height: 1.15;
+        white-space: normal;
     }
 
     .table-page .results-side {
@@ -8504,7 +8503,14 @@ button.playable.picked .art {
 
     .results-chapter .moment {
         --size: 30px;
-        column-gap: 10px;
+        grid-template: auto / 20px var(--size) minmax(0, 1fr);
+        gap: 0 10px;
+        align-items: center;
+    }
+
+    .results-chapter .moment :is(.moment-turn, .moment-icon, .moment-words),
+    .table-page .results-chapter .moment .results-portrait {
+        grid-area: auto;
     }
 
     .table-page .results-game {
@@ -8529,7 +8535,17 @@ button.playable.picked .art {
     }
 
     .table-page .results-actions > .primary {
+        padding: 0 8px;
         font-size: 13px;
+    }
+}
+
+@media (max-width: 380px) {
+    .table-page .results-actions > .primary {
+        font-size: 12px;
+        line-height: 1.2;
+        letter-spacing: 0.03em;
+        white-space: normal;
     }
 }
 

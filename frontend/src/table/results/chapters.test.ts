@@ -24,10 +24,10 @@ describe('chaptersOf', () => {
     expect(chapters.map(({ changes }) => changes)).toEqual([[{ resource: 'fuel', change: -4 }], [{ resource: 'fuel', change: -5 }]]);
   });
 
-  it('tells an early jump, but not the other ones nor the win of the humans, which name their chapters', () => {
+  it('tells an early jump, but not the other ones, which name their chapters, and the win of the humans after the last', () => {
     const chapters = chaptersOf(game(9, 'HUMANS', [moment(3, 'JUMPED', { early: true }), moment(6, 'JUMPED')]));
 
-    expect(chapters.map(told)).toEqual([['3 JUMPED'], [], []]);
+    expect(chapters.map(told)).toEqual([['3 JUMPED'], [], ['9 GAME_ENDED']]);
     expect(chapters.at(-1)?.jump).toBeNull();
   });
 
