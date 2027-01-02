@@ -91,22 +91,21 @@ function SiteMenu() {
     const {open, setOpen, root} = useHeaderMenu();
     return (
         <div className="site-menu" ref={root}>
-            <button type="button" className="site-menu-button" aria-label="Menu" aria-expanded={open}
+            <button type="button" className="link site-menu-button" aria-label="Menu" aria-expanded={open}
                     aria-controls="site-menu" onClick={() => setOpen(!open)}>
                 <svg viewBox="0 0 18 14" aria-hidden="true">
                     <path d={open ? 'M3 1l12 12M15 1L3 13' : 'M0 1h18M0 7h18M0 13h18'}/>
                 </svg>
             </button>
-            {open && (
-                <nav id="site-menu" className="header-menu-list cf" aria-label="site">
-                    <PageLinks onClick={() => setOpen(false)}/>
-                </nav>
-            )}
+            {/* in the page while closed too, to slide out */}
+            <nav id="site-menu" className="header-menu-list" aria-label="site" hidden={!open}>
+                <PageLinks onClick={() => setOpen(false)}/>
+            </nav>
         </div>
     );
 }
 
-/** A menu that opens under its button in the header: a press outside `root` or Escape closes it. */
+/** A menu that a button in the header opens: a press or the focus outside `root`, or Escape, closes it. */
 function useHeaderMenu() {
     const [open, setOpen] = useState(false);
     const root = useRef<HTMLDivElement>(null);
@@ -115,7 +114,7 @@ function useHeaderMenu() {
         if (!open) {
             return;
         }
-        const away = (event: PointerEvent) => {
+        const away = (event: PointerEvent | FocusEvent) => {
             if (!root.current?.contains(event.target as Node)) {
                 setOpen(false);
             }
@@ -126,9 +125,11 @@ function useHeaderMenu() {
             }
         };
         document.addEventListener('pointerdown', away);
+        document.addEventListener('focusin', away);
         document.addEventListener('keydown', escape);
         return () => {
             document.removeEventListener('pointerdown', away);
+            document.removeEventListener('focusin', away);
             document.removeEventListener('keydown', escape);
         };
     }, [open]);
@@ -145,7 +146,7 @@ function UserMenu({me}: { me: Me }) {
 
     return (
         <div className="user-menu" ref={root}>
-            <button type="button" className="user-menu-button" aria-expanded={open} aria-controls="user-menu"
+            <button type="button" className="link user-menu-button" aria-expanded={open} aria-controls="user-menu"
                     onClick={() => setOpen(!open)}>
                 <span className="user-menu-name">{me.name}</span>
                 {ownUser && <span className="user-menu-tab">this tab</span>}
@@ -154,7 +155,7 @@ function UserMenu({me}: { me: Me }) {
                 </svg>
             </button>
             {open && (
-                <div id="user-menu" className="header-menu-list cf">
+                <div id="user-menu" className="header-menu-list">
                     <Link to={`/users/${me.id}`} onClick={() => setOpen(false)}>
                         Profile
                     </Link>
@@ -165,6 +166,7 @@ function UserMenu({me}: { me: Me }) {
                     {logins.data?.devLogin && (
                         <button
                             type="button"
+                            className="link"
                             onClick={() => {
                                 setOpen(false);
                                 const name = window.prompt('Log this tab in as')?.trim();
@@ -180,6 +182,7 @@ function UserMenu({me}: { me: Me }) {
                     {/* a tab with a user of its own logs only itself out */}
                     <button
                         type="button"
+                        className="link"
                         onClick={() => {
                             setOpen(false);
                             if (ownUser) {

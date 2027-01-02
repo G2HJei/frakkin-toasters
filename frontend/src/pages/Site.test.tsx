@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubPush, unstubPush } from '../test/phone';
@@ -60,29 +60,35 @@ describe('SiteFrame', () => {
     expect(screen.getByText('the page')).toBeInTheDocument();
   });
 
-  it('opens the pages under the menu button, and closes them on a page, a press elsewhere and Escape', async () => {
+  it('opens the pages under the menu button, and closes them on a page, a press or the focus elsewhere and Escape', async () => {
     stubServer(null, false);
     renderSite();
     const button = screen.getByRole('button', { name: 'Menu' });
-    const pages = () => document.getElementById(button.getAttribute('aria-controls')!);
+    const pages = document.getElementById(button.getAttribute('aria-controls')!)!;
     const open = () => {
       fireEvent.click(button);
       expect(button).toHaveAttribute('aria-expanded', 'true');
-      return within(pages()!);
+      expect(pages).toBeVisible();
+      return within(pages);
     };
-    expect(pages()).toBeNull();
+    expect(pages).not.toBeVisible();
 
     const links = open().getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/play', '/users', '/statistics', '/roadmap', '/about']);
     fireEvent.click(links[3]);
-    expect(pages()).toBeNull();
+    expect(pages).not.toBeVisible();
     expect(open().getByRole('link', { name: 'Roadmap' })).toHaveAttribute('aria-current', 'page');
 
     fireEvent.pointerDown(screen.getByText('the page'));
-    expect(pages()).toBeNull();
+    expect(pages).not.toBeVisible();
+    const about = open().getByRole('link', { name: 'About' });
+    act(() => about.focus());
+    expect(pages).toBeVisible();
+    act(() => screen.getByRole('link', { name: 'GitHub' }).focus());
+    expect(pages).not.toBeVisible();
     open();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(pages()).toBeNull();
+    expect(pages).not.toBeVisible();
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 

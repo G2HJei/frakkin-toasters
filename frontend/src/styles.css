@@ -32,6 +32,7 @@
     --display: Bahnschrift, 'DIN Alternate', 'Roboto Condensed', 'Arial Narrow', sans-serif;
     --typewriter: 'Courier Prime', 'Courier New', monospace;
     --card-text: Electrolize, 'Segoe UI', sans-serif;
+    --site-footer-height: 57px;
     color-scheme: dark;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     font-size: 14px;
@@ -9047,7 +9048,8 @@ button.playable.picked .art {
     --c: 14px;
     --site-width: 1440px;
     --site-header-height: 63px;
-    --site-footer-height: 57px;
+    /* what the header and the footer hold of the window while a page scrolls */
+    --site-bars-height: var(--site-header-height);
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
@@ -9075,10 +9077,42 @@ button.playable.picked .art {
     position: sticky;
     top: 0;
     z-index: 30;
-    background: repeating-linear-gradient(90deg, #ffffff05 0 1px, transparent 1px 3px),
-    linear-gradient(#2f373f, #1e242a);
-    border-bottom: 1px solid #5d6773;
-    box-shadow: 0 1px 0 #000, 0 10px 28px #0008;
+    /* the eye's glow may reach past the window's edge */
+    overflow-x: clip;
+    background: linear-gradient(90deg, transparent, var(--alert-dim) 14% 60%, transparent) 0 100% / 100% 2px no-repeat,
+    linear-gradient(#020306, var(--space-950));
+}
+
+/* Of the elements shown with the anchor's name the last one counts: an open menu's button, else the open page's link, else
+   the logo. The plain left is for browsers without anchors. */
+.site-header::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 42px;
+    left: anchor(--site-eye center);
+    z-index: -1;
+    width: 150px;
+    height: 34px;
+    translate: -50%;
+    background: radial-gradient(ellipse 50% 100% at 50% 50%, #ffd9d4 0 12%, #ff3b2f 34%, transparent) 0 100% / 100% 2px no-repeat,
+    radial-gradient(ellipse 50% 100% at 50% 100%, #e3111f73, transparent);
+    pointer-events: none;
+    transition: left 0.45s cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+.site-header .brand img,
+.site-nav a.active,
+.site-header button[aria-expanded='true'] {
+    anchor-name: --site-eye;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-header::before,
+    .site-header::after,
+    .header-menu-list {
+        transition: none !important;
+    }
 }
 
 .site-header-inner {
@@ -9086,7 +9120,7 @@ button.playable.picked .art {
     align-items: center;
     gap: 32px;
     width: min(100% - 48px, var(--site-width));
-    min-height: 62px;
+    min-height: var(--site-header-height);
     margin: 0 auto;
 }
 
@@ -9120,8 +9154,6 @@ button.playable.picked .art {
     display: flex;
     align-items: center;
     padding: 0 14px;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
     color: var(--steel-300);
     text-decoration: none;
     font: 600 13px/1 var(--display);
@@ -9134,8 +9166,7 @@ button.playable.picked .art {
 }
 
 .site-nav a.active {
-    color: var(--amber);
-    border-bottom-color: var(--amber);
+    color: #fff;
 }
 
 .site-menu {
@@ -9143,8 +9174,27 @@ button.playable.picked .art {
     position: relative;
 }
 
-.site .site-menu-button {
-    padding: 0 12px;
+.site .site-header :is(.site-menu-button, .user-menu-button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0;
+    color: var(--steel-100);
+    font: 600 12px/1 var(--display);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.site .site-header :is(.site-menu-button, .user-menu-button):is(:hover, [aria-expanded='true']) {
+    color: #fff;
+}
+
+/* the icon ends where the page does */
+.site .site-header .site-menu-button {
+    justify-content: center;
+    width: 44px;
+    margin-right: -13px;
 }
 
 .site-menu-button svg {
@@ -9160,11 +9210,8 @@ button.playable.picked .art {
     min-width: 0;
 }
 
-.site .user-menu-button {
+.user-menu-button {
     max-width: 100%;
-    text-transform: none;
-    letter-spacing: 0.02em;
-    font-size: 14px;
 }
 
 .user-menu-name {
@@ -9182,6 +9229,7 @@ button.playable.picked .art {
 }
 
 .chevron {
+    flex: none;
     width: 10px;
     height: 6px;
     fill: none;
@@ -9194,47 +9242,52 @@ button.playable.picked .art {
     transform: rotate(180deg);
 }
 
-.site .header-menu-list {
-    --c: 10px;
-    --edge: var(--steel-500);
-    --fill: #141a20;
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    min-width: 230px;
+.header-menu-list {
     display: flex;
     flex-direction: column;
-    padding: 8px;
 }
 
-.site .header-menu-list :is(a, button):not(.link) {
+.site .site-header .header-menu-list > :is(a, button) {
     display: block;
     width: 100%;
-    padding: 10px 12px;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    clip-path: none;
-    text-align: left;
-    text-decoration: none;
-    color: var(--steel-100);
+    color: var(--steel-300);
     font: 600 12px/1.2 var(--display);
-    letter-spacing: 0.12em;
+    letter-spacing: 0.14em;
+    text-decoration: none;
     text-transform: uppercase;
 }
 
-.site .header-menu-list :is(a, button):not(.link)::before {
-    content: none;
-}
-
-.site .header-menu-list a.active:not(.link) {
-    color: var(--amber);
-}
-
-.site .header-menu-list :is(a, button):not(.link):is(:hover, :focus-visible) {
-    background: #16263a;
-    color: var(--dradis-glow);
+.site .site-header .header-menu-list > :is(a, button):is(:hover, :focus-visible, .active) {
+    color: #fff;
     outline: none;
+}
+
+.user-menu > .header-menu-list {
+    position: absolute;
+    top: calc(50% + var(--site-header-height) / 2);
+    right: -16px;
+    min-width: 190px;
+    padding: 10px 0 12px;
+    background: linear-gradient(90deg, transparent, var(--alert-dim) 40% 60%, transparent) 0 100% / 100% 2px no-repeat,
+    linear-gradient(#1c0709, var(--space-950) 44px);
+    box-shadow: 0 18px 36px #000c;
+    clip-path: inset(0 -40px -60px);
+    transition: clip-path 0.18s ease-out;
+}
+
+@starting-style {
+    .user-menu > .header-menu-list {
+        clip-path: inset(0 -40px 100%);
+    }
+}
+
+.site .site-header .user-menu > .header-menu-list > :is(a, button) {
+    padding: 11px 16px;
+    text-align: right;
+}
+
+.site .site-header .user-menu > .header-menu-list > :is(a, button):is(:hover, :focus-visible) {
+    background: linear-gradient(270deg, #e3111f4d, transparent 85%);
 }
 
 .site-footer {
@@ -9245,7 +9298,7 @@ button.playable.picked .art {
     gap: 10px;
     padding: 20px 24px 24px;
     border-top: 1px solid #ffffff14;
-    background: #05060bcc;
+    background: #05060b;
     color: var(--steel-500);
     font: 600 12px/1 var(--display);
     letter-spacing: 0.14em;
@@ -9259,6 +9312,25 @@ button.playable.picked .art {
 
 .site-footer a:hover {
     color: var(--amber);
+}
+
+/* where the header shows the pages' names, the footer stays in the window too */
+@media (min-width: 1001px) {
+    /* what the keyboard or a link brings into view stays clear of it */
+    :root:has(.site) {
+        scroll-padding-bottom: var(--site-footer-height);
+    }
+
+    .site {
+        --site-bars-height: calc(var(--site-header-height) + var(--site-footer-height));
+    }
+
+    /* under the header, whose menus may reach down to it */
+    .site-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 29;
+    }
 }
 
 .site :is(button, .button):not(.link) {
@@ -11633,11 +11705,11 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     margin: 0;
 }
 
-/* a screen each: a page starts where the one before it ends, under the header that stays on top */
+/* a screen each: a page starts where the one before it ends, clear of the header and the footer that stay */
 .home-page {
     display: grid;
     align-content: center;
-    min-height: calc(100svh - var(--site-header-height));
+    min-height: calc(100svh - var(--site-bars-height));
     padding: clamp(20px, 3.5svh, 32px) 0;
 }
 
@@ -11807,7 +11879,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     position: relative;
     flex: 1 1 0;
     min-width: 0;
-    max-width: max(560px, (100svh - var(--site-header-height) - 64px) * 940 / 700);
+    max-width: max(560px, (100svh - var(--site-bars-height) - 64px) * 940 / 700);
     aspect-ratio: 940 / 700;
 }
 
@@ -11973,7 +12045,7 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 
 .home-welcome {
     /* as high as the quote and the bar leave of the screen */
-    --trailer-width: min(100%, max(440px, (72svh - var(--site-header-height) - 216px) * 16 / 9));
+    --trailer-width: min(100%, max(440px, (72svh - var(--site-bars-height) - 216px) * 16 / 9));
     display: grid;
     justify-items: center;
     gap: clamp(20px, 3.4svh, 36px);
@@ -12662,7 +12734,11 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     gap: 14px;
 }
 
-@media (max-height: 780px) and (min-width: 1001px) {
+@media (max-height: 840px) and (min-width: 1001px) {
+    .home-page {
+        padding-block: 16px;
+    }
+
     .quote {
         padding-block: 3svh;
     }
@@ -12676,7 +12752,25 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     }
 
     .home-welcome {
-        --trailer-width: max(360px, (78svh - var(--site-header-height) - 196px) * 16 / 9);
+        --trailer-width: max(300px, (78svh - var(--site-bars-height) - 208px) * 16 / 9);
+    }
+
+    .site .move-panel {
+        min-height: min(524px, 100svh - var(--site-bars-height) - 32px);
+    }
+
+    .site .ships-log-sheet {
+        /* what the days above the entry and the gauges below it leave of the screen */
+        --entry-height: calc(100svh - var(--site-bars-height) - 310px);
+        padding-block: 12px;
+    }
+
+    .ships-log-entry {
+        min-height: min(40svh, var(--entry-height));
+    }
+
+    .ships-log-picture img {
+        max-height: clamp(200px, var(--entry-height), 38svh);
     }
 
     .ships-log-text {
@@ -14142,16 +14236,75 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
         order: 1;
     }
 
-    .site-header-inner :is(.site-menu-button, .user-menu-button, .button):not(.link) {
+    .site-header-inner .button:not(.link) {
         min-height: 38px;
     }
 
-    .site .header-menu-list {
-        top: calc(100% + 14px);
+    .site .site-header .user-menu > .header-menu-list > :is(a, button) {
+        padding-block: 15px;
     }
 
-    .site .header-menu-list :is(a, button):not(.link) {
-        padding-block: 14px;
+    .site-menu > .header-menu-list {
+        position: fixed;
+        inset: var(--site-header-height) 0 0 auto;
+        width: min(300px, 80vw);
+        padding: 14px 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background: linear-gradient(var(--alert-dim) 60%, transparent) 0 0 / 2px 100% no-repeat,
+        linear-gradient(var(--space-950), #020306);
+        box-shadow: -18px 0 36px #000c;
+        transition: translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), display 0.28s allow-discrete;
+    }
+
+    .site-menu > .header-menu-list[hidden] {
+        display: none;
+        translate: 100%;
+    }
+
+    @starting-style {
+        .site-menu > .header-menu-list:not([hidden]) {
+            translate: 100%;
+        }
+    }
+
+    .site .site-header .site-menu > .header-menu-list > a {
+        padding: 19px 28px;
+        font-size: 15px;
+        letter-spacing: 0.18em;
+    }
+
+    .site-menu > .header-menu-list > a:is(:hover, :focus-visible) {
+        background: linear-gradient(90deg, #e3111f33, transparent 70%);
+    }
+
+    .site-menu > .header-menu-list > a.active {
+        background: radial-gradient(ellipse 50% 50% at 50% 50%, #ffd9d4 0 12%, #ff3b2f 34%, transparent) 0 0 / 2px 100% no-repeat,
+        radial-gradient(ellipse 110px 60% at 0 50%, #e3111f73, transparent);
+    }
+
+    /* the page behind the open drawer: a press on it closes the drawer and does nothing else */
+    .site-header::after {
+        content: '';
+        position: fixed;
+        inset: var(--site-header-height) 0 0;
+        z-index: -1;
+        background: #020306b3;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.28s, visibility 0.28s;
+    }
+
+    .site-header:has(.site-menu-button[aria-expanded='true'])::after {
+        opacity: 1;
+        visibility: visible;
+    }
+}
+
+/* a drag beside the open drawer leaves the page where it is; a mouse's scrollbar would go and shift the page */
+@media (max-width: 1000px) and (pointer: coarse) {
+    :root:has(.site-menu-button[aria-expanded='true']) {
+        overflow: hidden;
     }
 }
 
@@ -14162,7 +14315,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
 
     .site-header-inner {
         width: calc(100% - 32px);
-        min-height: 54px;
     }
 
     .site-header .brand {
@@ -14204,10 +14356,6 @@ label.ban-face:is(:has(input:enabled):hover, :has(input:focus-visible)) .ban-por
     .play-links,
     .play-links > :is(button, .button) {
         width: 100%;
-    }
-
-    .site-header-inner .user-menu-button:not(.link) {
-        padding-inline: 10px;
     }
 
     .site .games li,
