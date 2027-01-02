@@ -223,7 +223,7 @@ function ModeSwitch({label, mode, pass, forAll, onChange}: {
 }) {
     const on = mode === pass;
     return (
-        <button type="button" role={forAll ? 'checkbox' : 'switch'} className={`mode-switch cf${pass === 'PASS' ? '' : ' wide'}`}
+        <button type="button" role={forAll ? 'checkbox' : 'switch'} className="mode-switch cf"
                 aria-label={label} aria-checked={mode === null ? 'mixed' : on}
                 onClick={() => onChange(on ? 'ASK' : pass)}>
             {mode === null ? '\u00a0' : MODE_LABELS[on ? pass : 'ASK']}

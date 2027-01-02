@@ -12,11 +12,16 @@ const strategic = 'SkillCardType:STRATEGIC_PLANNING';
 // the defaults the server keeps, and the PUTs it got; `linked`: the providers that log him in, of Google and Discord
 function stubServer(defaults: Record<string, string>, linked: string[] = []) {
   const saved: unknown[] = [];
+  let me = { id: 'helo', name: 'Helo', settings: {} };
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string, init?: { method?: string; body?: string }) => {
       if (path === '/api/me') {
-        return new Response(JSON.stringify({ id: 'helo', name: 'Helo', settings: {} }), { status: 200 });
+        if (init?.method === 'PUT') {
+          const { name } = JSON.parse(init.body ?? '{}');
+          me = { ...me, name: name.trim() };
+        }
+        return new Response(JSON.stringify(me), { status: 200 });
       }
       if (path === '/api/me/auto-pass' && init?.method === 'PUT') {
         const body = JSON.parse(init.body ?? '{}');
@@ -52,6 +57,37 @@ function renderPage(at = '/settings') {
     </QueryClientProvider>,
   );
 }
+
+describe('the name in the settings', () => {
+  it('is saved by a button that is there only while it differs from the saved one', async () => {
+    document.cookie = 'XSRF-TOKEN=token';
+    stubServer({});
+    renderPage();
+    const name = await screen.findByRole('textbox', { name: 'Name' });
+    await waitFor(() => expect(name).toHaveValue('Helo'));
+    const save = () => screen.queryByRole('button', { name: 'Save' });
+    expect(save()).toBeNull();
+
+    fireEvent.change(name, { target: { value: 'Karl' } });
+    expect(save()).toBeEnabled();
+    fireEvent.change(name, { target: { value: 'Helo' } });
+    expect(save()).toBeNull();
+    expect(screen.queryByText('Saved.')).toBeNull();
+
+    fireEvent.change(name, { target: { value: ' ' } });
+    expect(save()).toBeDisabled();
+
+    fireEvent.change(name, { target: { value: 'Karl' } });
+    fireEvent.click(save()!);
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(save()).toBeNull();
+    expect(name).toHaveValue('Karl');
+
+    fireEvent.change(name, { target: { value: 'Karl Agathon' } });
+    expect(save()).toBeEnabled();
+    expect(screen.queryByText('Saved.')).toBeNull();
+  });
+});
 
 describe('the logins in the settings', () => {
   const posts = () => vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'POST').map(([path]) => path);

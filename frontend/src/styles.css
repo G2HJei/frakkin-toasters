@@ -5027,10 +5027,6 @@ button.playable.picked .art {
     cursor: pointer;
 }
 
-:is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch.wide:not(.link) {
-    min-width: 104px;
-}
-
 :is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch[aria-checked='true']:not(.link),
 :is(.auto-pass-dialog, .auto-pass-defaults) button.mode-switch[aria-checked='true']:not(.link):is(:hover, :focus-visible):not(:disabled) {
     --edge: #ffdc97;
@@ -9560,10 +9556,22 @@ select:not([multiple]),
     gap: 12px;
 }
 
-.form-actions {
+/* as wide without its button as with it, or the input shrinks or wraps under its label once the user types */
+.settings-name {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 0.5rem;
+    width: 18.5rem;
+    max-width: 100%;
+}
+
+.settings-name input {
+    width: 13rem;
+    min-width: 0;
+}
+
+.settings-name .saved {
+    color: var(--ok);
 }
 
 .settings-columns {

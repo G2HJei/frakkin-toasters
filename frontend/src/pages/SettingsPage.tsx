@@ -1,27 +1,34 @@
 import {useEffect, useState} from 'react';
 import {useLocation} from 'react-router';
 import {
-  useAutoPassDefaults,
-  useLinkedLogins,
-  useLogins,
-  useMe,
-  useNotificationSettings,
-  useUpdateAutoPassDefaults,
-  useUpdateMe
+    useAutoPassDefaults,
+    useLinkedLogins,
+    useLogins,
+    useMe,
+    useNotificationSettings,
+    useUpdateAutoPassDefaults,
+    useUpdateMe
 } from '../api/queries';
 import {ArtPreview} from '../art/Art';
 import {characterSheetArt} from '../art/images';
 import {
-  BEFORE_CHECK_CARDS,
-  INTERRUPT_CARDS,
-  type PassModes,
-  QUORUM_CARDS,
-  RECOMMENDED,
-  RECOMMENDED_TITLE,
-  skippableAbilities,
-  withModes,
+    BEFORE_CHECK_CARDS,
+    INTERRUPT_CARDS,
+    type PassModes,
+    QUORUM_CARDS,
+    RECOMMENDED,
+    RECOMMENDED_TITLE,
+    skippableAbilities,
+    withModes,
 } from '../input/autoPass';
-import {abilityToggleOf, AutoPassToggles, cardToggles, quorumToggleOf, type Section, tiebreakToggle} from '../input/AutoPassToggles';
+import {
+    abilityToggleOf,
+    AutoPassToggles,
+    cardToggles,
+    quorumToggleOf,
+    type Section,
+    tiebreakToggle
+} from '../input/AutoPassToggles';
 import {constantLabel} from '../labels/describe';
 import {useHoldReload} from '../live/newBuild';
 import {NotificationSwitches} from '../notifications/NotificationSwitches';
@@ -35,7 +42,8 @@ export function SettingsPage() {
     const update = useUpdateMe();
     const [name, setName] = useState<string | null>(null);
     const shown = name ?? me.data?.name ?? '';
-    useHoldReload(shown.trim() !== (me.data?.name ?? ''));
+    const changed = shown.trim() !== (me.data?.name ?? '');
+    useHoldReload(changed);
     const {hash} = useLocation();
     const filled = [useLogins(), useLinkedLogins(), useNotificationSettings(), useAutoPassDefaults()].every((query) => !query.isPending);
     // The router doesn't scroll to an anchor by itself: a notification mail links to #notifications, and a provider comes
@@ -50,8 +58,6 @@ export function SettingsPage() {
         <main className="page">
             <header className="page-head">
                 <h1 className="label">Settings</h1>
-                <p className="muted">Your name is what the other users see: in the user list, the lobbies, the games and
-                    their chat.</p>
             </header>
             <div className="settings-columns">
                 <div>
@@ -59,14 +65,26 @@ export function SettingsPage() {
                         className="panel form-panel"
                         onSubmit={(event) => {
                             event.preventDefault();
-                            update.mutate({name: shown});
+                            if (changed) {
+                                update.mutate({name: shown});
+                            }
                         }}
                     >
-                        <label className="field">
-                            <span className="field-name">Name</span>
-                            <input value={shown} maxLength={40} onChange={(event) => setName(event.target.value)}
-                                   aria-label="name"/>
-                        </label>
+                        <div className="field">
+                            <label className="field-name" htmlFor="settings-name">Name</label>
+                            <div className="settings-name">
+                                <input id="settings-name" value={shown} maxLength={40}
+                                       onChange={(event) => setName(event.target.value)}/>
+                                {changed ? (
+                                    <button type="submit" className="primary" disabled={update.isPending || !shown.trim()}>
+                                        Save
+                                    </button>
+                                ) : (
+                                    update.isSuccess && <span className="saved" role="status">Saved.</span>
+                                )}
+                            </div>
+                        </div>
+                        {update.error && <p className="error">{update.error.message}</p>}
                         {me.data?.email && (
                             <div className="field">
                                 <span className="field-name">Email</span>
@@ -76,13 +94,6 @@ export function SettingsPage() {
                                 </span>
                             </div>
                         )}
-                        <div className="form-actions">
-                            <button type="submit" className="primary" disabled={update.isPending || !shown.trim()}>
-                                Save
-                            </button>
-                            {update.isSuccess && <span className="muted">Saved.</span>}
-                        </div>
-                        {update.error && <p className="error">{update.error.message}</p>}
                     </form>
                     <LinkedLogins/>
                     <section id="notifications" className="panel form-panel notification-settings"
