@@ -84,20 +84,24 @@ test('the bots say their plans in the chat and answer a person, who types one wi
   const plans = chat.locator('.chat-line.bot');
   const hers = chat.locator('.chat-line:not(.bot)');
 
-  // she plays on until a bot has something to say: a skill check comes within a few turns. The bots go on by themselves,
-  // so what she reaches for may be gone: she then tries the next input
+  // she plays on until a bot has something to say: a skill check comes within a few turns. And until the game asks her
+  // something outside an interrupt window, where the bots don't speak, so her question below would wait for her own
+  // answer to the window. The bots go on by themselves, so what she reaches for may be gone: she then tries the next
+  // input
   kara.page.setDefaultTimeout(5_000);
   const random = generator(1);
   const answers = inputOf(kara.page).getByRole('group', { name: 'answers' });
+  const interrupts = inputOf(kara.page).filter({ hasText: /interrupt card|may still be played|tied cards|Change of Plans/i });
   await expect(async () => {
-    if ((await plans.count()) === 0) {
-      await expect(answers).toBeVisible({ timeout: BOTS_TIME });
-      await expect(inputOf(kara.page)).toHaveAttribute('aria-busy', 'false');
+    await expect(answers).toBeVisible({ timeout: BOTS_TIME });
+    await expect(inputOf(kara.page)).toHaveAttribute('aria-busy', 'false');
+    const heard = (await plans.count()) > 0 && (await interrupts.count()) === 0;
+    if (!heard) {
       const before = await signature(kara.page);
       await answer(kara.page, random);
       await expect.poll(() => signature(kara.page), { timeout: BOTS_TIME }).not.toBe(before);
     }
-    expect(await plans.count()).toBeGreaterThan(0);
+    expect(heard).toBe(true);
   }).toPass({ timeout: 4 * 60_000, intervals: [0] });
 
   // a denial fits at any moment
