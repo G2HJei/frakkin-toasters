@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnswerPopover } from './AnswerPopover';
 import { AnsweringContext, offerOf, type Offer } from './boardAnswers';
+import { useCardViewChoice } from './cardView';
 import { useSelection } from './selection';
 import { Table, tableContext } from '../table/tableContext';
 import type { GameProjection, InputProjection } from '../wire/types';
@@ -27,7 +28,10 @@ const projection = {
   },
 } as unknown as GameProjection;
 
-beforeEach(() => useSelection.getState().clear());
+beforeEach(() => {
+  useSelection.getState().clear();
+  useCardViewChoice.getState().set('CAROUSEL');
+});
 
 describe('the popover of a stack', () => {
   it('offers only the lit ships of the stack clicked, each picked as a click on it would', () => {
@@ -141,6 +145,30 @@ describe('the popover of a stack', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use an ability on the roll: Hotshot · Strategic Planning 3' }));
     expect(onMove).not.toHaveBeenCalled();
     expect(useSelection.getState().asking?.move.event).toEqual(hotshot);
+  });
+
+  it('switches the cards an answer costs to tiles, where the one picked stays picked', () => {
+    const [bait, repair] = [{ type: 'BAIT', value: 0 }, { type: 'REPAIR', value: 1 }];
+    const give = (targetPlayerNumber: number, card: unknown) => ({ kind: 'PoliticallyAdroitEvent', playerNumber: 1, targetPlayerNumber, card });
+    const players = [{ number: 1, character: 'ELLEN_TIGH', skillCards: { count: 2, cards: [bait, repair] } }, { number: 2, character: 'LAURA_ROSLIN' }, { number: 3, character: 'GAIUS_BALTAR' }];
+    const events = [2, 3].flatMap((target) => [give(target, bait), give(target, repair)]);
+    const input = { kind: 'Decide', player: 1, action: 'PoliticallyAdroitEvent', constraints: [], topic: null, answers: { events, shapes: [] } };
+    const onMove = vi.fn();
+    render(
+      <Table.Provider value={tableContext({ ...projection, players, input } as unknown as GameProjection, false, 1)}>
+        <AnswerPopover onMove={onMove} />
+      </Table.Provider>,
+    );
+    act(() => useSelection.getState().pick({ type: 'player', playerNumber: 2 }, { x: 10, y: 20 }));
+    const popover = screen.getByRole('dialog', { name: 'answers here' });
+
+    fireEvent.click(within(popover).getByRole('button', { name: 'Repair 1' }));
+    fireEvent.click(within(popover).getByRole('button', { name: 'Tiles' }));
+    expect(within(popover).getByRole('button', { name: 'Repair 1' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(within(popover).getByRole('button', { name: 'Stacked' }));
+    expect(within(popover).getByRole('button', { name: 'Repair 1' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(within(popover).getByRole('button', { name: 'Confirm' }));
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: give(2, repair) }), give(2, repair));
   });
 
   it("shows the stack's picked ships pressed among its lit ones, a click taking one back", () => {

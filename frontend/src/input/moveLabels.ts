@@ -175,6 +175,11 @@ export function placeState(place: Place | null, number: number, all: boolean, nu
   return numbered ? `${name} ${number}` : name;
 }
 
+/** What puts a card in its next place. */
+export function placeAct(next: Place | null): string {
+  return next === null ? 'Take back' : next === 'top' ? 'To the top' : 'To the bottom';
+}
+
 /** The words of a part of `kind`'s answers: its event's own where it has them, otherwise its component's. */
 export function partLabels(kind: string | null | undefined, key: string): (typeof PART_LABELS)[string] | undefined {
   return PART_LABELS[`${kind}.${key}`] ?? PART_LABELS[key];

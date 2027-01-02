@@ -189,6 +189,18 @@ sent as the engine listed it.
     ships, locations or damage tokens is picked so in any case (`picksByPart`: "Communications"), as the board picks them
     one at a time.
   - Anything else: a row each, with the images of what it names or does (`input/answerArt.ts`).
+- **A picker's cards are read where they are picked** (`input/CardRow.tsx`), in the panel as beside a click on the board,
+  in one of three views. A button goes over them for every picker at once, and the browser remembers the one picked
+  (`input/cardView.tsx`); until then the mobile layout has the carousel and the others the stack:
+  - the carousel, one row that scrolls sideways and brings in a card picked out of its sight, e.g. in the hand;
+  - small tiles with a preview;
+  - the stack (`input/CardStack.tsx`), where the cards lie on one another like a mat's, in piles. In each the card under
+    the mouse is in full, else the one used or picked last, else its last one: always one, so that the buttons under it
+    stay where they are. What tells a card's state shows while it is covered. A tap on a covered card only opens it, and
+    the next one picks it, as does the button under it.
+- **Answers that each name a card of their own and something else** (`wordedCards`) are such cards too, with the whole
+  answer on each, and a row each in place of the tiles. Images without a text to read, damage tokens, are tiles in every
+  view.
 - **Ships that read the same are interchangeable**: such answers show once, the first (`withoutAlike`), and two of one
   type are told apart by where they are, then by pilot and damage. A civilian ship in space is never alike: it is its
   number in its area's pile, with its cargo when the deciding player looked at it (`input/shipsApart.ts`).

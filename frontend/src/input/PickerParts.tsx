@@ -1,13 +1,14 @@
 // What the pickers of the answers share: the name above them, the count of what is picked beside their buttons, the hold
 // a pick has on the input's Pass, and the picker of one card.
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react';
-import { ArtImg, ArtStrip } from '../art/Art';
+import { ArtStrip } from '../art/Art';
 import type { ArtRef } from '../art/images';
 import { Words } from '../art/Words';
 import { stagedPart } from '../labels/describe';
 import type { Move } from './answers';
 import { hoverProps } from './boardAnswers';
-import { type FullCard, FullHand } from './FullHand';
+import { CardFace, CardRow, isReadable } from './CardRow';
+import { CardViewSwitch, useSmallCards } from './cardView';
 import { useChosen } from './selection';
 
 /**
@@ -70,66 +71,79 @@ export function usePassHeld(): boolean {
 }
 
 /** A card that is an answer: a click picks it, and the picker's button sends its move. */
-export interface AnswerCard extends FullCard {
+export interface AnswerCard {
+  art: ArtRef | null;
+  label: string;
+  // the label says more of the answer than the card
+  worded?: boolean;
+  title?: string;
   move: Move;
+  onClick(): void;
+}
+
+/** A card that can't be picked, with the reason. */
+export interface LeftCard {
+  art: ArtRef | null;
+  label: string;
+  note: string;
 }
 
 /** Cards of which one is picked, then sent by the button under them. A click on the picked one lets go of it. */
-export function OneCardPicker({ cards, left = [], look, title, heading, sendLabel, counted = false }: {
+export function OneCardPicker({ cards, left = [], look, title, sendLabel, counted = false, rows }: {
   cards: AnswerCard[];
-  // cards that can't be picked, after the others, each with the reason as its title
-  left?: FullCard[];
+  // after the others
+  left?: LeftCard[];
   look: 'hand' | 'choice';
-  title: string;
-  heading?: ReactNode;
+  title?: ReactNode;
   sendLabel: string;
   counted?: boolean;
+  // the answers as rows, which send by themselves, in place of small cards and their button
+  rows?: ReactNode;
 }) {
-  const [picked, setPicked] = useState<number | null>(null);
+  const asRows = useSmallCards() && rows !== undefined;
+  const readable = cards.some((card) => isReadable(card.art));
+  const [own, setPicked] = useState<number | null>(null);
+  const picked = asRows ? null : own;
   useHoldsPass(picked !== null);
   useChosen(picked === null ? null : cards[picked].move);
-  const toggle = (at: number) => setPicked(picked === at ? null : at);
-  const buttons = (before?: () => void) => (
+  const tiles = (
     <>
-      <button type="button" className="primary" disabled={picked === null} onClick={() => {
-        if (picked !== null) {
-          before?.();
-          cards[picked].onClick();
-        }
-      }}>
-        {sendLabel}
-      </button>
-      {/* a pick of the hand disables the Pass: the way back to it is in sight */}
-      {look === 'hand' && (
-        <button type="button" className="link" disabled={picked === null} onClick={() => setPicked(null)}>
-          Clear
-        </button>
-      )}
-      {counted && <PickCount picked={picked === null ? 0 : 1} most={1} ok={picked !== null} />}
-    </>
-  );
-  return (
-    <>
-      <div className={look === 'hand' ? 'picker hand-cards' : 'choice-cards'}>
+      {title}
+      <CardRow className="picker one-card" picked={String(picked)} readable={readable}>
         {cards.map((card, at) => (
           <button key={at} type="button" className={`tile card-pick ${look}-card ${picked === at ? 'picked' : ''}`.trim()} aria-label={card.label}
-                  aria-pressed={picked === at} title={card.title} onClick={() => toggle(at)} {...hoverProps(card.move)}>
-            {card.art && <ArtImg art={card.art} />}
-            <span className="pick-label">{card.label}</span>
+                  aria-pressed={picked === at} title={card.title} onClick={() => setPicked(picked === at ? null : at)} {...hoverProps(card.move)}>
+            <CardFace art={card.art} label={card.label} worded={card.worded} />
           </button>
         ))}
         {left.map((card, at) => (
           <div key={`left:${at}`} className="tile card-pick card-left">
-            {card.art && <ArtImg art={card.art} />}
-            <span className="pick-label">{card.label}</span>
-            <span className="left-note">{card.title}</span>
+            <CardFace art={card.art} label={card.label} />
+            <span className="left-note">{card.note}</span>
           </div>
         ))}
-      </div>
+      </CardRow>
+    </>
+  );
+  return (
+    <>
+      {asRows ? rows : tiles}
       <div className="actions">
-        {buttons()}
-        <FullHand title={title} heading={heading} actions={buttons}
-                  sections={[{ cards: [...cards.map((card, at) => ({ ...card, pressed: picked === at, onClick: () => toggle(at) })), ...left] }]} />
+        {!asRows && (
+          <>
+            <button type="button" className="primary" disabled={picked === null} onClick={() => picked !== null && cards[picked].onClick()}>
+              {sendLabel}
+            </button>
+            {/* a pick of the hand disables the Pass: the way back to it is in sight */}
+            {look === 'hand' && (
+              <button type="button" className="link" disabled={picked === null} onClick={() => setPicked(null)}>
+                Clear
+              </button>
+            )}
+            {counted && <PickCount picked={picked === null ? 0 : 1} most={1} ok={picked !== null} />}
+          </>
+        )}
+        {readable && <CardViewSwitch rows={rows !== undefined} />}
       </div>
     </>
   );

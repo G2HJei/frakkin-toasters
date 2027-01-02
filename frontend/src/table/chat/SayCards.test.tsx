@@ -116,18 +116,6 @@ describe('saying the cards for a skill check', () => {
     expect(say).toHaveBeenLastCalledWith("I'm playing 1 low");
   });
 
-  it('says them from the cards at full size too', () => {
-    const { calls } = renderInput(game(NOW));
-    pick('Full size');
-    const dialog = within(screen.getByRole('dialog'));
-    fireEvent.click(dialog.getByRole('button', { name: 'Launch Scout 1' }));
-
-    expect(dialog.getByText("I'm playing 1 low")).toBeInTheDocument();
-    fireEvent.click(dialog.getByRole('button', { name: 'Confirm' }));
-
-    expect(calls).toEqual(["I'm playing 1 low", into([CARDS[2]])]);
-  });
-
   it('goes back to what the cards are', () => {
     renderInput(game(NOW));
     pick('Executive Order 5');

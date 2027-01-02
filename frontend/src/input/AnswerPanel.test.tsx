@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnswerPanel, choiceCardKeys } from './AnswerPanel';
+import { useCardViewChoice } from './cardView';
 import { useSelection } from './selection';
 import { NO_CONTEXT, optionParts, partsText } from '../labels/describe';
 import { Table, tableContext } from '../table/tableContext';
@@ -29,7 +30,10 @@ function renderPanel(projection: GameProjection) {
 
 const decision = (action: string) => ({ kind: 'Single', event: { kind: 'PlayerDecisionEvent', playerNumber: 1, action, eventConstraints: [] } });
 
-beforeEach(() => useSelection.getState().clear());
+beforeEach(() => {
+  useSelection.getState().clear();
+  useCardViewChoice.getState().set('CAROUSEL');
+});
 
 const count = (container: HTMLElement) => container.querySelector('.pick-count');
 const titles = (container: HTMLElement) => [...container.querySelectorAll('.group-title')].map((title) => title.textContent);
@@ -281,54 +285,6 @@ describe('the answers', () => {
     // a pair: the others are closed
     expect(screen.getByRole('button', { name: 'Launch Scout 3' })).toBeDisabled();
     fireEvent.click(send);
-    const listed = { kind: 'EngineRoomEvent', playerNumber: 1, discardCard1: hand[0], discardCard2: hand[1] };
-    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: listed }), listed);
-  });
-
-  it("pick a shape's cards full size, the panel's tiles pressed alike, and send them from there", () => {
-    const cards = [card('REPAIR', 1), card('CONSOLIDATE_POWER', 2), card('BAIT', 0)];
-    const example = { kind: 'DiscardSkillCardsEvent', playerNumber: 1, cards: [cards[0], cards[1]], discardLimit: 'DISCARD_EXACTLY_2' };
-    const { onMove, container } = renderPanel(
-      game({
-        kind: 'Decide',
-        player: 1,
-        action: 'DiscardSkillCardsEvent',
-        constraints: ['DISCARD_EXACTLY_2'],
-        answers: { events: [], shapes: [{ example, pick: { kind: 'SkillCardPick', component: 'cards', cards, min: 2, max: 2, ordered: false, minStrength: 0 } }] },
-      }),
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
-    const full = within(screen.getByRole('dialog', { name: 'Discard Skill Cards' }));
-    // sorted as the panel's tiles, as the hand lies
-    const labels = (tiles: NodeListOf<Element>) => [...tiles].map((tile) => tile.getAttribute('aria-label'));
-    expect(labels(screen.getByRole('dialog').querySelectorAll('button.full-card'))).toEqual(labels(container.querySelectorAll('.pick-widget .card-pick')));
-    fireEvent.click(full.getByRole('button', { name: 'Bait 0' }));
-    fireEvent.click(full.getByRole('button', { name: 'Repair 1' }));
-    expect(full.getByText('2 of 2 selected')).toBeInTheDocument();
-    expect(container.querySelector('.pick-widget .card-pick[aria-label="Bait 0"]')).toHaveAttribute('aria-pressed', 'true');
-
-    fireEvent.click(full.getByRole('button', { name: 'Confirm' }));
-    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ pick: expect.anything() }), { ...example, cards: [card('BAIT', 0), card('REPAIR', 1)] });
-    expect(screen.queryByRole('dialog', { name: 'Discard Skill Cards' })).toBeNull();
-  });
-
-  it("pick the Engine Room's two cards full size, held to the answers as in the panel", () => {
-    const hand = [card('REPAIR', 1), card('BAIT', 0), card('EXECUTIVE_ORDER', 2), card('LAUNCH_SCOUT', 3)];
-    const { onMove } = renderPanel(game(engineRoom(hand)));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
-    const full = within(screen.getByRole('dialog', { name: 'Engine Room' }));
-    fireEvent.click(full.getByRole('button', { name: 'Bait 0' }));
-    fireEvent.click(full.getByRole('button', { name: 'Repair 1' }));
-    expect(full.getByRole('button', { name: 'Launch Scout 3' })).toBeDisabled();
-    // closed, the panel holds the same picks
-    fireEvent.click(full.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Repair 1' })).toHaveAttribute('aria-pressed', 'true');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Activate' }));
     const listed = { kind: 'EngineRoomEvent', playerNumber: 1, discardCard1: hand[0], discardCard2: hand[1] };
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: listed }), listed);
   });
@@ -669,7 +625,7 @@ describe('the answers', () => {
 });
 
 describe('a card of the hand to pick', () => {
-  const tiles = (container: HTMLElement) => [...container.querySelectorAll('.hand-cards button.hand-card')] as HTMLElement[];
+  const tiles = (container: HTMLElement) => [...container.querySelectorAll('.card-row button.hand-card')] as HTMLElement[];
   // Ellen Tigh's hand, with a card twice
   const hand = [card('LAUNCH_SCOUT', 1), card('CONSOLIDATE_POWER', 2), card('EXECUTIVE_ORDER', 1), card('CONSOLIDATE_POWER', 2)];
   const holding = (input: unknown, extra: Partial<GameProjection> = {}): GameProjection =>
@@ -741,25 +697,6 @@ describe('a card of the hand to pick', () => {
     expect(screen.getByRole('button', { name: 'Pass' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: play }), play);
-  });
-
-  it('opens full size, where a click on a copy picks the card too', () => {
-    const { onMove, container } = renderPanel(holding(adroit(distinctCards.map((given) => give(2, given)))));
-
-    fireEvent.click(container.querySelector('button.section-head')!);
-    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
-    const dialog = screen.getByRole('dialog', { name: 'Give a Skill Card' });
-    const full = [...dialog.querySelectorAll('button.full-card')] as HTMLElement[];
-    expect(full.map((tile) => tile.getAttribute('aria-label'))).toEqual(tiles(container).map((tile) => tile.getAttribute('aria-label')));
-
-    fireEvent.click(full[1]);
-    expect(full[1]).toHaveAttribute('aria-pressed', 'true');
-    expect(tiles(container)[1]).toHaveAttribute('aria-pressed', 'true');
-    expect(onMove).not.toHaveBeenCalled();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
-    const consolidate = give(2, card('CONSOLIDATE_POWER', 2));
-    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: consolidate }), consolidate);
-    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('shows each copy among the values of a part, when a target is picked too', () => {
@@ -864,6 +801,23 @@ describe('cards to put back on a deck', () => {
     expect(send).toBeDisabled();
   });
 
+  it('say in a stack, covered or not, where each goes, and what the button under one tapped open does', () => {
+    useCardViewChoice.getState().set('STACK');
+    const { container } = renderPanel(gasCloud([food, reunite]));
+    const act = () => container.querySelector('.cascade-act')!;
+    const said = () => [...container.querySelectorAll('.place-slot')].map((slot) => slot.textContent);
+
+    fireEvent(tile('Food Shortage'), Object.assign(new MouseEvent('pointerdown', { bubbles: true }), { pointerType: 'touch' }));
+    fireEvent.click(tile('Food Shortage'), { detail: 1 });
+    expect(said()).toEqual(['Undecided', 'Undecided']);
+    expect(act()).toHaveTextContent('To the top');
+    fireEvent.click(act());
+    expect(act()).toHaveTextContent('To the bottom');
+    fireEvent.click(act());
+    expect(said()).toEqual(['Bottom 1', 'Undecided']);
+    expect(act()).toHaveTextContent('Take back');
+  });
+
   it('go as the one option that places them so', () => {
     const { onMove } = renderPanel(gasCloud([food, reunite, terrorists]));
 
@@ -888,22 +842,6 @@ describe('cards to put back on a deck', () => {
 
     const event = placeEvent([], [food]);
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event }), event);
-  });
-
-  it('place full size, the panel holding the same, and go from there', () => {
-    const { onMove, container } = renderPanel(gasCloud([food, reunite]));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
-    const full = within(screen.getByRole('dialog', { name: 'Put the cards back to the Crisis deck' }));
-    fireEvent.click(full.getByRole('button', { name: 'Reunite the Fleet' }));
-    fireEvent.click(full.getByRole('button', { name: 'Food Shortage' }));
-    fireEvent.click(full.getByRole('button', { name: 'Food Shortage' }));
-    expect(states(container)).toEqual(['Food Shortage: Bottom 1', 'Reunite the Fleet: Top 1']);
-    fireEvent.click(full.getByRole('button', { name: 'Confirm' }));
-
-    const event = placeEvent([reunite], [food]);
-    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event }), event);
-    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   const ordered = (kind: string, component: string, pick: string, cards: string[], count = cards.length, inOrder = true) =>
@@ -954,17 +892,15 @@ describe('cards to put back on a deck', () => {
 describe('answers that each name a card', () => {
   const caprica = (play: string, bottom: string) => ({ kind: 'ResolveCapricaCrisisCardEvent', playerNumber: 1, crisisCardToPlay: play, crisisCardToPutAtBottom: bottom });
 
-  it('show them full size, where one is picked and sent too', () => {
+  it('are picked by it and then sent', () => {
     const answers = [caprica('FOOD_SHORTAGE', 'DETENTE'), caprica('DETENTE', 'FOOD_SHORTAGE')];
     const { onMove } = renderPanel(game({ kind: 'Decide', player: 1, action: 'ResolveCapricaCrisisCardEvent', constraints: [], answers: { events: answers, shapes: [] } }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Détente' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Détente' }));
     expect(onMove).not.toHaveBeenCalled();
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Resolve' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
 
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: answers[1] }), answers[1]);
-    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   const visions = (play: string, bottom: string) => ({ kind: 'Single', event: { kind: 'ReligiousVisionsEvent', playerNumber: 1, crisisCardToPlay: play, crisisCardToPutAtBottom: bottom } });
@@ -994,20 +930,19 @@ describe('answers that each name a card', () => {
     expect(container.querySelector('.card-choice')?.textContent).toMatch(/^Choose the Mutiny Card to play/);
     expect([...container.querySelectorAll('button.choice-card')].map((tile) => tile.getAttribute('aria-label'))).toEqual(['Controversial Speech', 'Weapons Armed']);
     expect(screen.getByRole('button', { name: 'Weapons Armed' })).toHaveAttribute('title', 'Pick Weapons Armed to play, with Controversial Speech, Set the Agenda and Blackmail put at the bottom');
-    expect([...container.querySelectorAll('.card-left')].map((tile) => tile.textContent)).toEqual(["Set the Agendacan't be played now", "Blackmailcan't be played now"]);
-    expect(choiceCardKeys(projection.input, tableContext(projection, false, 1)).size).toBe(4);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
-    const full = within(screen.getByRole('dialog', { name: 'Choose the Mutiny Card to play' }));
-    expect(full.getByRole('button', { name: 'Weapons Armed' })).toBeEnabled();
-    expect(full.getByRole('button', { name: 'Blackmail' })).toBeDisabled();
+    expect([...container.querySelectorAll('.card-left')].map((tile) => [tile.querySelector('img')?.getAttribute('alt'), tile.textContent])).toEqual([
+      ['Set the Agenda', "can't be played now"],
+      ['Blackmail', "can't be played now"],
+    ]);
+    expect(choiceCardKeys(projection.input, tableContext(projection, false, 1), false).size).toBe(4);
+    expect(screen.queryByRole('button', { name: 'Blackmail' })).toBeNull();
   });
 
   describe('of the Quorum Cards Aaron Doral looks at', () => {
     const [speech, probation, food] = ['INSPIRATIONAL_SPEECH', 'PROBATION', 'FOOD_RATIONING'];
     const take = (chosen: string, bottom: string[]) => ({ kind: 'Single', event: { kind: 'TakeQuorumCardEvent', playerNumber: 1, card: chosen, bottom } });
     const asked = (options: unknown[]) => game({ kind: 'Choose', player: 1, options, answers: [] });
-    const keys = (projection: GameProjection) => choiceCardKeys(projection.input, tableContext(projection, false, 1)).size;
+    const keys = (projection: GameProjection) => choiceCardKeys(projection.input, tableContext(projection, false, 1), false).size;
 
     it('show each once, whatever the order of the others', () => {
       const orders = (chosen: string, a: string, b: string) => [take(chosen, [a, b]), take(chosen, [b, a])];
@@ -1023,12 +958,69 @@ describe('answers that each name a card', () => {
     });
   });
 
-  it('that differ in more than cards stay rows', () => {
-    const order = (value: number, target: number) => ({ kind: 'ExecutiveOrderEvent', playerNumber: 1, card: card('EXECUTIVE_ORDER', value), targetPlayerNumber: target });
-    const { container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'ExecutiveOrderEvent', constraints: [], answers: { events: [order(1, 2), order(2, 1)], shapes: [] } }));
+  it('switch to the other views, but not damage tokens, which have no text to read', () => {
+    const damage = (resolved: string, returned: string) => ({ kind: 'ChooseGalacticaDamageEvent', playerNumber: 1, resolved, returned });
+    const decide = (action: string, events: unknown[]) => renderPanel(game({ kind: 'Decide', player: 1, action, constraints: [], answers: { events, shapes: [] } }));
+    decide('ChooseGalacticaDamageEvent', [damage('COMMAND', 'ARMORY'), damage('ARMORY', 'COMMAND')]);
+    expect(screen.getByRole('button', { name: 'Command' })).toHaveTextContent('Command');
+    expect(screen.queryByRole('button', { name: 'Tiles' })).toBeNull();
+    cleanup();
 
-    expect(container.querySelector('.choice-card')).toBeNull();
-    expect(container.querySelectorAll('.chips > button.chip')).toHaveLength(2);
+    decide('ResolveCapricaCrisisCardEvent', [caprica('FOOD_SHORTAGE', 'DETENTE'), caprica('DETENTE', 'FOOD_SHORTAGE')]);
+    fireEvent.click(screen.getByRole('button', { name: 'Détente' }));
+    for (const view of ['Tiles', 'Stacked', 'Carousel']) {
+      fireEvent.click(screen.getByRole('button', { name: view }));
+      expect(screen.getByRole('button', { name: 'Détente' })).toHaveAttribute('aria-pressed', 'true');
+    }
+  });
+
+  describe('and something else', () => {
+    const order = (value: number, target: number) => ({ kind: 'ExecutiveOrderEvent', playerNumber: 1, card: card('EXECUTIVE_ORDER', value), targetPlayerNumber: target });
+    const orders = [order(1, 2), order(2, 1)];
+    const decide = () => renderPanel(game({ kind: 'Decide', player: 1, action: 'ExecutiveOrderEvent', constraints: [], answers: { events: orders, shapes: [] } }));
+    const choiceCards = (container: HTMLElement) => [...container.querySelectorAll('button.choice-card')];
+
+    it('say the whole answer under the card, which is picked and then sent', () => {
+      const { container, onMove } = decide();
+
+      expect(choiceCards(container).map((tile) => tile.textContent)).toEqual(['Executive Order 1 · Laura Roslin', 'Executive Order 2 · William Adama']);
+      fireEvent.click(choiceCards(container)[1]);
+      expect(onMove).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: orders[1] }), orders[1]);
+    });
+
+    it('are rows that send at once in small, where a card picked before holds nothing', () => {
+      const { container, onMove } = decide();
+
+      fireEvent.click(choiceCards(container)[0]);
+      fireEvent.click(screen.getByRole('button', { name: 'List' }));
+      expect(choiceCards(container)).toEqual([]);
+      expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
+      fireEvent.click(container.querySelectorAll('.chips > button.chip')[1]);
+      expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: orders[1] }), orders[1]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Stacked' }));
+      expect(choiceCards(container)).toHaveLength(2);
+    });
+
+    it('are so as options of a choice too, whose images above show no card twice', () => {
+      const mutiny = (card: string, target: number) => ({ kind: 'Single', event: { kind: 'GiveMutinyCardToPlayerEvent', targetPlayerNumber: target, card } });
+      const options = [mutiny('SET_THE_AGENDA', 1), mutiny('BLACKMAIL', 2)];
+      const projection = game({ kind: 'Choose', player: 1, options, answers: [] });
+      const { container, onMove } = renderPanel(projection);
+      const shown = (small: boolean) => choiceCardKeys(projection.input, tableContext(projection, false, 1), small).size;
+
+      expect(choiceCards(container).map((tile) => tile.textContent)).toEqual([expect.stringContaining('William Adama'), expect.stringContaining('Laura Roslin')]);
+      expect([shown(false), shown(true)]).toEqual([2, 0]);
+      fireEvent.click(choiceCards(container)[1]);
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ option: 1 }), options[1].event);
+
+      fireEvent.click(screen.getByRole('button', { name: 'List' }));
+      fireEvent.click(container.querySelectorAll('button.option')[0]);
+      expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ option: 0 }), options[0].event);
+    });
   });
 });
 

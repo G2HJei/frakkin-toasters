@@ -3296,7 +3296,7 @@ details[open] > summary::before {
     clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
 }
 
-.playable.picked + .cascade-act {
+.picked + .cascade-act {
     color: var(--dradis-glow);
     background: #1b2b3c;
 }
@@ -4436,32 +4436,12 @@ details[open] > summary::before {
     margin-top: 6px;
 }
 
-:is(.pick-widget, .parts-widget, .hand-cards, .place-widget) .card-pick {
+:is(.pick-widget, .parts-widget, .one-card, .place-widget) .card-pick {
     width: 7.5rem;
 }
 
-:is(.pick-widget, .hand-cards, .place-widget) .card-pick .art {
+:is(.pick-widget, .one-card, .place-widget) .card-pick .art {
     height: 96px;
-}
-
-.card-choice .choice-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
-    gap: 8px;
-}
-
-.card-choice .card-pick {
-    width: auto;
-    max-width: 14rem;
-}
-
-.card-choice .card-pick .art {
-    width: 100%;
-    height: auto;
-}
-
-.card-choice .card-pick .pick-label {
-    font-size: 0.85rem;
 }
 
 .card-pick.card-left :is(.art, .pick-label) {
@@ -4505,16 +4485,6 @@ details[open] > summary::before {
 
 .place-widget .place-slot[data-place='bottom'] {
     color: var(--dradis-glow, var(--accent));
-}
-
-.place-widget .full-card .place-slot {
-    min-height: 34px;
-    font-size: 1rem;
-}
-
-.place-widget .full-card .place-slot .art {
-    height: 30px;
-    width: 30px;
 }
 
 .place-widget .card-pick:disabled:not(.picked) {
@@ -4564,7 +4534,7 @@ details[open] > summary::before {
     grid-column: 1 / -1;
 }
 
-:is(.pick-widget, .full-hand) .order {
+.pick-widget .order {
     position: absolute;
     top: 4px;
     left: 4px;
@@ -4577,110 +4547,303 @@ details[open] > summary::before {
     line-height: 20px;
 }
 
-.full-hand-open {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto;
+.card-carousel {
+    --card-h: clamp(250px, 30cqh, 310px);
+    position: relative;
+    min-width: 0;
 }
 
-.full-hand {
-    --chrome: 190px;
-    --card-w: clamp(min(275px, 100vw - 96px), min(calc((100vw - 96px) / var(--cards, 1) - 26px), calc((100vh - 32px - var(--chrome)) / var(--sections, 1) / 1.58)), 460px);
-    max-width: calc(100vw - 32px);
-    max-height: calc(100vh - 32px);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    overflow: visible;
+.table-main.mobile .card-carousel {
+    --card-h: clamp(270px, 46cqh, 350px);
 }
 
-.full-hand.sided {
-    --chrome: 270px;
+.table-page .answer-pop .card-carousel {
+    --card-h: 250px;
 }
 
-.full-hand::backdrop {
-    background: #050a10c4;
-}
-
-.full-hand-body {
+.card-carousel > .card-row {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-    max-height: calc(100vh - 32px);
-}
-
-.full-hand-head {
-    display: flex;
+    flex-wrap: nowrap;
     align-items: flex-start;
-    gap: 12px;
-}
-
-.full-hand-head h2 {
-    margin: 0;
-}
-
-.full-hand-head .constraint {
-    margin: 4px 0 0;
-}
-
-.full-hand-sections {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-height: 0;
-    overflow-y: auto;
+    gap: 8px;
+    padding-bottom: 6px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 18px;
     scrollbar-width: thin;
     scrollbar-color: var(--steel-500) transparent;
+    mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent);
 }
 
-.full-hand-section .part-name {
-    margin: 0 0 6px;
+.card-carousel[data-before] > .card-row {
+    --fade-l: 18px;
 }
 
-.full-hand-cards {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 12px;
+.card-carousel[data-after] > .card-row {
+    --fade-r: 18px;
 }
 
-.table-page .full-hand button.tile.full-card {
-    --c: 12px;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
+@media (prefers-reduced-motion: no-preference) {
+    .card-carousel > .card-row {
+        scroll-behavior: smooth;
+    }
+}
+
+.card-carousel .card-pick {
+    flex: none;
+    width: auto;
+    max-width: none;
     padding: 6px;
+    scroll-snap-align: start;
 }
 
-.table-page .full-hand button.tile.full-card:is(:hover, :focus-visible):not(:disabled) {
+.card-carousel .card-pick .art {
+    width: auto;
+    max-width: none;
+    height: var(--card-h);
+    border-radius: 8px;
+}
+
+.card-carousel .card-pick .art-card {
+    aspect-ratio: auto 200 / 310;
+}
+
+.card-carousel .pick-label {
+    width: 0;
+    min-width: 100%;
+}
+
+.card-carousel .card-pick .place-slot .art {
+    height: 26px;
+    width: 26px;
+}
+
+.card-carousel .place-slot {
+    min-height: 30px;
+    font-size: 1rem;
+}
+
+.table-page .card-carousel button.card-pick:is(:hover, :focus-visible):not(:disabled, .picked) {
     --edge: var(--dradis-glow);
     outline: none;
 }
 
-.table-page .full-hand button.tile.full-card.picked {
+.table-page .card-carousel button.card-pick.picked {
     --bw: 4px;
 }
 
-.full-card .art {
-    width: var(--card-w);
-    height: auto;
-    border-radius: 8px;
+.card-carousel .pick-mark {
+    top: 12px;
+    font-size: 12px;
+    line-height: 20px;
 }
 
-.full-card-name {
-    display: grid;
-    place-items: center;
-    width: var(--card-w);
-    height: calc(var(--card-w) * 1.55);
-    color: var(--steel-300);
+.card-carousel .order {
+    top: 10px;
+    left: 10px;
+    min-width: 28px;
+    border-radius: 14px;
+    font-size: 16px;
+    line-height: 28px;
+    text-align: center;
 }
 
-.full-hand .actions {
+.card-arrow {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .table-page .card-arrow {
+        --c: 8px;
+        --edge: var(--steel-500);
+        --fill: #1a2129;
+        position: absolute;
+        top: calc(var(--card-h) * 0.34);
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 64px;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        translate: 0 -50%;
+        color: var(--steel-100);
+        cursor: pointer;
+    }
+
+    .table-page .card-arrow.before {
+        left: 0;
+    }
+
+    .table-page .card-arrow.after {
+        right: 0;
+    }
+
+    .table-page .card-arrow:hover {
+        --edge: var(--dradis-glow);
+        --fill: #16263a;
+        color: var(--dradis-glow);
+    }
+}
+
+.card-stack {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+}
+
+/* as wide as it may get, for the piles to fit beside one another */
+.answer-pop:has(.card-pile) {
+    width: 420px;
+}
+
+/* the title's part of a card, and as much more of a covered one as lies under the corners of the next */
+.card-pile {
+    --frame: 3px;
+    --strip: calc(100cqw * 0.245);
+    --lap: 9px;
+    container-type: inline-size;
+    width: 200px;
+    min-width: 0;
+}
+
+.card-slot {
+    position: relative;
+    scroll-margin-bottom: calc(var(--switch-room, 0px) + 6px);
+}
+
+.card-slot + .card-slot {
+    margin-top: calc(-1 * var(--lap));
+}
+
+.card-slot.open + .card-slot {
     margin-top: 0;
+}
+
+.card-slot + .card-slot::before {
+    content: '';
+    position: absolute;
+    inset: -7px var(--frame) auto;
+    height: 9px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.5));
+    pointer-events: none;
+}
+
+.table-page .card-slot > .tile.card-pick {
+    display: flex;
+    gap: 0;
+    width: 100%;
+    padding: var(--frame);
+    border: 0;
+    border-radius: 8px;
+    background: var(--edge, var(--steel-500));
+    clip-path: none;
+}
+
+.table-page .card-slot > button.tile.card-pick::before {
+    display: none;
+}
+
+.table-page .card-slot > button.tile.card-pick:is(:hover, :focus-visible):not(:disabled, .picked) {
+    --edge: var(--dradis-glow);
+    outline: none;
+}
+
+.card-slot > .tile.card-pick .art-card {
+    width: 100%;
+    max-width: none;
+    height: calc(var(--strip) + var(--lap) - var(--frame));
+    object-fit: cover;
+    object-position: top;
+    border-radius: 5px;
+}
+
+.card-slot:last-child > .tile.card-pick .art-card {
+    height: calc(var(--strip) - var(--frame));
+}
+
+.card-slot.open > .tile.card-pick .art-card {
+    height: calc((100cqw - 2 * var(--frame)) * 1.57);
+}
+
+.card-slot:last-child:not(.open) > .tile.card-pick {
+    mask: linear-gradient(#000 calc(100% - 12px), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .card-slot {
+        transition: margin-top 0.15s ease-out;
+    }
+
+    .card-slot > .tile.card-pick .art-card {
+        transition: height 0.15s ease-out;
+    }
+}
+
+/* above the card, where they show while it is covered */
+.card-slot :is(.pick-label, .left-note, .place-slot) {
+    order: -1;
+    width: 100%;
+    padding: 4px 6px;
+    color: var(--steel-100);
+    background: #1a2129;
+}
+
+.place-widget .card-slot .place-slot {
+    min-height: 30px;
+    padding: 2px 6px;
+    font-size: 1rem;
+}
+
+.pick-widget .card-slot .pick-mark {
+    position: static;
+    order: -1;
+    width: 100%;
+    transform: none;
+    border-radius: 0;
+    font-size: 12px;
+    line-height: 20px;
+}
+
+.card-slot .order {
+    top: 2px;
+    left: auto;
+    right: 2px;
+    font-size: 13px;
+    text-align: center;
+}
+
+.card-slot > .card-left {
+    --edge: #2b343f;
+}
+
+.card-slot > .card-left .art {
+    opacity: 1;
+    filter: brightness(0.5);
+}
+
+/* a card seen through would show the one under it */
+.table-page .card-slot > button.tile.card-pick:is(:disabled, .marked):not(.picked) {
+    opacity: 1;
+    filter: brightness(0.75);
+}
+
+.table-page .card-slot > button.tile.card-pick:disabled:not(.picked) {
+    filter: brightness(0.55);
+}
+
+/* its click is the slot's, which opens it */
+.card-slot > button:disabled {
+    pointer-events: none;
+}
+
+.table-page .actions button.link.card-view {
+    margin-left: auto;
+    padding: 0 10px;
 }
 
 .selection-bar {
@@ -8003,10 +8166,6 @@ button.playable.picked .art {
 
 .table-page .say-cards-truth {
     color: var(--steel-300);
-}
-
-.full-hand .say-cards {
-    margin-top: 10px;
 }
 
 .quick-counters {

@@ -4,8 +4,9 @@ import { type ArtRef, deckPlaceArt, enumArt, skillCardArt } from '../art/images'
 import { constantLabel, skillCardLabel } from '../labels/describe';
 import { sortedPositions } from '../table/skillCards';
 import type { SkillCard } from '../wire/types';
-import { FullHand } from './FullHand';
-import { placeResult, placeState } from './moveLabels';
+import { CardFace, CardRow } from './CardRow';
+import { CardViewSwitch, useCardView } from './cardView';
+import { placeAct, placeResult, placeState } from './moveLabels';
 import { GroupTitle, PickCount, useHoldsPass } from './PickerParts';
 import type { Place, Placed, Placing } from './placements';
 
@@ -18,6 +19,8 @@ const NONE: Placed = { top: [], bottom: [] };
  */
 export function PlaceWidget({ title, placing, sendLabel, onSend }: { title: string; placing: Placing; sendLabel: string; onSend(placed: Placed): void }) {
   const [placed, setPlaced] = useState<Placed>(NONE);
+  // whose covered cards show no more than their top
+  const stacked = useCardView() === 'STACK';
   const skillCards = placing.type.t === 'ref' && placing.type.name === 'SkillCard';
   const order = skillCards ? sortedPositions(placing.cards as SkillCard[]) : placing.cards.map((_, at) => at);
   const count = placed.top.length + placed.bottom.length;
@@ -30,20 +33,22 @@ export function PlaceWidget({ title, placing, sendLabel, onSend }: { title: stri
     const place = placeOf(at);
     return placeState(place, place ? placed[place].indexOf(at) + 1 : 0, all, placing.cards.length > 1);
   };
+  const nextPlace = (at: number) => {
+    const cycle: (Place | null)[] = [null, ...placing.places];
+    return cycle[(cycle.indexOf(placeOf(at)) + 1) % cycle.length];
+  };
   const click = (at: number) => {
-    const now = placeOf(at);
-    if (now === null && full) {
+    if (placeOf(at) === null && full) {
       return;
     }
-    const cycle: (Place | null)[] = [null, ...placing.places];
-    const next = cycle[(cycle.indexOf(now) + 1) % cycle.length];
+    const next = nextPlace(at);
     const without = { top: placed.top.filter((other) => other !== at), bottom: placed.bottom.filter((other) => other !== at) };
     setPlaced(next ? { ...without, [next]: [...without[next], at] } : without);
   };
   const label = (at: number) => cardLabel(placing.cards[at], placing.type);
   const slot = (at: number, side: Place) => {
     const place = placeOf(at);
-    const shown = place === null || place === side;
+    const shown = stacked || place === null || place === side;
     return (
       <span className="place-slot" data-place={place ?? 'none'}>
         {shown && place && <ArtImg art={deckPlaceArt(place === 'top' ? 'DECK_TOP' : 'DECK_BOTTOM')} preview={false} />}
@@ -51,27 +56,12 @@ export function PlaceWidget({ title, placing, sendLabel, onSend }: { title: stri
       </span>
     );
   };
-  const buttons = (before?: () => void) => (
-    <>
-      <button type="button" className="primary" disabled={!ok} onClick={() => {
-        before?.();
-        onSend(placed);
-      }}>
-        {sendLabel}
-      </button>
-      <button type="button" className="link" disabled={count === 0} onClick={() => setPlaced(NONE)}>
-        Clear
-      </button>
-      <PickCount picked={count} most={placing.max} ok={ok} word="returned" />
-    </>
-  );
   return (
     <div className="place-widget">
       <GroupTitle title={title} />
-      <div className="picker">
+      <CardRow className="picker" picked={[...placed.top, ...placed.bottom].join()} act={(index) => placeAct(nextPlace(order[index]))}>
         {order.map((at) => {
           const place = placeOf(at);
-          const art = cardArt(placing.cards[at], placing.type);
           return (
             <button
               key={at}
@@ -84,33 +74,24 @@ export function PlaceWidget({ title, placing, sendLabel, onSend }: { title: stri
               onClick={() => click(at)}
             >
               {slot(at, 'top')}
-              {art && <ArtImg art={art} />}
-              <span className="pick-label">{label(at)}</span>
-              {slot(at, 'bottom')}
+              <CardFace art={cardArt(placing.cards[at], placing.type)} label={label(at)} />
+              {!stacked && slot(at, 'bottom')}
             </button>
           );
         })}
-      </div>
+      </CardRow>
       {count > 0 && (
         <p className="place-deck">{placeResult(placed.top.map(label), placed.bottom.map(label))}</p>
       )}
       <div className="actions">
-        {buttons()}
-        <FullHand title={title} actions={buttons} sections={[{
-            cards: order.map((at) => {
-              const place = placeOf(at);
-              return {
-                art: cardArt(placing.cards[at], placing.type),
-                label: label(at),
-                pressed: place !== null,
-                disabled: place === null && full,
-                above: slot(at, 'top'),
-                below: slot(at, 'bottom'),
-                title: state(at),
-                onClick: () => click(at),
-              };
-            }),
-          }]} />
+        <button type="button" className="primary" disabled={!ok} onClick={() => onSend(placed)}>
+          {sendLabel}
+        </button>
+        <button type="button" className="link" disabled={count === 0} onClick={() => setPlaced(NONE)}>
+          Clear
+        </button>
+        <PickCount picked={count} most={placing.max} ok={ok} word="returned" />
+        <CardViewSwitch />
       </div>
     </div>
   );

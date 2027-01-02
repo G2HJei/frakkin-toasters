@@ -15,6 +15,7 @@ import { useResults } from '../table/results/ResultsDialog';
 import { sandboxUser, useTable } from '../table/tableContext';
 import { activeAllyArt, PlayerPortrait } from '../table/turn/TurnPanel';
 import { AnswerPanel, choiceCardKeys } from './AnswerPanel';
+import { useSmallCards } from './cardView';
 import type { Answer, Move } from './answers';
 import { AutoPassButton } from './AutoPassButton';
 import { CardsAhead } from './CardsAhead';
@@ -40,7 +41,7 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
   const input = table.game?.input ?? null;
   const outcome = table.game?.outcome ?? null;
   const hasReport = useGameStore((state) => state.report !== null);
-  const tiled = choiceCardKeys(input, table);
+  const tiled = choiceCardKeys(input, table, useSmallCards());
   const ally = activeAllyArt(table.game)?.key;
   const art = input?.kind === 'Choose' ? choiceArt(input.options ?? []).filter((ref) => !tiled.has(ref.key) && ref.key !== ally) : [];
 

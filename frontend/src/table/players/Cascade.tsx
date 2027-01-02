@@ -1,7 +1,7 @@
 // Cards that lie on one another, of which each shows its top: the one under the mouse shows in full and the ones under
 // it make room, as does the one a tap or a click keeps. A tap only shows a card, which has to be read before it is
 // played: what a click does to it is then on a button under it.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { TargetHint } from '../../art/Art';
 import { isTap } from '../../art/closeOnClick';
 import { targetKey, type Target } from '../../input/answers';
@@ -68,6 +68,20 @@ export function useShown(): Shown {
   return { hovered, kept, hover, keep };
 }
 
+/** Brings the card a tap opened in, with the button under it: it can lie near the end of the screen. */
+export function useInSight(root: RefObject<HTMLElement | null>, card: string, tapped: string | null | undefined) {
+  useEffect(() => {
+    if (!tapped) {
+      return;
+    }
+    const timer = setTimeout(
+      () => root.current?.querySelector(card)?.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }),
+      SLIDES,
+    );
+    return () => clearTimeout(timer);
+  }, [root, card, tapped]);
+}
+
 /** `rests` says what shows while no card is picked out: the last one in full, or the tops alone. */
 export function Cascade({ cards, shown, rests, className = '' }: { cards: CascadeCard[]; shown: Shown; rests: 'last' | 'tops'; className?: string }) {
   const tapped = useRef(false);
@@ -79,18 +93,7 @@ export function Cascade({ cards, shown, rests, className = '' }: { cards: Cascad
   const classes = ['cascade', `rests-${rests}`, hovered && !kept ? 'over' : '', kept ? 'kept' : '', className].filter(Boolean).join(' ');
 
   const root = useRef<HTMLDivElement>(null);
-  const asked = shown.kept?.tapped ? has(shown.kept.id) : null;
-  // the button under a card near the end of the screen
-  useEffect(() => {
-    if (!asked) {
-      return;
-    }
-    const timer = setTimeout(
-      () => root.current?.querySelector('.in-full')?.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }),
-      SLIDES,
-    );
-    return () => clearTimeout(timer);
-  }, [asked]);
+  useInSight(root, '.in-full', shown.kept?.tapped ? has(shown.kept.id) : null);
 
   const click = (card: CascadeCard, usable: boolean) => (event: React.MouseEvent) => {
     event.stopPropagation();

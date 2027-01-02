@@ -67,8 +67,9 @@ import {hoverProps} from './boardAnswers';
 import {inBoardOrder, shipsApart, shipsOf, withoutAlike} from './shipsApart';
 import {answeringPlayer, handCopies, withCopies} from './handCards';
 import {futurePassTitle, togglesToPass, useAutoPass} from './autoPass';
-import {type FullCard, FullHand, type FullHandSection} from './FullHand';
-import {type AnswerCard, GroupTitle, OneCardPicker, PassHold, PickCount, SaidAbove, TitleWords, useHoldsPass, usePassHeld} from './PickerParts';
+import {CardFace, CardRow, isReadable} from './CardRow';
+import {CardViewSwitch} from './cardView';
+import {type AnswerCard, GroupTitle, type LeftCard, OneCardPicker, PassHold, PickCount, SaidAbove, TitleWords, useHoldsPass, usePassHeld} from './PickerParts';
 import {placedList, placingChoice, placingOption, placingShape} from './placements';
 import {PlaceWidget} from './PlaceWidget';
 import {useSayCards} from '../table/chat/SayCards';
@@ -268,10 +269,22 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
     const common = new Set(choiceArt(table.game?.input?.kind === 'Choose' ? (table.game.input.options ?? []) : []).map((ref) => ref.key));
     const products = productOptions(left);
     const choices = cardChoices(left, table, onMove);
-    const fullGroups = optionGroups(left).filter((group) => !choices.some((choice) => choice.group.key === group.key)).flatMap((group) => {
-        const cards = cardAnswers(group, varyingComponents(group), table, onMove);
-        return cards ? [{title: groupTitle(group, table), cards}] : [];
-    });
+    const worded = wordedChoices(left, table, onMove);
+    const row = (option: number) => {
+        const move = left.find((candidate) => candidate.option === option)!;
+        const named = moveArt(move, table);
+        const ownArt = named.filter((ref) => !common.has(ref.key));
+        const art = ownArt.length > 0 ? ownArt : named.slice(0, 1);
+        const pass = isNoOp(move);
+        const button = (
+            <button key={option} type="button" className={`option answer-row${pass ? ' pass' : ''}`} disabled={pass && held}
+                    aria-label={moveSentence(move, table)} onClick={() => (pass ? sendPass : onMove)(move)} {...hoverProps(move)}>
+                <ArtSlot refs={art} pass={pass}/>
+                <span><Words parts={moveParts(move, {...table, artOf: partArt})}/></span>
+            </button>
+        );
+        return pass ? <PassRow key={option}>{button}</PassRow> : button;
+    };
     return (
         <div className="options">
             {options.map((option) => {
@@ -280,6 +293,16 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
                 const choice = product ? undefined : choices.find((candidate) => candidate.options.has(option));
                 if (choice) {
                     return choice.first === option ? <CardChoice key={option} group={choice.group} cards={choice.cards}/> : null;
+                }
+                const listed = product ? undefined : worded.find((candidate) => candidate.options.has(option));
+                if (listed) {
+                    return listed.first === option ? (
+                        <div key={option} className="answer-group" data-kind={listed.group.kind ?? undefined}>
+                            <OneCardPicker key={picksOf(listed.group.moves)} look="choice" sendLabel={sendLabel(listed.group.kind)} cards={listed.cards}
+                                           title={<GroupTitle title={groupTitle(listed.group, table)} kind={listed.group.kind}/>}
+                                           rows={<div className="options">{[...listed.options].map(row)}</div>}/>
+                        </div>
+                    ) : null;
                 }
                 if (product && product.first === option && product.group.kind && options.length > product.options.size) {
                     const kind = product.group.kind;
@@ -318,26 +341,8 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
                         </section>
                     );
                 }
-                const move = own[0];
-                const named = moveArt(move, table);
-                const ownArt = named.filter((ref) => !common.has(ref.key));
-                const art = ownArt.length > 0 ? ownArt : named.slice(0, 1);
-                const pass = isNoOp(move);
-                const button = (
-                    <button key={option} type="button" className={`option answer-row${pass ? ' pass' : ''}`} disabled={pass && held}
-                            aria-label={moveSentence(move, table)} onClick={() => (pass ? sendPass : onMove)(move)} {...hoverProps(move)}>
-                        <ArtSlot refs={art} pass={pass}/>
-                        <span><Words parts={moveParts(move, {...table, artOf: partArt})}/></span>
-                    </button>
-                );
-                return pass ? <PassRow key={option}>{button}</PassRow> : button;
+                return row(option);
             })}
-            {fullGroups.length > 0 && (
-                <div className="actions">
-                    <FullHand title={fullGroups.length === 1 ? fullGroups[0].title : 'The cards'} sends
-                              sections={fullGroups.map(({title, cards}) => ({name: fullGroups.length > 1 ? title : undefined, cards}))}/>
-                </div>
-            )}
         </div>
     );
 }
@@ -526,7 +531,21 @@ function GroupView({group: listed, varying: before, onMove, onRow, untitled = fa
     if (choice) {
         return <CardChoice group={group} cards={choice}/>;
     }
-    const fullAnswers = cardAnswers(group, varying, table, start);
+    const worded = counts || product || pools || hand ? null : wordedCards(group, varying, table, finish);
+    const rows = (
+        <div className="chips">
+            {group.moves.map((move, index) => {
+                const label = labelOf(move);
+                return (
+                    <button key={index} type="button" className="chip answer-row" aria-label={label}
+                            title={moveSentence(move, table)} onClick={() => start(move)} {...hoverProps(move)}>
+                        <ArtSlot refs={own[index]}/>
+                        <span>{label}</span>
+                    </button>
+                );
+            })}
+        </div>
+    );
     return (
         <div className="answer-group" data-kind={group.kind ?? undefined}>
             {!untitled && <GroupTitle title={title} kind={group.kind} art={titled}/>}
@@ -537,8 +556,8 @@ function GroupView({group: listed, varying: before, onMove, onRow, untitled = fa
             ) : pools ? (
                 <CharacterPools key={picksOf(group.moves)} moves={group.moves} pools={pools} arts={own} grid={grid} labelOf={labelOf} kind={group.kind} onMove={finish}/>
             ) : hand ? (
-                <OneCardPicker key={picksOf(group.moves)} look="hand" title={title} heading={<TitleWords title={title} kind={group.kind}/>}
-                               sendLabel={sendLabel(group.kind)} counted={countsCards(table.game?.input, group.kind)}
+                <OneCardPicker key={picksOf(group.moves)} look="hand" sendLabel={sendLabel(group.kind)}
+                               counted={countsCards(table.game?.input, group.kind)}
                                cards={hand.map(({move, card}) => ({
                                    move,
                                    art: skillCardArt(card),
@@ -546,27 +565,9 @@ function GroupView({group: listed, varying: before, onMove, onRow, untitled = fa
                                    title: moveSentence(move, table),
                                    onClick: () => finish(move)
                                }))}/>
-            ) : (
-                <>
-                    <div className="chips">
-                        {group.moves.map((move, index) => {
-                            const label = labelOf(move);
-                            return (
-                                <button key={index} type="button" className="chip answer-row" aria-label={label}
-                                        title={moveSentence(move, table)} onClick={() => start(move)} {...hoverProps(move)}>
-                                    <ArtSlot refs={own[index]}/>
-                                    <span>{label}</span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                    {fullAnswers && (
-                        <div className="actions">
-                            <FullHand title={title} heading={<TitleWords title={title} kind={group.kind}/>} sends sections={[{cards: fullAnswers}]}/>
-                        </div>
-                    )}
-                </>
-            )}
+            ) : worded ? (
+                <OneCardPicker key={picksOf(group.moves)} look="choice" sendLabel={sendLabel(group.kind)} cards={worded} rows={rows}/>
+            ) : rows}
         </div>
     );
 }
@@ -659,6 +660,12 @@ function cardAnswers(group: MoveGroup, varying: string[], table: ReturnType<type
     return cards.every((card) => card.art) ? cards : null;
 }
 
+/** `cardAnswers` in the words of the whole answer, which its card alone doesn't say, e.g. whom it is played on. */
+function wordedCards(group: MoveGroup, varying: string[], table: ReturnType<typeof useTable>, onMove: (move: Move) => void): AnswerCard[] | null {
+    return cardAnswers(group, varying, table, onMove)
+        ?.map((card) => ({...card, label: answerDetail(card.move, varying, table) || card.label, worded: true})) ?? null;
+}
+
 /**
  * Answers that differ only in cards, each naming one of its own, e.g. the Crisis Card "Religious Visions" resolves and
  * the one that goes to the bottom, also the only one of the cards drawn that may be picked. Null for anything else, as
@@ -679,7 +686,7 @@ function choiceCards(group: MoveGroup, varying: string[], table: ReturnType<type
 /**
  * The cards drawn that none of a choice's options picks, with the reason (`CARD_LEFT_NOTES`): the player saw them all.
  */
-function cardsLeft(group: MoveGroup, table: ReturnType<typeof useTable>): FullCard[] {
+function cardsLeft(group: MoveGroup, table: ReturnType<typeof useTable>): LeftCard[] {
     const note = CARD_LEFT_NOTES[group.kind ?? ''];
     const components = recordNamed(group.kind ?? '')?.components ?? [];
     const list = components.find(({type}) => isList(type) && typeof type.of === 'object' && !!type.of && isCardLike(type.of));
@@ -691,7 +698,7 @@ function cardsLeft(group: MoveGroup, table: ReturnType<typeof useTable>): FullCa
     const beside = group.moves[0].event?.[list.name];
     return [...new Set(Array.isArray(beside) ? beside : [])].filter((card) => !offered.has(card)).map((card) => {
         const {arts, label} = valueTile(card, type, table, list.name);
-        return {art: arts[0] ?? null, label, title: note, disabled: true, onClick: () => undefined};
+        return {art: arts[0] ?? null, label, note};
     });
 }
 
@@ -702,17 +709,25 @@ interface ChoiceCards {
     first: number;
 }
 
-function cardChoices(left: Move[], table: ReturnType<typeof useTable>, onMove: (move: Move) => void): ChoiceCards[] {
+const cardChoices = (left: Move[], table: ReturnType<typeof useTable>, onMove: (move: Move) => void) =>
+    optionCards(left, (group, varying) => choiceCards(group, varying, table, onMove));
+
+const wordedChoices = (left: Move[], table: ReturnType<typeof useTable>, onMove: (move: Move) => void) =>
+    optionCards(left, (group, varying) => (choiceCards(group, varying, table, onMove) ? null : wordedCards(group, varying, table, onMove)));
+
+function optionCards(left: Move[], cardsOf: (group: MoveGroup, varying: string[]) => AnswerCard[] | null): ChoiceCards[] {
     return optionGroups(left).flatMap((group): ChoiceCards[] => {
-        const cards = choiceCards(group, varyingComponents(group), table, onMove);
+        const cards = cardsOf(group, varyingComponents(group));
         const options = new Set(group.moves.map((move) => move.option as number));
         return cards ? [{group, cards, options, first: Math.min(...options)}] : [];
     });
 }
 
-export function choiceCardKeys(input: InputProjection | null | undefined, table: ReturnType<typeof useTable>): Set<string> {
+/** The cards a choice shows, which no image above it repeats. */
+export function choiceCardKeys(input: InputProjection | null | undefined, table: ReturnType<typeof useTable>, small: boolean): Set<string> {
     const all = input?.kind === 'Choose' ? moves(input) : [];
-    const chosen = cardChoices(withoutAlike(all, table), table, () => undefined)
+    const left = withoutAlike(all, table);
+    const chosen = [...cardChoices(left, table, () => undefined), ...(small ? [] : wordedChoices(left, table, () => undefined))]
         .flatMap(({group, cards}) => [...cards, ...cardsLeft(group, table)].map((card) => card.art));
     const picked = productOptions(all).flatMap(({group, parts}) => parts.filter((part) => isCardLike(part.type))
         .flatMap((part) => part.values.flatMap((value) => valueTile(value, part.type, table, part.key, group.kind).arts)));
@@ -729,7 +744,7 @@ function CardChoice({group, cards}: { group: MoveGroup; cards: AnswerCard[] }) {
     return (
         <div className="answer-group card-choice" data-kind={group.kind ?? undefined}>
             <GroupTitle title={title}/>
-            <OneCardPicker key={picksOf(group.moves)} look="choice" title={title} sendLabel={sendLabel(group.kind)} cards={cards} left={cardsLeft(group, table)}/>
+            <OneCardPicker key={picksOf(group.moves)} look="choice" sendLabel={sendLabel(group.kind)} cards={cards} left={cardsLeft(group, table)}/>
         </div>
     );
 }
@@ -973,63 +988,43 @@ function PartsWidget({group, parts: listed, onMove, onRow = onMove}: { group: Mo
             disabled: !own.includes(at) && !allows(group.moves, parts, picks, part, part.values[at]),
         }));
     };
+    const readable = (part: Part) => isCardLike(part.type) && part.values.some((value) => valueTile(value, part.type, table, part.key).arts.some(isReadable));
     const heading = (part: Part) => {
         const said = partHeading(part, part.many ? sizes(left.length > 0 ? left : group.moves, part) : null, group.kind);
         return said && <>{said.words}{said.detail && <small className="detail">{said.detail}</small>}</>;
     };
-    const cardSections: FullHandSection[] = parts.filter((part) => isCardLike(part.type)).map((part) => ({
-        name: heading(part),
-        cards: values(part).map(({at, ...state}) => {
-            const {arts, label} = valueTile(part.values[at], part.type, table, part.key, group.kind);
-            return {art: arts[0] ?? null, label, ...state, onClick: () => toggle(part, at)};
-        }),
-    })).filter((section) => section.cards.some((card) => card.art));
-    const buttons = (before?: () => void) => (
-        <>
-            <button type="button" className="primary" disabled={done.length !== 1} onClick={() => {
-                if (done.length === 1) {
-                    before?.();
-                    onMove(done[0]);
-                }
-            }}>
-                {sendLabel(group.kind)}
-            </button>
-            <button type="button" className="link"
-                    disabled={Object.values(positions).every((own) => own.length === 0)}
-                    onClick={clear}>
-                Clear
-            </button>
-            {parts.some((part) => part.many) && <PickCount picked={count} most={Math.max(...takes)} ok={count > 0 && takes.has(count)}/>}
-        </>
-    );
     return (
         <div className="parts-widget">
             {parts.map((part) => {
                 const asTiles = isCardLike(part.type);
                 const said = heading(part);
+                const own = values(part).map(({at, pressed, implied, disabled}) => {
+                    const {arts, label} = valueTile(part.values[at], part.type, table, part.key, group.kind);
+                    return (
+                        <button
+                            key={at}
+                            type="button"
+                            className={[asTiles ? 'tile card-pick' : 'chip answer-row', 'part-value', pressed ? 'picked' : '', implied ? 'implied' : ''].filter((name) => name).join(' ')}
+                            aria-pressed={pressed}
+                            aria-label={label}
+                            disabled={disabled}
+                            onClick={() => toggle(part, at)}
+                        >
+                            {asTiles ? <CardFace art={arts[0]} label={label}/> : (
+                                <>
+                                    <ArtSlot refs={arts} pass={part.values[at] === null}/>
+                                    <span>{label}</span>
+                                </>
+                            )}
+                        </button>
+                    );
+                });
                 return (
                     <div key={part.key} className="part" role="group" aria-label={partName(part, group.kind)}>
                         {said && <p className="part-name">{said}</p>}
-                        <div className={asTiles ? 'picker' : 'chips'}>
-                            {values(part).map(({at, pressed, implied, disabled}) => {
-                                const {arts, label} = valueTile(part.values[at], part.type, table, part.key, group.kind);
-                                return (
-                                    <button
-                                        key={at}
-                                        type="button"
-                                        className={[asTiles ? 'tile card-pick' : 'chip answer-row', 'part-value', pressed ? 'picked' : '', implied ? 'implied' : ''].filter((name) => name).join(' ')}
-                                        aria-pressed={pressed}
-                                        aria-label={label}
-                                        disabled={disabled}
-                                        onClick={() => toggle(part, at)}
-                                    >
-                                        {asTiles ? arts[0] && <ArtImg art={arts[0]}/> :
-                                            <ArtSlot refs={arts} pass={part.values[at] === null}/>}
-                                        <span className={asTiles ? 'pick-label' : undefined}>{label}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        {asTiles ? (
+                            <CardRow className="picker" picked={(positions[part.key] ?? []).join()} readable={readable(part)}>{own}</CardRow>
+                        ) : <div className="chips">{own}</div>}
                     </div>
                 );
             })}
@@ -1049,8 +1044,16 @@ function PartsWidget({group, parts: listed, onMove, onRow = onMove}: { group: Mo
                 </div>
             )}
             <div className="actions">
-                {buttons()}
-                {cardSections.length > 0 && <FullHand title={title} sections={cardSections} actions={buttons}/>}
+                <button type="button" className="primary" disabled={done.length !== 1} onClick={() => done.length === 1 && onMove(done[0])}>
+                    {sendLabel(group.kind)}
+                </button>
+                <button type="button" className="link"
+                        disabled={Object.values(positions).every((own) => own.length === 0)}
+                        onClick={clear}>
+                    Clear
+                </button>
+                {parts.some((part) => part.many) && <PickCount picked={count} most={Math.max(...takes)} ok={count > 0 && takes.has(count)}/>}
+                {parts.some(readable) && <CardViewSwitch/>}
             </div>
         </div>
     );
@@ -1138,74 +1141,55 @@ export function PickWidget({move, onSend, initial = [], sendLabel: sends, note, 
     const title = groupTitle(group, table);
     const detail = moveDetail({...move, pick: null}, shownComponents(move).filter((name) => name !== pick.component), table);
     const ask = strengthAsk(pick);
-    const buttons = (before?: () => void) => (
-        <>
-            <button type="button" className="primary" disabled={!ok} onClick={() => {
-                before?.();
-                // first, or the bots would hear it after the cards are in
-                saying?.say();
-                onSend(fillPick(move, picked.map((position) => elements[position])));
-            }}>
-                {sends ?? sendLabel(group.kind)}
-            </button>
-            <button type="button" className="link" disabled={picked.length === 0} onClick={() => setPicked([])}>
-                Clear
-            </button>
-            {minStrength > 0 ? (
-                <span className={`pick-count ${ok ? 'count-ok' : 'count-off'}`}>{picked.length} selected, strength {strength} of {minStrength}</span>
-            ) : (
-                <PickCount picked={picked.length} most={Math.min(pick.max, elements.length)} ok={picked.length >= pick.min && picked.length > 0}/>
-            )}
-            {actions}
-        </>
-    );
-    const fullCards = pick.kind === 'ShipPick' ? [] : order.map((position) => {
-        const {arts, label} = valueTile(elements[position], pickType(pick), table, pick.component ?? '');
+    const tiles = order.map((position) => {
+        const at = picked.indexOf(position);
+        const {arts: [art], label} = valueTile(elements[position], pickType(pick), table, pick.component ?? '');
         const mark = marked.includes(position) ? markLabel : undefined;
-        return {
-            art: arts[0] ?? null,
-            label: mark ? `${label} · ${mark}` : label,
-            pressed: picked.includes(position),
-            order: ordered && picked.includes(position) ? picked.indexOf(position) + 1 : undefined,
-            onClick: () => toggle(position),
-        };
+        return (
+            <button
+                key={position}
+                type="button"
+                className={['tile', 'card-pick', at >= 0 ? 'picked' : '', mark ? 'marked' : ''].join(' ').trim()}
+                aria-pressed={at >= 0}
+                aria-label={mark ? `${label}: ${mark}` : label}
+                onClick={() => toggle(position)}
+            >
+                {pick.kind === 'ShipPick' ? (
+                    <>
+                        {art && <ArtImg art={art}/>}
+                        <span className="pick-label">{label}</span>
+                    </>
+                ) : <CardFace art={art} label={label}/>}
+                {ordered && at >= 0 && <b className="order">{at + 1}</b>}
+                {mark && <b className="pick-mark">{mark}</b>}
+            </button>
+        );
     });
     return (
         <div className="pick-widget">
             <GroupTitle title={title} kind={group.kind} detail={detail === 'Pass' ? null : detail}/>
             {ask && <p className="constraint">{ask}</p>}
             {note}
-            {again !== 'BARE' && <div className="picker">
-                {order.map((position) => {
-                    const element = elements[position];
-                    const at = picked.indexOf(position);
-                    const {arts: [art], label} = valueTile(element, pickType(pick), table, pick.component ?? '');
-                    const mark = marked.includes(position) ? markLabel : undefined;
-                    return (
-                        <button
-                            key={position}
-                            type="button"
-                            className={['tile', 'card-pick', at >= 0 ? 'picked' : '', mark ? 'marked' : ''].join(' ').trim()}
-                            aria-pressed={at >= 0}
-                            aria-label={mark ? `${label}: ${mark}` : label}
-                            onClick={() => toggle(position)}
-                        >
-                            {art && <ArtImg art={art}/>}
-                            <span className="pick-label">{label}</span>
-                            {ordered && at >= 0 && <b className="order">{at + 1}</b>}
-                            {mark && <b className="pick-mark">{mark}</b>}
-                        </button>
-                    );
-                })}
-            </div>}
+            {again !== 'BARE' && (pick.kind === 'ShipPick' ? <div className="picker">{tiles}</div> : <CardRow className="picker" picked={picked.join()}>{tiles}</CardRow>)}
             {saying?.box}
             <div className="actions">
-                {buttons()}
-                {again !== 'BARE' && fullCards.some((card) => card.art) && (
-                    <FullHand title={title} heading={<TitleWords title={title} kind={group.kind}/>} detail={ask}
-                              note={saying?.box} actions={buttons}
-                              sections={[{cards: fullCards}]}/>
+                <button type="button" className="primary" disabled={!ok} onClick={() => {
+                    // first, or the bots would hear it after the cards are in
+                    saying?.say();
+                    onSend(fillPick(move, picked.map((position) => elements[position])));
+                }}>
+                    {sends ?? sendLabel(group.kind)}
+                </button>
+                <button type="button" className="link" disabled={picked.length === 0} onClick={() => setPicked([])}>
+                    Clear
+                </button>
+                {minStrength > 0 ? (
+                    <span className={`pick-count ${ok ? 'count-ok' : 'count-off'}`}>{picked.length} selected, strength {strength} of {minStrength}</span>
+                ) : (
+                    <PickCount picked={picked.length} most={Math.min(pick.max, elements.length)} ok={picked.length >= pick.min && picked.length > 0}/>
                 )}
+                {actions}
+                {again !== 'BARE' && pick.kind !== 'ShipPick' && <CardViewSwitch/>}
             </div>
             {below && <div className="pick-below">{below}</div>}
         </div>
