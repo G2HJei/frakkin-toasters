@@ -17,7 +17,8 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
 - **A discard pile** shows its top card to everyone when it lies face up, and the cards under it to no one. Its count
   shows only to a sandbox (`DeckProjection.discardSize`): players may not count it (FAQ).
 - **What the viewer learned stays at hand**: the Loyalty Cards of another player he saw, every look, whether that player
-  still holds the card or not, and never which of his face-down cards it was; the cost of a civilian ship he looked at.
+  still holds the card or not, and never which of his face-down cards it was: a mark on the back in his closed mat, the
+  cards in the open one; the cost of a civilian ship he looked at.
   `knowingPlayer` is the viewer, in a sandbox the asked player; a sandbox keeps each player's looks out of sight until
   hovered (`Learned`).
 - **A civilian ship** is its number in its area's pile (`civilianNumber`: by id, from 1 in each space area), in the
@@ -43,8 +44,21 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
   the decision (`InputPanel`). A check shows the engine's `effects` and its `standing` ("?" before the shuffle, unless
   cards went in face up: then their strength). The Crisis Cards kept in play and the cards that count as distance lie on
   the board only (`table/distance.ts`).
-- **The mats** (`players/PlayersPanel.tsx`): the viewer's own first, then the others in turn order. A seat the Trial
+- **The mats** (`players/PlayersPanel.tsx`): the others in turn order, then the viewer's own, last. A seat the Trial
   eliminated stays, with the character its player left with.
+  - A closed mat is a strip that tells by icons and counts what its player has (`Insignias`); the cards themselves, the
+    titles' among them, are in the open one (`OpenPart` in `players/PlayerMat.tsx`), under what he is and his tokens
+    (`Chips`).
+  - One mat is open at a time (`players/openMat.ts`): the one under the mouse, else the one a click or a tap keeps, else
+    the viewer's own (in a sandbox the asked player's, for an observer none). A click on the strip of a kept one and its
+    "Close" close it; a click in its open part doesn't, as it can be one that missed a card. None opens or closes under
+    the mouse while a question about the board waits (`asking`) or the notes are open.
+  - An open mat is as high as what it holds, so the mats under it move as another opens. The one that opens under a mouse
+    that came from above reaches down to the mouse (`reach`), or the next one would open in turn.
+  - The cards lie on one another (`players/Cascade.tsx`): the one under the mouse shows in full, and a click or a tap
+    keeps it so. A tap only ever does that, as the card has to be read first: what a click answers is then on a button
+    under it.
+  - The character sheet shows on a click on the portrait, not on hover.
 - **The settings** (`settings/SettingsDialog.tsx`) hold what changes the game for everyone, which a sandbox's watcher
   doesn't have, and what only this browser does (the layout, the playback's speed, the chat's place, the bots' lines).
   - The host's tools in a standard game (`session/HostToolbar.tsx`): the undo, and the reveal of who the game waits for,
@@ -60,9 +74,10 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
   typed into a field.
 - **A live game's timers** (`players/SeatTimer.tsx`, from `clockStore`): none for a bot or an eliminated player; a
   vacant seat's stands still.
-- **Notes** (`notes/NotesDrawer.tsx`) are only their player's ([backend.md](backend.md), `notes/`), on his own mat once
-  the server sent them: neither an observer nor a sandbox has any. The store (`useNotes`) keeps what isn't saved over a
-  close of the drawer and a reconnect, not over a reload.
+- **Notes** (`notes/Notes.tsx`) are only their player's ([backend.md](backend.md), `notes/`), on his own mat once the
+  server sent them: neither an observer nor a sandbox has any. They open in the mat, in the place of what it holds, and
+  close as another mat is opened. The store (`useNotes`) keeps what isn't saved over a close and a reconnect, not over a
+  reload.
 - **Report a problem** (`problem/ProblemDrawer.tsx`) goes over the game's socket (`reportProblem`), which answers
   `problemReported`, or `problemRefused` with why.
 - **Results** (`results/ResultsDialog.tsx`) show once the game has ended (its `report`): the players beside two tabs,
@@ -299,6 +314,11 @@ the panel ([Answers](frontend.md#answers)), and with the plays that wait for no 
   the board asks the next part itself (`boardAsks`: they all do the same, and each has something lit). So a place that
   a viper could move to or launch to always asks which is meant. A click on a picked ship takes the pick back
   (`onUnpick`).
+- **A click on a mat picks its player** only once a player is what is asked for (`asksForPlayer`): something is picked
+  already, or nothing but players is lit. Until then it opens the mat, e.g. as an action starts with an "Executive
+  Order" in the hand, and a button in the open mat picks him. Where the click picks him, his icons and counts open the
+  mat (`.mat-has`), on a phone the only way to.
+- **What is lit in a closed mat** lights its icon there, which answers nothing itself.
 - **What is picked while the answer wants another component** can be reset where it is (`ResetPicks`): by the button on
   the component clicked last, or with Escape, which clear every pick. Where the popover is open its "Back" and "Clear" do
   that. Escape leaves the picks alone while the player writes or a dialog is open, and with the ships of a stack listed

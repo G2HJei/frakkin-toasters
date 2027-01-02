@@ -107,7 +107,7 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
 
   // Starbuck's notes: they close once the server has them, and saved ones are there after a reload
   const notesOf = (someone: { page: Page }) => someone.page.locator('.player .notes-open');
-  const notes = starbuck.page.getByRole('dialog', { name: 'notes' });
+  const notes = starbuck.page.getByRole('region', { name: 'notes' });
   await notesOf(starbuck).click();
   await notes.getByLabel('your notes').fill('Roslin knows\nsomething');
   await notes.getByRole('button', { name: 'Save' }).click();

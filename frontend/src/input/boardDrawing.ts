@@ -2,6 +2,7 @@
 // free place for one that arrives. None where the table doesn't show them: a phone on another panel, the Crossroads
 // board in the board's place, a location of the ship board that is hidden.
 import { useEffect, useRef } from 'react';
+import { titleIcon, type TitleName } from '../art/images';
 import { BOARDING_TRACK, JUMP_TRACK, JUMP_WORD, layoutFor, SLOTS } from '../table/board/layout';
 import { GALACTICA, shipSpot } from '../table/spotlight';
 import type { Location } from '../wire/types';
@@ -238,7 +239,9 @@ export function drawingsOf(outcome: Outcome, objective: string | null, click: An
 
 function drawingOf(effect: Effect, objective: string | null, click: Anchor | null, arrived: Box[]): Drawing | null {
   const source = effect.from ? elementOf(effect.from) : null;
-  const image = imageOf(source);
+  // an open mat shows the title's card, which is no piece to move
+  const icon = effect.from?.type === 'title' ? titleIcon(effect.from.title as TitleName) : undefined;
+  const image = icon ? null : imageOf(source);
   const track = effect.from?.type === 'track' ? placeOf(effect.from, objective) : null;
   const whole = track ? boxOnly(track) : boxOf(image ?? source);
   // the space areas lie within the box of Galactica's image: its guns fire from inside it
@@ -255,8 +258,8 @@ function drawingOf(effect: Effect, objective: string | null, click: Anchor | nul
   if (!effect.image && (!effect.from || (effect.from.type === 'title' && !from))) {
     return { effect, from: null, to: at, ghost: null };
   }
-  const ghost = effect.image ?? image?.getAttribute('href') ?? image?.getAttribute('src') ?? null;
-  const size = effect.image ? tokenSize(at) : from;
+  const ghost = effect.image ?? icon ?? image?.getAttribute('href') ?? image?.getAttribute('src') ?? null;
+  const size = effect.image || icon ? tokenSize(at) : from;
   if (!size || (!ghost && !track)) {
     return null;
   }

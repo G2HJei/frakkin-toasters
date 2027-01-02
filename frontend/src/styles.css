@@ -1656,7 +1656,7 @@ details[open] > summary::before {
     transition: --wash 0.4s;
 }
 
-.table-page .mat :is(.avatar-frame, .mat-body, .hidden-cards),
+.table-page .mat :is(.avatar-frame, .mat-who, .mat-has, .mat-open-in),
 .table-page .mat .avatar-frame::before {
     transition: filter 0.4s, opacity 0.4s, background-color 0.4s, box-shadow 0.4s;
 }
@@ -1992,7 +1992,7 @@ details[open] > summary::before {
     padding-left: 10px;
 }
 
-.table-page .mat.eliminated .mat-body {
+.table-page .mat.eliminated :is(.mat-who, .mat-has, .mat-open-in) {
     opacity: 0.55;
 }
 
@@ -2611,17 +2611,24 @@ details[open] > summary::before {
     --card-color: color-mix(in srgb, var(--treachery) 70%, #f0c08a);
 }
 
+/* down to the end of the column, so that under the mats the mouse has left them */
+.players {
+    flex: 1 0 auto;
+}
+
+/* the browser's own hold on what shows would move the mats while one opens over another */
 .players .mats {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    overflow-anchor: none;
 }
 
-.table-main.stacked .players .mats {
-    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+.players .mat {
+    scroll-margin-bottom: var(--switch-room, 0px);
+    transition: --wash 0.4s;
 }
 
-.table-main.mobile .players .mats {
-    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+/* an open mat can need it where a closed one doesn't */
+.table-main:not(.mobile, .stacked) > .table-side.right {
+    scrollbar-gutter: stable;
 }
 
 @property --wash {
@@ -2633,12 +2640,19 @@ details[open] > summary::before {
 .table-page .mat {
     --c: 10px;
     --fill: linear-gradient(90deg, var(--wash), transparent 45%), var(--gunmetal);
-    --wash-top: 30%;
-    --wash-height: 72%;
-    display: flex;
-    gap: 12px;
+    --wash-top: 36px;
+    --wash-height: 90px;
+    container-type: inline-size;
+    display: block;
     min-width: 0;
-    padding: 14px 16px;
+}
+
+.table-page .mat.open {
+    --edge: var(--steel-100);
+}
+
+.table-page .mat.kept {
+    --edge: var(--dradis);
 }
 
 .table-page .mat.cylon {
@@ -2652,31 +2666,46 @@ details[open] > summary::before {
     --wash: rgba(200, 50, 43, 0.44);
 }
 
-.table-page .mat-side {
-    flex: none;
-    width: 112px;
-    display: flex;
-    flex-direction: column;
+.table-page .mat-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
+    min-height: 72px;
+    padding: 3px 14px 3px 16px;
+}
+
+.players .mat-head {
+    cursor: pointer;
+}
+
+.table-page .mat .portrait {
+    display: flex;
+    gap: 3px;
 }
 
 .table-page .mat .avatar-frame {
+    --cut: 6px;
     position: relative;
     isolation: isolate;
     flex: none;
     line-height: 0;
-    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+}
+
+.table-page .mat .avatar-frame[role='button'] {
+    cursor: pointer;
 }
 
 .table-page .mat .avatar {
-    width: 88px;
-    height: 130px;
+    width: 46px;
+    height: 66px;
     object-fit: cover;
+    object-position: 50% 20%;
     border: 0;
     border-radius: 0;
     flex: none;
-    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px);
+    clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%, 0 var(--cut));
 }
 
 .table-page .mat .avatar.empty {
@@ -2684,14 +2713,9 @@ details[open] > summary::before {
     background: #141c29;
 }
 
-.table-page .mat .portrait {
-    display: flex;
-    gap: 4px;
-}
-
 .table-page .mat .skill-strip {
     flex: none;
-    width: 8px;
+    width: 5px;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -2699,8 +2723,7 @@ details[open] > summary::before {
 
 .table-page .mat .skill-cell {
     flex: 1;
-    border-radius: 2px;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+    border-radius: 1px;
 }
 
 .table-page .mat.acting .avatar-frame {
@@ -2708,12 +2731,13 @@ details[open] > summary::before {
 }
 
 .table-page .mat .avatar-frame::before {
+    --out: calc(var(--cut) + 1px);
     content: '';
     position: absolute;
     inset: -2px;
     z-index: -1;
     background: #e0352b;
-    clip-path: polygon(15.2px 0, calc(100% - 15.2px) 0, 100% 15.2px, 100% 100%, 0 100%, 0 15.2px);
+    clip-path: polygon(var(--out) 0, calc(100% - var(--out)) 0, 100% var(--out), 100% 100%, 0 100%, 0 var(--out));
     opacity: 0;
 }
 
@@ -2721,25 +2745,39 @@ details[open] > summary::before {
     opacity: 1;
 }
 
-.table-page .mat-body {
-    flex: 1;
+.table-page .mat-who {
     min-width: 0;
 }
 
 .table-page .mat .who {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 8px;
+    margin: 0;
 }
 
 .table-page .mat .who strong {
-    font: 600 17px var(--display);
+    display: block;
+    font: 600 16px/20px var(--display);
+    overflow-wrap: anywhere;
 }
 
-.table-page .mat .who .user {
+.table-page .mat-user {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 7px;
+    margin: 3px 0 0;
+}
+
+.table-page .mat-user > * {
+    flex: none;
+}
+
+.table-page .mat-user .user {
+    flex: 0 1 auto;
+    min-width: 0;
     color: var(--steel-300);
     font-size: 13px;
+    line-height: 17px;
+    overflow-wrap: anywhere;
 }
 
 .table-page :is(.mat, .cr-seat, .seat-name) .you {
@@ -2755,10 +2793,20 @@ details[open] > summary::before {
     padding: 2px 6px;
 }
 
+.table-page .mat-where {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+    margin-top: 1px;
+}
+
 .table-page .mat .where {
+    min-width: 0;
     font-size: 12px;
+    line-height: 17px;
     color: var(--steel-300);
-    margin: 2px 0 6px;
+    margin: 0;
 }
 
 .table-page .mat .where .glyph {
@@ -2769,11 +2817,213 @@ details[open] > summary::before {
     color: var(--dradis);
 }
 
-.table-page .mat .badges {
-    align-self: stretch;
+.table-page .mat-has {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px 10px;
+    max-width: 40cqi;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+}
+
+.table-page .mat-has:focus-visible {
+    outline: 2px solid var(--dradis-glow);
+    outline-offset: 4px;
+}
+
+.table-page :is(.insignias, .minis) {
+    display: flex;
+    align-items: center;
+}
+
+.table-page .insignias {
+    position: relative;
+    gap: 5px;
+}
+
+.table-page :is(.insignias, .minis):empty {
+    display: none;
+}
+
+.table-page .minis,
+.table-page .mini-pile {
+    display: flex;
+    gap: 7px;
+}
+
+.table-page :is(.insignia, .mini) {
+    position: relative;
+    display: inline-flex;
+    line-height: 0;
+}
+
+.table-page .insignia:has(> b) {
+    margin-right: 5px;
+}
+
+.table-page .insignia :is(.icon, .art) {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+}
+
+.table-page .insignia .art-card {
+    object-fit: cover;
+    object-position: 50% 22%;
+    clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
+}
+
+.table-page .mini .tile {
+    line-height: 0;
+}
+
+.table-page .mini .art {
+    display: block;
+    width: 23px;
+    height: 36px;
+    object-fit: cover;
+    object-position: 50% 0;
+    border-radius: 3px;
+}
+
+.table-page .mini.trauma .art {
+    height: auto;
+}
+
+.table-page :is(.insignia, .mini) > b {
+    position: absolute;
+    right: -5px;
+    bottom: -4px;
+    min-width: 16px;
+    padding: 3px 4px;
+    font: 700 12px/1 var(--display);
+    text-align: center;
+    color: #fff;
+    background: rgba(5, 8, 13, 0.88);
+}
+
+.table-page .mini.known .art {
+    box-shadow: 0 0 0 2px rgba(79, 214, 192, 0.6), 0 0 9px rgba(79, 214, 192, 0.85);
+}
+
+.table-page :is(.insignia, .mini):is(.target, .picked) {
+    --glow: var(--amber);
+    filter: drop-shadow(0 0 1.5px var(--glow)) drop-shadow(0 0 5px var(--glow));
+}
+
+.table-page :is(.insignia, .mini).picked {
+    --glow: var(--dradis-glow);
+}
+
+.table-page .mat .insignias .badge {
+    height: 20px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 7px;
+    white-space: nowrap;
+}
+
+.table-page .mat-has:has(.badge) {
+    max-width: 48cqi;
+}
+
+.table-page .mat-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.table-page .mat-close {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    font: 600 15px/1 var(--display);
+    color: var(--steel-100);
+    background: rgba(174, 182, 192, 0.16);
+    clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+}
+
+.table-page .mat.kept .mat-close {
+    color: var(--dradis-glow);
+    background: rgba(79, 163, 224, 0.3);
+}
+
+.table-page .mat .mat-close:is(:hover, :focus-visible) {
+    color: #071018;
+    background: var(--dradis-glow);
+    outline: none;
+}
+
+@media (pointer: coarse) {
+    .table-page .mat-close {
+        width: 42px;
+        height: 42px;
+        font-size: 18px;
+    }
+}
+
+.table-page .mat-open {
+    container-type: inline-size;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+}
+
+.table-page .mat-open:is(.opening, .closing) {
+    overflow: clip;
+}
+
+.table-page .mat-open.opening {
+    animation: mat-unfold 0.18s ease-out both;
+}
+
+/* in step with the one that opens, so that the strips between them go one way */
+.table-page .mat-open.closing {
+    animation: mat-fold 0.18s ease-out both;
+}
+
+@keyframes mat-unfold {
+    from {
+        grid-template-rows: minmax(0, 0fr);
+        opacity: 0;
+    }
+}
+
+@keyframes mat-fold {
+    to {
+        grid-template-rows: minmax(0, 0fr);
+        opacity: 0;
+    }
+}
+
+/* --w: the width of a column */
+.table-page .mat-open-in {
+    --pad: 16px;
+    --gap: 11px;
+    --w: calc((100cqi - 2 * var(--pad) - (var(--cols) - 1) * var(--gap)) / var(--cols));
+    min-height: var(--reach, 0px);
+    transition: min-height 0.18s ease-out;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 12px;
+    padding: 6px var(--pad) 16px;
+}
+
+.table-page .mat .badges {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
     margin: 0;
 }
 
@@ -2783,83 +3033,293 @@ details[open] > summary::before {
 
 .table-page .mat .badges .badge {
     margin: 0;
-    padding-right: 8px;
-    letter-spacing: 0.05em;
 }
 
-.table-page .mat .size-xs .art {
-    height: 56px;
+.table-page .mat-pick {
+    min-height: 24px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 0;
+    font: 700 12px/1 var(--display);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #1a1206;
+    background: var(--amber);
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
 }
 
-.table-page .mat .card-back.size-xs:not(:has(.art)) {
-    width: 36px;
-    height: 56px;
+.table-page .mat-pick:is(:hover, :focus-visible) {
+    background: #ffcf70;
+    outline: none;
 }
 
-.table-page .mat .hand {
+@media (pointer: coarse) {
+    .table-page .mat-pick {
+        min-height: 40px;
+        padding: 4px 16px;
+        font-size: 14px;
+    }
+}
+
+.table-page .mat-columns {
     display: flex;
-    width: fit-content;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin: 2px 0 8px;
+    align-items: flex-start;
+    gap: var(--gap);
 }
 
-.table-page .mat .piles {
+.table-page .mat-columns:not(:has(.pile, .cascade)) {
+    display: none;
+}
+
+/* cut cards show as much as there is room for */
+.table-page .mat-piles {
+    align-items: stretch;
+}
+
+.table-page .mat-piles :is(.pile:last-child, .pile:last-child > .cascade:last-child) {
+    flex: 1 0 auto;
+}
+
+.table-page .mat-column {
+    flex: none;
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 12px;
-}
-
-.table-page .mat .in-play {
-    display: flex;
-    width: fit-content;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 6px;
+    width: var(--w);
 }
 
 .table-page .mat .pile {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-}
-
-.table-page .mat .pile-cards {
-    display: flex;
-    align-items: center;
-    gap: 2px;
+    align-items: flex-start;
+    gap: 4px;
 }
 
 .table-page .mat .pile-name {
-    font: 600 9px var(--display);
+    font: 600 10px/1 var(--display);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--steel-300);
 }
 
-.table-page .mat-body:has(> .mat-foot:not(:empty)) {
+.table-page .mat .pile .hidden-cards .art {
+    width: calc(var(--w) * 0.56);
+    height: auto;
+}
+
+.table-page .mat .pile .card-back .back-count {
+    right: 0;
+    bottom: 0;
+    padding: 5px 7px;
+    font: 700 16px/1 var(--display);
+    border-radius: 0;
+}
+
+.cascade {
+    --ratio: 1.571;
+    --frame: 3px;
+    --top: calc(var(--w) * 0.2 + var(--frame));
+    --full: calc((var(--w) - 2 * var(--frame)) * var(--ratio) + 2 * var(--frame));
+    position: relative;
+    width: 100%;
+}
+
+.cascade.skill-cards {
+    --ratio: 1.55;
+    --top: calc(var(--w) * 0.245 + var(--frame));
+}
+
+/* the tops alone keep their room: a card under the mouse lies over what is under them, which doesn't move away from the
+   mouse, and a card kept moves it */
+.cascade.rests-tops {
+    --more: calc(var(--w) * 0.13);
+    z-index: 0;
+    display: flex;
+    flex-direction: column;
+    height: calc(var(--n) * var(--top) + var(--more));
+    max-height: calc((var(--n) - 1) * var(--top) + var(--full));
+    transition: height 0.15s ease-out, z-index 0s 0.15s;
+}
+
+.cascade.rests-tops.over {
+    z-index: 4;
+    transition: height 0.15s ease-out;
+}
+
+.cascade.rests-tops.kept {
+    height: calc((var(--n) - 1) * var(--top) + var(--full) + var(--act, 0px));
+    max-height: none;
+}
+
+.cascade.rests-tops.kept:has(> .cascade-in > .in-full:not(:last-child)) {
+    height: calc((var(--n) - 1) * var(--top) + var(--more) + var(--full) + var(--act, 0px));
+}
+
+.cascade.rests-tops > .cascade-in {
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
 }
 
-.table-page .mat-foot {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: auto;
-    padding-top: 8px;
+.cascade.rests-tops .cascade-slot {
+    flex: none;
 }
 
-.table-page .mat-foot:empty {
+.cascade.rests-tops .cascade-slot:last-child {
+    flex: 1 0 auto;
+}
+
+.cascade.rests-tops .cascade-slot:last-child:not(.in-full, :has(> :focus-visible)) {
+    height: calc(var(--top) + var(--more));
+}
+
+.cascade:has(> .cascade-in > .asks) {
+    --act: 54px;
+}
+
+.cascade-in {
+    overflow: clip;
+}
+
+.cascade.over > .cascade-in {
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.75));
+}
+
+.cascade-slot {
+    position: relative;
+    z-index: 0;
+    scroll-margin-bottom: calc(var(--switch-room, 0px) + 6px);
+    height: var(--top);
+    /* a covered card ends under the corners of the next one */
+    clip-path: inset(-7px 0 -8px);
+    transition: height 0.15s ease-out;
+}
+
+/* fades where it is cut, and not once all of it shows */
+.cascade-slot:last-child {
+    --fade: clamp(0px, var(--full) - 100%, min(26px, 30%));
+    max-height: calc(var(--full) + var(--act, 0px));
+    mask: linear-gradient(#000 calc(100% - var(--fade)), transparent) no-clip;
+}
+
+.cascade-slot.in-full,
+.cascade-slot:has(> :focus-visible) {
+    height: var(--full);
+}
+
+.cascade-slot.in-full.asks {
+    height: calc(var(--full) + var(--act));
+}
+
+.cascade-slot + .cascade-slot::before {
+    content: '';
+    position: absolute;
+    inset: -7px var(--frame) auto;
+    height: 9px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.5));
+    pointer-events: none;
+}
+
+.cascade-card,
+.table-page .cascade-slot > button.cascade-card {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: var(--full);
+    margin: 0;
+    padding: var(--frame);
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    line-height: 0;
+    filter: none;
+    cursor: pointer;
+}
+
+.table-page .cascade-slot > button.cascade-card::before {
     display: none;
 }
 
+.table-page .cascade-slot > button.cascade-card.playable {
+    background: var(--amber);
+}
+
+.table-page .cascade-slot > button.cascade-card.playable.picked {
+    background: var(--dradis-glow);
+}
+
+.table-page .cascade-slot > button.cascade-card:focus-visible {
+    outline: none;
+    background: #fff;
+}
+
+.table-page .cascade-card .tile {
+    display: block;
+    width: 100%;
+    line-height: 0;
+}
+
+.table-page .cascade-card .tile:not(.card-tile) {
+    height: 100%;
+    line-height: 1.2;
+}
+
+.table-page .cascade-card .art,
+.table-page .cascade-slot > button.cascade-card:hover .art {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / var(--ratio);
+    border-radius: 5px;
+    box-shadow: none;
+    clip-path: none;
+    transform: none;
+}
+
+.cascade.known .cascade-card {
+    background: rgba(79, 214, 192, 0.75);
+}
+
+.cascade-act {
+    display: block;
+    width: calc(100% - 2 * var(--frame));
+    height: 44px;
+    margin: 4px var(--frame) 6px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 0;
+    font: 700 15px/1 var(--display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #1a1206;
+    background: var(--amber);
+    clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+}
+
+.playable.picked + .cascade-act {
+    color: var(--dradis-glow);
+    background: #1b2b3c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .players .mat {
+        transition: --wash 0.4s;
+    }
+
+    .table-page .mat-open-in,
+    .cascade.rests-tops,
+    .cascade.rests-tops.over,
+    .cascade-slot {
+        transition: none;
+    }
+}
+
 .table-page .seat-timer {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 5px;
-    font: 600 13px/1 var(--display);
+    font: 600 12px/1 var(--display);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.04em;
     color: var(--steel-300);
@@ -2874,8 +3334,8 @@ details[open] > summary::before {
 }
 
 .table-page .seat-timer .glyph {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
 }
 
 .table-page .mat .seat-timer button {
@@ -2930,10 +3390,21 @@ details[open] > summary::before {
     height: 14px;
 }
 
+.table-page .mat .trauma-tokens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
 .table-page .mat .trauma-token {
-    width: 22px;
-    height: 25px;
+    width: 36px;
+    height: 40px;
     object-fit: contain;
+}
+
+.table-page .mat .trauma-back .trauma-token + .trauma-token {
+    margin-left: -24px;
+    filter: drop-shadow(-2px 0 2px rgba(0, 0, 0, 0.7));
 }
 
 .table-page .mat .trauma-back {
@@ -2945,18 +3416,16 @@ details[open] > summary::before {
     position: absolute;
     right: -6px;
     bottom: -4px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    padding: 0 0.2rem;
-    border-radius: 3px;
-    background: rgba(0, 0, 0, 0.75);
+    font: 700 13px/1 var(--display);
+    padding: 3px 4px;
+    background: rgba(5, 8, 13, 0.88);
 }
 
 .table-page .learned-row {
     display: flex;
     flex-direction: column;
+    align-self: flex-start;
     gap: 4px;
-    margin-top: 8px;
 }
 
 .table-page .learned {
@@ -4628,14 +5097,6 @@ details[open] > summary::before {
     pointer-events: none;
 }
 
-.table-page .mat .hidden-cards.known {
-    padding: 3px;
-    border-radius: 5px;
-    background: rgba(79, 214, 192, 0.14);
-    box-shadow: 0 0 0 2px rgba(79, 214, 192, 0.5), 0 0 9px rgba(79, 214, 192, 0.75);
-    outline: none;
-}
-
 .board-svg .character.target .token-ring,
 .board-svg .ally-token.target .token-ring {
     stroke: var(--amber);
@@ -4682,20 +5143,20 @@ details[open] > summary::before {
     opacity: 1;
 }
 
-.table-page .mat :is(.avatar-frame, .badge, .pile.trauma):is(.target, .picked) {
+.table-page .mat :is(.avatar-frame, .badge, .trauma-tokens):is(.target, .picked) {
     --edge: var(--amber);
     filter: drop-shadow(0 0 2px var(--edge)) drop-shadow(0 0 7px var(--edge));
 }
 
-.table-page .mat :is(.avatar-frame, .badge, .pile.trauma).target {
+.table-page .mat :is(.avatar-frame, .badge, .trauma-tokens).target {
     cursor: pointer;
 }
 
-.table-page .mat :is(.avatar-frame, .badge, .pile.trauma).target:hover {
+.table-page .mat :is(.avatar-frame, .badge, .trauma-tokens).target:hover {
     filter: drop-shadow(0 0 2px var(--edge)) drop-shadow(0 0 4px var(--edge)) drop-shadow(0 0 10px var(--edge));
 }
 
-.table-page .mat :is(.avatar-frame, .badge, .pile.trauma).picked {
+.table-page .mat :is(.avatar-frame, .badge, .trauma-tokens).picked {
     --edge: var(--dradis-glow);
 }
 
@@ -5472,10 +5933,6 @@ button.playable.picked .art {
     min-height: 38px;
     padding-inline: 10px;
     font-size: 13px;
-}
-
-.table-page:has(> .table-main.mobile > .notes:not([hidden])) > :is(.playback-bar, .panel-switch-open) {
-    display: none;
 }
 
 .panel-switch-pop {
@@ -8933,63 +9390,22 @@ button.playable.picked .art {
     }
 }
 
-.table-page .notes {
-    --edge: var(--dradis);
-    position: absolute;
-    grid-column: -2 / -1;
-    grid-row: 1;
-    inset: 12px -6px auto;
-    width: calc(100% + 12px);
-    aspect-ratio: 2 / 3;
-    max-height: calc(100% - 28px);
-    z-index: 15;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.table-main.mobile > .notes {
-    inset: 0;
-    width: 100%;
-    aspect-ratio: auto;
-    max-height: none;
-}
-
-.table-main.stacked > .notes {
-    position: fixed;
-    inset: 0 0 auto auto;
-    z-index: 45;
-    width: min(440px, 100vw);
-    max-height: 100%;
-}
-
-.notes-head {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-}
-
-.table-page .notes-head h2 {
-    margin: 0;
-}
-
-.notes-head .muted {
-    margin-left: auto;
+.notes {
+    scroll-margin-bottom: var(--switch-room, 0px);
+    padding: 6px 16px 16px;
+    cursor: auto;
 }
 
 .notes form {
-    flex: 1;
-    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
 .notes textarea {
-    flex: 1;
-    min-height: 0;
     width: 100%;
-    resize: none;
+    height: clamp(180px, 40vh, 480px);
+    resize: vertical;
     font: inherit;
     font-size: 14px;
     line-height: 1.5;

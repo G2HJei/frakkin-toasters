@@ -2,7 +2,7 @@ import type { Room, Vote, VoteKind } from '../../api/queries';
 import { ArtImg } from '../../art/Art';
 import { characterArt } from '../../art/images';
 import { useRoomStore } from '../../live/roomStore';
-import { SeatPresence } from '../players/PlayersPanel';
+import { SeatPresence } from '../players/SeatPresence';
 import { BotMenu, isBot, LAST_PERSON_WARNING, lastPerson } from './BotMenu';
 import { useTable } from '../tableContext';
 

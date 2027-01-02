@@ -37,7 +37,7 @@ import { useYourMoveSound } from '../table/sound';
 import { useLayout } from '../table/layout';
 import { LogPanel } from '../table/log/LogPanel';
 import { PanelSwitch, useMobilePanel, type MobilePanel } from '../table/MobilePanels';
-import { isNotesMessage, NotesDrawer, useNotes } from '../table/notes/NotesDrawer';
+import { isNotesMessage, useNotes } from '../table/notes/Notes';
 import { PlayersPanel } from '../table/players/PlayersPanel';
 import { RevealLayer } from '../table/reveal';
 import { DecksDialog } from '../table/board/DecksDialog';
@@ -169,10 +169,12 @@ function useGameSocket(gameId: string): Socket {
     socket.current = live;
     useRoomStore.getState().setSender((message) => live.send(message));
     useAutoPass.getState().setSender((message) => live.send(message));
+    useNotes.getState().setSender((message) => live.send(message));
     live.connect();
     return () => {
       useRoomStore.getState().setSender(null);
       useAutoPass.getState().setSender(null);
+      useNotes.getState().setSender(null);
       live.close();
     };
   }, [gameId]);
@@ -478,9 +480,6 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                 <div className="table-side right" hidden={mobile && panel !== 'players'}>
                   <PlayersPanel />
                 </div>
-                {viewer === 'PlayerViewer' && (
-                  <NotesDrawer hidden={mobile && panel !== 'players'} save={(text) => send({ type: 'saveNotes', text })} />
-                )}
               </div>
             )}
             {mobile && <PlaybackBar top={panel === 'log' || panel === 'chat'} />}

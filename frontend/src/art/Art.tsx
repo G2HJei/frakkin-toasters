@@ -148,9 +148,10 @@ export const InTarget = createContext(false);
 
 /**
  * What a click on a target of the pending input does, shown on hover. Of targets in one another, the innermost shows,
- * which takes the click. A target that stops being one takes its hint with it: no mouse leaves it.
+ * which takes the click. A target that stops being one takes its hint with it: no mouse leaves it. Without `taps`, for
+ * a target that a tap doesn't answer, only a mouse's hover shows it.
  */
-export function TargetHint({ text, html = false }: { text: string; html?: boolean }) {
+export function TargetHint({ text, html = false, taps = true }: { text: string; html?: boolean; taps?: boolean }) {
   const id = useId();
   const [element, setElement] = useState<Element | null>(null);
   // what a pointer entering the target finds, also after the moves changed under it
@@ -169,7 +170,7 @@ export function TargetHint({ text, html = false }: { text: string; html?: boolea
     const move = (event: PointerEvent) => !isTap(event) && usePreview.getState().move({ x: event.clientX, y: event.clientY });
     const leave = (event: PointerEvent) => !isTap(event) && usePreview.getState().unhint(id);
     const tap = (event: PointerEvent) => {
-      if (isTap(event)) {
+      if (taps && isTap(event)) {
         usePreview.getState().tap(event.target as Element);
         show(event);
       }
@@ -185,7 +186,7 @@ export function TargetHint({ text, html = false }: { text: string; html?: boolea
       target.removeEventListener('pointerup', tap);
       usePreview.getState().unhint(id);
     };
-  }, [element, id]);
+  }, [element, id, taps]);
   return html ? (
     <span ref={setElement} hidden>
       {text}

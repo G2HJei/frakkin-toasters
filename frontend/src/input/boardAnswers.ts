@@ -9,7 +9,7 @@ import { useTable, type TableContext } from '../table/tableContext';
 import { withoutAlike } from './shipsApart';
 import { groupMoves, narrow, pickableOf, pickElements, targetKey, targetsOf, type Move, type Target } from './answers';
 import { answeringPlayer, handCopies } from './handCards';
-import { moveSentence } from './moveLabels';
+import { confirmLabel, moveSentence } from './moveLabels';
 import { outcomeOf } from './outcome';
 import { distinct, partsOf } from './parts';
 import type { Piece } from './pieces';
@@ -224,6 +224,15 @@ export function hintOf(moves: Move[], context: TableContext): string {
 /** What a click on a lit target does, in words. */
 export function litHint(offer: Offer, key: string, context: TableContext): string {
   return offer.elements?.has(key) ? SELECT_HINT : hintOf((offer.targets.get(key) ?? []).map((move) => withShip(move, key)), context);
+}
+
+/** What a button that answers with a lit target says: what confirms it, where all its moves do the same. */
+export function litAct(offer: Offer, key: string, context: TableContext): string {
+  if (offer.elements?.has(key)) {
+    return SELECT_HINT;
+  }
+  const acts = new Set((offer.targets.get(key) ?? []).map((move) => confirmLabel(move, outcomeOf(move, context)?.effects[0].act ?? null)));
+  return acts.size === 1 ? [...acts][0] : 'Choose';
 }
 
 // a picker's example names another of its ships; one that takes no fewer than several is told by them

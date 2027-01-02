@@ -110,7 +110,12 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   for (const [index, seat] of players.entries()) {
     const others = seat.page.locator(`.player:not([data-player="${index + 1}"])`);
     await expect(others.locator('.tile:not(.back)')).toHaveCount(0);
-    await expect(others.locator('.hand [class*=" back-"]')).toHaveCount(0);
+    for (const other of await others.all()) {
+      await other.locator('.mat-has').click();
+      await expect(other).toHaveClass(/ open/);
+      await expect(other.locator('.tile:not(.back)')).toHaveCount(0);
+      await expect(other.locator('[class*=" back-"]')).toHaveCount(0);
+    }
   }
   // an observer never gets an input
   await expect(observer.page.getByRole('region', { name: 'input' }).getByRole('button')).toHaveCount(0);

@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Room } from '../../api/queries';
 import { AnsweringContext } from '../../input/boardAnswers';
 import type { Move } from '../../input/answers';
+import { usePreview } from '../../art/Art';
+import { useSelection, type Asking } from '../../input/selection';
 import { useClock } from '../../live/clockStore';
 import { useRoomStore } from '../../live/roomStore';
 import { PlayersPanel } from './PlayersPanel';
-import { RevealLayer, useReveal } from '../reveal';
 import { Table, tableContext, type SeatState } from '../tableContext';
 import type { GameProjection } from '../../wire/types';
 
@@ -38,38 +39,69 @@ const game = {
   ],
 } as unknown as GameProjection;
 
+const noMove = { option: null, followup: null, event: { kind: 'NoOpEvent' }, submits: true, pick: null } as unknown as Move;
+
+const mat = (player: number) => document.querySelector(`.players [data-player="${player}"]`)!;
+// whose mats are open
+const open = () => [...document.querySelectorAll('.players .mat.open')].map((one) => Number(one.getAttribute('data-player')));
+const inFull = (player: number) => [...mat(player).querySelectorAll('.in-full img')].map((img) => img.getAttribute('alt'));
+const click = (element: Element) => fireEvent.click(element, { detail: 1 });
+
+function pointer(type: string, pointerType: string): MouseEvent {
+  const event = new MouseEvent(type, { bubbles: true });
+  Object.defineProperty(event, 'pointerType', { value: pointerType });
+  return event;
+}
+
+function tap(element: Element) {
+  fireEvent(element, pointer('pointerdown', 'touch'));
+  fireEvent(element, pointer('pointerup', 'touch'));
+  click(element);
+}
+
 describe('the players', () => {
-  it('lights the cards that start a move and the players a move targets, and picks them on a click', () => {
-    const move = { option: null, followup: null, event: { kind: 'NoOpEvent' }, submits: true, pick: null } as unknown as Move;
+  it('answers with a lit card on a click, and with a player on a click on his mat once a player is what is asked for', () => {
     const onTarget = vi.fn();
-    const offer = {
-      targets: new Map([
-        ['card:SkillCard:EXECUTIVE_ORDER:2', [move]],
-        ['player:2', [move]],
-      ]),
-      acts: new Map(),
-      picked: new Set<string>(),
-    };
-    const { container } = render(
+    const panel = (keys: string[], picked: string[] = []) => (
       <Table.Provider value={tableContext(game, false, 1)}>
-        <AnsweringContext.Provider value={{ offer, onTarget }}>
+        <AnsweringContext.Provider value={{ offer: { targets: new Map(keys.map((key) => [key, [noMove]])), acts: new Map(), picked: new Set(picked), unpicks: new Set(picked) }, onTarget }}>
           <PlayersPanel />
         </AnsweringContext.Provider>
-      </Table.Provider>,
+      </Table.Provider>
     );
+    const order = 'card:SkillCard:EXECUTIVE_ORDER:2';
+    const { rerender } = render(panel([order, 'player:2']));
 
-    const playable = container.querySelectorAll('[data-player="1"] button.playable');
+    const playable = mat(1).querySelectorAll('button.playable');
     expect(playable).toHaveLength(1);
-    fireEvent.click(playable[0]);
+    click(playable[0]);
     expect(onTarget).toHaveBeenLastCalledWith({ type: 'card', deck: 'SkillCard', card: { type: 'EXECUTIVE_ORDER', value: 2 } }, expect.anything());
 
-    const roslin = container.querySelector('[data-player="2"]')!;
-    expect(roslin.classList).toContain('target');
-    fireEvent.click(roslin);
+    // as the action starts a click on his mat opens it, where a button picks him
+    onTarget.mockClear();
+    expect(mat(2)).not.toHaveClass('target');
+    click(mat(2).querySelector('.who')!);
+    expect(onTarget).not.toHaveBeenCalled();
+    expect(open()).toEqual([2]);
+    click(mat(2).querySelector('.mat-pick')!);
     expect(onTarget).toHaveBeenLastCalledWith({ type: 'player', playerNumber: 2 }, expect.anything());
+    click(mat(2).querySelector('.mat-close')!);
+
+    // with the card picked the players are left
+    onTarget.mockClear();
+    rerender(panel(['player:2'], [order]));
+    expect(mat(2)).toHaveClass('target');
+    click(mat(2).querySelector('.who')!);
+    expect(onTarget).toHaveBeenLastCalledWith({ type: 'player', playerNumber: 2 }, expect.anything());
+    expect(open()).toEqual([1]);
+
+    // what he has still opens it
+    onTarget.mockClear();
+    click(mat(2).querySelector('.mat-has')!);
+    expect(open()).toEqual([2]);
+    expect(onTarget).not.toHaveBeenCalled();
   });
   it('takes the clicks of what the answers are about on a mat: a title, a character for his abilities, each of the cards that are alike', () => {
-    const move = { option: null, followup: null, event: { kind: 'NoOpEvent' }, submits: true, pick: null } as unknown as Move;
     const repair = { type: 'REPAIR', value: 1 };
     const held = {
       ...game,
@@ -79,7 +111,7 @@ describe('the players', () => {
     const onTarget = vi.fn();
     const onUnpick = vi.fn();
     const offer = {
-      targets: new Map(['piece:title:ADMIRAL', 'piece:ability:1', 'card:SkillCard:REPAIR:1:2'].map((key) => [key, [move]])),
+      targets: new Map(['piece:title:ADMIRAL', 'piece:ability:1', 'card:SkillCard:REPAIR:1:2'].map((key) => [key, [noMove]])),
       acts: new Map(),
       picked: new Set(['card:SkillCard:REPAIR:1']),
       unpicks: new Set(['card:SkillCard:REPAIR:1']),
@@ -88,48 +120,49 @@ describe('the players', () => {
         ['card:SkillCard:REPAIR:1:2', 1],
       ]),
     };
-    const { container } = render(
+    render(
       <Table.Provider value={tableContext(held, false, 1)}>
         <AnsweringContext.Provider value={{ offer, onTarget, onUnpick }}>
           <PlayersPanel />
         </AnsweringContext.Provider>
       </Table.Provider>,
     );
-    const mat = container.querySelector('[data-player="1"]')!;
 
-    fireEvent.click(mat.querySelector('[data-title="ADMIRAL"]')!);
+    click(mat(1).querySelector('[data-title="ADMIRAL"] button')!);
     expect(onTarget).toHaveBeenLastCalledWith({ type: 'piece', piece: 'title:ADMIRAL' }, expect.anything());
-    fireEvent.click(mat.querySelector('.avatar-frame')!);
+    click(mat(1).querySelector('.avatar-frame')!);
     expect(onTarget).toHaveBeenLastCalledWith({ type: 'piece', piece: 'ability:1' }, expect.anything());
 
-    const [first, second] = mat.querySelectorAll('button.playable');
-    fireEvent.click(second);
+    const [first, second] = mat(1).querySelectorAll('.skill-cards button.playable');
+    click(second);
     expect(onTarget).toHaveBeenLastCalledWith({ type: 'card', deck: 'SkillCard', card: repair, copy: 2 }, expect.anything());
     onTarget.mockClear();
-    fireEvent.click(first);
+    click(first);
     expect(onUnpick).toHaveBeenCalledWith({ type: 'card', deck: 'SkillCard', card: repair, copy: 1 });
     expect(onTarget).not.toHaveBeenCalled();
   });
 
-  it("shows the Loyalty Card of another player the viewer saw on hover, and loads its image at once", () => {
+  it('marks a player of whom the viewer saw a Loyalty Card, and shows it in his open mat', () => {
     const looked = {
       ...game,
       players: [{ ...game.players![0], seenLoyaltyCards: [{ ownerPlayerNumber: 2, card: 'NOT_CYLON' }] }, game.players![1]],
     } as unknown as GameProjection;
-    const { container } = render(
+    render(
       <Table.Provider value={tableContext(looked, false, 1)}>
         <PlayersPanel />
-        <RevealLayer />
       </Table.Provider>,
     );
 
-    fireEvent.pointerEnter(container.querySelector('[data-player="2"] .hidden-cards.known')!);
-    const card = container.querySelector('.reveal-pop .pile img')!;
-    expect(card.getAttribute('data-art')).toContain('NOT_CYLON');
-    // a lazy one never loads in Safari 17 and 18
-    expect(card.getAttribute('loading')).toBe('eager');
-    act(() => useReveal.getState().hide());
+    expect(mat(1).querySelector('.known')).toBeNull();
+    expect(mat(2).querySelectorAll('.mini.known')).toHaveLength(1);
+    // only the back tells that he has one
+    expect(mat(2).querySelector('.mini.known img')!.getAttribute('data-art')).not.toContain('NOT_CYLON');
+    click(mat(2).querySelector('.mat-has')!);
+    const loyalty = mat(2).querySelector('[data-motion="pile:LOYALTY"]')!;
+    expect(loyalty.querySelector('.hidden-cards .back-count')).toHaveTextContent('×1');
+    expect([...loyalty.querySelectorAll('.known img')].map((img) => img.getAttribute('data-art'))).toEqual([expect.stringContaining('NOT_CYLON')]);
   });
+
   it("shows a player's trauma tokens face up to him and as a counted back to the others, and an eliminated seat", () => {
     const ionian = {
       ...game,
@@ -144,10 +177,13 @@ describe('the players', () => {
       </Table.Provider>,
     );
 
-    const own = container.querySelector('[data-player="1"] .pile.trauma')!;
+    const own = mat(1).querySelector('.trauma-tokens')!;
     expect([...own.querySelectorAll('img')].map((img) => img.getAttribute('alt'))).toEqual(['Benevolent trauma token', 'Antagonistic trauma token']);
-    const other = container.querySelector('[data-player="2"] .pile.trauma')!;
-    expect(other.querySelector('.trauma-back')?.textContent).toBe('×3');
+    expect(mat(2).querySelector('.mini.trauma')).toHaveTextContent('3');
+    click(mat(2).querySelector('.mat-has')!);
+    const backs = mat(2).querySelector('.trauma-tokens .trauma-back')!;
+    expect(backs.querySelectorAll('img')).toHaveLength(3);
+    expect(backs).toHaveTextContent('×3');
     expect(container.querySelector('[data-player="2"]')?.classList).toContain('eliminated');
     expect(container.querySelector('[data-player="2"] .badge.eliminated')?.textContent).toBe('Eliminated');
     expect(container.querySelector('[data-player="2"] .avatar')).toHaveAttribute('alt', 'Gaius Baltar');
@@ -155,7 +191,6 @@ describe('the players', () => {
   });
 
   it('lights the trauma a player has none of yet, each token face up, and the mat of the current player', () => {
-    const move = { option: null, followup: null, event: { kind: 'NoOpEvent' }, submits: true, pick: null } as unknown as Move;
     const trauma = (count: number, cards: string[] | null) => ({ count, revealed: [], cards });
     const ionian = {
       ...game,
@@ -168,23 +203,198 @@ describe('the players', () => {
     const onTarget = vi.fn();
     const panel = (keys: string[]) => (
       <Table.Provider value={tableContext(ionian, false, 1)}>
-        <AnsweringContext.Provider value={{ offer: { targets: new Map(keys.map((key) => [key, [move]])), acts: new Map(), picked: new Set() }, onTarget }}>
+        <AnsweringContext.Provider value={{ offer: { targets: new Map(keys.map((key) => [key, [noMove]])), acts: new Map(), picked: new Set() }, onTarget }}>
           <PlayersPanel />
         </AnsweringContext.Provider>
       </Table.Provider>
     );
-    const { container, rerender } = render(panel([]));
-    const mat = (player: number) => container.querySelector(`[data-player="${player}"]`)!;
-    expect(mat(2).querySelector('.pile.trauma')).toBeNull();
+    const { rerender } = render(panel([]));
+    expect(mat(2).querySelector('.mini.trauma')).toBeNull();
 
-    rerender(panel(['piece:trauma:2', 'card:TraumaToken:BENEVOLENT', 'piece:current-player']));
-    fireEvent.click(mat(2).querySelector('.pile.trauma')!);
-    expect(onTarget).toHaveBeenLastCalledWith({ type: 'piece', piece: 'trauma:2' }, expect.anything());
-    fireEvent.click(mat(1).querySelector('.pile.trauma .playable')!);
+    rerender(panel(['piece:trauma:2', 'card:TraumaToken:BENEVOLENT']));
+    expect(mat(2).querySelector('.mini.trauma')).toHaveClass('target');
+    click(mat(1).querySelector('.trauma-tokens .playable')!);
     expect(onTarget).toHaveBeenLastCalledWith({ type: 'card', deck: 'TraumaToken', card: 'BENEVOLENT' }, expect.anything());
-    expect(mat(1).classList).not.toContain('target');
-    fireEvent.click(mat(2));
+    click(mat(2).querySelector('.mat-has')!);
+    click(mat(2).querySelector('.trauma-tokens')!);
+    expect(onTarget).toHaveBeenLastCalledWith({ type: 'piece', piece: 'trauma:2' }, expect.anything());
+
+    rerender(panel(['piece:current-player']));
+    expect(mat(1)).not.toHaveClass('target');
+    click(mat(2).querySelector('.who')!);
     expect(onTarget).toHaveBeenLastCalledWith({ type: 'piece', piece: 'current-player' }, expect.anything());
+  });
+
+  describe('the open mat', () => {
+    const held = {
+      ...game,
+      players: [...game.players!, { ...game.players![1], number: 3, character: 'GAIUS_BALTAR' }],
+    } as unknown as GameProjection;
+    const panel = (shown: GameProjection = held, asked: number | null = 1, sandbox = false) =>
+      render(
+        <Table.Provider value={tableContext(shown, sandbox, asked)}>
+          <PlayersPanel />
+        </Table.Provider>,
+      );
+    const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+    const over = (element: Element) => {
+      fireEvent(element, pointer('pointermove', 'mouse'));
+      wait(300);
+    };
+
+    beforeEach(() => vi.useFakeTimers());
+
+    afterEach(() => {
+      vi.useRealTimers();
+      act(() => {
+        useSelection.getState().clear();
+        usePreview.setState({ art: null, source: null });
+      });
+    });
+
+    it("is the viewer's own, the last one, and nobody's for who only watches", () => {
+      const second = { ...held, viewer: { kind: 'PlayerViewer', playerNumber: 2 } } as unknown as GameProjection;
+      const { unmount } = panel(second, 2);
+      expect([...document.querySelectorAll('.players .mat')].map((one) => one.getAttribute('data-player'))).toEqual(['3', '1', '2']);
+      expect(open()).toEqual([2]);
+      unmount();
+
+      panel({ ...held, viewer: { kind: 'ObserverViewer' } } as unknown as GameProjection, null);
+      expect(open()).toEqual([]);
+    });
+
+    it('says what its player is and has besides the cards, each title also by its card', () => {
+      const marked = {
+        ...held,
+        titles: { president: 'LAURA_ROSLIN', admiral: 'LAURA_ROSLIN', cag: 'LAURA_ROSLIN' },
+        nukes: 2,
+        players: held.players!.map((one) => (one.number === 2 ? { ...one, mutineer: true, revealedCylon: true, miracleTokens: 1 } : one)),
+      } as unknown as GameProjection;
+      panel(marked);
+      click(mat(2).querySelector('.mat-has')!);
+      expect([...mat(2).querySelectorAll('.badges .badge')].map((chip) => chip.textContent)).toEqual(['President', 'Admiral', '2 nukes', 'CAG', 'Mutineer', 'Cylon', 'Miracle']);
+      expect([...mat(2).querySelectorAll('.titles img')].map((img) => img.getAttribute('alt'))).toEqual(['President', 'Admiral', 'CAG']);
+    });
+
+    it("is the asked player's in a sandbox", () => {
+      panel({ ...held, viewer: { kind: 'OmniscientViewer' } } as unknown as GameProjection, 3, true);
+      expect(open()).toEqual([3]);
+    });
+
+    it('is the one the mouse rests on, and his own again once it leaves', () => {
+      panel();
+      fireEvent(mat(2), pointer('pointermove', 'mouse'));
+      wait(50);
+      // on its way to another
+      over(mat(3));
+      expect(open()).toEqual([3]);
+      over(document.body);
+      expect(open()).toEqual([1]);
+    });
+
+    it('stays open on a click until the next one or its button, with the others still shown on hover', () => {
+      panel();
+      over(mat(2));
+      click(mat(2).querySelector('.who')!);
+      over(document.body);
+      expect(open()).toEqual([2]);
+      over(mat(3));
+      expect(open()).toEqual([3]);
+      over(document.body);
+      expect(open()).toEqual([2]);
+
+      over(mat(2));
+      // a click beside its cards doesn't close it
+      click(mat(2).querySelector('.mat-open')!);
+      expect(open()).toEqual([2]);
+      click(mat(2).querySelector('.who')!);
+      expect(open()).toEqual([1]);
+      // the mouse that closed it has to leave it first
+      over(mat(2));
+      expect(open()).toEqual([1]);
+      over(document.body);
+      over(mat(2));
+      expect(open()).toEqual([2]);
+
+      click(mat(2).querySelector('.who')!);
+      click(screen.getByRole('button', { name: 'Close the mat of Laura Roslin' }));
+      expect(open()).toEqual([1]);
+    });
+
+    it('takes a click on "Close" right after the mouse opened it as one on the icons that were there', () => {
+      panel();
+      over(mat(2));
+      click(mat(2).querySelector('.mat-close')!);
+      over(document.body);
+      expect(open()).toEqual([2]);
+      click(mat(2).querySelector('.mat-close')!);
+      expect(open()).toEqual([1]);
+
+      over(document.body);
+      over(mat(2));
+      wait(500);
+      click(mat(2).querySelector('.mat-close')!);
+      expect(open()).toEqual([1]);
+    });
+
+    it("closes the viewer's own until it is opened again", () => {
+      panel();
+      tap(mat(1).querySelector('.mat-close')!);
+      expect(open()).toEqual([]);
+      tap(mat(1).querySelector('.who')!);
+      expect(open()).toEqual([1]);
+    });
+
+    it('stays while a question about the board is open', () => {
+      panel();
+      act(() => useSelection.setState({ asking: {} as Asking }));
+      over(mat(2));
+      expect(open()).toEqual([1]);
+    });
+
+    it('shows the card under the mouse in full, and keeps the one a click is on', () => {
+      panel();
+      // each column shows its last one
+      expect(inFull(1)).toHaveLength(2);
+      const loyalty = mat(1).querySelector('[data-motion="pile:LOYALTY"] .cascade-slot')!;
+      expect(loyalty).not.toHaveClass('in-full');
+      fireEvent.pointerOver(loyalty, { pointerType: 'mouse' });
+      expect(loyalty).toHaveClass('in-full');
+      fireEvent.pointerOut(loyalty, { pointerType: 'mouse' });
+      expect(loyalty).not.toHaveClass('in-full');
+      click(loyalty.querySelector('.cascade-card')!);
+      expect(loyalty).toHaveClass('in-full');
+      click(loyalty.querySelector('.cascade-card')!);
+      expect(loyalty).not.toHaveClass('in-full');
+    });
+
+    it('shows a lit card in full on a tap, whose button then answers', () => {
+      const onTarget = vi.fn();
+      const offer = { targets: new Map([['card:SkillCard:EXECUTIVE_ORDER:2', [noMove]]]), acts: new Map(), picked: new Set<string>() };
+      render(
+        <Table.Provider value={tableContext(held, false, 1)}>
+          <AnsweringContext.Provider value={{ offer, onTarget }}>
+            <PlayersPanel />
+          </AnsweringContext.Provider>
+        </Table.Provider>,
+      );
+      const card = mat(1).querySelector('button.playable')!;
+      tap(card);
+      expect(onTarget).not.toHaveBeenCalled();
+      expect(card.closest('.cascade-slot')).toHaveClass('in-full');
+      tap(mat(1).querySelector('.cascade-act')!);
+      expect(onTarget).toHaveBeenCalledWith({ type: 'card', deck: 'SkillCard', card: { type: 'EXECUTIVE_ORDER', value: 2 } }, expect.anything());
+
+      tap(card);
+      expect(mat(1).querySelector('.cascade-act')).toBeNull();
+    });
+
+    it('shows the sheet of a character on a click on his portrait, and leaves the mats as they are', () => {
+      panel();
+      click(mat(2).querySelector('.avatar-frame')!);
+      expect(usePreview.getState().art?.label).toBe('Laura Roslin');
+      expect(open()).toEqual([1]);
+    });
   });
 
   describe('in a live game', () => {

@@ -54,7 +54,7 @@ test('a live game: a start with everyone here, a clock that runs for whoever is 
   const asks = (page: Page) => page.getByRole('region', { name: 'input' }).getByRole('group', { name: 'answers' }).count();
   await expect.poll(async () => (await Promise.all(pages.map(asks))).join()).toMatch(/^(1,0,0|0,1,0|0,0,1)$/);
   const askedPage = pages[(await Promise.all(pages.map(asks))).indexOf(1)];
-  const asked = Number(await askedPage.locator('.players .player').first().getAttribute('data-player'));
+  const asked = Number(await askedPage.locator('.players .player:has(.you)').getAttribute('data-player'));
   const others = [1, 2, 3].filter((seat) => seat !== asked);
   for (const page of pages) {
     await expect(timeOf(page, asked)).toHaveText(/^0:29:/);
