@@ -46,8 +46,7 @@ The table draws the viewer's projection ([projections.md](projections.md)). What
 - **The mats** (`players/PlayersPanel.tsx`): the viewer's own first, then the others in turn order. A seat the Trial
   eliminated stays, with the character its player left with.
 - **The settings** (`settings/SettingsDialog.tsx`) hold what changes the game for everyone, which a sandbox's watcher
-  doesn't have, and what only this browser does (the layout, the playback's speed, the confirmation of board clicks,
-  the chat's place, the bots' lines).
+  doesn't have, and what only this browser does (the layout, the playback's speed, the chat's place, the bots' lines).
   - The host's tools in a standard game (`session/HostToolbar.tsx`): the undo, and the reveal of who the game waits for,
     only while the live game's input is a `Waiting`, a secret pause of others. Neither once the game is over.
   - The seats (`session/SessionPanel.tsx`), while the game runs, send room commands (`roomStore`'s `act`): take a vacant
@@ -295,7 +294,7 @@ the panel ([Answers](frontend.md#answers)), and with the plays that wait for no 
   "Act" chip. What every move left names while each names something else there shows as picked, not lit (the ship
   "Communications" moves, its two areas lit). An ally is a target by its token, a trauma token's kind by its button on
   the Crossroads board (`BOARD_CARDS`).
-- **A click picks the target** (`clickTarget` in `input/boardClicks.tsx`): the only move left is asked about, also where
+- **A click picks the target** (`clickTarget` in `input/boardClicks.ts`): the only move left is asked about, also where
   the engine takes the same answer in two orders. Of several, `AnswerPopover` beside the click lists what is left, unless
   the board asks the next part itself (`boardAsks`: they all do the same, and each has something lit). So a place that
   a viper could move to or launch to always asks which is meant. A click on a picked ship takes the pick back
@@ -307,8 +306,7 @@ the panel ([Answers](frontend.md#answers)), and with the plays that wait for no 
 - **Nothing is sent on a click alone**: the move waits in the selection's `asking` until `ConfirmMove` confirms it, by
   its button or Enter; an answer picked in the popover waits too (`answerBeside`). Escape, "Cancel" and a click anywhere
   else take it back to the picks there were; a click on another target asks about that one, and a new question clears
-  it. An answer of the panel is sent at once. The player can turn the confirmation off ("Confirm board clicks" in the
-  settings, kept in this browser), and a click then sends.
+  it. An answer of the panel is sent at once.
 - **A click that sends a character to a location shows the location** (`Destination`) beside what asks about the move,
   the confirmation or the picker of the card it costs: what hovering it shows (`locationPreview`: its card, the allies and
   trauma tokens on it as far as the viewer knows them), as the click closes the hover's own and a tap is both. It is part

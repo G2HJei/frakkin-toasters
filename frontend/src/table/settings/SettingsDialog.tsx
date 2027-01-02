@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import type { Room } from '../../api/queries';
 import type { EventValue } from '../../input/eventModel';
-import { BoardClicksSwitch } from '../../input/boardClicks';
 import { SandboxToolbar } from '../../sandbox/SandboxToolbar';
 import { BotLinesSwitch } from '../chat/botLines';
 import { ChatPlaceSwitch } from '../chat/chatPlace';
@@ -106,7 +105,6 @@ export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onRe
           <h3 className="settings-head">Display</h3>
           <LayoutSwitch />
           <PlaybackSpeedSwitch />
-          <BoardClicksSwitch />
           {!sandboxGame && (
             <>
               <ChatPlaceSwitch />

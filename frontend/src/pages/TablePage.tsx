@@ -361,7 +361,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
           useSelection.getState().fill(at, anchor);
           return;
         }
-        clickTarget(all, target, anchor, context, (move) => sendMove(move, move.event));
+        clickTarget(all, target, anchor, context);
       },
       onStack: (ids, anchor) => useSelection.getState().chooseInStack(ids, anchor),
       onUnpick: (target) => {
@@ -373,9 +373,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
         }
       },
     };
-    // sendMove reads the latest token and version
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, context, picked, picking, filled, hovered, chosen, asking, token, version]);
+  }, [all, context, picked, picking, filled, hovered, chosen, asking]);
 
   // a new game answers the decision a move chose its option for, while it still takes it; the panel stays busy until
   // the game after that answer comes (a rejection clears it too)

@@ -1,6 +1,6 @@
 // What the board and the mats offer of the answers: the locations, ships, players, cards and pieces the moves left name,
 // and the "Act" chip of each location action among them. A click picks the target (selection.ts): one move left is sent
-// once it is confirmed (boardClicks.tsx), of several the board lights what they name next, or a popover beside the click
+// once it is confirmed (boardClicks.ts), of several the board lights what they name next, or a popover beside the click
 // lists them.
 import { createContext, useContext, useEffect } from 'react';
 import { recordNamed } from '../wire/schema';

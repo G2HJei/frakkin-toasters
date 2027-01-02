@@ -72,7 +72,7 @@ export function AnswerPopover({ onMove }: { onMove(move: Move, event: Answer | n
       label: 'answers here',
       count: group ? null : `${left.length} answers`,
       moves: left,
-      content: <Groups moves={left} onMove={send} onRow={(move) => answerBeside(move, send)} onOpen={open} />,
+      content: <Groups moves={left} onMove={send} onRow={answerBeside} onOpen={open} />,
     };
   };
   const shown = asking || stack ? null : beside();

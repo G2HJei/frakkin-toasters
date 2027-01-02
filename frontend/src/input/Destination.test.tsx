@@ -7,7 +7,7 @@ import type { GameProjection } from '../wire/types';
 import { moves } from './answers';
 import { AnswerPopover } from './AnswerPopover';
 import { AnsweringContext, offerOf } from './boardAnswers';
-import { clickTarget, useBoardClicks } from './boardClicks';
+import { clickTarget } from './boardClicks';
 import { ConfirmMove } from './ConfirmMove';
 import { clearPlace } from './Destination';
 import { useSelection } from './selection';
@@ -52,13 +52,12 @@ const all = moves(game.input);
 const table = tableContext(game, false, 1);
 
 const onMove = vi.fn();
-const click = (location: string) => act(() => clickTarget(all, { type: 'location', location }, { x: 100, y: 100 }, table, vi.fn()));
+const click = (location: string) => act(() => clickTarget(all, { type: 'location', location }, { x: 100, y: 100 }, table));
 const shown = () => screen.queryByRole('group');
 const tokens = () => [...document.querySelectorAll('.destination .preview-token')].map((line) => line.textContent);
 
 beforeEach(() => {
   useSelection.getState().clear();
-  useBoardClicks.getState().set('CONFIRM');
   onMove.mockClear();
   render(
     <Table.Provider value={table}>

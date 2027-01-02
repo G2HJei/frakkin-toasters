@@ -6,7 +6,7 @@ import type { GameProjection } from '../wire/types';
 import { moves, type Move, type Target } from './answers';
 import { AnswerPopover } from './AnswerPopover';
 import { AnsweringContext, offerOf, withAsked } from './boardAnswers';
-import { clickTarget, useBoardClicks } from './boardClicks';
+import { clickTarget } from './boardClicks';
 import { ConfirmMove, PreviewMove } from './ConfirmMove';
 import { useSelection } from './selection';
 
@@ -32,9 +32,8 @@ const space1: Target = { type: 'location', location: 'GALACTICA_SPACE_1' };
 const space2: Target = { type: 'location', location: 'GALACTICA_SPACE_2' };
 const raider: Target = { type: 'ship', id: 1000 };
 
-const send = vi.fn();
 const onMove = vi.fn();
-const click = (target: Target) => act(() => clickTarget(all, target, { x: 100, y: 100 }, tableContext(game, false, 1), send));
+const click = (target: Target) => act(() => clickTarget(all, target, { x: 100, y: 100 }, tableContext(game, false, 1)));
 const question = () => screen.queryByRole('dialog', { name: /^(Move|Attack)/ });
 
 function LiveTable() {
@@ -42,7 +41,7 @@ function LiveTable() {
   return (
     <Table.Provider value={tableContext(game, false, 1)}>
       <AnsweringContext.Provider value={{ offer: offerOf(all, picked), onTarget: vi.fn() }}>
-        <button type="button" onClick={() => clickTarget(all, raider, { x: 1, y: 1 }, tableContext(game, false, 1), send)}>
+        <button type="button" onClick={() => clickTarget(all, raider, { x: 1, y: 1 }, tableContext(game, false, 1))}>
           the raider
         </button>
         <p>the board</p>
@@ -57,8 +56,6 @@ const renderTable = () => render(<LiveTable />);
 
 beforeEach(() => {
   useSelection.getState().clear();
-  useBoardClicks.getState().set('CONFIRM');
-  send.mockClear();
   onMove.mockClear();
 });
 
@@ -66,7 +63,7 @@ describe('a click on the board that would answer', () => {
   it('asks first and sends once its button is pressed, which has the focus for Enter', () => {
     renderTable();
     click(space1);
-    expect(send).not.toHaveBeenCalled();
+    expect(onMove).not.toHaveBeenCalled();
     expect(question()).toHaveAccessibleName('Move Viper to Space 1');
     const button = screen.getByRole('button', { name: 'Move' });
     expect(button).toHaveFocus();
@@ -101,7 +98,7 @@ describe('a click on the board that would answer', () => {
     expect(question()).toHaveAccessibleName('Attack Raider with Viper');
     fireEvent.click(screen.getByText('the board'), { detail: 2 });
     expect(question()).not.toBeNull();
-    expect(send).not.toHaveBeenCalled();
+    expect(onMove).not.toHaveBeenCalled();
   });
 
   it('asks which action is meant where a target takes several, then for the confirmation of the one picked', () => {
@@ -125,14 +122,6 @@ describe('a click on the board that would answer', () => {
     renderTable();
     click(space1);
     act(() => useSelection.getState().sync(useSelection.getState().version + 1));
-    expect(question()).toBeNull();
-  });
-
-  it('is sent at once where the player turned the confirmation off', () => {
-    useBoardClicks.getState().set('AT_ONCE');
-    renderTable();
-    click(space1);
-    expect(send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ event: toSpace1 }));
     expect(question()).toBeNull();
   });
 });
