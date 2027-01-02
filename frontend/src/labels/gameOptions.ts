@@ -64,7 +64,7 @@ export const GAME_OPTIONS: { option: GameOption; name: string; text: string | ((
     {
         option: 'waitForInterrupts',
         name: 'Wait for interrupt cards',
-        text: `Everyone gets a chance to play ${INTERRUPT_CARDS_NAMED} before any takes effect. If off, the first card or ability played counts at once, which is faster.`,
+        text: `Give each player a chance to play ${INTERRUPT_CARDS_NAMED} before any takes effect.`,
     },
 ];
 
