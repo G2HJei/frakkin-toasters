@@ -7,6 +7,7 @@ import { shipArt } from '../art/images';
 import { Table, useTable, type TableContext } from '../table/tableContext';
 import { BoardPicks, Groups, openPick, PickWidget } from './AnswerPanel';
 import { ArtSlot } from './ArtSlot';
+import { Destination } from './Destination';
 import { PassHold } from './PickerParts';
 import { isNoOp } from './answerArt';
 import { narrow, tableMoves, type Answer, type Move } from './answers';
@@ -95,22 +96,25 @@ export function AnswerPopover({ onMove }: { onMove(move: Move, event: Answer | n
     return !asking && anchor && picked.length > 0 ? <ResetPicks anchor={anchor} /> : null;
   }
   return (
-    <div ref={ref} className="answer-pop" role="dialog" aria-label={shown.label}>
-      <div className="selection-bar">
-        {shown.count && <span className="muted">{shown.count}</span>}
-        <button type="button" className="link" onClick={back}>
-          Back
-        </button>
-        <button type="button" className="link" onClick={() => useSelection.getState().clear()}>
-          Clear
-        </button>
+    <>
+      <div ref={ref} className="answer-pop" role="dialog" aria-label={shown.label}>
+        <div className="selection-bar">
+          {shown.count && <span className="muted">{shown.count}</span>}
+          <button type="button" className="link" onClick={back}>
+            Back
+          </button>
+          <button type="button" className="link" onClick={() => useSelection.getState().clear()}>
+            Clear
+          </button>
+        </div>
+        <Table.Provider value={shipsApart(table, shipsOf(shown.moves))}>
+          <BoardPicks.Provider value={true}>
+            <PassHold>{shown.content}</PassHold>
+          </BoardPicks.Provider>
+        </Table.Provider>
       </div>
-      <Table.Provider value={shipsApart(table, shipsOf(shown.moves))}>
-        <BoardPicks.Provider value={true}>
-          <PassHold>{shown.content}</PassHold>
-        </BoardPicks.Provider>
-      </Table.Provider>
-    </div>
+      <Destination target={picked.at(-1) ?? null} moves={shown.moves} beside={ref} />
+    </>
   );
 }
 

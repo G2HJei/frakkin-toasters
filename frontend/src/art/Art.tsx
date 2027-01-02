@@ -19,6 +19,8 @@ interface PreviewState {
   extra: ReactNode;
   hints: Hint[];
   pointer: Point | null;
+  // the key of an image that stays on the screen beside a question, which no hover shows again
+  pinned: string | null;
   show(art: ArtRef, pointer: Point, extra: ReactNode, source: Element): void;
   move(pointer: Point): void;
   hide(art: ArtRef): void;
@@ -28,6 +30,8 @@ interface PreviewState {
   unhint(id: string): void;
   tap(target: Element): void;
   dismiss(): void;
+  pin(key: string): void;
+  unpin(key: string): void;
 }
 
 export const usePreview = create<PreviewState>((set, get) => ({
@@ -36,7 +40,12 @@ export const usePreview = create<PreviewState>((set, get) => ({
   extra: null,
   hints: [],
   pointer: null,
-  show: (art, pointer, extra, source) => set({ art, pointer, extra, source }),
+  pinned: null,
+  show: (art, pointer, extra, source) => {
+    if (art.key !== get().pinned) {
+      set({ art, pointer, extra, source });
+    }
+  },
   move: (pointer) => {
     const { art, hints, pointer: before } = get();
     if ((art || hints.length > 0) && (before?.x !== pointer.x || before?.y !== pointer.y)) {
@@ -70,6 +79,15 @@ export const usePreview = create<PreviewState>((set, get) => ({
     }
   },
   dismiss: () => set({ art: null, source: null, extra: null, hints: [], pointer: null }),
+  pin: (key) => {
+    get().hideKey(key);
+    set({ pinned: key });
+  },
+  unpin: (key) => {
+    if (get().pinned === key) {
+      set({ pinned: null });
+    }
+  },
 }));
 
 function innermost(hints: Hint[]): Hint | null {
@@ -191,18 +209,23 @@ export function ArtPreview() {
   return (
     <div ref={ref} className={`hover-pop${hint ? ' with-hint' : ''}`} aria-hidden="true">
       {hint && <div className="target-hint">{hint.text}</div>}
-      {art && (
-        <div className={`art-preview preview-${art.shape}${extra ? ' with-extra' : ''}`}>
-          <div className="art-preview-art">
-            <div className="art-preview-images">
-              {art.preview.map((url) => (
-                <img key={url} src={url} alt="" />
-              ))}
-            </div>
-          </div>
-          {extra && <div className="art-preview-extra">{extra}</div>}
+      {art && <PreviewBox art={art} extra={extra} />}
+    </div>
+  );
+}
+
+/** What hovering an image shows, also where it stays beside a question (`pinned`). */
+export function PreviewBox({ art, extra }: { art: ArtRef; extra?: ReactNode }) {
+  return (
+    <div className={`art-preview preview-${art.shape}${extra ? ' with-extra' : ''}`}>
+      <div className="art-preview-art">
+        <div className="art-preview-images">
+          {art.preview.map((url) => (
+            <img key={url} src={url} alt="" />
+          ))}
         </div>
-      )}
+      </div>
+      {extra && <div className="art-preview-extra">{extra}</div>}
     </div>
   );
 }

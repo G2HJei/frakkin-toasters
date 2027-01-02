@@ -110,7 +110,7 @@ function imageOf(element: Element | null): Element | null {
   return element?.matches('image, img') ? element : (element?.querySelector('image, img') ?? null);
 }
 
-function boxOf(element: Element | null): Box | null {
+export function boxOf(element: Element | null): Box | null {
   const { x, y, width, height } = element?.getBoundingClientRect() ?? { x: 0, y: 0, width: 0, height: 0 };
   return width > 0 && height > 0 ? { x, y, width, height } : null;
 }
@@ -346,7 +346,7 @@ function inner(box: Box): Box {
   return centered(middleOf(box), { width: side, height: side });
 }
 
-function overlap(one: Box, other: Box): boolean {
+export function overlap(one: Box, other: Box): boolean {
   return one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height;
 }
 

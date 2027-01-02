@@ -309,6 +309,11 @@ the panel ([Answers](frontend.md#answers)), and with the plays that wait for no 
   else take it back to the picks there were; a click on another target asks about that one, and a new question clears
   it. An answer of the panel is sent at once. The player can turn the confirmation off ("Confirm board clicks" in the
   settings, kept in this browser), and a click then sends.
+- **A click that sends a character to a location shows the location** (`Destination`) beside what asks about the move,
+  the confirmation or the picker of the card it costs: what hovering it shows (`locationPreview`: its card, the allies and
+  trauma tokens on it as far as the viewer knows them), as the click closes the hover's own and a tap is both. It is part
+  of the question: never over its buttons, and a click on it takes nothing back. Hovering the location meanwhile doesn't
+  show it twice (`pinned`).
 - **What it does is drawn before it is sent** (`outcomeOf` in `input/outcome.ts`, each effect found a place on the
   screen by `boardDrawing.ts`): while it waits for its confirmation, while the pointer or the focus is on its row in the
   panel or the popover (`PreviewMove`; not on a phone, where nothing hovers), and while a picker holds it whole

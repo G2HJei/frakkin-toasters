@@ -8,6 +8,7 @@ import { signed } from '../table/changes';
 import { useTable } from '../table/tableContext';
 import { canonical, type Answer, type Move } from './answers';
 import { boardBox, clickedBox, drawingsOf, lineBetween, middleOf, moved, scrollMatsTo, useMeasured, type Box, type Drawing } from './boardDrawing';
+import { Destination } from './Destination';
 import { confirmLabel, moveSentence } from './moveLabels';
 import { outcomeOf } from './outcome';
 import { useSelection, type Anchor, type Asking } from './selection';
@@ -77,7 +78,7 @@ function AskedMove({ asking: { move, target, anchor }, onMove }: { asking: Askin
   useEffect(() => {
     // before the click reaches a target, which then asks about its own move; a double click's second click is no answer
     const click = (event: MouseEvent) => {
-      if (event.detail <= 1 && !(event.target instanceof Node && ref.current?.contains(event.target))) {
+      if (event.detail <= 1 && !(event.target instanceof Element && event.target.closest('.confirm-move, .destination'))) {
         cancel();
       }
     };
@@ -115,6 +116,7 @@ function AskedMove({ asking: { move, target, anchor }, onMove }: { asking: Askin
           </button>
         </div>
       </div>
+      <Destination target={target} moves={[move]} beside={ref} />
     </>
   );
 }

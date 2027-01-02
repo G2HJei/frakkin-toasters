@@ -4472,6 +4472,27 @@ details[open] > summary::before {
     }
 }
 
+.destination {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 60;
+    width: max-content;
+    transform-origin: left top;
+    animation: effect-in 160ms ease-out;
+}
+
+/* it is scaled to its room as a whole */
+.destination .art-preview.with-extra .art-preview-images,
+.destination .art-preview-extra .preview-ally .art-card {
+    max-width: none;
+}
+
+.destination.stacked .art-preview {
+    flex-direction: column;
+    align-items: center;
+}
+
 .move-effect {
     --effect: var(--dradis-glow);
     position: fixed;
@@ -4537,7 +4558,8 @@ details[open] > summary::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .move-effect {
+    .move-effect,
+    .destination {
         animation: none;
     }
 }
