@@ -394,7 +394,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   lines. At most 500
   characters, 5 messages per 10 s per user and game (in memory). The socket's `say` (`text`) posts one, and every
   connection of the game that reads it gets `chat` (`GameSocketHandler.readsChat`); a
-  refusal goes back as `chatRejected`. A new connection gets `chatLog` (the last 300, and the bots' lines among them on
+  refusal goes back as `chatRejected`. A new connection gets `chatLog` (the last 3000, and the bots' lines among them on
   top) after the log (in a lobby, after
   the room), read once it is in the pool, so a message written meanwhile comes twice and the client keeps it once.
   A line said while the game runs has its place: `chat_message.sequence` (`V82`), the journal's size then, which stays

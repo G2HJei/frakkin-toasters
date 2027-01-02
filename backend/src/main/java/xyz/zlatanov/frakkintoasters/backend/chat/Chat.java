@@ -33,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class Chat {
 
     public static final int MAX_LENGTH = 500;
-    public static final int HISTORY    = 300;
+    public static final int HISTORY    = 3000;
     static final int        BURST      = 5;
     static final Duration   WINDOW     = Duration.ofSeconds(10);
 
